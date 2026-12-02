@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent deux entrées à ce jour, et presque autant de
+Cent trois entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -3790,3 +3790,45 @@ plus de 30 px, moins que la portée de la règle, le plus long de ceux-là.
 Deux parasites, deux faux verts, et une fois un faux rouge. Une sonde qui ne sait
 pas exactement quel trait elle regarde ne mesure pas un logiciel : elle mesure un
 dessin.
+
+---
+
+### L'encre qui était là depuis le début
+
+*« Les dessins à main levée ne sont pas enregistrés dans le bon ordre dans
+l'historique, ils apparaissent même au début alors qu'on les a faits à un autre
+moment. »*
+
+La première moitié de la phrase est une hypothèse, et elle était fausse : l'ordre
+enregistré est juste. Mesuré, après un segment, un trait au stylo et un second
+segment, la liste porte Point, Segment, Point, **Annotation**, Point, Segment,
+Point — exactement l'ordre des gestes. La seconde moitié, en revanche, décrit
+précisément ce qui se voyait, et c'est elle qui m'a mené à la cause.
+
+Ce n'était pas l'enregistrement : c'était le **dessin**. Au-delà de la limite de
+lecture du rejeu, les annotations étaient repoussées dans la liste des objets à
+dessiner. Mesuré : rejeu arrêté AVANT le premier objet, le trait à main levée
+comptait déjà **786 pixels d'encre**, et ce nombre ne changeait plus d'une étape à
+l'autre.
+
+**Et c'était une décision, écrite ici en toutes lettres :**
+
+> *L'encre n'est pas une étape de construction : elle commente la figure finie.
+> Elle reste donc visible pendant le rejeu, quelle que soit la position du curseur
+> de lecture.*
+
+Cette phrase est vraie d'un seul usage : une figure terminée qu'on annote, puis
+qu'on rejoue pour montrer sa construction en gardant les commentaires sous les
+yeux. Elle est fausse de tous les autres, et notamment du plus courant : une
+séance où l'on trace, on commente, on trace encore. Dans ce cas-là le logiciel
+montrait, dès la première image, une remarque écrite vingt minutes plus tard.
+
+L'encre reprend donc son rang, comme tout le reste. Et la sonde mesure **les deux
+bords** de la règle : l'encre ne paraît pas avant son rang, et elle est bien là
+après — au bout du rejeu, hors rejeu, et à l'export. Une correction qui ferait
+disparaître l'encre du rejeu entier passerait la première exigence et raterait la
+seconde ; c'est exactement le genre de demi-correction que ce fichier collectionne.
+
+La mesure est en **pixels par bandes de la feuille**. Compter les objets de la
+liste n'aurait rien dit — la liste était déjà juste. C'est ce qu'on VOIT qui était
+faux, et une plainte d'utilisateur porte toujours sur ce qu'on voit.

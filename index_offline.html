@@ -30585,15 +30585,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     'Point': 2,
                     'Annotation': 3
                 };
-                /* L'encre n'est pas une étape de construction : elle commente la
-                   figure finie. Elle reste donc visible pendant le rejeu, quelle que
-                   soit la position du curseur de lecture. */
+                /* L'ENCRE PARAÎT AU MOMENT OÙ ON L'A POSÉE, COMME TOUT LE RESTE.
+                   « Les dessins à main levée ne sont pas enregistrés dans le bon
+                   ordre dans l'historique, ils apparaissent même au début alors
+                   qu'on les a faits à un autre moment. »
+                   L'ordre ENREGISTRÉ était juste — mesuré, la liste porte bien
+                   Point, Segment, Point, Annotation, Point, Segment, Point — mais le
+                   dessin exemptait l'encre de la coupure du rejeu : elle était
+                   repoussée dans la liste à dessiner même au-delà de la limite.
+                   Mesuré : rejeu arrêté AVANT le premier objet, le trait à main
+                   levée comptait déjà 786 pixels d'encre, et ce nombre ne changeait
+                   plus d'une étape à l'autre.
+                   C'était une décision, écrite ici : « l'encre n'est pas une étape de
+                   construction, elle commente la figure finie ». Elle vaut pour une
+                   figure qu'on annote à la fin ; elle est fausse pour une séance où
+                   l'on trace, on commente, puis on trace encore — c'est-à-dire pour
+                   une leçon. L'encre reprend donc son rang. */
                 const toDraw = this.entities.slice(0, limit);
-                if (limit < this.entities.length) {
-                    for (let i = limit; i < this.entities.length; i++) {
-                        if (this.entities[i] instanceof Annotation) toDraw.push(this.entities[i]);
-                    }
-                }
                 toDraw.sort((a, b) => {
                     const zA = zIndex[a.constructor.name] || 0;
                     const zB = zIndex[b.constructor.name] || 0;
@@ -49369,7 +49377,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-02 · 11h';
+        window.GM_VERSION = '2026-12-02 · 14h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
