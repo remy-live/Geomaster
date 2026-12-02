@@ -16061,8 +16061,41 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     y: r.A.y + q.u * dy + q.v * dx,
                 }));
             }
+            /* LE TRAIT JUSQU'À UNE FRACTION DE SA LONGUEUR — et non de son nombre
+               de points. Un tracé est allégé avant d'être rangé : ses points sont
+               serrés dans les courbes et très espacés dans les lignes droites.
+               Avancer « d'un point par image » ferait donc filer le crayon dans
+               les droites et le ferait ramper dans les virages ; c'est la
+               LONGUEUR parcourue qui doit avancer régulièrement. */
+            static tronquer(pts, t) {
+                if (t >= 1 || pts.length < 2) return pts;
+                if (t <= 0) return [];
+                let total = 0;
+                for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y);
+                const cible = total * t;
+                if (!(cible > 0)) return [];
+                const out = [pts[0]];
+                let fait = 0;
+                for (let i = 1; i < pts.length; i++) {
+                    const d = Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y);
+                    if (fait + d >= cible) {
+                        const k = d ? (cible - fait) / d : 0;
+                        out.push({ x: pts[i-1].x + (pts[i].x - pts[i-1].x) * k,
+                                   y: pts[i-1].y + (pts[i].y - pts[i-1].y) * k });
+                        return out;
+                    }
+                    out.push(pts[i]);
+                    fait += d;
+                }
+                return out;
+            }
             draw(ctx, o) {
-                const pts = this.versMonde();
+                let pts = this.versMonde();
+                /* Pendant le rejeu, le trait s'écrit : on n'en montre que ce qui
+                   est déjà passé sous le crayon. */
+                if (o && typeof o.avancement === 'number' && o.avancement < 1) {
+                    pts = Annotation.tronquer(pts, o.avancement);
+                }
                 if (pts.length < 2) return;
                 ctx.save();
                 ctx.globalAlpha = this.opacity;
@@ -25867,6 +25900,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                        moteur s'aperçoive qu'il n'a plus rien à jouer. C'est
                        exactement ce que fait Ctrl+Z, qui a sa fonction pour cela
                        depuis longtemps ; « tout effacer » ne l'appelait pas. */
+                    this.encreEnCours = null;
                     if (this.arreterRejeuPourHistorique) this.arreterRejeuPourHistorique();
                     if (this.stopAnimation) this.stopAnimation();
                     this.lockInterface(false);
@@ -26442,6 +26476,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     this.entities = this.deserialize(this.historyPast[this.historyPast.length - 1]);
                 }
                 this.rewindState();
+                this.encreEnCours = null;
                 let startIndex = 0;
                 let limit = this.entities.length;
                 if (this.isDrawerOpen) {
@@ -26535,6 +26570,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             stopAnimation() {
                 this.isPlaying = false;
                 this.isToolAnimating = false;
+                /* Un trait resté à mi-écriture tiendrait la feuille : l'objet
+                   dessiné à son avancement n'est plus celui de la liste relue. */
+                this.encreEnCours = null;
                 this.waitEndTime = 0;
                 this.replayIndex = this.entities.length;
                 if (this.mediaRecorder && this.mediaRecorder.state === "recording") {
@@ -26619,6 +26657,26 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     requestAnimationFrame(() => this.animateLoop());
                     return;
                 }
+                /* UN TRAIT À MAIN LEVÉE S'ÉCRIT, IL NE PARAÎT PAS. Tout le reste de
+                   la figure se montre en train de se faire — la règle glisse, le
+                   compas tourne, le crayon court — et l'encre, seule, surgissait
+                   d'un coup. Or dans une leçon rejouée, c'est souvent elle qui
+                   porte l'explication.
+                   La durée suit la LONGUEUR du trait, pas son nombre de points :
+                   un geste court ne doit pas durer autant qu'un grand soulignement.
+                   Elle se règle sur la vitesse de lecture comme le reste. */
+                if (this.encreEnCours) {
+                    const t = Math.min(1, (now - this.encreEnCours.debut) / this.encreEnCours.duree);
+                    this.encreEnCours.t = t;
+                    if (t >= 1) {
+                        this.encreEnCours = null;
+                        this.replayIndex++;
+                        this.lastStepTime = now;
+                    }
+                    this.render();
+                    requestAnimationFrame(() => this.animateLoop());
+                    return;
+                }
                 if (now - this.lastStepTime > this.playbackSpeed) {
                     if (this.replayIndex >= limit) {
                         if (this.isLooping) {
@@ -26632,6 +26690,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         if (nextEnt instanceof ToolAnimation) {
                             this.isToolAnimating = true;
                             this.toolAnimStartTime = now;
+                        } else if (nextEnt instanceof Annotation) {
+                            const pts = nextEnt.versMonde();
+                            let L = 0;
+                            for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y);
+                            /* Un centimètre de trait par 60 ms à vitesse normale,
+                               borné des deux côtés : sous 200 ms on ne verrait rien,
+                               au-delà de 2 s on attendrait. */
+                            const k = (this.playbackSpeed || 500) / 500;
+                            const duree = Math.max(200, Math.min(2000, (L / 50) * 60 * k));
+                            this.encreEnCours = { objet: nextEnt, debut: now, duree, t: 0 };
+                            this.render();
                         } else {
                             this.replayIndex++;
                             this.lastStepTime = now;
@@ -30602,6 +30671,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    l'on trace, on commente, puis on trace encore — c'est-à-dire pour
                    une leçon. L'encre reprend donc son rang. */
                 const toDraw = this.entities.slice(0, limit);
+                /* …ET ON LA VOIT S'ÉCRIRE. Le trait en cours n'est pas encore
+                   derrière la limite de lecture : on l'ajoute à la main, avec son
+                   avancement, le temps qu'il se trace. */
+                if (this.encreEnCours && this.entities[limit] === this.encreEnCours.objet) {
+                    toDraw.push(this.encreEnCours.objet);
+                }
                 toDraw.sort((a, b) => {
                     const zA = zIndex[a.constructor.name] || 0;
                     const zB = zIndex[b.constructor.name] || 0;
@@ -30645,6 +30720,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         isSelected,
                         isHovered: isGhostMode ? false : isHovered,
                         isToDelete,
+                        avancement: (this.encreEnCours && entity === this.encreEnCours.objet)
+                            ? this.encreEnCours.t : 1,
                         /* La liste de CE qui est dessiné, pas de ce qui existe :
                            c'est elle qui dit à la perpendiculaire si son coin est
                            déjà codé à l'image en cours. */
@@ -49377,7 +49454,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-02 · 14h';
+        window.GM_VERSION = '2026-12-02 · 16h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

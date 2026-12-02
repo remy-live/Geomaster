@@ -133,6 +133,79 @@ const ck = (nom, ok, detail) => {
        b.haut > 0 && b.milieu > 300 && b.bas > 0,
        `haut ${b.haut} · main levée ${b.milieu} · bas ${b.bas}`);
 
+    /* ================================================================
+       ET LE TRAIT S'ÉCRIT, IL NE PARAÎT PAS. Tout le reste de la figure se montre
+       en train de se faire — la règle glisse, le compas tourne, le crayon court —
+       et l'encre, seule, surgissait d'un coup. Or dans une leçon rejouée, c'est
+       souvent elle qui porte l'explication.
+       On mesure le DESSIN à un avancement imposé, et non en courant après
+       l'animation : l'encre à un quart et aux trois quarts du trait doit valoir à
+       peu près le quart et les trois quarts de l'encre finale. Les bandes sont
+       larges — un trait a des bouts arrondis, l'encre n'est pas exactement
+       proportionnelle à la longueur.
+       ================================================================ */
+    console.log('\n=== le trait à main levée s\'écrit pendant le rejeu ===');
+    const aAvancement = (t) => page.evaluate((t) => {
+        const a = window.app;
+        const ann = a.entities.find(e => e.constructor.name === 'Annotation');
+        a.isPlaying = false; a.isToolAnimating = false;
+        a.replayIndex = a.entities.indexOf(ann);
+        a.encreEnCours = (t < 1) ? { objet: ann, debut: performance.now(), duree: 1e9, t } : null;
+        a.dessinerTout();
+        const cv = a.canvas, c = a.ctx;
+        const d = c.getImageData(0, 350, cv.width, 150).data;
+        let n = 0;
+        for (let i = 0; i < cv.width * 150; i++) {
+            const k = i * 4;
+            if (d[k + 3] > 60 && (d[k] + d[k + 1] + d[k + 2]) < 450) n++;
+        }
+        a.encreEnCours = null;
+        return n;
+    }, t);
+    /* Le total, mesuré sur la figure finie : c'est lui qui sert d'étalon. */
+    await page.evaluate(() => { window.app.replayIndex = null; window.app.encreEnCours = null; window.app.dessinerTout(); });
+    const total = await bandes().then(b => b.milieu);
+    const q1 = await aAvancement(0.25);
+    const q3 = await aAvancement(0.75);
+    ck('au quart du trait, un quart de l\'encre environ',
+       q1 > total * 0.12 && q1 < total * 0.45, `${q1} px sur ${total}`);
+    ck('aux trois quarts, les trois quarts environ',
+       q3 > total * 0.55 && q3 < total * 0.92, `${q3} px sur ${total}`);
+    ck('et les deux ne se valent pas (le trait avance vraiment)', q3 > q1 + 50,
+       `${q1} puis ${q3} px`);
+
+    /* Et le rejeu RÉEL passe bien par là : on échantillonne pendant la lecture.
+       Cette mesure-ci dépend du temps, elle ne sert donc qu'à vérifier que le
+       chemin est emprunté — ce qu'il dessine est mesuré au-dessus. */
+    const vu = await page.evaluate(async () => {
+        const a = window.app;
+        /* Deux relevés seulement surprenaient le trait en cours : une sonde qui
+           ne tient qu'à la vitesse de la machine finit par rougir sans raison.
+           Ralentir la LECTURE était la mauvaise réponse — cela retarde surtout
+           l'arrivée jusqu'au trait, et ma fenêtre d'échantillonnage expirait
+           avant : mesuré, zéro relevé. On garde donc la lecture vive et l'on
+           regarde deux fois plus souvent, deux fois plus longtemps. */
+        a.playbackSpeed = 300;
+        a.playFromStart();
+        let pris = 0, max = 0;
+        for (let k = 0; k < 80; k++) {
+            await new Promise(r => setTimeout(r, 50));
+            if (a.encreEnCours && a.encreEnCours.t > 0 && a.encreEnCours.t < 1) {
+                pris++; max = Math.max(max, a.encreEnCours.t);
+            }
+        }
+        a.stopAnimation();
+        return { pris, max: Math.round(max * 100) / 100 };
+    });
+    ck('pendant une vraie lecture, on surprend le trait en cours d\'écriture',
+       vu.pris > 0, `${vu.pris} relevé(s), avancement vu jusqu'à ${vu.max}`);
+    /* Remis d'aplomb pour la section suivante. */
+    await page.evaluate(() => {
+        const a = window.app;
+        a.encreEnCours = null; a.replayIndex = null; a.isPlaying = false;
+        a.dessinerTout();
+    });
+
     console.log('\n=== et l\'annulation défait les gestes dans l\'ordre inverse ===');
     const annuler = async (n) => {
         for (let k = 0; k < n; k++) {

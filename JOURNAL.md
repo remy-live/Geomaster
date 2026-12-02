@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent trois entrées à ce jour, et presque autant de
+Cent quatre entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -3832,3 +3832,38 @@ seconde ; c'est exactement le genre de demi-correction que ce fichier collection
 La mesure est en **pixels par bandes de la feuille**. Compter les objets de la
 liste n'aurait rien dit — la liste était déjà juste. C'est ce qu'on VOIT qui était
 faux, et une plainte d'utilisateur porte toujours sur ce qu'on voit.
+
+---
+
+### L'encre s'écrit
+
+Dans la même journée que l'entrée précédente, et c'est sa suite naturelle : une
+fois l'encre remise à son rang dans le rejeu, elle y **surgissait** d'un coup.
+Tout le reste de la figure se montre en train de se faire — la règle glisse, le
+compas tourne, le crayon court le long de l'instrument — et le trait à main levée,
+seul, apparaissait fini. Or dans une leçon rejouée, c'est souvent lui qui porte
+l'explication : la flèche qui désigne, le mot souligné.
+
+Il s'écrit donc, du premier point au dernier.
+
+**La durée suit la longueur, pas le nombre de points.** Un tracé est allégé avant
+d'être rangé — tolérance d'un demi-pixel à l'écran —, si bien que ses points sont
+serrés dans les courbes et très espacés dans les lignes droites. Avancer « d'un
+point par image » ferait filer le crayon dans les droites et le ferait ramper dans
+les virages. On mesure donc la longueur parcourue, et l'on coupe le trait à la
+fraction voulue, en interpolant le dernier bout.
+
+**Deux réglages de sonde faux avant le bon, et le second est instructif.** Le
+relevé chronométré — celui qui vérifie que le vrai rejeu emprunte bien ce chemin —
+ne surprenait le trait en cours d'écriture que **deux fois**. Une sonde qui ne
+tient qu'à la vitesse de la machine finit par rougir sans raison. J'ai donc
+ralenti la lecture : de 300 ms à 900 ms par étape. Résultat mesuré : **zéro
+relevé**. Ralentir la lecture ralentit surtout l'ARRIVÉE jusqu'au trait, et ma
+fenêtre d'échantillonnage de trois secondes expirait avant qu'il ne commence. La
+bonne réponse était l'inverse de l'évidence : garder la lecture vive, et regarder
+deux fois plus souvent, deux fois plus longtemps. Quatre relevés, stables sur deux
+passages.
+
+Et ce qui est réellement garanti ne tient pas à ce relevé : l'avancement est imposé
+à la main — un quart, trois quarts — et l'on compte l'encre. 187 pixels sur 786,
+puis 587. Le chronomètre ne sert qu'à montrer que le chemin est emprunté.
