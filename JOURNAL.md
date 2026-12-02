@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quatre entrées à ce jour, et presque autant de
+Cent cinq entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -3867,3 +3867,65 @@ passages.
 Et ce qui est réellement garanti ne tient pas à ce relevé : l'avancement est imposé
 à la main — un quart, trois quarts — et l'on compte l'encre. 187 pixels sur 786,
 puis 587. Le chronomètre ne sert qu'à montrer que le chemin est emprunté.
+
+---
+
+### Dix figures qui ne tenaient qu'une fois
+
+*« Le triangle équilatéral par consigne n'est équilatéral qu'une fois. »*
+
+Mesuré, et la plainte était plus large qu'elle ne le disait. Les **dix** figures
+que les consignes savent bâtir posaient des points libres, sans aucune relation :
+
+| figure | tirée par un sommet |
+|---|---|
+| équilatéral 4 cm | 1,89 / 4 / 2,5 cm, angles 131° 28° 21° |
+| carré 3 cm | 1,17 / 3 / 3 / 4,66 cm, angles 62° 149° 90° 59° |
+| rectangle 5 × 3 | angles 100° 111° 90° 59° |
+| pentagone régulier | deux angles sur cinq perdus |
+| triangle rectangle en A | l'angle droit devenu 172° |
+
+Le logiciel annonçait « Carré ABCD » et montrait un quadrilatère quelconque au
+premier geste de l'élève.
+
+**La relation nécessaire existait déjà.** Les figures magiques s'appuient depuis
+des semaines sur « tourner autour d'un centre, avec un rapport » — une rotation
+d'angle fixe suivie d'un agrandissement de rapport fixe. Tout sommet au-delà des
+deux premiers est l'image du second par cette transformation autour du premier :
+une seule règle, uniforme, pour les dix figures, et les deux premiers sommets
+deviennent les poignées. Tirer une poignée tourne et redimensionne la figure
+entière, qui garde tous ses angles et tous ses rapports de côtés. C'est exactement
+ce que son nom promet, et rien de plus.
+
+**Et cette règle a cassé un invariant que le logiciel croyait vrai.** Un
+commentaire l'écrivait en toutes lettres : *« un point construit sur DEUX points
+est un milieu — c'est la seule chose que Point.update() sache faire de deux
+parents »*. C'est faux depuis les figures magiques, et mon changement l'a rendu
+faux partout : une image par rotation a elle aussi deux points pour parents, sa
+source et son centre. Trois endroits en dépendaient, et la suite les a trouvés
+tous les trois :
+
+- `estMilieu` proposait le codage du milieu au sommet C d'un carré ;
+- `milieuDejaLa` **réutilisait le sommet C comme milieu de [AB]** : « Trace la
+  droite des milieux du triangle ABC » répondait « Droite des milieux (CD) » et
+  annonçait « 2,5 cm vaut la MOITIÉ de 4 cm » — une phrase fausse, écrite au
+  tableau ;
+- et une sonde comptait ces sommets parmi les milieux, les trouvant à 125 px du
+  milieu de leur côté.
+
+Le sous-type tranche désormais, comme dans `Point.update()` lui-même.
+
+**La sonde a failli déclarer dix figures conformes sans en bouger une.** « Écart
+max 0° » est aussi ce qu'on lit d'une figure immobile. J'ai donc ajouté la mesure
+du déplacement — et c'est elle qui a montré que mes dix gestes ne prenaient rien :
+l'outil qui déplace s'appelle `move`, et mon `setTool('select')` ne lève aucune
+erreur et ne déplace rien. Treize lignes vertes sur du vide, que seul ce
+garde-fou-là distinguait de treize lignes vertes sur du vrai.
+
+**Un centième de pixel, enfin.** Une sonde de voyage exigeait les coordonnées au
+centième près après enregistrement. Or un point tenu par une relation est
+RECALCULÉ à la lecture, et les coordonnées rangées sont quantifiées : le sommet G
+revenait à 341,46 au lieu de 341,45, soit un cinq-millième de centimètre. Exiger
+le chiffre au bit près interdirait à la figure de tenir sa forme ; les points se
+comparent donc à 0,05 px près, et tout le reste — noms, codages, remplissages,
+angles, énoncé — reste exigé à l'identique.

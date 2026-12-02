@@ -86,8 +86,33 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
   ck('l\'énoncé compte six lignes', depart.consignes.length === 6, String(depart.consignes.length));
   ck('dont une aux instruments', depart.instruments === '010000', depart.instruments);
 
+  /* UN POINT TENU PAR UNE RELATION EST RECALCULÉ À LA LECTURE, pas relu. Depuis
+     que les figures par consigne gardent leur forme, le troisième sommet d'un
+     triangle est l'image du second par une rotation autour du premier : à la
+     réouverture, sa place se déduit de celle des deux autres. Or les coordonnées
+     rangées sont quantifiées — mesuré, le sommet G revenait à 341,46 au lieu de
+     341,45, un CENTIÈME de pixel, soit un cinq-millième de centimètre. Exiger le
+     chiffre au bit près interdirait à la figure de tenir sa forme. On compare donc
+     les points avec cette tolérance-là, et elle seule : tout le reste — les noms,
+     les codages, les remplissages, les angles, l'énoncé — reste exigé à
+     l'identique, et un vrai déplacement se verrait mille fois plus grand. */
   const compare = (quoi, apres, champs) => {
     champs.forEach(c => {
+      if (c === 'pts') {
+        const lire = (s) => String(s).split('|').filter(Boolean).map(x => {
+          const [nom, xy] = x.split(':');
+          const [px, py] = String(xy).split(',').map(Number);
+          return { nom, x: px, y: py };
+        });
+        const u = lire(depart[c]), v = lire(apres[c]);
+        const pareil = u.length === v.length && u.every((q, i) => v[i].nom === q.nom
+          && Math.abs(v[i].x - q.x) <= 0.05 && Math.abs(v[i].y - q.y) <= 0.05);
+        const pires = u.map((q, i) => (v[i] ? Math.max(Math.abs(v[i].x - q.x), Math.abs(v[i].y - q.y)) : Infinity));
+        ck(`${quoi} : ${c}`, pareil, pareil
+          ? `${u.length} points, écart max ${Math.round(Math.max(...pires, 0) * 1000) / 1000} px`
+          : `${depart[c]} ≠ ${apres[c]}`);
+        return;
+      }
       const a = JSON.stringify(depart[c]), z = JSON.stringify(apres[c]);
       ck(`${quoi} : ${c}`, a === z, a === z ? undefined : `${a} ≠ ${z}`);
     });

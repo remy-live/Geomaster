@@ -24565,7 +24565,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                d'intersection, eux, ont pour parents des droites ou des cercles,
                qui n'ont pas de x. */
             estMilieu(e) {
-                return e instanceof Point
+                /* …ET QUI N'A PAS D'AUTRE RELATION. « Un point construit sur deux
+                   points est un milieu — c'est la seule chose que Point.update()
+                   sache faire de deux parents » : cette phrase, écrite ici, est
+                   devenue fausse. Une image par rotation ou par homothétie a elle
+                   aussi deux points pour parents — sa source et son centre — et
+                   c'est le cas de tous les sommets d'une figure qui garde sa
+                   forme. Sans ce filtre, le sommet C d'un carré ABCD passait pour
+                   le milieu de [AB] : le codage du milieu lui était proposé, et le
+                   trait [AB] se croyait déjà codé. C'est le sous-type qui tranche,
+                   comme dans Point.update() lui-même. */
+                return e instanceof Point && !e.subType
                     && (e.parents || []).filter(q => q && typeof q.x === 'number').length === 2;
             }
             /* LE SEGMENT DONT CE POINT EST LE MILIEU, s'il y en a un. « Quand on a
@@ -24644,8 +24654,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    premier — cela fait deux points au même endroit, deux codages,
                    et une figure qui dit deux fois la même chose. Le bon geste est
                    de MONTRER celui qui est déjà là. */
+                /* Deux parents ne suffisent pas à faire un milieu : une IMAGE par
+                   rotation ou par homothétie a elle aussi deux points pour parents,
+                   sa source et son centre. Mesuré : le sommet C d'un triangle ABC
+                   dont la forme est tenue a pour parents B et A, et il était pris
+                   pour le milieu de [AB] — « Trace la droite des milieux du
+                   triangle ABC » réutilisait donc le sommet C comme milieu et
+                   répondait « Droite des milieux (CD) », en annonçant 2,5 cm pour
+                   la moitié de 4 cm. Le sous-type tranche, comme dans
+                   Point.update() lui-même. */
                 return this.entities.find(e => e instanceof Point && e !== a && e !== b
-                    && (((e.parents || []).length === 2
+                    && ((!e.subType && (e.parents || []).length === 2
                          && ((e.parents[0] === a && e.parents[1] === b)
                           || (e.parents[0] === b && e.parents[1] === a)))
                         || MathUtils.dist(e.x, e.y, mx, my) <= tol)) || null;
@@ -41025,6 +41044,51 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.cslSegment(A, B);
                 return fait(`Corde [${A.label}${B.label}]`);
             }
+            /* UNE FIGURE GARDE SA FORME QUAND ON TIRE UN SOMMET.
+               « Le triangle équilatéral par consigne n'est équilatéral qu'une
+               fois. » Mesuré, et sur toute la famille : les dix figures que les
+               consignes savent bâtir — équilatéral, isocèle, rectangle en A,
+               carré, losange, rectangle, pentagone, hexagone, parallélogramme,
+               trapèze — posaient des points LIBRES, sans aucune relation. Un
+               carré de 3 cm tiré par un sommet devenait 1,17 / 3 / 3 / 4,66 cm
+               avec des angles de 62°, 149°, 90° et 59° ; l'équilatéral de 4 cm,
+               1,89 / 4 / 2,5. Le logiciel annonçait « Carré ABCD » et montrait un
+               quadrilatère quelconque au premier geste de l'élève.
+               Or la relation nécessaire existe depuis les figures magiques :
+               TOURNER AUTOUR D'UN CENTRE, avec un rapport. Tout sommet au-delà
+               des deux premiers est l'image du second par une rotation d'angle
+               fixe autour du premier, suivie d'un agrandissement de rapport fixe.
+               Les deux premiers sommets restent les poignées : les tirer tourne
+               et redimensionne la figure entière, qui garde tous ses angles et
+               tous ses rapports de côtés. C'est exactement ce que son nom promet.
+               DEUX PRÉCAUTIONS. Un point DÉJÀ sur la feuille garde sa liberté —
+               on ne s'approprie pas ce qu'un autre a posé. Et un point qui porte
+               déjà des parents est laissé tel quel : en mode détaillé, le
+               troisième sommet d'un triangle est le croisement de deux arcs de
+               compas, ce qui est mieux qu'une similitude. */
+            gmLierFigure(pts, neufs) {
+                if (!Array.isArray(pts) || pts.length < 3) return 0;
+                const A = pts[0], B = pts[1];
+                if (!A || !B) return 0;
+                const base = MathUtils.dist(A.x, A.y, B.x, B.y);
+                if (!(base > 1)) return 0;
+                const a0 = Math.atan2(B.y - A.y, B.x - A.x);
+                let n = 0;
+                for (let i = 2; i < pts.length; i++) {
+                    const p = pts[i];
+                    if (!p || (neufs && !neufs[i])) continue;
+                    if (p.parents && p.parents.length) continue;
+                    const d = MathUtils.dist(A.x, A.y, p.x, p.y);
+                    if (!(d > 0)) continue;
+                    p.parents = [B, A];
+                    p.subType = 'rotation';
+                    p.transParam = Math.atan2(p.y - A.y, p.x - A.x) - a0;
+                    p.transK = d / base;
+                    p.update();
+                    n++;
+                }
+                return n;
+            }
             /* LES DEUX DROITES QUI TIENNENT UN CENTRE.
                Un centre de triangle n'est pas une coordonnée : c'est le point
                commun de trois droites. Construit comme tel, il suit le triangle
@@ -43469,6 +43533,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    annoncé « Carré ABCD ». places, calculé plus haut, tient
                    compte d'eux ; et si la forme ne peut pas s'y poser, on l'a
                    refusée bien avant d'arriver ici. */
+                const neufs = coins.map((s, i) => !this.cslPointNomme(noms[i]));
                 const pts = coins.map((s, i) => {
                     const deja = this.cslPointNomme(noms[i]);
                     if (deja) return deja;
@@ -43476,6 +43541,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     this.addEntity(p);
                     return p;
                 });
+                /* La forme est tenue : les deux premiers sommets sont les
+                   poignées, les autres suivent. */
+                this.gmLierFigure(pts, neufs);
                 for (let i = 0; i < pts.length; i++) this.cslSegment(pts[i], pts[(i + 1) % pts.length]);
                 this.cslPoserPolygone(pts);
                 this._cslSujet = noms.slice();
@@ -44205,6 +44273,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     this.cslTriangleAuCompas(pA, pB, pC, a, b);
                     return fait(`Triangle ${A}${B}${C} — construction au compas`);
                 }
+                this.gmLierFigure([pA, pB, pC], [false, false, !dejaC]);
                 this.cslSegment(pA, pB); this.cslSegment(pB, pC); this.cslSegment(pC, pA);
                 this.cslPoserPolygone([pA, pB, pC]);
                 return fait(`Triangle ${A}${B}${C}`);
@@ -49454,7 +49523,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-02 · 16h';
+        window.GM_VERSION = '2026-12-02 · 18h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

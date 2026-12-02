@@ -141,7 +141,14 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
     const app = window.app;
     const P = {}; app.entities.forEach(e => { if (e instanceof Point && e.label) P[e.label] = e; });
     const ecart = [];
-    app.entities.filter(e => e instanceof Point && e.parents && e.parents.length === 2
+    /* DEUX PARENTS POINTS NE FONT PLUS UN MILIEU. Depuis que les figures par
+       consigne gardent leur forme, un sommet est l'image du second par une
+       rotation autour du premier : il a donc lui aussi deux points pour parents —
+       sa source et son centre. Cette sonde comptait de tels sommets parmi les
+       milieux et les trouvait à 125 px du milieu de leur côté. Le sous-type
+       tranche, comme dans Point.update() lui-même. */
+    app.entities.filter(e => e instanceof Point && !e.subType
+                             && e.parents && e.parents.length === 2
                              && e.parents[0] instanceof Point)
       .forEach(m => ecart.push(Math.round(Math.hypot(
         m.x - (m.parents[0].x + m.parents[1].x) / 2,
