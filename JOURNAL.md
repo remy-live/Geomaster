@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent une entrées à ce jour, et presque autant de
+Cent deux entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -3733,3 +3733,60 @@ n'apparaissent que si l'on corrige le sens **sans** le drapeau. Je l'ai vérifi�
 en remettant ce seul drapeau, et la sonde dit maintenant ce qu'elle mesure. Une
 sonde qui annonce un chiffre qu'elle n'a pas relevé est du même ordre que le
 logiciel qui annonce 59 et trace 58,6.
+
+---
+
+### La droite qui se rejouait à l'envers le lendemain
+
+Troisième dossier de la liste des restes, et celui qui touche directement
+quelqu'un qui **enregistre ses séances pour les rejouer en classe**.
+
+Un segment tracé à la main garde son sens pour toujours : ce sens est porté par
+l'**ordre de ses deux points**, et tous les chemins d'enregistrement gardent cet
+ordre. Une droite, non. Elle n'a pas deux bouts, elle a un axe — et c'est un
+drapeau, posé sur l'animation, qui dit « ceci vient d'une vraie main, suis sa
+direction ». Ce drapeau n'était écrit **nulle part** : ni dans le fichier `.json`,
+ni dans le lien compact.
+
+Mesuré, une droite tracée du 6 cm vers le 0 :
+
+| | avant | après |
+|---|---|---|
+| à chaud | 600 → 400 (juste) | 600 → 400 |
+| après le fichier `.json` | **400 → 600** | 600 → 400 |
+| après un lien de partage | **aucun crayon** | 600 → 400 |
+
+La troisième ligne cachait un second défaut, plus gros que le premier : le lien ne
+gardait pas non plus **ce qu'une animation est** — une pose d'instrument, ou un
+tracé. Le rejeu n'affiche de crayon que pour un tracé ; une séance rouverte depuis
+un lien montrait donc la règle glisser puis le trait paraître d'un coup, pour
+toutes les droites. Le lecteur du `.json`, lui, répare ce champ depuis longtemps,
+par une règle grossière — toute pose d'un des quatre instruments est tenue pour un
+tracé. Le lien l'écrit maintenant franchement, et retombe sur cette vieille règle
+pour les liens d'avant.
+
+**Trois mesures fausses avant la bonne.** C'est la vraie histoire de cette
+journée, et elle vaut mieux que la correction.
+
+Ma première mesure lançait le rejeu, attendait quatre secondes et demie, et
+prenait « le premier trait de crayon venu ». Elle annonçait que même **à chaud**
+le sens était faux sur la version d'avant, et juste sur la corrigée — alors que je
+n'avais touché à rien de ce qui joue en direct. J'ai relevé les entrées du plan de
+pose des deux côtés : **identiques** (sens = −1, de 400 vers 0). C'était donc le
+hasard du temps. Sans ce contrôle, j'aurais annoncé à l'utilisateur un défaut qui
+n'existait pas, et je me serais attribué une correction imaginaire. On fige
+désormais l'avancement à la main — un quart, trois quarts — et l'on compare.
+
+Puis le filtre. À la hauteur de la règle, il se pose **trois sortes de traits**,
+que j'ai fini par relever une à une : la droite finie, dessinée d'un bord du monde
+à l'autre (−100 → 3100) ; les **croix des deux points**, longues de 10 px ; et le
+crayon, qui part d'un bout fixe et s'allonge. Mon premier filtre (« plus de 20 px
+à la bonne hauteur ») attrapait la droite entière — relevé « 300600 → −299400 », un
+trait de six cents mille pixels que la sonde déclarait vert parce qu'il allait,
+par chance, dans le bon sens. Le deuxième attrapait une croix, et donnait
+« 305 » aux deux avancements. Le troisième garde ce qu'un crayon peut poser :
+plus de 30 px, moins que la portée de la règle, le plus long de ceux-là.
+
+Deux parasites, deux faux verts, et une fois un faux rouge. Une sonde qui ne sait
+pas exactement quel trait elle regarde ne mesure pas un logiciel : elle mesure un
+dessin.

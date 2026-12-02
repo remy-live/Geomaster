@@ -195,6 +195,107 @@ const RX = 300, RY = 460;
             images.recule === 0, images.recule ? `${images.recule} recul(s)` : 'aucun recul');
     }
 
+    /* ================================================================
+       UNE DROITE TRACÉE À LA MAIN GARDE SON SENS APRÈS ENREGISTREMENT.
+       Un segment s'en sort toujours : son sens est porté par l'ORDRE de ses deux
+       points, que tous les chemins d'enregistrement gardent. Une droite, non —
+       elle n'a pas deux bouts, elle a un axe, et c'est le drapeau « cette
+       animation vient d'une vraie main » qui décide du sens du crayon (voir
+       planRegle). Or ce drapeau n'était écrit NULLE PART : mesuré, il revenait
+       faux du fichier .json comme du lien compact. Une séance rouverte le
+       lendemain — le cas même de celle qui enregistre ses séances pour les
+       rejouer en classe — rejouait donc ses droites à l'envers, alors qu'elle
+       venait de les voir se tracer dans le bon sens avant de fermer.
+       ================================================================ */
+    console.log('\n=== une droite tracée à rebours, enregistrée, puis rejouée ===');
+    const poserDroite = () => page.evaluate(([RX, RY]) => {
+        const a = window.app;
+        a.entities = []; a.historyPast = [];
+        a.rulerWidget.x = RX; a.rulerWidget.y = RY; a.rulerWidget.angle = 0;
+        a.setTool('line');
+        a.render();
+    }, [RX, RY]);
+    /* ON FIGE L'AVANCEMENT AU LIEU DE COURIR APRÈS L'ANIMATION. Première
+       version de ce relevé : lancer le rejeu, attendre 4,5 s, prendre le premier
+       trait de crayon venu. Elle donnait « 300→320 » sur la version d'avant et
+       « 700→680 » sur la corrigée — une différence que le logiciel n'explique
+       pas : relevé des deux côtés, le plan de pose est le MÊME (sens = −1,
+       de 400 vers 0). C'était donc le hasard du temps, pas le sens du trait. On
+       pose l'index de rejeu, le drapeau d'animation et l'avancement à la main, on
+       demande un rendu, et l'on regarde où le crayon est arrivé — à un quart,
+       puis aux trois quarts. Le sens, c'est la différence des deux. */
+    const crayonA = (prog) => page.evaluate(([RY, prog]) => {
+        const a = window.app;
+        const anim = a.entities.filter(e => e.constructor.name === 'ToolAnimation').pop();
+        const dr = a.entities.filter(e => e.constructor.name === 'Line').pop();
+        if (!anim || !dr) return { erreur: 'droite ou animation absente' };
+        const i = a.entities.indexOf(anim);
+        const ctx = a.ctx;
+        const mt = ctx.moveTo.bind(ctx), lt = ctx.lineTo.bind(ctx);
+        let dep = null; const traits = [];
+        ctx.moveTo = (x, y) => { dep = { x, y }; mt(x, y); };
+        ctx.lineTo = (x, y) => { if (dep) traits.push({ ay: dep.y, ax: dep.x, bx: x, by: y }); lt(x, y); };
+        a.replayIndex = i; a.isToolAnimating = true;
+        a.applyInterpolation(anim, prog);
+        a.currentAnimProgress = prog;
+        a.dessinerTout();
+        ctx.moveTo = mt; ctx.lineTo = lt;
+        a.isToolAnimating = false; a.currentAnimProgress = undefined;
+        /* LE TRAIT DU CRAYON, ET LUI SEUL. À la hauteur de la règle il s'en pose
+           trois sortes, relevées une à une : la droite FINIE, d'un bord du monde
+           à l'autre (−100 → 3100) ; les croix des deux points, longues de 10 px ;
+           et le crayon, qui part d'un bout fixe et s'allonge (700 → 600 au quart
+           du rejeu, 700 → 400 aux trois quarts). Mes deux premiers filtres ont
+           attrapé l'un puis l'autre des parasites — la droite entière, puis une
+           croix — et la sonde a cru deux fois mesurer un sens. On garde donc ce
+           qu'un crayon peut poser : plus de 30 px, moins que la portée de la
+           règle, et le plus long de ceux-là. */
+        const miens = traits.filter(t => Math.abs(t.ay - RY) < 3 && Math.abs(t.by - RY) < 3
+                                      && Math.abs(t.bx - t.ax) > 30
+                                      && Math.abs(t.bx - t.ax) < 500)
+                            .sort((u, v) => Math.abs(v.bx - v.ax) - Math.abs(u.bx - u.ax));
+        if (!miens.length) return { erreur: 'aucun trait de crayon posé le long de la règle' };
+        const d = miens[0];
+        return { drapeau: !!anim.gestes,
+                 de: Math.round(d.ax), vers: Math.round(d.bx), n: miens.length };
+    }, [RY, prog]);
+
+    const sensDuCrayon = async (quoi) => {
+        const q = await crayonA(0.25), t = await crayonA(0.75);
+        if (q.erreur || t.erreur) { ck(quoi, false, q.erreur || t.erreur); return; }
+        /* La main est allée vers la GAUCHE : le crayon doit donc RECULER entre le
+           quart et les trois quarts du rejeu. */
+        ck(quoi, t.vers < q.vers - 20,
+           `crayon à ${q.vers} au quart, ${t.vers} aux trois quarts (drapeau de la main : ${q.drapeau})`);
+    };
+
+    /* On trace du 6 cm vers le 0 : la main va donc vers la GAUCHE. */
+    await poserDroite();
+    await glisser(300, 0);
+    await sensDuCrayon('à chaud, le crayon va vers la gauche');
+    const apres = async (quoi, faire) => {
+        await poserDroite();
+        await glisser(300, 0);
+        await page.evaluate(faire);
+        await sensDuCrayon(quoi);
+    };
+    await apres('après enregistrement et relecture du fichier, le sens tient', () => {
+        const a = window.app;
+        const json = JSON.stringify({ data: a.serialize() });
+        /* `deserialize` REND la liste, il ne la pose pas : l'appeler sans prendre
+           son résultat laisserait une feuille vide, où tout est vrai sans rien
+           prouver. */
+        a.entities = a.deserialize(JSON.parse(json).data);
+        a.render();
+    });
+    await apres('après un lien de partage, le sens tient aussi', () => {
+        const a = window.app;
+        const lien = a.getCompressedString();
+        a.entities = []; a.historyPast = [];
+        a.loadFromCompressedString(lien);
+        a.render();
+    });
+
     ck('aucune erreur de page', erreurs.length === 0, erreurs[0] || '');
     await nav.close();
     console.log(fail ? `\n\x1b[31m${fail} échec(s)\x1b[0m` : '\n\x1b[32mtout est vert\x1b[0m');

@@ -22031,6 +22031,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     10: { 3: 0, 4: 2, 5: 0, 7: 1, 8: 14, 9: -1, 10: -1 },
                     11: { 3: 0, 4: 2, 5: 0, 7: 1, 8: 14, 9: -1, 10: -1 },
                     12: { 5: 0, 6: 2, 7: 0 },
+                    13: { 12: 0, 13: 0 },
                     14: { 4: 0, 5: 1, 6: 0, 7: 2, 8: 100 },
                 };
                 /* Échappement minimal. Le format n'a que deux caractères interdits —
@@ -22094,7 +22095,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         const s = e.startState || {}; const end = e.endState || {};
                         const tIdx = (e.targetId && idMap.has(e.targetId)) ? idMap.get(e.targetId) : -1;
                         const ccw = e.counterClockwise ? 1 : 0;
-                        arr.push(e.widgetType, f(s.x || 0), f(s.y || 0), f(s.angle || 0), f(s.radius || 0), f(end.x || 0), f(end.y || 0), f(end.angle || 0), f(end.radius || 0), tIdx, ccw);
+                        /* Le drapeau de la main en fin de groupe, comme tout ce qui
+                           s'est ajouté ici : un lien d'avant, qui ne l'a pas, se
+                           relit exactement comme avant — sans geste, donc sans
+                           sens imposé, ce qu'il était. */
+                        arr.push(e.widgetType, f(s.x || 0), f(s.y || 0), f(s.angle || 0), f(s.radius || 0), f(end.x || 0), f(end.y || 0), f(end.angle || 0), f(end.radius || 0), tIdx, ccw, e.gestes ? 1 : 0,
+                            /* ET CE QUE L'ANIMATION EST : une POSE d'instrument, ou
+                               un TRACÉ. Le lien ne l'écrivait pas, et le lecteur ne
+                               le réparait pas — alors que celui du fichier .json le
+                               fait. Mesuré : une droite tracée à la règle, partagée
+                               par lien puis rejouée, ne montrait AUCUN crayon le long
+                               de la règle. L'instrument glissait et le trait
+                               paraissait d'un coup, parce que le rejeu exige une
+                               animation de type « trace » pour sortir le crayon. */
+                            e.originalType === 'trace' ? 1 : 0);
                     }
                     else if (e instanceof Point) {
                         let pStr = "";
@@ -22380,10 +22394,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                                 if (isFinite(rr) && rr > 0) p.radius = rr;
                                 return p;
                             };
-                            obj = new ToolAnimation(d[1], pose(d[2], d[3], d[4], d[5]),
-                                                          pose(d[6], d[7], d[8], d[9]));
+                            /* Un lien d'avant n'a pas ce champ : on retombe alors sur
+                               la réparation du fichier .json — toute pose d'un des
+                               quatre instruments y est tenue pour un tracé. Elle est
+                               grossière, mais c'est celle qui a toujours servi, et le
+                               rejeu n'affiche de crayon que si l'objet suivant est un
+                               trait. */
+                            let origType = d[1];
+                            if (d[13] !== undefined) { if (d[13] === "1") origType = 'trace'; }
+                            else if (['ruler', 'setsquare', 'compass', 'protractor'].includes(d[1])) origType = 'trace';
+                            obj = new ToolAnimation(origType, pose(d[2], d[3], d[4], d[5]),
+                                                              pose(d[6], d[7], d[8], d[9]));
+                            obj.widgetType = d[1];
                             obj.targetId = parseInt(d[10]);
                             obj.counterClockwise = (d[11] === "1");
+                            if (d[12] === "1") obj.gestes = true;
                         }
                         else if (typeId === 1) {
                             obj = new Point(parseFloat(d[1]), parseFloat(d[2]), d[3] || "");
@@ -27190,6 +27215,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                             endState: e.endState,
                             targetId: e.targetId,
                             counterClockwise: e.counterClockwise,
+                            /* « C'EST UNE VRAIE MAIN QUI A TRACÉ » — et cela décide
+                               du sens du rejeu. Pour un segment, le sens est porté
+                               par l'ordre de ses deux points, donc il survit à tout ;
+                               une DROITE n'a pas deux bouts, et sans ce drapeau le
+                               crayon repart du mauvais côté. Mesuré : il revenait
+                               faux du fichier comme du lien, si bien qu'une séance
+                               rouverte rejouait ses droites à l'envers. */
+                            gestes: e.gestes ? true : undefined,
                             /* « cet écartement a été réglé sur la règle graduée » :
                                une déclaration, pas un détail d'affichage. */
                             ecartementMesure: e.ecartementMesure || undefined,
@@ -27362,6 +27395,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         obj.widgetType = data.widgetType;
                         obj.targetId = data.targetId;
                         if (data.counterClockwise !== undefined) obj.counterClockwise = data.counterClockwise;
+                        if (data.gestes) obj.gestes = true;
                         if (data.ecartementMesure) obj.ecartementMesure = true;
                         if (data.ecartementDeclare) obj.ecartementDeclare = data.ecartementDeclare;
                     } else if (data.type === 'Point') {
@@ -49335,7 +49369,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-11-11 · 09h';
+        window.GM_VERSION = '2026-12-02 · 11h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
