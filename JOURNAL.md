@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent cinq entrées à ce jour, et presque autant de
+Cent six entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -26,6 +26,75 @@ une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
 
 ---
+
+### Un mode tableau, sans un bouton de plus
+
+*« En fait ta maquette c'est un mode spécial avec vraiment peu de choses sur du
+one shot. »* — *« On dessine et on ne peut pas bouger les points. »*
+
+La maquette dessinée la veille n'était pas une autre interface : c'était un
+**état** de celle-ci, celui du professeur devant sa classe. Elle est devenue un
+mode, et ce qu'il fallait trouver d'abord, c'est par où l'on y entre. Un bouton
+de plus en haut, c'était exactement ce qu'on ne voulait pas — la barre en porte
+déjà vingt-deux. L'appui long du projecteur était pris, il règle le
+grossissement. Reste le **cran** : le bouton projecteur en a maintenant trois,
+normal → projeté → tableau, et le troisième ne coûte rien à l'écran.
+
+**Ce que la classe voit alors, compté et non supposé.** La sonde ne croit pas
+une feuille de style sur parole : elle dénombre les cibles réellement visibles —
+tout ce qui se clique, boîte non nulle, dans le cadre du navigateur. **62 en
+mode ordinaire, 4 au tableau** : annuler, étape précédente, étape suivante,
+quitter. La feuille reprend la place : 1292 × 899 px devient 1400 × 950 sur une
+fenêtre de 1400 × 950, c'est-à-dire tout l'écran.
+
+**La figure ne saute pas.** L'en-tête et la colonne d'outils libèrent 50 px de
+haut et 90 de large ; sans rien faire, la figure aurait glissé d'autant, au
+moment même où l'on dit « regardez ». On mesure le cadre avant et après, et on
+rend à la vue ce que le gabarit lui a pris : le sommet A reste à (527 ; 351),
+**0 px d'écart**, à l'aller comme au retour. Le retour compense à son tour, si
+bien qu'un panoramique fait AU tableau est conservé en sortant — on ne restaure
+pas une vue enregistrée, on compense un gabarit.
+
+**Le verrou ne tient que la flèche.** Tiré de 143 px à la souris, un sommet se
+déplace de **0 px** au tableau et de **143 px** hors du tableau : les deux
+moitiés comptent, car « 0 px » est aussi ce que mesure une sonde qui n'a pas
+réussi à attraper son point. Mais on construit toujours : un tracé à la souris
+fait passer la feuille de 6 à 9 objets, et la règle, prise par sa zone de
+déplacement, suit la main **126 px pour un geste de 126 px**. C'était la demande
+expresse : *« il faut vraiment que les outils soient comme si on manipulait
+comme les outils de base de GéoMaster qui sont vraiment tops »* — ils n'ont pas
+été retouchés, le verrou est posé en amont, dans la seule branche de l'outil
+flèche.
+
+Il est posé **avant** la remise à zéro du rejeu, et c'est délibéré : un appui de
+trop sur la feuille ne doit pas rallumer d'un coup la figure qu'on dévoile étape
+par étape. Le bandeau du haut dit où l'on en est — pas un texte de son cru, mais
+celui qui est **attaché à l'étape**, le même que la barre de lecture affiche en
+petit et que le lien de la séance transporte ; entre deux marques, c'est la
+dernière posée qui parle. Ses lettres font **34 px**, et le message du logiciel,
+posé à 30 px du bas, passe maintenant au-dessus de la barre : c'est lui qui dit
+comment sortir.
+
+**Deux dégâts collatéraux, trouvés par la suite et pas par moi.**
+`probe-tableau.js` éteignait la projection en rappelant le bouton : avec trois
+crans, ce second appui entre au tableau — et comme le bouton y est caché, l'appui
+long qui suivait tombait sur un rectangle de taille nulle. Trois lignes de la
+sonde disent désormais « éteins » en toutes lettres ; c'est le compte des crans
+qui est mesuré ailleurs, à la souris. L'autre est plus instructive : la touche
+« Annuler » de la barre du tableau passait **devant le vrai Ctrl+Z** dans la
+recherche de commandes. Le logiciel avait déjà rencontré cette panne, au même
+endroit et pour la même raison — la barre des transformations fermée, dont le
+commentaire dit exactement cela. La règle existait ; il a suffi d'y inscrire la
+nouvelle barre.
+
+**Ce qui n'est pas fait, et qu'il ne faut pas croire fait.** Le plateau de
+crayons — sept crayons posés comme des objets, l'effaceur, l'appui long qui
+passe du trait plein au pointillé — et l'anneau de lettres qui renomme un point
+au doigt, prime comprise, sont les deux pas suivants. Et une question reste
+ouverte : éteindre la projection demande maintenant Échap ou « Quitter », le
+bouton n'étant plus là pour un troisième appui. C'est le prix du cran gratuit ;
+si l'habitude résiste, l'entrée du mode peut déménager sans rien changer
+d'autre.
 
 ### Ce qui répondait « oui » en faisant autre chose
 

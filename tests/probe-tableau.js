@@ -120,7 +120,12 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
   ck('l\'objet garde son épaisseur', propre.epaisseurObjet <= 3, String(propre.epaisseurObjet));
   ck('le SVG exporté n\'est pas grossi', propre.maxSVG === null || propre.maxSVG <= 3, String(propre.maxSVG));
 
-  await page.evaluate(() => window.app.basculerProjection()); await page.waitForTimeout(150);
+  /* ÉTEINDRE SE DIT MAINTENANT EN TOUTES LETTRES. Le bouton projecteur a
+     trois crans — normal, projection, tableau — et un second appui n'éteint
+     donc plus : il entre au tableau. Ce que cette ligne vérifie, c'est que la
+     projection éteinte rend l'épaisseur d'avant, pas le nombre de crans du
+     bouton (c'est probe-mode-tableau.js qui les compte, à la souris). */
+  await page.evaluate(() => window.app.basculerProjection(false)); await page.waitForTimeout(150);
   ck('on revient exactement à l\'épaisseur d\'avant', (await mesure()) === fin, `${await mesure()} vs ${fin}`);
 
   /* ================================================================
@@ -314,7 +319,7 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
     const d = (p.padding + (p.fontSize || 14) / 2) * app.facteurProjection;
     return p.isLabelHit(app.ctx, p.x, p.y - d);
   }));
-  await page.evaluate(() => window.app.basculerProjection()); await page.waitForTimeout(200);
+  await page.evaluate(() => window.app.basculerProjection(false)); await page.waitForTimeout(200);
   const retour = await ecart();
   ck('et le mode normal n\'a pas bougé d\'un pixel',
      retour.lettre === av.lettre && retour.blanc === av.blanc, JSON.stringify(retour));
@@ -390,7 +395,7 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
              facteur: a.facteurProjection || 1,
              etiquette: (document.getElementById('projValeur') || {}).textContent };
   });
-  await page.evaluate(() => { if ((window.app.facteurProjection || 1) > 1) window.app.basculerProjection(); });
+  await page.evaluate(() => { if ((window.app.facteurProjection || 1) > 1) window.app.basculerProjection(false); });
   const avant = await lire();
   ck('au départ, pas de panneau et le coefficient d\'usine',
      avant.ouvert === false && avant.coef === 2.2, JSON.stringify(avant));

@@ -8235,6 +8235,131 @@
                 display: none !important;
             }
         }
+
+        /* ======================================================================
+           MODE TABLEAU — le troisième cran du bouton projecteur.
+           L'écran se vide : il ne reste que la feuille, la consigne de l'étape
+           en grand, et quatre commandes assez grosses pour le doigt. Tout tient
+           à UNE classe sur <body> : rien de ceci n'existe tant qu'on n'est pas
+           au tableau, et l'interface ordinaire ne gagne pas un pixel.
+           ====================================================================== */
+        #gmTableauConsigne,
+        #gmTableauBarre {
+            display: none;
+        }
+
+        body.gm-tableau header,
+        body.gm-tableau .toolbar,
+        body.gm-tableau #tiroirOutils,
+        body.gm-tableau #rightPanel,
+        body.gm-tableau #panelToggle,
+        body.gm-tableau #replayBar,
+        body.gm-tableau #barrePages,
+        body.gm-tableau #zoomWidget,
+        body.gm-tableau #stylePalettePanel,
+        body.gm-tableau #instrumentsPalettePanel,
+        body.gm-tableau #instructionBox,
+        body.gm-tableau #gm-player-fab,
+        body.gm-tableau #gm-player-grip,
+        body.gm-tableau #gm-player-veil,
+        body.gm-tableau .floating-window {
+            display: none !important;
+        }
+
+        /* L'en-tête mesure 50 px et .main-container se réserve
+           calc(100% - 50px) : sans cette ligne, le bas de l'écran reste vide. */
+        body.gm-tableau .main-container {
+            height: 100% !important;
+        }
+
+        body.gm-tableau #gmTableauConsigne {
+            display: block;
+            position: fixed;
+            left: 0;
+            right: 0;
+            top: 0;
+            z-index: 10040;
+            padding: 18px 120px;
+            box-sizing: border-box;
+            text-align: center;
+            font-size: 34px;
+            line-height: 1.25;
+            font-weight: 600;
+            color: #0f172a;
+            background: rgba(255, 255, 255, .92);
+            border-bottom: 1px solid #e2e8f0;
+            /* La consigne se lit, elle ne se touche pas : la main qui trace
+               passe au travers. */
+            pointer-events: none;
+        }
+
+        body.gm-tableau #gmTableauBarre {
+            display: flex;
+            position: fixed;
+            left: 50%;
+            bottom: 18px;
+            transform: translateX(-50%);
+            z-index: 10040;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .94);
+            border: 1px solid #dbe2ea;
+            box-shadow: 0 8px 30px rgba(15, 23, 42, .18);
+        }
+
+        body.gm-tableau #gmTableauBarre button {
+            min-width: 64px;
+            height: 60px;
+            padding: 0 18px;
+            font-family: inherit;
+            font-size: 24px;
+            color: #0f172a;
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 16px;
+            cursor: pointer;
+        }
+
+        body.gm-tableau #gmTableauBarre button:active {
+            background: #e8eef6;
+        }
+
+        body.gm-tableau #gmTableauBarre #gmTbQuitter {
+            font-size: 20px;
+            color: #fff;
+            background: #0f172a;
+            border-color: #0f172a;
+        }
+
+        /* Le message passe AU-DESSUS de la barre : posé à 30 px du bas, il
+           disparaissait derrière elle — et c'est lui qui dit « Échap pour
+           sortir ». Il grossit aussi : au tableau, 14 px ne se lisent pas. */
+        body.gm-tableau #toast-notification {
+            bottom: 116px;
+            font-size: 20px;
+        }
+
+        body.gm-tableau #toast-notification.show {
+            bottom: 136px;
+        }
+
+        #gmTableauRang {
+            min-width: 70px;
+            text-align: center;
+            font-size: 22px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        /* Le bouton projecteur dit à quel cran il est : allumé au deuxième,
+           plein au troisième. Sans cela, deux crans se ressemblent. */
+        #btn-projection.gm-cran-tableau {
+            background: #0f172a !important;
+            color: #fff !important;
+        }
+
     </style>
    
 </head>
@@ -17531,8 +17656,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     if (ignorer) return;
                     /* La barre des transformations répond à une situation, comme une
                        boîte de dialogue : fermée, son « Annuler » n'annule rien — et
-                       il passait devant le vrai Ctrl+Z quand on cherchait « annuler ». */
-                    const barreTr = e.closest('#barreTransfo');
+                       il passait devant le vrai Ctrl+Z quand on cherchait « annuler ».
+                       La barre du mode tableau est du même bois : ses touches
+                       doublent des commandes qui existent déjà ailleurs, et hors
+                       du tableau elles n'ont pas lieu d'être proposées. Mesuré :
+                       sans cette ligne, son « Annuler » passait devant le vrai
+                       Ctrl+Z — exactement la même panne, au même endroit. */
+                    const barreTr = e.closest('#barreTransfo, #gmTableauBarre');
                     if (barreTr && getComputedStyle(barreTr).display === 'none') return;
                     /* Les réponses d'une boîte de dialogue (Confirmer, Annuler) et les
                        commandes du menu d'un objet ne veulent rien dire hors contexte :
@@ -23524,18 +23654,115 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.render();
                 return true;
             }
+            /* ==================================================================
+               TROIS CRANS SUR UN SEUL BOUTON. La figure normale, la figure
+               épaissie pour le mur, puis le TABLEAU : l'écran nu. Le troisième
+               cran ne coûte aucun bouton de plus — l'appui long du projecteur
+               sert déjà à régler le grossissement, et un bouton de plus en
+               haut, c'est exactement ce qu'on ne veut pas.
+               ================================================================== */
             basculerProjection(forcer) {
                 const coef = this.coefProjection();
-                this.facteurProjection = (forcer === undefined
-                    ? (this.facteurProjection > 1 ? 1 : coef)
-                    : (forcer ? coef : 1));
+                if (forcer === undefined) {
+                    if (this.modeTableau) { this.quitterTableau(); this.facteurProjection = 1; }
+                    else if (this.facteurProjection > 1) { this.entrerTableau(); }
+                    else { this.facteurProjection = coef; }
+                } else {
+                    if (!forcer) this.quitterTableau();
+                    this.facteurProjection = forcer ? coef : 1;
+                }
                 const btn = document.getElementById('btn-projection');
-                if (btn) btn.classList.toggle('active', this.facteurProjection > 1);
-                this.showToast(this.facteurProjection > 1
-                    ? "📽️ Mode projection × " + coef.toFixed(1).replace('.', ',')
-                        + " — appui long sur le bouton pour régler"
-                    : "Mode projection désactivé");
+                if (btn) {
+                    btn.classList.toggle('active', this.facteurProjection > 1);
+                    btn.classList.toggle('gm-cran-tableau', !!this.modeTableau);
+                }
+                this.showToast(this.modeTableau
+                    ? "🧑‍🏫 Mode tableau — l'écran est nu, la figure ne se déplace plus. Échap pour sortir."
+                    : (this.facteurProjection > 1
+                        ? "📽️ Mode projection × " + coef.toFixed(1).replace('.', ',')
+                            + " — encore un appui : le tableau. Appui long : combien grossir."
+                        : "Mode projection désactivé"));
                 this.render();
+            }
+            /* ENTRER AU TABLEAU NE DOIT PAS FAIRE SAUTER LA FIGURE. L'en-tête
+               et la colonne d'outils libèrent 50 px de haut et 90 de large : le
+               conteneur grandit vers le haut et vers la gauche, et la figure
+               glisserait d'autant — devant la classe, au moment même où l'on
+               dit « regardez ». On mesure le cadre avant et après, et on rend
+               à la vue ce que le gabarit lui a pris. Le retour fait l'inverse,
+               si bien qu'un panoramique fait AU tableau est conservé en
+               sortant : on ne restaure pas une vue, on compense un gabarit. */
+            entrerTableau() {
+                if (this.modeTableau) return false;
+                const c = this.canvas.parentElement;
+                const avant = c.getBoundingClientRect();
+                this.modeTableau = true;
+                document.body.classList.add('gm-tableau');
+                const apres = c.getBoundingClientRect();
+                this.view.x += (avant.left - apres.left);
+                this.view.y += (avant.top - apres.top);
+                this.majTableau(true);
+                this.render();
+                return true;
+            }
+            quitterTableau() {
+                if (!this.modeTableau) return false;
+                const c = this.canvas.parentElement;
+                const avant = c.getBoundingClientRect();
+                this.modeTableau = false;
+                document.body.classList.remove('gm-tableau');
+                const apres = c.getBoundingClientRect();
+                this.view.x += (avant.left - apres.left);
+                this.view.y += (avant.top - apres.top);
+                const btn = document.getElementById('btn-projection');
+                if (btn) btn.classList.remove('gm-cran-tableau');
+                this.render();
+                return true;
+            }
+            /* Le bandeau du tableau n'invente pas de consigne : il montre le
+               texte attaché à l'étape où l'on est — le même que la barre de
+               lecture affiche en petit, celui que le lien de la séance
+               transporte. Entre deux marques, c'est la dernière posée qui
+               parle, puisque c'est elle qu'on est en train de faire. Rien
+               d'attaché : rien à lire, et le bandeau ne prend pas la place. */
+            texteEtapeCourante() {
+                const si = this.stepInstructions || {};
+                const n = this.entities.length;
+                const cur = (this.replayIndex === null || this.replayIndex === undefined)
+                    ? n : this.replayIndex;
+                for (let k = cur; k >= 0; k--) {
+                    if (si[k]) return String(si[k]);
+                }
+                return '';
+            }
+            /* Appelé depuis render(), donc des dizaines de fois par seconde
+               pendant qu'on tire un instrument : on ne touche au DOM que si la
+               ligne à écrire a changé. C'est la règle déjà suivie par le
+               curseur de progression. */
+            majTableau(force) {
+                if (!this.modeTableau) return;
+                const nEnt = this.entities.length;
+                const posee = (this.replayIndex === null || this.replayIndex === undefined)
+                    ? nEnt : this.replayIndex;
+                const cle = nEnt + '\u00a6' + posee + '\u00a6'
+                    + Object.keys(this.stepInstructions || {}).join(',');
+                if (!force && cle === this._cleTableau) return;
+                this._cleTableau = cle;
+                const bandeau = document.getElementById('gmTableauConsigne');
+                if (bandeau) {
+                    const t = this.texteEtapeCourante();
+                    bandeau.textContent = t;
+                    bandeau.style.visibility = t ? 'visible' : 'hidden';
+                }
+                const rang = document.getElementById('gmTableauRang');
+                if (rang) {
+                    const b = this.bornesEtapes();
+                    const n = this.entities.length;
+                    const cur = (this.replayIndex === null || this.replayIndex === undefined)
+                        ? n : this.replayIndex;
+                    const i = b.indexOf(cur);
+                    rang.textContent = (i < 0 || b.length < 2) ? '' : i + '/' + (b.length - 1);
+                }
             }
             ouvrirLoupeProjection() {
                 const f = this.facteurProjection || 1;
@@ -24324,6 +24551,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                             this.selectedObject = null;
                             document.getElementById('contextMenu').style.display = 'none';
                             this.render();
+                        } else if (this.modeTableau) {
+                            /* Au tableau l'en-tête est cachée : Échap est la
+                               sortie de secours, et elle rend tout l'écran. */
+                            this.basculerProjection(false);
                         } else {
                             this.setTool('move');
                         }
@@ -26561,6 +26792,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.replayIndex = cible;
                 this.fastForward(cible);
                 this.render();
+                this.majTableau(true);
                 const rang = bornes.indexOf(cible);
                 const consigne = (this.stepInstructions || {})[cible];
                 this.showToast(`${rang < 0 ? '' : rang + '/' + (bornes.length - 1)}`
@@ -30227,6 +30459,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     if (!targetCtx && !this.isExporting) {
                         this.majFeuilleVide();
                         this.majCurseurRejeu();
+                        this.majTableau();
                     }
                 }
             }
@@ -32914,6 +33147,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     return;
                 }
 
+                /* AU TABLEAU, ON CONSTRUIT — ON NE DÉPLACE PAS. Devant la
+                   classe, la main qui montre un sommet le tire avec elle, et la
+                   figure qu'on vient de démontrer devient fausse. Le verrou est
+                   POSÉ ICI, avant la remise à zéro du rejeu : un appui de trop
+                   sur la feuille ne doit pas non plus rallumer d'un coup la
+                   figure qu'on dévoile étape par étape. Il ne tient que l'outil
+                   flèche : les instruments se prennent et se tournent comme
+                   toujours — leur saisie a rendu la main bien plus haut — et
+                   tous les outils de tracé créent comme toujours. */
+                if (this.modeTableau && this.currentTool === 'move') return;
                 if (this.replayIndex !== null && this.replayIndex < this.entities.length) this.replayIndex = this.entities.length;
                 if (this.currentTool === 'move') {
                     // handlePointerMove ne déplace le point saisi que si tactileMode
@@ -49523,7 +49766,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-02 · 18h';
+        window.GM_VERSION = '2026-12-03 · 11h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
@@ -53619,6 +53862,19 @@ var qrcode = function() {
             }
         })();
     </script>
+    <!-- ======================================================================
+         MODE TABLEAU — l'écran nu. Deux éléments, invisibles tant que <body>
+         ne porte pas la classe gm-tableau : la consigne de l'étape en grand,
+         et les commandes, assez grosses pour le doigt, là où la main se pose.
+         ====================================================================== -->
+    <div id="gmTableauConsigne" aria-live="polite"></div>
+    <div id="gmTableauBarre" role="toolbar" aria-label="Mode tableau">
+        <button type="button" id="gmTbUndo" onclick="app.undo()" aria-label="Annuler">↶</button>
+        <button type="button" id="gmTbPrev" onclick="app.allerEtape(-1)" aria-label="Étape précédente">⏴</button>
+        <span id="gmTableauRang"></span>
+        <button type="button" id="gmTbNext" onclick="app.allerEtape(1)" aria-label="Étape suivante">⏵</button>
+        <button type="button" id="gmTbQuitter" onclick="app.basculerProjection(false)">Quitter</button>
+    </div>
 </body>
 
 </html>
