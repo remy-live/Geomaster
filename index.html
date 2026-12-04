@@ -8445,8 +8445,8 @@
             z-index: 10040;
             align-items: center;
             justify-content: center;
-            gap: 8px;
-            padding: 12px 18px;
+            gap: 6px;
+            padding: 12px 14px;
             background: rgba(255, 255, 255, .96);
             border-top: 1px solid #dbe2ea;
             box-shadow: 0 -6px 24px rgba(15, 23, 42, .10);
@@ -8456,14 +8456,14 @@
         .gm-tb-groupe {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
         }
 
         .gm-tb-rangee {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
+            gap: 6px;
             width: 100%;
             flex-wrap: wrap;
         }
@@ -8749,6 +8749,73 @@
             background: #0f172a;
         }
 
+        #gmNomsModale {
+            display: none;
+        }
+
+        body.gm-tableau #gmNomsModale.ouverte {
+            display: block;
+            position: fixed;
+            z-index: 10045;
+            width: 430px;
+            max-width: calc(100vw - 32px);
+            box-sizing: border-box;
+            padding: 16px 20px 14px;
+            border-radius: 18px;
+            background: #fff;
+            border: 1px solid #dbe2ea;
+            box-shadow: 0 14px 40px rgba(15, 23, 42, .18);
+        }
+
+        .gm-nm-ligne {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            margin-top: 10px;
+        }
+
+        .gm-nm-label {
+            font-size: 15px;
+            color: #475569;
+        }
+
+        body.gm-tableau #gmNomsModale #gmNomsFermer {
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            font-size: 17px;
+            line-height: 1;
+            color: #475569;
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        body.gm-tableau #gmNomsModale .gm-nm-choix,
+        body.gm-tableau #gmNomsModale .gm-nm-rangement,
+        body.gm-tableau #gmNomsModale .gm-nm-style {
+            font-family: inherit;
+            font-size: 15px;
+            color: #475569;
+            background: #fff;
+            border: none;
+            border-right: 1px solid #cbd5e1;
+            padding: 9px 14px;
+            cursor: pointer;
+        }
+
+        body.gm-tableau #gmNomsModale .gm-rj-vitesses > button:last-child {
+            border-right: none;
+        }
+
+        body.gm-tableau #gmNomsModale .actif {
+            font-weight: 600;
+            color: #fff;
+            background: #0f172a;
+        }
+
         .gm-rj-fleche {
             position: absolute;
             bottom: -9px;
@@ -8762,9 +8829,9 @@
         }
 
         body.gm-tableau #gmTableauBarre button {
-            min-width: 58px;
-            height: 58px;
-            padding: 0 12px;
+            min-width: 54px;
+            height: 54px;
+            padding: 0 10px;
             font-family: inherit;
             font-size: 24px;
             color: #0f172a;
@@ -8780,11 +8847,14 @@
             background: #e8eef6;
         }
 
+        /* 54 px, et non 58 : à vingt touches la barre débordait et « Quitter »
+           tombait sur une seconde rangée — or c'est UNE barre qu'on veut. On
+           ne descend pas plus bas : 54 px, c'est encore deux fois la pulpe. */
         body.gm-tableau #gmTableauBarre .gm-tb-outil,
         body.gm-tableau #gmTableauBarre .gm-tb-crayon {
-            width: 58px;
-            min-width: 58px;
-            height: 58px;
+            width: 54px;
+            min-width: 54px;
+            height: 54px;
             padding: 0;
             display: flex;
             flex-direction: column;
@@ -8862,7 +8932,7 @@
         }
 
         #gmTableauRang {
-            min-width: 54px;
+            min-width: 48px;
             text-align: center;
             font-size: 22px;
             font-weight: 600;
@@ -24277,6 +24347,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (!this.modeTableau) return false;
                 this.fermerCouronneLettres();
                 this.fermerModaleRejeu();
+                this.fermerModaleNoms();
                 /* On ne laisse rien tourner derrière soi : ni lecture, ni
                    boucle, ni demi-boucle commencée. Le tiroir qui porte les
                    bornes est caché ici — une boucle oubliée rejouerait sans
@@ -24399,6 +24470,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 sp.id = 'gmTbSansPoints';
                 sp.addEventListener('click', () => this.basculerSansPoints());
                 bC.appendChild(sp);
+                /* « Mets une icône lettre » : c'est le A qu'on cherche des yeux
+                   quand on veut faire paraître ou disparaître les noms. */
+                const nm = document.createElement('button');
+                nm.type = 'button';
+                nm.className = 'gm-tb-outil';
+                nm.id = 'gmTbNoms';
+                nm.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                    + 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+                    + '<path d="M4 20h16" stroke-width="1.6"/><path d="M7 16l5-11 5 11"/>'
+                    + '<path d="M9 12h6"/></svg>';
+                nm.setAttribute('aria-label', 'Les noms des points : les montrer, les cacher, choisir le point');
+                nm.addEventListener('click', () => this.ouvrirModaleNoms());
+                bC.appendChild(nm);
                 /* Le bandeau s'écrit d'une touche : on le branche une seule
                    fois, en même temps que la trousse. */
                 const bandeau = document.getElementById('gmTableauConsigne');
@@ -24423,6 +24507,26 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    de plus, et non deux poignées à dessiner : on ne réécrit pas
                    un glisser-déposer que le navigateur sait faire, au doigt
                    comme à la souris. */
+                const fnm = document.getElementById('gmNomsFermer');
+                if (fnm && !fnm.dataset.branche) {
+                    fnm.dataset.branche = '1';
+                    fnm.addEventListener('click', () => this.fermerModaleNoms());
+                }
+                document.querySelectorAll('.gm-nm-choix').forEach((b2) => {
+                    if (b2.dataset.branche) return;
+                    b2.dataset.branche = '1';
+                    b2.addEventListener('click', () => this.montrerNomsTableau(b2.dataset.noms === '1'));
+                });
+                document.querySelectorAll('.gm-nm-rangement').forEach((b2) => {
+                    if (b2.dataset.branche) return;
+                    b2.dataset.branche = '1';
+                    b2.addEventListener('click', () => this.rangementNomsTableau(b2.dataset.auto === '1'));
+                });
+                document.querySelectorAll('.gm-nm-style').forEach((b2) => {
+                    if (b2.dataset.branche) return;
+                    b2.dataset.branche = '1';
+                    b2.addEventListener('click', () => this.styleDuPointTableau(b2.dataset.style));
+                });
                 const fermer = document.getElementById('gmRjFermer');
                 if (fermer && !fermer.dataset.branche) {
                     fermer.dataset.branche = '1';
@@ -24456,6 +24560,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const b = document.getElementById('gmTbPlay');
                 const barre = document.getElementById('gmTableauBarre');
                 if (!m || !b) return false;
+                this.fermerModaleNoms();
                 m.classList.add('ouverte');
                 const rb = b.getBoundingClientRect();
                 const hb = barre ? barre.offsetHeight : 90;
@@ -24478,6 +24583,59 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             modaleRejeuOuverte() {
                 const m = document.getElementById('gmRejeuModale');
                 return !!(m && m.classList.contains('ouverte'));
+            }
+            /* ==================================================================
+               LES NOMS DES POINTS, sous la même forme que les réglages du rejeu :
+               une touche, une petite modale au-dessus d'elle. Les trois réglages
+               qu'elle porte EXISTENT DÉJÀ dans la palette de style — montrer les
+               noms, les ranger tout seuls, choisir la marque du point : on les
+               amène au tableau, on ne les réécrit pas.
+               ================================================================== */
+            ouvrirModaleNoms() {
+                const m = document.getElementById('gmNomsModale');
+                const b = document.getElementById('gmTbNoms');
+                const barre = document.getElementById('gmTableauBarre');
+                if (!m || !b) return false;
+                this.fermerModaleRejeu();
+                m.classList.add('ouverte');
+                const rb = b.getBoundingClientRect();
+                const hb = barre ? barre.offsetHeight : 90;
+                const larg = m.offsetWidth || 430;
+                let x = rb.left + rb.width / 2 - larg / 2;
+                x = Math.max(16, Math.min(x, window.innerWidth - larg - 16));
+                m.style.left = Math.round(x) + 'px';
+                m.style.bottom = (hb + 12) + 'px';
+                const fl = m.querySelector('.gm-rj-fleche');
+                if (fl) fl.style.left = Math.round(rb.left + rb.width / 2 - x) + 'px';
+                this.majTableau(true);
+                return true;
+            }
+            fermerModaleNoms() {
+                const m = document.getElementById('gmNomsModale');
+                if (!m || !m.classList.contains('ouverte')) return false;
+                m.classList.remove('ouverte');
+                return true;
+            }
+            modaleNomsOuverte() {
+                const m = document.getElementById('gmNomsModale');
+                return !!(m && m.classList.contains('ouverte'));
+            }
+            montrerNomsTableau(montrer) {
+                if (!!this.globalLabelsEnabled !== !!montrer) this.toggleGlobalLabelState();
+                this.majTrousseTableau();
+                return !!this.globalLabelsEnabled;
+            }
+            rangementNomsTableau(auto) {
+                const etat = !!(this.autoPlaceLabelsMode || this.isAutoLabelMode);
+                if (etat !== !!auto) this.toggleAutoLabelMode();
+                this.majTrousseTableau();
+                return !!(this.autoPlaceLabelsMode || this.isAutoLabelMode);
+            }
+            styleDuPointTableau(style) {
+                this.setGlobalPointStyle(style);
+                this.majTrousseTableau();
+                this.render();
+                return this.defaultPointStyle;
             }
             /* TROIS CRANS, CEUX DE L'INTERFACE ÉLÈVE : 0,5×, 1×, 2×. Le nombre
                est une DURÉE de pas (500 ms à vitesse normale), donc deux fois
@@ -24572,6 +24730,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.majTableau(true);
                 this.render();
                 return { a, b };
+            }
+            /* Un trait terminé efface les points QU'IL A FAIT NAÎTRE, pas les
+               autres : ni celui qu'on avait posé avant, ni celui qu'il a trouvé
+               sous la mine. */
+            denuderTrait(obj) {
+                if (!this.modeTableau || !this.sansPoints || !obj) return 0;
+                const nes = this.nesDuGeste || [];
+                if (!nes.length) return 0;
+                let n = 0;
+                [obj.p1, obj.p2, obj.center].forEach((p) => {
+                    if (!p || nes.indexOf(p) < 0) return;
+                    p.visible = false;
+                    p.showLabel = false;
+                    p.label = '';
+                    n++;
+                });
+                return n;
             }
             basculerSansPoints() {
                 this.sansPoints = !this.sansPoints;
@@ -24726,6 +24901,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     const tete = document.getElementById('gmRjTete');
                     if (tete) tete.style.left = pc(Math.max(0, Math.min(n, pos))) + '%';
                 }
+                const nm2 = document.getElementById('gmTbNoms');
+                if (nm2) nm2.classList.toggle('actif', !!this.globalLabelsEnabled);
+                document.querySelectorAll('.gm-nm-choix').forEach((b2) => {
+                    b2.classList.toggle('actif', (b2.dataset.noms === '1') === !!this.globalLabelsEnabled);
+                });
+                const rangeAuto = !!(this.autoPlaceLabelsMode || this.isAutoLabelMode);
+                document.querySelectorAll('.gm-nm-rangement').forEach((b2) => {
+                    b2.classList.toggle('actif', (b2.dataset.auto === '1') === rangeAuto);
+                });
+                document.querySelectorAll('.gm-nm-style').forEach((b2) => {
+                    b2.classList.toggle('actif', b2.dataset.style === (this.defaultPointStyle || 'cross'));
+                });
                 const vit = this.playbackSpeed || 500;
                 document.querySelectorAll('.gm-rj-vitesse').forEach((b2) => {
                     b2.classList.toggle('actif', parseInt(b2.dataset.vitesse, 10) === vit);
@@ -24767,6 +24954,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 const n = this.entities.length;
                 if (!n) return false;
+                /* LE PASSAGE CHOISI PASSE AVANT LES ÉTAPES. « Le play ne
+                   fonctionne pas entre les crans du switch » : on posait les
+                   deux poignées sur un passage, on appuyait sur ▶ — et la
+                   lecture repartait de là où elle en était, jusqu'à l'étape
+                   suivante, sans rien savoir des bornes qu'on venait de poser.
+                   Dès que les poignées ne tiennent plus la figure entière, elles
+                   DÉSIGNENT ce qu'on veut voir : le ▶ joue ce passage-là. */
+                const bA = Math.max(0, Math.min(n, this.loopStartIndex | 0));
+                const bB = (this.loopEndIndex > 0) ? Math.min(n, this.loopEndIndex) : n;
+                if (bA > 0 || bB < n) {
+                    this.replayIndex = bA;
+                    this.fastForward(bA);
+                    this.arretTableau = bB;
+                    this.resumeAnimation();
+                    this.majTableau(true);
+                    return bB;
+                }
                 const bornes = this.bornesEtapes();
                 let cur = (this.replayIndex === null || this.replayIndex === undefined) ? n : this.replayIndex;
                 /* Figure terminée : on efface le tableau et l'on repart du
@@ -25062,7 +25266,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     + '\u00a6' + (this.isPlaying ? 1 : 0) + (this.isLooping ? 1 : 0)
                     + (this.sansPoints ? 1 : 0)
                     + '\u00a6' + (this.loopStartIndex | 0) + '-' + (this.loopEndIndex | 0)
-                    + '\u00a6' + (this.playbackSpeed | 0) + (this.modaleRejeuOuverte() ? 'o' : 'f');
+                    + '\u00a6' + (this.playbackSpeed | 0) + (this.modaleRejeuOuverte() ? 'o' : 'f')
+                    + '\u00a6' + (this.globalLabelsEnabled ? 1 : 0) + (this.defaultPointStyle || '')
+                    + (this.modaleNomsOuverte() ? 'o' : 'f')
+                    + ((this.autoPlaceLabelsMode || this.isAutoLabelMode) ? 1 : 0);
                 if (!force && cle === this._cleTableau) return;
                 this._cleTableau = cle;
                 this.majTrousseTableau();
@@ -25885,7 +26092,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                                couronne, puis les réglages du rejeu, et le mode
                                en dernier. */
                             if (!this.fermerCouronneLettres()
-                                && !this.fermerModaleRejeu()) this.quitterTableau();
+                                && !this.fermerModaleRejeu()
+                                && !this.fermerModaleNoms()) this.quitterTableau();
                         } else {
                             this.setTool('move');
                         }
@@ -30643,16 +30851,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     newPoint.showLabel = this.globalLabelsEnabled;
                     newPoint.color = this.globalStyle.color;
                     newPoint.pointStyle = this.defaultPointStyle;
-                    /* TRAITS SANS POINTS. C'est ici, et nulle part ailleurs,
-                       qu'un point naît : la bascule du tableau vaut donc pour le
-                       segment, la droite, la demi-droite et le cercle d'un coup.
-                       Et seulement pour un point NEUF — un point existant est
-                       rendu plus haut, intact : on ne fait pas disparaître ce
-                       qu'un autre geste a posé. */
+                    /* TRAITS SANS POINTS : ON NOTE LE POINT, ON NE LE CACHE PAS
+                       ENCORE. « Le point posé devrait fonctionner même si trait
+                       sans point est activé. » La bascule cachait tout point
+                       neuf, y compris celui qu'on venait de poser exprès : on
+                       appuyait sur la feuille et rien n'apparaissait. On retient
+                       donc les points nés DANS CE GESTE, et ce sont eux — et eux
+                       seuls — qu'un trait terminé effacera. Un point posé d'un
+                       appui ne devient jamais le point de personne. */
                     if (this.modeTableau && this.sansPoints) {
-                        newPoint.visible = false;
-                        newPoint.showLabel = false;
-                        newPoint.label = '';
+                        if (!this.nesDuGeste) this.nesDuGeste = [];
+                        this.nesDuGeste.push(newPoint);
                     }
                     this.addEntity(newPoint);
                 }
@@ -34557,7 +34766,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 /* Un réglage qu'on oublie de fermer finit par couvrir la
                    figure : la modale du rejeu se referme dès que la main
                    retourne à la feuille. */
-                if (this.modeTableau) this.fermerModaleRejeu();
+                if (this.modeTableau) { this.fermerModaleRejeu(); this.fermerModaleNoms(); }
+                /* Chaque appui ouvre un nouveau geste : les points nés du
+                   précédent ne lui appartiennent plus. C'est ce qui distingue
+                   le point qu'on A POSÉ de celui qu'un trait vient d'ajouter. */
+                this.nesDuGeste = [];
                 if (this.modeTableau && this.currentTool === 'move') return;
                 if (this.replayIndex !== null && this.replayIndex < this.entities.length) this.replayIndex = this.entities.length;
                 if (this.currentTool === 'move') {
@@ -36066,6 +36279,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                                     if (this.currentTool === 'ray') newObj = new Ray(this.creationStartPoint, endPoint);
                                     if (this.currentTool === 'circle') newObj = new Circle(this.creationStartPoint, endPoint);
                                     newObj.color = this.globalStyle.color; newObj.lineWidth = this.globalStyle.width; newObj.dash = [...this.globalStyle.dash];
+                                    this.denuderTrait(newObj);
 
                                     // Animation « tracé à la règle / à l'équerre ».
                                     // Sans elle, le rejeu n'affiche pas le crayon : isLinearTracing
@@ -36160,6 +36374,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                                 const p1 = this.createPointAt(endX, endY);
                                 let newObj = (this.currentTool === 'parallel') ? new ParallelLine(p1, this.referenceObject) : new PerpendicularLine(p1, this.referenceObject);
                                 newObj.color = this.globalStyle.color; newObj.lineWidth = this.globalStyle.width; newObj.dash = [...this.globalStyle.dash];
+                                this.denuderTrait(newObj);
                                 this.addEntity(newObj); this.updateDependents();
                                 if (this.isAutoLabelMode) this.autoPlaceLabels([p1]);
                                 this.saveState();
@@ -36244,6 +36459,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         if (this.currentTool === 'circle') newObj = new Circle(this.creationStartPoint, endPoint);
                         if (newObj) {
                             newObj.color = this.globalStyle.color; newObj.lineWidth = this.globalStyle.width; newObj.dash = [...this.globalStyle.dash];
+                            this.denuderTrait(newObj);
                             
                             if (!this.lastUsedWidgetForCreation) {
                                 const w1 = this.getNearbyWidget(this.creationStartPoint.x, this.creationStartPoint.y);
@@ -36280,6 +36496,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     const p1 = this.createPointAt(this.mousePos.x, this.mousePos.y);
                     let newObj = (this.currentTool === 'parallel') ? new ParallelLine(p1, this.referenceObject) : new PerpendicularLine(p1, this.referenceObject);
                     newObj.color = this.globalStyle.color; newObj.lineWidth = this.globalStyle.width; newObj.dash = [...this.globalStyle.dash];
+                    this.denuderTrait(newObj);
                     this.addEntity(newObj); this.updateDependents();
                     if (this.isAutoLabelMode) this.autoPlaceLabels([p1]);
                     this.saveState();
@@ -51183,7 +51400,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-05 · 16h';
+        window.GM_VERSION = '2026-12-05 · 19h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
@@ -55316,6 +55533,41 @@ var qrcode = function() {
          sur une seconde rangée : il lui prenait cinquante pixels de haut en
          permanence pour un réglage qu'on touche une fois par leçon.
          ====================================================================== -->
+    <!-- ======================================================================
+         LES NOMS DES POINTS. « Rajouter un bouton d'affiche ou non des noms des
+         points — mets une icône lettre, et quand on appuie dessus on peut aussi
+         choisir le mode. » Même forme que les réglages du rejeu : une touche,
+         une petite modale au-dessus d'elle, et rien qui reste à l'écran.
+         ====================================================================== */ -->
+    <div id="gmNomsModale" role="dialog" aria-label="Noms des points">
+        <div class="gm-rj-tete-ligne">
+            <span class="gm-rj-titre">Les noms des points</span>
+            <button type="button" id="gmNomsFermer" aria-label="Fermer">✕</button>
+        </div>
+        <div class="gm-nm-ligne">
+            <span class="gm-nm-label">Les lettres</span>
+            <div class="gm-rj-vitesses" role="group" aria-label="Afficher les noms">
+                <button type="button" class="gm-nm-choix" data-noms="1">Afficher</button>
+                <button type="button" class="gm-nm-choix" data-noms="0">Masquer</button>
+            </div>
+        </div>
+        <div class="gm-nm-ligne">
+            <span class="gm-nm-label">Rangement</span>
+            <div class="gm-rj-vitesses" role="group" aria-label="Rangement des noms">
+                <button type="button" class="gm-nm-rangement" data-auto="1">Automatique</button>
+                <button type="button" class="gm-nm-rangement" data-auto="0">À la main</button>
+            </div>
+        </div>
+        <div class="gm-nm-ligne">
+            <span class="gm-nm-label">Le point</span>
+            <div class="gm-rj-vitesses" role="group" aria-label="Style du point">
+                <button type="button" class="gm-nm-style" data-style="cross">Croix</button>
+                <button type="button" class="gm-nm-style" data-style="dot">Disque</button>
+                <button type="button" class="gm-nm-style" data-style="pixel">Point fin</button>
+            </div>
+        </div>
+        <div class="gm-rj-fleche" aria-hidden="true"></div>
+    </div>
     <div id="gmRejeuModale" role="dialog" aria-label="Réglages du rejeu">
         <div class="gm-rj-tete-ligne">
             <span class="gm-rj-titre">Rejouer</span>

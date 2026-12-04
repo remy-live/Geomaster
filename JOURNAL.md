@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent douze entrées à ce jour, et presque autant de
+Cent treize entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -26,6 +26,45 @@ une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
 
 ---
+
+### Le point qu'on pose, le passage qu'on choisit, et la lettre
+
+*« Le point posé devrait fonctionner même si trait sans point est activé. »* —
+*« Rajouter un bouton d'affiche ou non des noms des points : mets une icône
+lettre, et quand on appuie dessus on peut aussi choisir le mode. »* — *« Le play
+ne fonctionne pas entre les crans du switch. »*
+
+**Un point qu'on pose n'est le point de personne.** La bascule « traits sans
+points » cachait tout point neuf — y compris celui qu'on venait de poser
+exprès : on appuyait sur la feuille et rien n'apparaissait. Elle cachait au
+mauvais moment. Elle ne cache plus à la naissance : on retient les points nés
+**dans le geste en cours**, et c'est un **trait terminé** qui efface les siens,
+eux seuls. Un appui qui ne produit aucun trait laisse donc son point, visible et
+nommé ; un trait tiré d'un bout à l'autre naît nu. Mesuré des deux côtés :
+bascule allumée, un appui pose 1 point et il est visible ; un glissement pose
+2 points, 0 montré, 0 nommé, et le segment est bien là.
+
+**Le play ignorait les bornes qu'on venait de poser.** On plaçait les deux
+poignées sur un passage, on appuyait sur ▶ — et la lecture repartait d'où elle
+en était, jusqu'à l'étape suivante, sans rien savoir du passage choisi. Mesuré
+sur la version d'avant : bornes posées à 4 et 8, **départ à 0, arrêt à 5**. Dès
+que les poignées ne tiennent plus la figure entière, elles **désignent** ce
+qu'on veut voir : le ▶ joue ce passage-là — départ à 4, arrêt à 8.
+
+**Et la lettre.** Une touche « A » dans la barre, et la même forme que les
+réglages du rejeu : une petite modale au-dessus d'elle, trois lignes — les
+lettres (afficher / masquer), leur rangement (automatique / à la main), la
+marque du point (croix / disque / point fin). Les trois réglages **existaient
+déjà** dans la palette de style ; on les amène au tableau, on ne les réécrit
+pas. La sonde ne croit pas le drapeau sur parole : elle compte les lettres que
+la **feuille** porte — neuf avant, zéro après « Masquer », neuf de nouveau
+après « Afficher ».
+
+**Vingt touches, et la barre a maigri de quatre pixels.** À 58 px la barre
+débordait et « Quitter » tombait sur une seconde rangée — or c'est *une* barre
+qu'on veut. Les touches passent à 54 px, ce qui est encore deux fois la pulpe
+d'un doigt. En dessous, il faudrait en retirer une plutôt que de les rétrécir :
+la sonde tient ce plancher.
 
 ### Le rejeu dans une modale, et la couronne resserrée
 

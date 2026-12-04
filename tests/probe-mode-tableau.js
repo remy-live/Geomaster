@@ -230,8 +230,11 @@ const ck = (nom, ok, detail) => {
        mode ne promet pas quatre cibles, il promet PEU de cibles et des cibles
        GROSSES. On exige donc les deux ensemble — moins de vingt, et pas une
        en dessous de 56 px de haut. */
-    ck('il reste moins de vingt-cinq cibles, et les touches font 56 px au moins',
-       e2.cibles < 25 && e2.pluspetite >= 56,
+    /* 54 px et non 56 : à vingt touches la barre débordait sur une seconde
+       rangée, et c'est UNE barre qu'on veut. 54 px, c'est encore deux fois la
+       pulpe d'un doigt ; on ne descendra pas plus bas sans retirer une touche. */
+    ck('il reste moins de vingt-cinq cibles, et les touches font 54 px au moins',
+       e2.cibles < 25 && e2.pluspetite >= 54,
        `${e0.cibles} cibles en mode ordinaire, ${e2.cibles} au tableau — la plus petite touche fait ${e2.pluspetite} px`);
     ck('la feuille a repris la place de l\'en-tête et des outils',
        e2.feuille.w > e0.feuille.w + 80 && e2.feuille.h > e0.feuille.h + 40,
@@ -246,8 +249,8 @@ const ck = (nom, ok, detail) => {
     ck('il n\'y a qu\'une barre, et elle ne mange pas l\'écran',
        e2.ilots === 1 && e2.gmTableauBarre.h <= 170,
        `${e2.ilots} îlot(s), ${e2.gmTableauBarre.w}×${e2.gmTableauBarre.h} px`);
-    ck('la barre du tableau est là, et ses touches font 56 px ou plus',
-       e2.gmTableauBarre.la && e2.gmTbQuitter.la && e2.gmTbQuitter.h >= 56,
+    ck('la barre du tableau est là, et ses touches font 54 px ou plus',
+       e2.gmTableauBarre.la && e2.gmTbQuitter.la && e2.gmTbQuitter.h >= 54,
        `barre ${e2.gmTableauBarre.w}×${e2.gmTableauBarre.h}, « Quitter » ${e2.gmTbQuitter.w}×${e2.gmTbQuitter.h}`);
 
     console.log('\n=== 3. la figure ne saute pas en entrant ===');
@@ -363,9 +366,9 @@ const ck = (nom, ok, detail) => {
     console.log('\n=== 7. la trousse : instruments, crayons, pointill\u00e9s, trac\u00e9 libre, gomme, lien ===');
     ck('elle n\'existe pas tant qu\'on n\'est pas allé au tableau', trousseAvant === 0,
        `${trousseAvant} touche(s) avant la première entrée, ${e2.trousse} après`);
-    ck('et elle en porte treize', e2.trousse === 13,
-       `${e2.trousse} touches : quatre instruments, cinq crayons, les pointillés, `
-       + `le tracé libre, la gomme et la bascule « sans points »`);
+    ck('et elle en porte quatorze', e2.trousse === 14,
+       `${e2.trousse} touches : quatre instruments, cinq crayons, les pointillés, le tracé `
+       + `libre, la gomme, la bascule « sans points » et les noms des points`);
 
     const styleCourant = () => page.evaluate(() => {
         const a = window.app, st = a.globalStyle || {};
@@ -374,7 +377,12 @@ const ck = (nom, ok, detail) => {
             largeur: st.width,
             pointille: (st.dash || []).length,
             outil: a.currentTool,
-            allumes: Array.from(document.querySelectorAll('#gmTableauBarre button.actif')).map(b => b.id),
+            /* Les crayons et la gomme : ce dont parlent ces contrôles. La
+               touche des noms s'allume aussi, mais elle dit autre chose — les
+               mêler ferait rougir « le rouge est seul allumé » pour une raison
+               qui n'a rien à voir avec les crayons. */
+            allumes: Array.from(document.querySelectorAll('#gmTableauBarre button.actif'))
+                .map(b => b.id).filter(id => /^gmTbCrayon-|^gmTbGomme$/.test(id)),
         };
     });
     /* Ce que le crayon trace VRAIMENT : on relit le dernier segment posé sur la
@@ -833,6 +841,35 @@ const ck = (nom, ok, detail) => {
     ck('tirer la poignée de début ramène la figure à cette étape',
        glisse.i === plan.bornes[1] && String(glisse.max) === String(plan.n),
        `étape ${glisse.i}, curseur gradué jusqu'à ${glisse.max} pour ${plan.n} objets`);
+    /* « LE PLAY NE FONCTIONNE PAS ENTRE LES CRANS DU SWITCH. » On pose les
+       deux poignées sur un passage, on appuie sur ▶ — et la lecture repartait
+       de là où elle en était, jusqu'à l'étape suivante, sans rien savoir des
+       bornes qu'on venait de poser. */
+    const passage = await page.evaluate((n) => {
+        const a = window.app;
+        a.isLooping = false;
+        if (a.isPlaying) a.stopAnimation();
+        /* On ralentit POUR MESURER LE DÉPART : à 40 ms par pas, la lecture a
+           déjà traversé le passage avant qu'on ait pu lire où elle commence,
+           et la sonde dirait « départ à 8 » d'une lecture partie de 4. */
+        a.playbackSpeed = 500;
+        a.loopStartIndex = Math.max(1, Math.floor(n / 4));
+        a.loopEndIndex = Math.max(a.loopStartIndex + 2, Math.floor(n / 2));
+        a.replayIndex = n;
+        if (a.majTableau) a.majTableau(true);
+        return { a: a.loopStartIndex, b: a.loopEndIndex };
+    }, plan.n);
+    await clicTb('#gmTbPlay');
+    await page.waitForTimeout(120);
+    const departPassage = await page.evaluate(() => ({ i: window.app.replayIndex,
+                                                       joue: !!window.app.isPlaying,
+                                                       arret: window.app.arretTableau }));
+    const finPassage = await attendreArret();
+    ck('▶ joue le passage posé entre les deux poignées',
+       departPassage.i === passage.a && departPassage.joue === true
+       && finPassage.i === passage.b,
+       `départ à ${departPassage.i} (borne ${passage.a}), arrêt à ${finPassage.i} (borne ${passage.b})`);
+
     /* LA VITESSE : trois crans, ceux de l'interface élève. */
     const v1 = await page.evaluate(() => {
         const b = document.querySelector('.gm-rj-vitesse[data-vitesse="250"]');
@@ -853,6 +890,66 @@ const ck = (nom, ok, detail) => {
     ck('toucher la feuille referme les réglages', mFerme.ouverte === false,
        `ouverte : ${mFerme.ouverte}`);
     await page.evaluate(() => { const a = window.app; a.playbackSpeed = a.vitesseAvant || 500; });
+
+    console.log('\n=== 12 bis. les noms des points ===');
+    const noms = () => page.evaluate(() => {
+        const m = document.getElementById('gmNomsModale');
+        const r = m ? m.getBoundingClientRect() : null;
+        const a = window.app;
+        return {
+            ouverte: !!(m && m.classList.contains('ouverte')),
+            h: r ? Math.round(r.height) : 0,
+            touche: !!document.querySelector('#gmTbNoms.actif'),
+            montres: !!a.globalLabelsEnabled,
+            style: a.defaultPointStyle,
+            /* Ce que la FEUILLE porte : on ne croit pas le drapeau sur parole. */
+            lettresVues: a.entities.filter(e => e instanceof Point
+                && e.showLabel !== false && (e.label || '') !== '').length,
+            choix: Array.from(document.querySelectorAll('#gmNomsModale .actif'))
+                .map(b => b.textContent.trim()).join(','),
+        };
+    });
+    await page.evaluate(() => { const a = window.app; a.sansPoints = false; a.setTool('segment'); if (a.majTableau) a.majTableau(true); });
+    await clicTb('#gmTbNoms');
+    await page.waitForTimeout(250);
+    const n1 = await noms();
+    ck('la touche « A » ouvre les réglages des noms',
+       n1.ouverte === true && n1.h <= 240 && n1.lettresVues > 0,
+       `${n1.h} px, ${n1.lettresVues} lettres sur la feuille, choix : ${n1.choix}`);
+    await page.evaluate(() => {
+        const b = document.querySelector('.gm-nm-choix[data-noms="0"]');
+        if (b) b.click();
+    });
+    await page.waitForTimeout(200);
+    const n2 = await noms();
+    ck('« Masquer » retire les lettres de la feuille, pour de bon',
+       n2.montres === false && n2.lettresVues === 0 && n2.touche === false,
+       `${n2.lettresVues} lettre(s) visible(s), touche allumée : ${n2.touche}`);
+    await page.evaluate(() => {
+        const b = document.querySelector('.gm-nm-choix[data-noms="1"]');
+        if (b) b.click();
+    });
+    await page.waitForTimeout(200);
+    const n3 = await noms();
+    ck('et « Afficher » les rend', n3.montres === true && n3.lettresVues === n1.lettresVues,
+       `${n3.lettresVues} lettre(s) (il y en avait ${n1.lettresVues})`);
+    await page.evaluate(() => {
+        const b = document.querySelector('.gm-nm-style[data-style="dot"]');
+        if (b) b.click();
+    });
+    await page.waitForTimeout(200);
+    const n4 = await noms();
+    ck('le style du point se choisit, et la touche choisie s\'allume',
+       n4.style === 'dot' && /Disque/.test(n4.choix), `${n4.style} — ${n4.choix}`);
+    await page.evaluate(() => {
+        const b = document.querySelector('.gm-nm-style[data-style="cross"]');
+        if (b) b.click();
+    });
+    await page.mouse.click(1150, 300);
+    await page.waitForTimeout(200);
+    const n5 = await noms();
+    ck('toucher la feuille referme ces réglages aussi', n5.ouverte === false,
+       `ouverte : ${n5.ouverte}`);
 
     console.log('\n=== 13. des traits sans points ===');
     /* UNE LECTURE EN COURS VERROUILLE L'INTERFACE — c'est la règle du
@@ -892,6 +989,23 @@ const ck = (nom, ok, detail) => {
        JSON.stringify(sansPoints));
     ck('et le trait, lui, est bien là', sansPoints.traits > avecPoints.traits,
        `${avecPoints.traits} segments, puis ${sansPoints.traits}`);
+    /* « Le point posé devrait fonctionner même si trait sans point est
+       activé. » La bascule cachait tout point neuf, celui qu'on venait de
+       poser exprès compris : on appuyait sur la feuille et rien n'apparaissait.
+       Elle ne doit effacer que les points qu'un TRAIT fait naître. */
+    const avantPose = await page.evaluate(() => window.app.entities
+        .filter(e => e instanceof Point).length);
+    await page.mouse.click(1180, 250);
+    await page.waitForTimeout(200);
+    const pose = await page.evaluate((avant) => {
+        const a = window.app;
+        const pts = a.entities.filter(e => e instanceof Point);
+        const neufs = pts.slice(avant);
+        return { nes: neufs.length, vus: neufs.filter(p => p.visible !== false).length,
+                 sansPoints: !!a.sansPoints };
+    }, avantPose);
+    ck('bascule allumée, un point POSÉ d\'un appui reste visible',
+       pose.sansPoints === true && pose.nes === 1 && pose.vus === 1, JSON.stringify(pose));
     await clicTb('#gmTbSansPoints');
     const retour = await tracerLa(940, 560);
     ck('éteinte, les points reviennent',
