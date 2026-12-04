@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent treize entrées à ce jour, et presque autant de
+Cent quatorze entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -26,6 +26,37 @@ une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
 
 ---
+
+### On entrait au tableau les mains vides
+
+*« J'ai l'impression que ça ne marche pas, le fait de poser un point quand rien
+n'est dessiné. »*
+
+C'était vrai, et la raison est embarrassante parce qu'elle vient d'une
+correction précédente. Le mode tableau **verrouille la flèche** : au tableau on
+construit, on ne déplace pas. Mais c'est la flèche qu'on avait en main en
+entrant — l'outil par défaut du logiciel. Sur une feuille vide, un appui
+tombait donc dans un outil verrouillé : **zéro point**, mesuré. Avec une figure
+déjà là, on prenait un crayon avant de faire quoi que ce soit et l'on ne
+rencontrait jamais le trou ; c'est précisément pourquoi la sonde ne l'avait pas
+vu — elle choisissait toujours un outil avant de mesurer.
+
+**On entre maintenant avec un crayon en main.** Le segment prend la place de la
+flèche : un appui pose son point, un glissement tire son trait. Un outil de
+tracé déjà choisi n'est pas touché. Mesuré sur une feuille vide : 1 point né,
+1 point visible — contre 0 sur la version d'avant.
+
+**Et la sonde a mal frappé avant de bien frapper.** Son premier appui était
+lancé à la main, sans le mouvement de souris qui le précède d'ordinaire : il
+posait **deux** points. Elle aurait signalé un défaut qui n'appartenait qu'à sa
+façon de taper. Elle frappe maintenant à la vraie souris, et compte 1.
+
+**Un passage n'est choisi que si quelqu'un l'a choisi.** En réparant le ▶, j'ai
+trouvé l'autre moitié du même piège : `loopEndIndex` traîne parfois la taille
+d'une figure plus ancienne — mesuré, 3 pour une figure qui en compte 16 — et le
+▶ se serait mis à rejouer un passage que personne n'avait demandé. Les bornes
+repartent donc de la figure entière à chaque entrée dans le mode, et le ▶ ne
+joue un passage que si une poignée a été tirée.
 
 ### Le point qu'on pose, le passage qu'on choisit, et la lettre
 

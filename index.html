@@ -24335,6 +24335,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    forcément être activé ». Deux réglages indépendants, deux
                    boutons voisins : celui qui épaissit les traits se prend
                    avant d'entrer, quand on en veut. */
+                /* ON ENTRE AVEC UN CRAYON EN MAIN. « J'ai l'impression que ça
+                   ne marche pas, le fait de poser un point quand rien n'est
+                   dessiné. » Mesuré : sur une feuille vide, un appui ne posait
+                   RIEN — l'outil en main était la flèche, et la flèche est
+                   justement verrouillée ici. Elle n'a plus rien à faire au
+                   tableau : on construit. Le segment prend sa place, celui
+                   dont un appui pose le point et un glissement tire le trait.
+                   Un outil de tracé déjà choisi n'est pas touché. */
+                if (this.currentTool === 'move') this.setTool('segment');
+                /* Les bornes repartent de la figure ENTIÈRE : celles d'une
+                   séance précédente ne veulent plus rien dire ici. */
+                this.loopStartIndex = 0;
+                this.loopEndIndex = this.entities.length;
+                this.passageChoisiTableau = false;
                 const bt = document.getElementById('btn-tableau');
                 if (bt) bt.classList.add('active');
                 this.showToast("🧑‍🏫 Mode tableau — l'écran est nu et la figure "
@@ -24717,6 +24731,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 this.loopStartIndex = a;
                 this.loopEndIndex = b;
+                this.passageChoisiTableau = true;
                 /* ON VOIT CE QU'ON CHOISIT. La poignée qu'on tient amène la
                    figure à SON étape : au début si l'on tient le début, à la fin
                    si l'on tient la fin. Sans cela on choisit un passage à
@@ -24963,7 +24978,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    DÉSIGNENT ce qu'on veut voir : le ▶ joue ce passage-là. */
                 const bA = Math.max(0, Math.min(n, this.loopStartIndex | 0));
                 const bB = (this.loopEndIndex > 0) ? Math.min(n, this.loopEndIndex) : n;
-                if (bA > 0 || bB < n) {
+                /* ET SEULEMENT SI QUELQU'UN L'A CHOISI. loopEndIndex traîne
+                   parfois la taille d'une figure plus ancienne — mesuré : 3
+                   pour une figure qui en compte 16 — et le ▶ se serait mis à
+                   jouer un passage que personne n'avait demandé. */
+                if (this.passageChoisiTableau && (bA > 0 || bB < n)) {
                     this.replayIndex = bA;
                     this.fastForward(bA);
                     this.arretTableau = bB;
@@ -51400,7 +51419,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-05 · 19h';
+        window.GM_VERSION = '2026-12-05 · 21h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

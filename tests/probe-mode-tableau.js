@@ -124,6 +124,7 @@ const ck = (nom, ok, detail) => {
         const st = a.globalStyle || {};
         o.couleur = st.color;
         o.largeur = st.width;
+        o.outil = a.currentTool;
         o.trousse = document.querySelectorAll('#gmTbCrayons button, #gmTbInstruments button').length;
         /* Les îlots posés en bas de l'écran : il ne doit y en avoir qu'un. */
         o.ilots = Array.from(document.querySelectorAll('body > div')).filter(el => {
@@ -265,7 +266,41 @@ const ck = (nom, ok, detail) => {
        e2.couleur === e1.couleur && e2.largeur === e1.largeur,
        `${e1.couleur} à ${e1.largeur} px, puis ${e2.couleur} à ${e2.largeur} px`);
 
+    /* ON ENTRE AVEC UN CRAYON EN MAIN. « J'ai l'impression que ça ne marche
+       pas, le fait de poser un point quand rien n'est dessiné » : sur une
+       feuille vide, un appui ne posait RIEN, parce que l'outil en main était la
+       flèche — et la flèche est justement verrouillée ici. */
+    ck('le mode donne un outil de tracé, pas la flèche', e2.outil !== 'move',
+       `outil en main : ${e2.outil}`);
+    const garde = await page.evaluate(() => {
+        const a = window.app;
+        a._gardeFigure = a.entities.slice();
+        a.entities = []; a.render();
+        return a.entities.length;
+    });
+    /* À LA VRAIE SOURIS : un appui lancé à la main, sans le mouvement qui le
+       précède, posait DEUX points — la sonde aurait signalé un défaut qui
+       n'appartient qu'à sa façon de frapper. */
+    await page.mouse.click(300, 250);
+    await page.waitForTimeout(250);
+    const surVide = await page.evaluate(() => {
+        const a = window.app;
+        const r = { vide: 0,
+                    pts: a.entities.filter(e => e instanceof Point).length,
+                    vus: a.entities.filter(e => e instanceof Point && e.visible !== false).length };
+        a.entities = a._gardeFigure || [];
+        a._gardeFigure = null;
+        a.render();
+        return r;
+    });
+    ck('et sur une feuille VIDE, un appui pose son point',
+       garde === 0 && surVide.pts === 1 && surVide.vus === 1, JSON.stringify(surVide));
+
     console.log('\n=== 4. le verrou : on ne déplace plus les points ===');
+    /* Le verrou ne tient que la FLÈCHE, et le mode ne la donne plus : on la
+       reprend ici, sinon le geste tracerait un segment et le point ne
+       bougerait pas pour une tout autre raison. */
+    await page.evaluate(() => window.app.setTool('move'));
     await page.waitForTimeout(100);
     await tirer(e2.A.x, e2.A.y, 130, -60);
     const e3 = await ecran();
@@ -702,6 +737,9 @@ const ck = (nom, ok, detail) => {
         const n = a.entities.length;
         /* Deux étapes posées à des index connus : ce sont les mêmes bornes qui
            donnent le « 3/7 » de la barre, on n'en invente pas d'autres. */
+        /* Des bornes neutres : loopEndIndex traîne la taille d'une figure
+           plus ancienne, et c'est le PAS-À-PAS qu'on mesure ici. */
+        a.loopStartIndex = 0; a.loopEndIndex = n; a.passageChoisiTableau = false;
         a.stepInstructions[Math.max(1, Math.floor(n / 3))] = 'un tiers';
         a.stepInstructions[Math.max(2, Math.floor(2 * n / 3))] = 'deux tiers';
         a.replayIndex = n;
@@ -855,6 +893,7 @@ const ck = (nom, ok, detail) => {
         a.playbackSpeed = 500;
         a.loopStartIndex = Math.max(1, Math.floor(n / 4));
         a.loopEndIndex = Math.max(a.loopStartIndex + 2, Math.floor(n / 2));
+        a.passageChoisiTableau = true;
         a.replayIndex = n;
         if (a.majTableau) a.majTableau(true);
         return { a: a.loopStartIndex, b: a.loopEndIndex };
