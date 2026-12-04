@@ -8244,7 +8244,6 @@
            au tableau, et l'interface ordinaire ne gagne pas un pixel.
            ====================================================================== */
         #gmTableauConsigne,
-        #gmTableauTrousse,
         #gmTableauBarre,
         #gmCouronne {
             display: none;
@@ -8383,39 +8382,64 @@
            qui écrit les prend ; « Quitter » est à l'autre bout de l'écran, aussi
            loin que possible du geste qu'on répète. Une seule barre les aurait
            mis côte à côte. */
-        body.gm-tableau #gmTableauTrousse,
+        /* Le bandeau se touche : il ne se contente plus de se lire. */
+        body.gm-tableau #gmTableauConsigne {
+            pointer-events: auto;
+            cursor: text;
+        }
+
+        body.gm-tableau #gmTableauConsigne.vide {
+            font-size: 22px;
+            font-weight: 500;
+            color: #94a3b8;
+        }
+
+        body.gm-tableau #gmTableauConsigneChamp {
+            width: 100%;
+            box-sizing: border-box;
+            font: inherit;
+            font-size: 34px;
+            font-weight: 600;
+            color: #0f172a;
+            text-align: center;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid #1e63a8;
+            outline: none;
+            padding: 0 0 4px;
+        }
+
+        /* UNE SEULE BARRE, AU MILIEU DU BAS. Les instruments, les crayons et
+           les commandes y sont trois groupes séparés par un filet. Deux îlots
+           — la trousse à gauche, les commandes à droite — ont vécu le temps
+           d'une version : « ne fais qu'une barre en bas, pas deux barres ». */
+        /* UNE RÉGLETTE QUI PREND TOUT LE BAS. Elle a d'abord été deux îlots
+           flottants, puis une pastille centrée : « ne fais qu'une barre en
+           bas, pas deux barres », « une barre allongée qui prend tout le
+           bas ». Elle est donc posée d'un bord à l'autre, comme la réglette
+           où l'on range vraiment ses instruments — et la feuille s'arrête
+           nettement au-dessus, au lieu de passer dessous. */
         body.gm-tableau #gmTableauBarre {
             display: flex;
             position: fixed;
-            bottom: 18px;
+            left: 0;
+            right: 0;
+            bottom: 0;
             z-index: 10040;
             align-items: center;
-            gap: 10px;
-            padding: 10px 14px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, .94);
-            border: 1px solid #dbe2ea;
-            box-shadow: 0 8px 30px rgba(15, 23, 42, .18);
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 18px;
+            background: rgba(255, 255, 255, .96);
+            border-top: 1px solid #dbe2ea;
+            box-shadow: 0 -6px 24px rgba(15, 23, 42, .10);
             flex-wrap: wrap;
-        }
-
-        /* La trousse tient sur UNE ligne tant qu'il reste la place des
-           commandes à droite : mesurée, elle demande 790 px et la barre 430.
-           En dessous, elle se replie sur deux lignes plutôt que de passer
-           dessous. */
-        body.gm-tableau #gmTableauTrousse {
-            left: 18px;
-            max-width: calc(100vw - 500px);
-        }
-
-        body.gm-tableau #gmTableauBarre {
-            right: 18px;
         }
 
         .gm-tb-groupe {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
         }
 
         .gm-tb-separateur {
@@ -8425,9 +8449,9 @@
         }
 
         body.gm-tableau #gmTableauBarre button {
-            min-width: 64px;
-            height: 60px;
-            padding: 0 18px;
+            min-width: 58px;
+            height: 58px;
+            padding: 0 12px;
             font-family: inherit;
             font-size: 24px;
             color: #0f172a;
@@ -8438,14 +8462,16 @@
         }
 
         body.gm-tableau #gmTableauBarre button:active,
-        body.gm-tableau #gmTableauTrousse button:active {
+        body.gm-tableau #gmTableauBarre .gm-tb-outil:active,
+        body.gm-tableau #gmTableauBarre .gm-tb-crayon:active {
             background: #e8eef6;
         }
 
-        body.gm-tableau #gmTableauTrousse button {
-            width: 64px;
-            min-width: 64px;
-            height: 60px;
+        body.gm-tableau #gmTableauBarre .gm-tb-outil,
+        body.gm-tableau #gmTableauBarre .gm-tb-crayon {
+            width: 58px;
+            min-width: 58px;
+            height: 58px;
             padding: 0;
             display: flex;
             flex-direction: column;
@@ -8461,12 +8487,12 @@
             cursor: pointer;
         }
 
-        body.gm-tableau #gmTableauTrousse .gm-tb-outil svg {
+        body.gm-tableau #gmTableauBarre .gm-tb-outil svg {
             width: 30px;
             height: 30px;
         }
 
-        body.gm-tableau #gmTableauTrousse .gm-crayon-mine {
+        body.gm-tableau #gmTableauBarre .gm-crayon-mine {
             width: 26px;
             height: 26px;
         }
@@ -8475,19 +8501,19 @@
            couleur, à l'épaisseur et au pointillé exacts du crayon, et il change
            quand l'appui long change le crayon. C'est la seule façon de voir, à
            trois mètres, ce qu'on tient. */
-        body.gm-tableau #gmTableauTrousse .gm-crayon-trait {
+        body.gm-tableau #gmTableauBarre .gm-crayon-trait {
             width: 38px;
             height: 8px;
         }
 
         /* Ce qu'on tient, et ce qui est sorti : même marque pour les deux. */
-        body.gm-tableau #gmTableauTrousse button.actif {
+        body.gm-tableau #gmTableauBarre button.actif {
             border-color: #0f172a;
             background: #eef4fb;
             box-shadow: inset 0 0 0 2px #0f172a;
         }
 
-        body.gm-tableau #gmTableauTrousse #gmTbGomme.actif {
+        body.gm-tableau #gmTableauBarre #gmTbGomme.actif {
             border-color: #b5362a;
             background: #fdecea;
             box-shadow: inset 0 0 0 2px #b5362a;
@@ -8503,28 +8529,27 @@
         /* Le message passe AU-DESSUS de la barre : posé à 30 px du bas, il
            disparaissait derrière elle — et c'est lui qui dit « Échap pour
            sortir ». Il grossit aussi : au tableau, 14 px ne se lisent pas. */
+        /* LE MESSAGE NE DOIT PAS AVALER LE TRAIT. Remonté au-dessus de la
+           trousse, il couvre désormais une large bande du bas de la feuille —
+           et il interceptait le pointeur : mesuré, un tracé commencé à cet
+           endroit ne créait plus rien du tout. Il se lit, il ne se touche
+           pas. */
         body.gm-tableau #toast-notification {
-            bottom: 116px;
+            bottom: 110px;
             font-size: 20px;
+            pointer-events: none;
         }
 
         body.gm-tableau #toast-notification.show {
-            bottom: 136px;
+            bottom: 130px;
         }
 
         #gmTableauRang {
-            min-width: 70px;
+            min-width: 54px;
             text-align: center;
             font-size: 22px;
             font-weight: 600;
             color: #475569;
-        }
-
-        /* Le bouton projecteur dit à quel cran il est : allumé au deuxième,
-           plein au troisième. Sans cela, deux crans se ressemblent. */
-        #btn-projection.gm-cran-tableau {
-            background: #0f172a !important;
-            color: #fff !important;
         }
 
     </style>
@@ -10574,6 +10599,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     <circle cx="10.5" cy="7.5" r="1.5" fill="currentColor" stroke="none" />
                     <circle cx="14.5" cy="8.5" r="1.5" fill="currentColor" stroke="none" />
                     <circle cx="18.5" cy="12.5" r="1.5" fill="currentColor" stroke="none" />
+                </svg>
+            </button>
+            <!-- UNE PORTE À ELLE. Le mode tableau a d'abord été le troisième
+                 cran du projecteur, pour ne pas charger la barre : « il faut en
+                 faire une autre icône pour aller à ce nouveau mode ». C'était
+                 juste — un mode ne se range pas dans un réglage, et éteindre la
+                 projection demandait alors de traverser le tableau. Le
+                 projecteur a retrouvé ses deux crans, allumé ou éteint. -->
+            <button class="top-btn" id="btn-tableau" onclick="app.basculerTableau()"
+                aria-label="Mode tableau" data-tooltip="Mode tableau : l'écran nu pour construire devant la classe (Échap pour sortir)"
+                style="margin-right: 10px; display:flex; align-items:center; justify-content:center;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="3" width="20" height="12" rx="2" />
+                    <path d="M7 12l5-6 5 6" />
+                    <path d="M12 15v4" />
+                    <path d="M8 19h8" />
                 </svg>
             </button>
             <!-- Vu du fond de la salle, un trait de 2 px et une lettre de 14 px
@@ -23856,35 +23898,26 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.render();
                 return true;
             }
-            /* ==================================================================
-               TROIS CRANS SUR UN SEUL BOUTON. La figure normale, la figure
-               épaissie pour le mur, puis le TABLEAU : l'écran nu. Le troisième
-               cran ne coûte aucun bouton de plus — l'appui long du projecteur
-               sert déjà à régler le grossissement, et un bouton de plus en
-               haut, c'est exactement ce qu'on ne veut pas.
-               ================================================================== */
+            /* LE PROJECTEUR A DEUX CRANS, et il les a retrouvés. Il en a eu
+               trois le temps d'une version, le mode tableau étant le dernier :
+               éteindre la projection obligeait alors à traverser le tableau,
+               pour un réglage qu'on allume et qu'on éteint vingt fois. Le mode
+               a maintenant sa propre icône, juste à côté. */
             basculerProjection(forcer) {
                 const coef = this.coefProjection();
-                if (forcer === undefined) {
-                    if (this.modeTableau) { this.quitterTableau(); this.facteurProjection = 1; }
-                    else if (this.facteurProjection > 1) { this.entrerTableau(); }
-                    else { this.facteurProjection = coef; }
-                } else {
-                    if (!forcer) this.quitterTableau();
-                    this.facteurProjection = forcer ? coef : 1;
-                }
+                this.facteurProjection = (forcer === undefined
+                    ? (this.facteurProjection > 1 ? 1 : coef)
+                    : (forcer ? coef : 1));
                 const btn = document.getElementById('btn-projection');
-                if (btn) {
-                    btn.classList.toggle('active', this.facteurProjection > 1);
-                    btn.classList.toggle('gm-cran-tableau', !!this.modeTableau);
-                }
-                this.showToast(this.modeTableau
-                    ? "🧑‍🏫 Mode tableau — l'écran est nu, la figure ne se déplace plus. Échap pour sortir."
-                    : (this.facteurProjection > 1
-                        ? "📽️ Mode projection × " + coef.toFixed(1).replace('.', ',')
-                            + " — encore un appui : le tableau. Appui long : combien grossir."
-                        : "Mode projection désactivé"));
+                if (btn) btn.classList.toggle('active', this.facteurProjection > 1);
+                this.showToast(this.facteurProjection > 1
+                    ? "📽️ Mode projection × " + coef.toFixed(1).replace('.', ',')
+                        + " — appui long sur le bouton pour régler"
+                    : "Mode projection désactivé");
                 this.render();
+            }
+            basculerTableau() {
+                return this.modeTableau ? this.quitterTableau() : this.entrerTableau();
             }
             /* ENTRER AU TABLEAU NE DOIT PAS FAIRE SAUTER LA FIGURE. L'en-tête
                et la colonne d'outils libèrent 50 px de haut et 90 de large : le
@@ -23904,6 +23937,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const apres = c.getBoundingClientRect();
                 this.view.x += (avant.left - apres.left);
                 this.view.y += (avant.top - apres.top);
+                /* ALLER AU TABLEAU, C'EST ÊTRE VU DE LOIN : la projection
+                   s'allume avec le mode, et l'on rend exactement ce qu'on a
+                   trouvé en sortant — si elle était déjà allumée, elle le
+                   reste. Le bouton du projecteur est caché ici : le mode doit
+                   donc régler cela pour celle qui ne peut plus l'atteindre. */
+                this.projectionAvantTableau = this.facteurProjection || 1;
+                if (!(this.facteurProjection > 1)) this.facteurProjection = this.coefProjection();
+                const bt = document.getElementById('btn-tableau');
+                if (bt) bt.classList.add('active');
+                const bp = document.getElementById('btn-projection');
+                if (bp) bp.classList.toggle('active', this.facteurProjection > 1);
+                this.showToast("🧑‍🏫 Mode tableau — traits épaissis, écran nu, "
+                    + "la figure ne se déplace plus. Échap pour sortir.");
                 this.majTableau(true);
                 this.render();
                 return true;
@@ -23911,6 +23957,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             quitterTableau() {
                 if (!this.modeTableau) return false;
                 this.fermerCouronneLettres();
+                /* On ne laisse rien tourner derrière soi : ni lecture, ni
+                   boucle, ni demi-boucle commencée. Le tiroir qui porte les
+                   bornes est caché ici — une boucle oubliée rejouerait sans
+                   qu'on puisse l'arrêter. */
+                this.arretTableau = null;
+                this.boucleDebutTableau = null;
+                if (this.isPlaying) this.stopAnimation();
+                this.isLooping = false;
                 const c = this.canvas.parentElement;
                 const avant = c.getBoundingClientRect();
                 this.modeTableau = false;
@@ -23918,8 +23972,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const apres = c.getBoundingClientRect();
                 this.view.x += (avant.left - apres.left);
                 this.view.y += (avant.top - apres.top);
+                if (this.projectionAvantTableau !== undefined && this.projectionAvantTableau !== null) {
+                    this.facteurProjection = this.projectionAvantTableau;
+                    this.projectionAvantTableau = null;
+                }
+                const bt = document.getElementById('btn-tableau');
+                if (bt) bt.classList.remove('active');
                 const btn = document.getElementById('btn-projection');
-                if (btn) btn.classList.remove('gm-cran-tableau');
+                if (btn) btn.classList.toggle('active', this.facteurProjection > 1);
                 this.render();
                 return true;
             }
@@ -23971,8 +24031,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         + '<svg class="gm-crayon-trait" viewBox="0 0 40 8" aria-hidden="true">'
                         + '<line x1="2" y1="4" x2="38" y2="4" stroke="' + c.couleur
                         + '" stroke-width="' + c.epaisseur + '" stroke-linecap="round"/></svg>';
-                    b.addEventListener('click', () => this.prendreCrayon(i));
-                    this.appuiLongTableau(b, () => this.pointillerCrayon(i));
+                    this.brancherToucheTableau(b, () => this.prendreCrayon(i),
+                        () => this.pointillerCrayon(i));
                     bC.appendChild(b);
                 });
                 const g = document.createElement('button');
@@ -23986,23 +24046,74 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     + '<path d="M3 21h18"/></svg>';
                 g.addEventListener('click', () => this.gommeTableau());
                 bC.appendChild(g);
+                /* « La possibilité de tracer des traits sans points, car là on a
+                   forcément les points. » Le logiciel savait déjà le faire, mais
+                   pour un seul outil — la « droite sans points » — et en le
+                   réécrivant à quatre endroits. Ici c'est une BASCULE : elle vaut
+                   pour le segment, la droite, la demi-droite et le cercle, et
+                   elle se pose au seul endroit où un point naît. */
+                const sp = document.createElement('button');
+                sp.type = 'button';
+                sp.className = 'gm-tb-outil';
+                sp.id = 'gmTbSansPoints';
+                sp.addEventListener('click', () => this.basculerSansPoints());
+                bC.appendChild(sp);
+                /* Le bandeau s'écrit d'une touche : on le branche une seule
+                   fois, en même temps que la trousse. */
+                const bandeau = document.getElementById('gmTableauConsigne');
+                if (bandeau && !bandeau.dataset.branche) {
+                    bandeau.dataset.branche = '1';
+                    bandeau.addEventListener('click', () => this.editerConsigneTableau());
+                }
+                const play = document.getElementById('gmTbPlay');
+                if (play && !play.dataset.branche) {
+                    play.dataset.branche = '1';
+                    this.brancherToucheTableau(play, () => this.lireEtapeTableau(),
+                        () => this.lireToutTableau());
+                }
+                const bou = document.getElementById('gmTbBoucle');
+                if (bou && !bou.dataset.branche) {
+                    bou.dataset.branche = '1';
+                    bou.addEventListener('click', () => this.boucleTableau());
+                }
                 return true;
             }
-            /* L'appui long, comme ailleurs dans le logiciel : un délai, et le
-               menu contextuel pour la souris qui fait un clic droit. Le clic qui
-               suit l'appui long n'est pas annulé, et c'est voulu — « appuie
-               longtemps sur le rouge » veut dire « prends le rouge, en
-               pointillés », pas « change le rouge sans le prendre ». */
-            appuiLongTableau(el, action) {
-                let minuteur = null;
+            basculerSansPoints() {
+                this.sansPoints = !this.sansPoints;
+                this.majTrousseTableau();
+                this.showToast(this.sansPoints
+                    ? 'Traits sans points : les extr\u00e9mit\u00e9s ne seront ni montr\u00e9es ni nomm\u00e9es'
+                    : 'Traits avec leurs points, comme d\'habitude');
+                return this.sansPoints;
+            }
+            /* UNE TOUCHE, DEUX GESTES, UN SEUL BRANCHEMENT. L'appui long est
+               celui du reste du logiciel : un délai, et le menu contextuel pour
+               la souris qui fait un clic droit. Le CLIC qui suit l'appui long
+               est avalé ici — mesuré : sur ▶, l'appui long lançait la lecture
+               complète et le clic qui suivait la mettait aussitôt en pause
+               (index 4 sur 16). Les deux gestes doivent donc être branchés
+               ENSEMBLE : deux écouteurs posés séparément se déclenchent dans
+               l'ordre où on les a écrits, et le second arrive trop tard pour
+               arrêter le premier. */
+            brancherToucheTableau(el, clic, long) {
+                let minuteur = null, longFait = false;
                 const annuler = () => { clearTimeout(minuteur); minuteur = null; };
-                el.addEventListener('pointerdown', () => {
-                    annuler();
-                    minuteur = setTimeout(() => { minuteur = null; action(); }, 500);
+                if (long) {
+                    el.addEventListener('pointerdown', () => {
+                        longFait = false;
+                        annuler();
+                        minuteur = setTimeout(() => { minuteur = null; longFait = true; long(); }, 500);
+                    });
+                    ['pointerup', 'pointerleave', 'pointercancel'].forEach(
+                        (t) => el.addEventListener(t, annuler));
+                    el.addEventListener('contextmenu', (e) => {
+                        e.preventDefault(); annuler(); longFait = true; long();
+                    });
+                }
+                el.addEventListener('click', () => {
+                    if (longFait) { longFait = false; return; }
+                    if (clic) clic();
                 });
-                ['pointerup', 'pointerleave', 'pointercancel'].forEach(
-                    (t) => el.addEventListener(t, annuler));
-                el.addEventListener('contextmenu', (e) => { e.preventDefault(); annuler(); action(); });
             }
             prendreCrayon(i) {
                 const c = GM_CRAYONS[i];
@@ -24055,6 +24166,34 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 });
                 const g = document.getElementById('gmTbGomme');
                 if (g) g.classList.toggle('actif', this.currentTool === 'delete');
+                /* L'ICÔNE DIT CE QU'ON OBTIENDRA, pas ce qu'on vient de quitter :
+                   bascule éteinte, le trait montre ses deux points ; allumée, il
+                   est nu. */
+                const sp = document.getElementById('gmTbSansPoints');
+                if (sp) {
+                    sp.classList.toggle('actif', !!this.sansPoints);
+                    sp.setAttribute('aria-label', this.sansPoints
+                        ? 'Traits sans points (allum\u00e9) \u2014 appuyer pour revenir aux points'
+                        : 'Tracer des traits sans points');
+                    sp.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                        + 'stroke-width="2" stroke-linecap="round"><line x1="4" y1="18" x2="20" y2="6"/>'
+                        + (this.sansPoints ? ''
+                            : '<circle cx="4" cy="18" r="2.6" fill="currentColor"/>'
+                              + '<circle cx="20" cy="6" r="2.6" fill="currentColor"/>')
+                        + '</svg>';
+                }
+                const play = document.getElementById('gmTbPlay');
+                if (play) {
+                    play.textContent = this.isPlaying ? '\u23f8' : '\u25b6';
+                    play.classList.toggle('actif', !!this.isPlaying);
+                }
+                const bou = document.getElementById('gmTbBoucle');
+                if (bou) {
+                    const attente = (this.boucleDebutTableau !== null
+                        && this.boucleDebutTableau !== undefined);
+                    bou.classList.toggle('actif', !!this.isLooping || attente);
+                    bou.textContent = attente ? '\u21b4' : '\u21ba';
+                }
                 /* LE CRAYON EN MAIN EST CELUI DONT LE STYLE EST POSÉ, et non
                    celui qu'on a cliqué en dernier : la couleur peut venir
                    d'ailleurs — d'un lien rouvert, de la palette avant d'entrer,
@@ -24068,6 +24207,136 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     b.classList.toggle('actif', this.currentTool !== 'delete'
                         && coul === c.couleur && (st.width | 0) === c.epaisseur);
                 });
+            }
+            /* ==================================================================
+               LIRE AU TABLEAU. « Ce serait bien d'avoir le bouton play avec les
+               bornes. » Trois gestes, deux touches : ▶ lit jusqu'à l'étape
+               suivante et s'arrête ; l'appui long sur ▶ lit toute la
+               construction depuis le début ; la touche de boucle pose le
+               début, puis la fin, et répète le passage. Les étapes sont celles
+               qui donnent déjà le « 3/7 » de la barre — on n'invente pas une
+               seconde façon de découper la figure.
+               ================================================================== */
+            lireEtapeTableau() {
+                if (this.isPlaying) {
+                    this.arretTableau = null;
+                    this.pauseAnimation();
+                    this.majTableau(true);
+                    return 'pause';
+                }
+                const n = this.entities.length;
+                if (!n) return false;
+                const bornes = this.bornesEtapes();
+                let cur = (this.replayIndex === null || this.replayIndex === undefined) ? n : this.replayIndex;
+                /* Figure terminée : on efface le tableau et l'on repart du
+                   début, comme le fait la flèche « étape suivante ». */
+                if (cur >= n) { cur = 0; this.replayIndex = 0; this.fastForward(0); }
+                const cible = bornes.find((i) => i > cur);
+                this.arretTableau = (cible === undefined) ? n : cible;
+                this.isLooping = false;
+                this.resumeAnimation();
+                this.majTableau(true);
+                return this.arretTableau;
+            }
+            lireToutTableau() {
+                this.arretTableau = null;
+                this.isLooping = false;
+                this.playFromStart();
+                this.showToast('\u25b6 Toute la construction');
+                this.majTableau(true);
+                return true;
+            }
+            boucleTableau() {
+                const n = this.entities.length;
+                const cur = (this.replayIndex === null || this.replayIndex === undefined) ? n : this.replayIndex;
+                if (this.isLooping) {
+                    this.isLooping = false;
+                    this.arretTableau = null;
+                    this.boucleDebutTableau = null;
+                    this.stopAnimation();
+                    this.showToast('Boucle arr\u00eat\u00e9e');
+                } else if (this.boucleDebutTableau === null || this.boucleDebutTableau === undefined) {
+                    this.boucleDebutTableau = cur;
+                    this.showToast('D\u00e9but de la boucle pos\u00e9 \u00e0 l\'\u00e9tape ' + cur
+                        + ' \u2014 avance jusqu\'\u00e0 la fin, puis rappuie');
+                } else {
+                    let a = this.boucleDebutTableau, b = cur;
+                    if (a === b) {
+                        this.showToast('Avance d\'au moins une \u00e9tape avant de fermer la boucle');
+                        return false;
+                    }
+                    if (b < a) { const t = a; a = b; b = t; }
+                    this.loopStartIndex = a;
+                    this.loopEndIndex = b;
+                    this.boucleDebutTableau = null;
+                    this.arretTableau = null;
+                    this.isLooping = true;
+                    this.replayIndex = a;
+                    this.fastForward(a);
+                    this.resumeAnimation();
+                    this.showToast('\u21ba Boucle de l\'\u00e9tape ' + a + ' \u00e0 ' + b);
+                }
+                this.majTableau(true);
+                return !!this.isLooping;
+            }
+            /* ==================================================================
+               LE BANDEAU S'ÉCRIT. « Je n'ai pas la main sur le titre du haut, il
+               faut pouvoir éditer le texte du haut. » Il montrait la consigne de
+               l'étape sans jamais permettre de l'écrire : au tableau, on invente
+               l'exercice devant la classe. Une touche ouvre la ligne, Entrée la
+               pose, Échap l'abandonne. Le texte va là où le bouton « Étape » du
+               panneau des consignes le met déjà — même règle d'index, même
+               enregistrement, donc même lien de partage.
+               ================================================================== */
+            editerConsigneTableau() {
+                if (!this.modeTableau) return false;
+                const bandeau = document.getElementById('gmTableauConsigne');
+                if (!bandeau || document.getElementById('gmTableauConsigneChamp')) return false;
+                const champ = document.createElement('input');
+                champ.type = 'text';
+                champ.id = 'gmTableauConsigneChamp';
+                champ.setAttribute('aria-label', "Consigne de l'\u00e9tape");
+                champ.value = this.texteEtapeCourante();
+                champ.placeholder = 'La consigne de cette \u00e9tape\u2026';
+                bandeau.textContent = '';
+                bandeau.classList.remove('vide');
+                bandeau.appendChild(champ);
+                champ.focus();
+                champ.select();
+                let parti = false;
+                const fermer = (garder) => {
+                    if (parti) return;
+                    parti = true;
+                    champ.onblur = null;
+                    const texte = champ.value.trim();
+                    if (champ.parentNode) champ.parentNode.removeChild(champ);
+                    if (garder) this.poserConsigneTableau(texte);
+                    else this.majTableau(true);
+                };
+                champ.onkeydown = (k) => {
+                    if (k.key === 'Enter') { k.preventDefault(); fermer(true); }
+                    else if (k.key === 'Escape') { k.preventDefault(); fermer(false); }
+                    k.stopPropagation();
+                };
+                champ.onblur = () => fermer(true);
+                return true;
+            }
+            poserConsigneTableau(texte) {
+                if (!this.stepInstructions) this.stepInstructions = {};
+                /* L'INDEX DE L'ÉTAPE EST CELUI DU BOUTON « ÉTAPE », à la ligne
+                   près : là où en est le rejeu s'il est commencé, la fin de la
+                   figure sinon — « à partir d'ici ». Deux règles différentes
+                   auraient mis deux consignes à deux endroits pour le même
+                   geste. */
+                const enCours = this.replayIndex > 0 && this.replayIndex < this.entities.length;
+                const index = enCours ? this.replayIndex : this.entities.length;
+                if (!texte) delete this.stepInstructions[index];
+                else this.stepInstructions[index] = texte;
+                this.saveState();
+                this.majTableau(true);
+                this.showToast(texte ? 'Consigne pos\u00e9e \u00e0 l\'\u00e9tape ' + index
+                                     : 'Consigne retir\u00e9e de l\'\u00e9tape ' + index);
+                return index;
             }
             /* ==================================================================
                LA COURONNE DE LETTRES : vingt-six lettres autour du point, et le
@@ -24248,15 +24517,24 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     + Object.keys(this.stepInstructions || {}).join(',')
                     + '\u00a6' + this.currentTool + '\u00a6' + (st.color || '')
                     + '\u00a6' + (st.width || '') + '\u00a6' + ((st.dash || []).length ? 1 : 0)
-                    + '\u00a6' + GM_TROUSSE.map((i) => ((this.activeWidgets || {})[i.type] ? 1 : 0)).join('');
+                    + '\u00a6' + GM_TROUSSE.map((i) => ((this.activeWidgets || {})[i.type] ? 1 : 0)).join('')
+                    + '\u00a6' + (this.isPlaying ? 1 : 0) + (this.isLooping ? 1 : 0)
+                    + (this.sansPoints ? 1 : 0) + '\u00a6' + this.boucleDebutTableau;
                 if (!force && cle === this._cleTableau) return;
                 this._cleTableau = cle;
                 this.majTrousseTableau();
                 const bandeau = document.getElementById('gmTableauConsigne');
-                if (bandeau) {
+                /* On ne réécrit pas le bandeau pendant qu'on y tape : ce serait
+                   effacer la phrase sous les doigts. */
+                if (bandeau && !document.getElementById('gmTableauConsigneChamp')) {
                     const t = this.texteEtapeCourante();
-                    bandeau.textContent = t;
-                    bandeau.style.visibility = t ? 'visible' : 'hidden';
+                    /* VIDE, IL INVITE. Un bandeau caché ne se touche pas, et
+                       écrire la consigne au tableau est justement ce qu'on vient
+                       de demander : il reste donc là, en plus pâle et plus petit,
+                       pour dire où appuyer. */
+                    bandeau.textContent = t || 'Touche ici pour \u00e9crire la consigne';
+                    bandeau.classList.toggle('vide', !t);
+                    bandeau.style.visibility = 'visible';
                 }
                 const rang = document.getElementById('gmTableauRang');
                 if (rang) {
@@ -25060,7 +25338,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                                sortie de secours, et elle rend tout l'écran —
                                mais la couronne ouverte se referme d'abord, comme
                                se referme d'abord tout ce qu'on vient d'ouvrir. */
-                            if (!this.fermerCouronneLettres()) this.basculerProjection(false);
+                            if (!this.fermerCouronneLettres()) this.quitterTableau();
                         } else {
                             this.setTool('move');
                         }
@@ -27364,8 +27642,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             animateLoop() {
                 if (!this.isPlaying) return;
                 const now = performance.now();
-                const useCustomLoop = this.isDrawerOpen;
-                const limit = (useCustomLoop && this.loopEndIndex > 0) ? this.loopEndIndex : this.entities.length;
+                /* Le tiroir des bornes est caché au tableau : c'est la boucle
+                   elle-même qui dit alors qu'il faut honorer loopEndIndex. */
+                const useCustomLoop = this.isDrawerOpen || (this.modeTableau && this.isLooping);
+                /* AU TABLEAU, LE PLAY S'ARRÊTE À L'ÉTAPE SUIVANTE : on montre la
+                   construction se faire, elle s'arrête, on explique, on rappuie.
+                   L'arrêt passe par la LIMITE du rejeu, et non par un contrôle
+                   ajouté à côté : mesuré, un contrôle à côté dépassait la borne
+                   d'un objet (arrêt à 11 pour une borne à 10), parce que l'index
+                   avance de DEUX après une animation d'instrument — et cette
+                   avance-là consulte déjà la limite. */
+                const limit = (this.arretTableau !== null && this.arretTableau !== undefined)
+                    ? Math.min(this.arretTableau, this.entities.length)
+                    : ((useCustomLoop && this.loopEndIndex > 0) ? this.loopEndIndex : this.entities.length);
                 if (this.waitEndTime > 0) {
                     if (now > this.waitEndTime) {
                         this.waitEndTime = 0;
@@ -27436,6 +27725,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 if (now - this.lastStepTime > this.playbackSpeed) {
                     if (this.replayIndex >= limit) {
+                        /* C'est une PAUSE, pas un stop : stopAnimation() remet le
+                           rejeu à la fin et dévoilerait toute la figure. */
+                        if (this.arretTableau !== null && this.arretTableau !== undefined) {
+                            this.arretTableau = null;
+                            this.pauseAnimation();
+                            this.majTableau(true);
+                            this.render();
+                            return;
+                        }
                         if (this.isLooping) {
                             this.waitEndTime = now + (this.loopDelay || 1000);
                         } else {
@@ -29798,6 +30096,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     newPoint.showLabel = this.globalLabelsEnabled;
                     newPoint.color = this.globalStyle.color;
                     newPoint.pointStyle = this.defaultPointStyle;
+                    /* TRAITS SANS POINTS. C'est ici, et nulle part ailleurs,
+                       qu'un point naît : la bascule du tableau vaut donc pour le
+                       segment, la droite, la demi-droite et le cercle d'un coup.
+                       Et seulement pour un point NEUF — un point existant est
+                       rendu plus haut, intact : on ne fait pas disparaître ce
+                       qu'un autre geste a posé. */
+                    if (this.modeTableau && this.sansPoints) {
+                        newPoint.visible = false;
+                        newPoint.showLabel = false;
+                        newPoint.label = '';
+                    }
                     this.addEntity(newPoint);
                 }
                 return newPoint;
@@ -50294,7 +50603,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-04 · 15h';
+        window.GM_VERSION = '2026-12-04 · 18h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
@@ -54396,21 +54705,24 @@ var qrcode = function() {
          et les commandes, assez grosses pour le doigt, là où la main se pose.
          ====================================================================== -->
     <div id="gmTableauConsigne" aria-live="polite"></div>
-    <!-- La trousse se remplit à la première entrée dans le mode : tant qu'on
-         n'est pas allé au tableau, ces onze touches n'existent pas dans la
-         page — ni à l'écran, ni pour la recherche de commandes. -->
-    <div id="gmTableauTrousse" role="toolbar" aria-label="Trousse du tableau">
+    <div id="gmCouronne" role="dialog" aria-label="Changer la lettre du point"></div>
+    <!-- UNE SEULE BARRE EN BAS : les instruments, les crayons et les
+         commandes, trois groupes séparés par un filet. Les deux premiers se
+         remplissent à la première entrée dans le mode — tant qu'on n'y est
+         pas allé, ces touches n'existent pas dans la page, ni à l'écran ni
+         pour la recherche de commandes. -->
+    <div id="gmTableauBarre" role="toolbar" aria-label="Mode tableau">
         <div class="gm-tb-groupe" id="gmTbInstruments"></div>
         <div class="gm-tb-separateur" aria-hidden="true"></div>
         <div class="gm-tb-groupe" id="gmTbCrayons"></div>
-    </div>
-    <div id="gmCouronne" role="dialog" aria-label="Changer la lettre du point"></div>
-    <div id="gmTableauBarre" role="toolbar" aria-label="Mode tableau">
+        <div class="gm-tb-separateur" aria-hidden="true"></div>
         <button type="button" id="gmTbUndo" onclick="app.undo()" aria-label="Annuler">↶</button>
         <button type="button" id="gmTbPrev" onclick="app.allerEtape(-1)" aria-label="Étape précédente">⏴</button>
         <span id="gmTableauRang"></span>
         <button type="button" id="gmTbNext" onclick="app.allerEtape(1)" aria-label="Étape suivante">⏵</button>
-        <button type="button" id="gmTbQuitter" onclick="app.basculerProjection(false)">Quitter</button>
+        <button type="button" id="gmTbPlay" aria-label="Lire jusqu'à l'étape suivante — appui long : toute la construction">▶</button>
+        <button type="button" id="gmTbBoucle" aria-label="Boucle : début, puis fin, puis arrêt">↺</button>
+        <button type="button" id="gmTbQuitter" onclick="app.quitterTableau()">Quitter</button>
     </div>
 </body>
 

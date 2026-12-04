@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent huit entrées à ce jour, et presque autant de
+Cent neuf entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -26,6 +26,77 @@ une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
 
 ---
+
+### Une porte à soi, une réglette, et le play qui s'arrête où il faut
+
+*« Il faut en faire une autre icône pour aller à ce nouveau mode. »* — *« Ce
+serait bien d'avoir le bouton play avec les bornes. »* — *« La possibilité de
+tracer des traits sans points, car là on a forcément les points. »* — *« Je
+n'ai pas la main sur le titre du haut. »* — *« Ne fais qu'une barre en bas, pas
+deux barres. »* — *« Une barre allongée qui prend tout le bas. »*
+
+**Le mode tableau a sa propre porte.** Il était le troisième cran du bouton
+projecteur, pour ne pas charger la barre du haut. C'était une économie mal
+placée : éteindre la projection — un réglage qu'on allume et qu'on éteint vingt
+fois dans une heure — obligeait à traverser le tableau, où le bouton est caché.
+Le projecteur a retrouvé ses deux crans, mesurés, et le mode a son icône à
+côté — la barre du haut passe donc de vingt-deux boutons à vingt-trois, et
+c'est une sonde qui l'a signalé : le compte est là pour qu'un bouton de plus
+soit une **décision** et non une dérive. Celui-ci a été demandé ; il a fallu
+déplacer le nombre à la main, en écrivant pourquoi. Entrer allume la projection, sortir rend exactement ce qu'on avait
+trouvé : 1 avant, 2,2 pendant, 1 après. C'est le mode qui règle cela, puisque
+celle qui y est ne peut plus atteindre le bouton.
+
+**Une réglette, d'un bord à l'autre.** Les instruments, les crayons et les
+commandes ont d'abord été deux îlots flottants, puis une pastille centrée, puis
+cette barre qui prend tout le bas. Entre les deux, une mesure instructive : une
+boîte `fixed` posée à `left: 50 %` **n'a plus que la moitié de l'écran** pour se
+déployer, sa largeur « au contenu » se calculant de son bord gauche au bord de
+la fenêtre. Elle se repliait donc en trois rangées dans 660 px, alors que son
+contenu en demande 1340 et que l'écran en offre 1400. La sonde compte
+maintenant les îlots du bas — **un seul**, 1400 × 83, et dix-huit cibles dont la
+plus petite fait 58 px.
+
+**Le bandeau s'écrit.** Il montrait la consigne de l'étape sans jamais
+permettre de l'écrire, alors qu'au tableau on invente l'exercice devant la
+classe. Une touche ouvre la ligne, Entrée la pose, Échap l'abandonne, une ligne
+vidée la retire. Le texte va là où le bouton « Étape » du panneau le met déjà —
+même règle d'index, même enregistrement, donc même lien de partage : deux
+règles différentes auraient mis deux consignes à deux endroits pour le même
+geste. Vide, le bandeau **invite** au lieu de disparaître : un bandeau caché ne
+se touche pas.
+
+**Le play s'arrête à l'étape suivante**, et l'appui long lit toute la
+construction. Les étapes sont celles qui donnent déjà le « 3/7 » de la barre —
+on n'invente pas une seconde façon de découper la figure. Deux défauts mesurés
+pendant la construction, et tous deux instructifs :
+
+- **L'arrêt dépassait la borne d'un objet** — 11 pour une borne à 10. Un
+  contrôle posé *à côté* de la boucle d'animation arrive toujours trop tard :
+  l'index avance de **deux** d'un coup après une animation d'instrument. Or
+  cette avance-là consulte déjà une limite. L'arrêt passe maintenant par cette
+  limite, et il tombe sur 5 puis 10 exactement.
+- **Le clic qui suit l'appui long annulait l'appui long** : sur ▶, le long
+  lançait la lecture complète et le clic la mettait aussitôt en pause — index 4
+  sur 16. Deux écouteurs posés séparément se déclenchent dans l'ordre où on les
+  a écrits, et le second arrive trop tard pour empêcher le premier. Les deux
+  gestes d'une touche sont donc branchés **ensemble**, par une seule fonction.
+
+**Des traits sans points.** Le logiciel savait déjà le faire — la « droite sans
+points » — mais pour un seul outil, en réécrivant le même geste à quatre
+endroits. C'est maintenant une bascule, posée au **seul endroit où un point
+naît** : elle vaut d'un coup pour le segment, la droite, la demi-droite et le
+cercle. Mesuré : par défaut deux points naissent, visibles et nommés ; bascule
+allumée, deux points naissent encore — il en faut pour tenir le trait — mais
+**aucun n'est montré ni nommé**, et le segment, lui, est bien là. Un point
+**déjà posé** n'est jamais touché : on ne fait pas disparaître ce qu'un autre
+geste a mis sur la feuille.
+
+**Et le message du logiciel avalait les traits.** Remonté au-dessus de la
+barre, il couvrait une large bande du bas de la feuille — et il interceptait le
+pointeur : un tracé commencé là ne créait plus rien du tout. C'est la sonde qui
+l'a vu, en mesurant 6 objets avant et 6 après un geste qui aurait dû en poser
+trois. Un message se lit, il ne se touche pas.
 
 ### Vingt-six lettres autour du point, et le prime
 

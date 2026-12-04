@@ -97,8 +97,8 @@ const ck = (nom, ok, detail) => {
         const a = window.app;
         o.tableau = !!a.modeTableau;
         o.facteur = Math.round((a.facteurProjection || 1) * 100) / 100;
-        o.classeCran = !!document.getElementById('btn-projection')
-            && document.getElementById('btn-projection').classList.contains('gm-cran-tableau');
+        o.boutonTableau = !!document.getElementById('btn-tableau')
+            && document.getElementById('btn-tableau').classList.contains('active');
         o.feuille = (() => {
             const b = a.canvas.parentElement.getBoundingClientRect();
             return { w: Math.round(b.width), h: Math.round(b.height),
@@ -115,7 +115,17 @@ const ck = (nom, ok, detail) => {
         o.couleur = st.color;
         o.largeur = st.width;
         o.trousse = document.querySelectorAll('#gmTbCrayons button, #gmTbInstruments button').length;
-        o.allumes = Array.from(document.querySelectorAll('#gmTableauTrousse button.actif')).map(b => b.id);
+        /* Les îlots posés en bas de l'écran : il ne doit y en avoir qu'un. */
+        o.ilots = Array.from(document.querySelectorAll('body > div')).filter(el => {
+            const st = getComputedStyle(el);
+            if (st.position !== 'fixed' || st.display === 'none') return false;
+            const r = el.getBoundingClientRect();
+            /* Le message du logiciel est lui aussi une boîte fixe posée en
+               bas : ce n'est pas une barre, il ne porte aucune touche. */
+            return r.height > 40 && r.width > 200 && r.bottom > window.innerHeight - 140
+                && el.querySelector('button');
+        }).length;
+        o.allumes = Array.from(document.querySelectorAll('#gmTableauBarre button.actif')).map(b => b.id);
         o.bandeau = (document.getElementById('gmTableauConsigne') || {}).textContent || '';
         o.rang = (document.getElementById('gmTableauRang') || {}).textContent || '';
         return o;
@@ -140,6 +150,16 @@ const ck = (nom, ok, detail) => {
         return a.entities.length;
     });
 
+    /* Sur une version où ces touches n'existent pas, un clic Playwright ATTEND
+       sa cible et finit par lever une exception : la sonde doit ÉCHOUER, pas
+       tomber. On vise donc toujours à travers ce garde-fou. */
+    const clicTb = async (sel) => {
+        const el = await page.$(sel);
+        if (!el) return false;
+        await el.click();
+        await page.waitForTimeout(150);
+        return true;
+    };
     const clicProjo = async () => {
         await page.click('#btn-projection');
         await page.waitForTimeout(250);
@@ -156,7 +176,7 @@ const ck = (nom, ok, detail) => {
         await page.waitForTimeout(150);
     };
 
-    console.log('\n=== 1. trois crans sur le bouton projecteur ===');
+    console.log('\n=== 1. une porte à elle ===');
     await poserTriangle();
     /* Compté AVANT d'entrer : la trousse ne se remplit qu'à la première
        entrée dans le mode, et tant qu'on n'y va pas elle ne coûte rien à la
@@ -167,14 +187,29 @@ const ck = (nom, ok, detail) => {
     ck('au repos : ni projection ni tableau', e0.facteur === 1 && !e0.tableau,
        `facteur ${e0.facteur}, tableau ${e0.tableau}, ${e0.cibles} cibles à l'écran`);
     await clicProjo();
-    const e1 = await ecran();
-    ck('premier appui : projection seule, écran inchangé',
-       e1.facteur > 1 && !e1.tableau && e1.header.la && e1.toolbar.la,
-       `facteur ${e1.facteur}, tableau ${e1.tableau}, ${e1.cibles} cibles`);
+    const eProj = await ecran();
+    ck('le projecteur allume la projection, et rien d\'autre',
+       eProj.facteur > 1 && !eProj.tableau && eProj.header.la && eProj.toolbar.la,
+       `facteur ${eProj.facteur}, tableau ${eProj.tableau}, ${eProj.cibles} cibles`);
+    /* DEUX CRANS, PAS TROIS. Le mode tableau a été le troisième cran du
+       projecteur le temps d'une version : éteindre la projection obligeait
+       alors à traverser le tableau, pour un réglage qu'on allume et qu'on
+       éteint vingt fois dans une heure. */
     await clicProjo();
+    const e1 = await ecran();
+    ck('et un second appui l\'éteint — deux crans, pas trois',
+       e1.facteur === 1 && !e1.tableau,
+       `facteur ${e1.facteur}, tableau ${e1.tableau}`);
+    const porte = await clicTb('#btn-tableau');
+    if (!porte) ck('l\'icône du mode tableau existe', false, '#btn-tableau absent de la page');
+    await page.waitForTimeout(200);
     const e2 = await ecran();
-    ck('deuxième appui : mode tableau', e2.tableau === true,
-       `facteur ${e2.facteur}, classe du bouton « cran tableau » : ${e2.classeCran}`);
+    ck('l\'icône du tableau ouvre le mode', e2.tableau === true,
+       `tableau ${e2.tableau}, bouton allumé : ${e2.boutonTableau}`);
+    /* Le bouton du projecteur est caché au tableau : le mode doit donc
+       épaissir les traits pour celle qui ne peut plus l'atteindre. */
+    ck('et la projection s\'allume avec lui', e2.facteur > 1,
+       `facteur ${e1.facteur} avant, ${e2.facteur} au tableau`);
 
     console.log('\n=== 2. l\'écran est nu ===');
     ck('en-tête, colonne d\'outils, panneau et barre de lecture partis',
@@ -190,6 +225,13 @@ const ck = (nom, ok, detail) => {
     ck('la feuille a repris la place de l\'en-tête et des outils',
        e2.feuille.w > e0.feuille.w + 80 && e2.feuille.h > e0.feuille.h + 40,
        `${e0.feuille.w}×${e0.feuille.h} puis ${e2.feuille.w}×${e2.feuille.h}`);
+    /* UNE SEULE BARRE : « ne fais qu'une barre en bas, pas deux barres ».
+       On vérifie donc qu'il n'y a qu'un îlot, et qu'il tient sur UNE rangée
+       sur un écran de classe — une barre repliée en trois, c'est trois
+       barres. */
+    ck('il n\'y a qu\'une barre, et elle tient sur une rangée',
+       e2.ilots === 1 && e2.gmTableauBarre.h <= 96,
+       `${e2.ilots} îlot(s), ${e2.gmTableauBarre.w}×${e2.gmTableauBarre.h} px`);
     ck('la barre du tableau est là, et ses touches font 56 px ou plus',
        e2.gmTableauBarre.la && e2.gmTbQuitter.la && e2.gmTbQuitter.h >= 56,
        `barre ${e2.gmTableauBarre.w}×${e2.gmTableauBarre.h}, « Quitter » ${e2.gmTbQuitter.w}×${e2.gmTbQuitter.h}`);
@@ -271,7 +313,7 @@ const ck = (nom, ok, detail) => {
         a.replayIndex = n;
         /* La sonde doit ÉCHOUER, pas tomber : sur une version où le mode
            n'existe pas, ni la méthode ni le bandeau ne sont là. */
-        if (a.majTableau) a.majTableau(true);
+        if (a.majTableau) if (a.majTableau) a.majTableau(true);
         const el = document.getElementById('gmTableauConsigne');
         const er = document.getElementById('gmTableauRang');
         return { n, bandeau: el ? el.textContent : '(pas de bandeau)',
@@ -305,18 +347,9 @@ const ck = (nom, ok, detail) => {
     console.log('\n=== 7. la trousse : quatre instruments, six crayons, une gomme ===');
     ck('elle n\'existe pas tant qu\'on n\'est pas allé au tableau', trousseAvant === 0,
        `${trousseAvant} touche(s) avant la première entrée, ${e2.trousse} après`);
-    ck('et elle en porte onze', e2.trousse === 11, `${e2.trousse} touches`);
+    ck('et elle en porte douze', e2.trousse === 12,
+       `${e2.trousse} touches : quatre instruments, six crayons, la gomme et la bascule « sans points »`);
 
-    /* Sur une version où la trousse n'existe pas, un clic Playwright ATTEND sa
-       cible et finit par lever une exception : la sonde doit ÉCHOUER, pas
-       tomber. On vise donc toujours à travers ce garde-fou. */
-    const clicTb = async (sel) => {
-        const el = await page.$(sel);
-        if (!el) return false;
-        await el.click();
-        await page.waitForTimeout(150);
-        return true;
-    };
     const styleCourant = () => page.evaluate(() => {
         const a = window.app, st = a.globalStyle || {};
         return {
@@ -324,7 +357,7 @@ const ck = (nom, ok, detail) => {
             largeur: st.width,
             pointille: (st.dash || []).length,
             outil: a.currentTool,
-            allumes: Array.from(document.querySelectorAll('#gmTableauTrousse button.actif')).map(b => b.id),
+            allumes: Array.from(document.querySelectorAll('#gmTableauBarre button.actif')).map(b => b.id),
         };
     });
     /* Ce que le crayon trace VRAIMENT : on relit le dernier segment posé sur la
@@ -535,7 +568,157 @@ const ck = (nom, ok, detail) => {
        c7.ouverte && !c8.ouverte && c8.tableau === true,
        `couronne ${c7.ouverte} → ${c8.ouverte}, tableau ${c8.tableau}`);
 
-    console.log('\n=== 11. on revient, et l\'écran est rendu ===');
+    console.log('\n=== 11. le bandeau s\'écrit ===');
+    const lireBandeau = () => page.evaluate(() => {
+        const b = document.getElementById('gmTableauConsigne');
+        const a = window.app;
+        const enCours = a.replayIndex > 0 && a.replayIndex < a.entities.length;
+        const index = enCours ? a.replayIndex : a.entities.length;
+        return {
+            texte: b ? b.textContent : '(pas de bandeau)',
+            vide: !!(b && b.classList.contains('vide')),
+            champ: !!document.getElementById('gmTableauConsigneChamp'),
+            index,
+            consigne: (a.stepInstructions || {})[index] || null,
+        };
+    });
+    await page.evaluate(() => { window.app.stepInstructions = {}; (window.app.majTableau && window.app.majTableau(true)); });
+    const b0 = await lireBandeau();
+    ck('vide, le bandeau invite au lieu de disparaître',
+       b0.vide === true && /[Tt]ouche/.test(b0.texte),
+       `« ${b0.texte} »`);
+    await clicTb('#gmTableauConsigne');
+    await page.waitForTimeout(100);
+    const b1 = await lireBandeau();
+    ck('une touche ouvre la ligne d\'écriture', b1.champ === true, `champ : ${b1.champ}`);
+    await page.keyboard.type('Trace la hauteur issue de A.');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(250);
+    const b2 = await lireBandeau();
+    ck('Entrée pose la consigne à l\'étape, et le bandeau la montre',
+       b2.consigne === 'Trace la hauteur issue de A.'
+       && b2.texte === 'Trace la hauteur issue de A.' && !b2.vide && !b2.champ,
+       `étape ${b2.index} : ${JSON.stringify(b2.consigne)}`);
+    /* Échap abandonne la retouche : le texte d'avant doit rester. */
+    await clicTb('#gmTableauConsigne');
+    await page.keyboard.type('XXX');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    const b3 = await lireBandeau();
+    ck('Échap abandonne la retouche', b3.consigne === 'Trace la hauteur issue de A.',
+       JSON.stringify(b3.consigne));
+    /* Et une ligne vidée retire la consigne : c'est la règle du bouton
+       « Étape » du panneau, celle qu'on ne réécrit pas. */
+    await clicTb('#gmTableauConsigne');
+    await page.keyboard.press('Control+a');
+    await page.keyboard.press('Delete');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(250);
+    const b4 = await lireBandeau();
+    ck('une ligne vidée retire la consigne', b4.consigne === null && b4.vide === true,
+       `${JSON.stringify(b4.consigne)}, bandeau « ${b4.texte} »`);
+
+    console.log('\n=== 12. le play, et les bornes ===');
+    const plan = await page.evaluate(() => {
+        const a = window.app;
+        a.vitesseAvant = a.playbackSpeed;
+        a.playbackSpeed = 40;           // la sonde n'attend pas une leçon entière
+        a.stepInstructions = {};
+        const n = a.entities.length;
+        /* Deux étapes posées à des index connus : ce sont les mêmes bornes qui
+           donnent le « 3/7 » de la barre, on n'en invente pas d'autres. */
+        a.stepInstructions[Math.max(1, Math.floor(n / 3))] = 'un tiers';
+        a.stepInstructions[Math.max(2, Math.floor(2 * n / 3))] = 'deux tiers';
+        a.replayIndex = n;
+        if (a.majTableau) a.majTableau(true);
+        return { n, bornes: a.bornesEtapes() };
+    });
+    const attendreArret = async (max = 12000) => {
+        const t0 = Date.now();
+        while (Date.now() - t0 < max) {
+            const r = await page.evaluate(() => ({ joue: !!window.app.isPlaying,
+                                                   i: window.app.replayIndex }));
+            if (!r.joue) return r;
+            await page.waitForTimeout(100);
+        }
+        return await page.evaluate(() => ({ joue: !!window.app.isPlaying, i: window.app.replayIndex }));
+    };
+    await clicTb('#gmTbPlay');
+    const p1 = await attendreArret();
+    ck('▶ lit, puis s\'arrête à l\'étape suivante',
+       p1.joue === false && p1.i === plan.bornes[1],
+       `arrêté à ${p1.i}, bornes ${JSON.stringify(plan.bornes)}`);
+    await clicTb('#gmTbPlay');
+    const p2 = await attendreArret();
+    ck('et un second appui mène à la borne d\'après',
+       p2.joue === false && p2.i === plan.bornes[2],
+       `arrêté à ${p2.i}`);
+    /* L'appui long lit TOUT : le rejeu va au bout, et stopAnimation remet
+       l'index à la fin de la figure — ce qui distingue sans ambiguïté les
+       deux lectures. */
+    await appuiLong('#gmTbPlay');
+    const p3 = await attendreArret();
+    ck('l\'appui long lit toute la construction', p3.joue === false && p3.i === plan.n,
+       `index ${p3.i} pour ${plan.n} objets`);
+
+    await page.evaluate(() => { const a = window.app; a.replayIndex = 0; a.fastForward(0); if (a.majTableau) a.majTableau(true); });
+    await clicTb('#gmTbBoucle');
+    const l1 = await page.evaluate(() => ({ debut: window.app.boucleDebutTableau,
+                                            boucle: !!window.app.isLooping }));
+    ck('la touche de boucle pose d\'abord le début', l1.debut === 0 && !l1.boucle,
+       `début ${l1.debut}, boucle ${l1.boucle}`);
+    await page.evaluate(() => window.app.allerEtape(1));
+    await page.waitForTimeout(200);
+    await clicTb('#gmTbBoucle');
+    await page.waitForTimeout(300);
+    const l2 = await page.evaluate(() => ({ boucle: !!window.app.isLooping,
+                                            a: window.app.loopStartIndex, b: window.app.loopEndIndex,
+                                            joue: !!window.app.isPlaying }));
+    ck('puis la fin, et le passage tourne',
+       l2.boucle === true && l2.a === 0 && l2.b === plan.bornes[1] && l2.joue === true,
+       `boucle de ${l2.a} à ${l2.b}, en lecture : ${l2.joue}`);
+    await clicTb('#gmTbBoucle');
+    await page.waitForTimeout(300);
+    const l3 = await page.evaluate(() => ({ boucle: !!window.app.isLooping,
+                                            joue: !!window.app.isPlaying }));
+    ck('un troisième appui l\'arrête', !l3.boucle && !l3.joue, JSON.stringify(l3));
+    await page.evaluate(() => { const a = window.app; a.playbackSpeed = a.vitesseAvant || 500; });
+
+    console.log('\n=== 13. des traits sans points ===');
+    const tracerLa = async (x, y) => {
+        const avant = await page.evaluate(() => window.app.entities
+            .filter(e => e instanceof Point).length);
+        await tirer(x, y, 170, 90);
+        return page.evaluate((avant) => {
+            const a = window.app;
+            const pts = a.entities.filter(e => e instanceof Point);
+            const neufs = pts.slice(avant);
+            return { nes: neufs.length,
+                     vus: neufs.filter(p => p.visible !== false).length,
+                     nommes: neufs.filter(p => (p.label || '') !== '').length,
+                     traits: a.entities.filter(e => e instanceof Segment).length };
+        }, avant);
+    };
+    await page.evaluate(() => window.app.setTool('segment'));
+    const avecPoints = await tracerLa(940, 200);
+    ck('par défaut, un trait pose ses deux points',
+       avecPoints.nes === 2 && avecPoints.vus === 2 && avecPoints.nommes === 2,
+       JSON.stringify(avecPoints));
+    await clicTb('#gmTbSansPoints');
+    const sans = await page.evaluate(() => !!window.app.sansPoints);
+    const sansPoints = await tracerLa(940, 380);
+    ck('bascule allumée, le trait est nu — ni point montré, ni lettre',
+       sans === true && sansPoints.nes === 2 && sansPoints.vus === 0 && sansPoints.nommes === 0,
+       JSON.stringify(sansPoints));
+    ck('et le trait, lui, est bien là', sansPoints.traits > avecPoints.traits,
+       `${avecPoints.traits} segments, puis ${sansPoints.traits}`);
+    await clicTb('#gmTbSansPoints');
+    const retour = await tracerLa(940, 560);
+    ck('éteinte, les points reviennent',
+       retour.nes === 2 && retour.vus === 2 && retour.nommes === 2, JSON.stringify(retour));
+    await page.evaluate(() => window.app.setTool('move'));
+
+    console.log('\n=== 14. on revient, et l\'écran est rendu ===');
     const quitteur = await page.$('#gmTbQuitter');
     if (quitteur) await quitteur.click();
     else ck('le bouton « Quitter » existe', false, 'absent de la page');
@@ -544,13 +727,14 @@ const ck = (nom, ok, detail) => {
     ck('« Quitter » rend l\'en-tête, les outils, le panneau et la barre',
        !e4.tableau && e4.header.la && e4.toolbar.la && e4.replayBar.la,
        `${e4.cibles} cibles de retour (${e0.cibles} au départ)`);
-    ck('et la projection est éteinte avec lui', e4.facteur === 1 && !e4.classeCran,
-       `facteur ${e4.facteur}`);
+    ck('et la projection revient où elle était avant le mode',
+       e4.facteur === e1.facteur && !e4.boutonTableau,
+       `facteur ${e1.facteur} avant, ${e2.facteur} pendant, ${e4.facteur} après`);
     const saut2 = Math.round(Math.hypot(e4.A.x - e2.A.x, e4.A.y - e2.A.y) * 10) / 10;
     ck('A est revenu à sa place à l\'écran', saut2 <= 1.5,
        `(${e2.A.x} ; ${e2.A.y}) puis (${e4.A.x} ; ${e4.A.y}) — ${saut2} px`);
 
-    console.log('\n=== 12. et hors du tableau, on déplace de nouveau ===');
+    console.log('\n=== 15. et hors du tableau, on déplace de nouveau ===');
     /* On repose la flèche : la trousse a laissé un crayon en main, et c'est le
        VERROU qu'on mesure ici, pas l'outil courant. Sans cette ligne, le geste
        traçait un segment et le point ne bougeait pas — 0 px, pour une tout
@@ -571,8 +755,9 @@ const ck = (nom, ok, detail) => {
     ck('hors du tableau, une touche sur la lettre n\'ouvre pas la couronne',
        horsCouronne === false, `couronne ouverte : ${horsCouronne}`);
 
-    console.log('\n=== 13. Échap est la sortie de secours ===');
-    await clicProjo(); await clicProjo();
+    console.log('\n=== 16. Échap est la sortie de secours ===');
+    await clicTb('#btn-tableau');
+    await page.waitForTimeout(150);
     const e6 = await ecran();
     await page.keyboard.press('Escape');
     await page.waitForTimeout(250);

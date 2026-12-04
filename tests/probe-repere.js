@@ -311,11 +311,16 @@ const ck = (nom, ok, detail) => {
             haut: document.querySelectorAll('.top-btn').length,
         }));
         ck('vingt-trois outils, comme avant le repère', n.outils === 23, String(n.outils));
-        /* VINGT-DEUX depuis que l'horloge a son icône : « Où est l'horloge ? »
-           — elle ne s'allumait que par une phrase. Le compte est là pour qu'un
-           bouton de plus soit une DÉCISION et non une dérive ; celui-là a été
-           demandé, et il remplace la phrase au lieu de s'y ajouter. */
-        ck('  et vingt-deux boutons d\'en-tête', n.haut === 22, String(n.haut));
+        /* VINGT-TROIS depuis que le mode tableau a sa porte : « il faut en
+           faire une autre icône pour aller à ce nouveau mode ». Il avait
+           d'abord été glissé dans le troisième cran du projecteur, justement
+           pour ne pas faire bouger ce compte — au prix d'un réglage courant
+           qu'il fallait traverser le mode pour éteindre. (Vingt-deux depuis
+           l'icône de l'horloge, vingt et un avant.) Le compte est là pour
+           qu'un bouton de plus soit une DÉCISION et non une dérive : chacun de
+           ces trois-là a été demandé, et chacun a dû déplacer ce nombre à la
+           main. */
+        ck('  et vingt-trois boutons d\'en-tête', n.haut === 23, String(n.haut));
     }
 
     ck('aucune erreur JS', erreurs.length === 0, erreurs.slice(0, 2).join(' | '));
