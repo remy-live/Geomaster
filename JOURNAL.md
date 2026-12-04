@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quatorze entrées à ce jour, et presque autant de
+Cent quinze entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -26,6 +26,29 @@ une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
 
 ---
+
+### Une règle qui paraît sans qu'on l'ait prise
+
+*« Quand je clique dans le mode spécial pour faire apparaître un point, ne fais
+pas apparaître la règle. »*
+
+Mesuré avant de chercher : le doigt posé sur la feuille, le dessin portait
+**douze graduations** sous le curseur ; au relâché, zéro. C'est une règle
+dessinée **en aide** pendant le geste de création — elle n'existe pas comme
+objet, elle ne part ni dans le fichier ni dans le lien, elle accompagne le
+tracé pour dire qu'on trace « à la règle ».
+
+Dans l'éditeur, elle est juste : on trace à main levée et le logiciel montre
+l'instrument qu'il imite. **Au tableau, elle ment.** Les instruments y sont de
+vrais objets qu'on sort de la barre, qu'on pose, qu'on fait glisser ; une règle
+qui paraît sous le doigt sans qu'on l'ait prise fait croire à toute la classe
+qu'elle est en jeu — et l'on se demande ensuite pourquoi elle ne se déplace
+pas.
+
+Elle ne paraît donc plus dans le mode tableau. La sonde compte les graduations
+que le dessin porte **pendant l'appui**, des deux côtés : **zéro au tableau,
+douze hors du tableau**. La seconde moitié compte autant que la première — on
+retire une aide là où elle gêne, pas partout.
 
 ### On entrait au tableau les mains vides
 

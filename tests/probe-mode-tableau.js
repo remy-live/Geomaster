@@ -296,6 +296,35 @@ const ck = (nom, ok, detail) => {
     ck('et sur une feuille VIDE, un appui pose son point',
        garde === 0 && surVide.pts === 1 && surVide.vus === 1, JSON.stringify(surVide));
 
+    /* « Quand je clique dans le mode spécial pour faire apparaître un point, ne
+       fais pas apparaître la règle. » Une règle était dessinée en aide sous le
+       curseur pendant le geste de création — mesuré : douze graduations le
+       doigt posé, zéro au relâché. Dans l'éditeur elle montre qu'on trace « à
+       la règle » ; au tableau, les instruments sont de VRAIS objets qu'on sort
+       de la barre. On compte donc les graduations que le dessin porte PENDANT
+       l'appui, au tableau et hors du tableau : la même mesure des deux côtés,
+       pour prouver qu'on n'a pas retiré l'aide partout. */
+    const graduationsPendantAppui = () => page.evaluate(() => {
+        const a = window.app, ctx = a.ctx;
+        const b = a.canvas.getBoundingClientRect();
+        const x = b.left + 250, y = b.top + 180;
+        const ev = (t, bt, cible) => (cible || a.canvas).dispatchEvent(new PointerEvent(t, {
+            bubbles: true, cancelable: true, clientX: x, clientY: y,
+            pointerId: 9, pointerType: 'mouse', button: 0, buttons: bt }));
+        ev('pointerdown', 1);
+        ev('pointermove', 1);
+        let vus = [];
+        const vrai = ctx.fillText.bind(ctx);
+        ctx.fillText = (t, ...z) => { vus.push(String(t)); return vrai(t, ...z); };
+        a.render();
+        ctx.fillText = vrai;
+        ev('pointerup', 0, window);
+        return vus.filter(t => /^\d+$/.test(t)).length;
+    });
+    const gradTableau = await graduationsPendantAppui();
+    ck('au tableau, poser un point ne fait paraître aucune règle',
+       gradTableau === 0, `${gradTableau} graduation(s) dessinée(s) pendant l'appui`);
+
     console.log('\n=== 4. le verrou : on ne déplace plus les points ===');
     /* Le verrou ne tient que la FLÈCHE, et le mode ne la donne plus : on la
        reprend ici, sinon le geste tracerait un segment et le point ne
@@ -1090,6 +1119,13 @@ const ck = (nom, ok, detail) => {
     const bouge2 = Math.round(Math.hypot(ap5.A.mx - av5.A.mx, ap5.A.my - av5.A.my));
     ck('le même geste déplace A de nouveau', bouge2 > 100,
        `${bouge2} px — le verrou ne tenait que le tableau`);
+
+    console.log('\n=== hors du tableau, la règle d\'aide est toujours là ===');
+    await page.evaluate(() => window.app.setTool('segment'));
+    const gradHors = await graduationsPendantAppui();
+    ck('hors du tableau, l\'aide n\'a pas été retirée', gradHors > 0,
+       `${gradHors} graduation(s) pendant l'appui (0 au tableau)`);
+    await page.evaluate(() => window.app.setTool('move'));
 
     console.log('\n=== et hors du tableau, la lettre ne s\'ouvre pas d\'une touche ===');
     const placeHors = await placeLettre('A');
