@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent six entrées à ce jour, et presque autant de
+Cent sept entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -26,6 +26,71 @@ une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
 
 ---
+
+### La trousse du tableau, et le trou qu'elle bouche
+
+*« C'est un mode ultra simplifié de constructions, et ce n'est pas rien
+puisque tu ajoutes les crayons : il faut penser aux couleurs, au style. »*
+
+Le mode tableau livré la veille avait un défaut que sa sonde ne pouvait pas
+voir, parce qu'elle vérifiait ce que j'avais écrit et non ce qu'on pouvait
+faire : **l'écran nu cachait aussi la colonne des instruments.** Une règle déjà
+posée sur la feuille se manipulait — c'était mesuré — mais aucune ne pouvait
+plus en sortir. Le mode des constructions ne permettait pas de construire. La
+trousse n'est donc pas un ornement ajouté au mode : c'est ce qui le rend
+utilisable.
+
+**Onze touches, et pas une de plus.** Quatre instruments — règle, équerre,
+rapporteur, compas —, six crayons, une gomme. Compté à l'écran : **62 cibles en
+mode ordinaire, 15 au tableau, et la plus petite fait 60 px de haut.** Le mode
+ne promet pas quatre cibles, il promet peu de cibles et des cibles grosses ; la
+sonde exige maintenant les deux ensemble, parce que l'une sans l'autre ne veut
+rien dire.
+
+**Les couleurs sont celles du logiciel**, pas une palette inventée pour
+l'occasion : `this.COLORS` servait déjà la palette de style, et deux listes de
+couleurs finissent toujours par diverger. Chaque crayon porte en plus son
+**épaisseur**, parce qu'au tableau on ne règle pas une épaisseur, on prend un
+crayon : le gris est fin, c'est le trait de construction ; les feutres sont
+épais, ce sont les traits qu'on montre. Mesuré jusqu'au bout — pris le feutre
+rouge, le segment tracé à la souris est `#c0392b` à 3 px, et non pas « le
+réglage dit rouge ».
+
+**L'appui long met un crayon en pointillés et l'y laisse.** Un crayon de
+construction reste un crayon de construction : le pointillé appartient au
+crayon, pas au logiciel. L'échantillon dessiné sur la touche change avec lui —
+`stroke-dasharray` « 6 5 » mesuré sur le bouton, deux valeurs de pointillé dans
+le trait posé — car une trousse où l'on ne voit pas ce qu'on tient ne sert à
+rien à trois mètres.
+
+**Le crayon allumé est celui dont le style est POSÉ, pas celui qu'on a cliqué.**
+La couleur peut venir d'ailleurs : d'un lien rouvert, d'un Ctrl+Z, de la palette
+avant d'entrer. Montrer un crayon « en main » qui ne trace pas de cette
+couleur-là serait exactement le genre de ✓ qui ment, et ce journal en est
+plein. Vérifié en posant la couleur **du dehors**, comme le ferait la palette :
+le crayon vert s'allume tout seul, sans qu'on l'ait touché. Pour la même
+raison, entrer au tableau ne prend aucun crayon : la couleur en cours est celle
+d'avant — `#000000` à 2 px avant, `#000000` à 2 px après.
+
+**La gomme ne reste pas armée.** Un second appui la repose, et reprendre un
+crayon la désarme : au tableau, un outil qui efface et qu'on croit rangé est le
+plus coûteux de tous. C'est la même raison qui fait qu'un crayon pris alors que
+la flèche était en main passe au segment — la flèche ne fait plus rien ici, et
+prendre un crayon veut dire qu'on va tracer. Mais si un outil de tracé est déjà
+en main, on n'y touche pas : **le crayon change la couleur, pas l'intention.**
+
+**Deux îlots plutôt qu'une barre.** Les crayons sont à gauche, là où la main qui
+écrit les prend ; « Quitter » est à l'autre bout de l'écran, aussi loin que
+possible du geste qu'on répète. Une seule barre les aurait mis côte à côte.
+
+**Et la trousse ne coûte rien tant qu'on ne va pas au tableau** : ses onze
+touches ne sont créées qu'à la première entrée dans le mode. Mesuré : 0 avant,
+11 après. Onze cibles de plus dans la page, c'est onze cibles de plus pour tout
+ce qui la parcourt — à commencer par la recherche de commandes, qui s'était déjà
+fait prendre la veille par le « Annuler » de la barre.
+
+Reste l'anneau de lettres : renommer un point d'un geste au tableau, prime
+comprise. C'est le dernier pas.
 
 ### Un mode tableau, sans un bouton de plus
 

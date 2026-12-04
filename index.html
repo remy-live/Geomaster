@@ -8244,6 +8244,7 @@
            au tableau, et l'interface ordinaire ne gagne pas un pixel.
            ====================================================================== */
         #gmTableauConsigne,
+        #gmTableauTrousse,
         #gmTableauBarre {
             display: none;
         }
@@ -8293,12 +8294,15 @@
             pointer-events: none;
         }
 
+        /* DEUX ÎLOTS, PAS UNE BARRE. Les crayons sont à gauche, là où la main
+           qui écrit les prend ; « Quitter » est à l'autre bout de l'écran, aussi
+           loin que possible du geste qu'on répète. Une seule barre les aurait
+           mis côte à côte. */
+        body.gm-tableau #gmTableauTrousse,
         body.gm-tableau #gmTableauBarre {
             display: flex;
             position: fixed;
-            left: 50%;
             bottom: 18px;
-            transform: translateX(-50%);
             z-index: 10040;
             align-items: center;
             gap: 10px;
@@ -8307,6 +8311,32 @@
             background: rgba(255, 255, 255, .94);
             border: 1px solid #dbe2ea;
             box-shadow: 0 8px 30px rgba(15, 23, 42, .18);
+            flex-wrap: wrap;
+        }
+
+        /* La trousse tient sur UNE ligne tant qu'il reste la place des
+           commandes à droite : mesurée, elle demande 790 px et la barre 430.
+           En dessous, elle se replie sur deux lignes plutôt que de passer
+           dessous. */
+        body.gm-tableau #gmTableauTrousse {
+            left: 18px;
+            max-width: calc(100vw - 500px);
+        }
+
+        body.gm-tableau #gmTableauBarre {
+            right: 18px;
+        }
+
+        .gm-tb-groupe {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .gm-tb-separateur {
+            width: 1px;
+            height: 44px;
+            background: #dbe2ea;
         }
 
         body.gm-tableau #gmTableauBarre button {
@@ -8322,8 +8352,60 @@
             cursor: pointer;
         }
 
-        body.gm-tableau #gmTableauBarre button:active {
+        body.gm-tableau #gmTableauBarre button:active,
+        body.gm-tableau #gmTableauTrousse button:active {
             background: #e8eef6;
+        }
+
+        body.gm-tableau #gmTableauTrousse button {
+            width: 64px;
+            min-width: 64px;
+            height: 60px;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            font-family: inherit;
+            font-size: 24px;
+            color: #0f172a;
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 16px;
+            cursor: pointer;
+        }
+
+        body.gm-tableau #gmTableauTrousse .gm-tb-outil svg {
+            width: 30px;
+            height: 30px;
+        }
+
+        body.gm-tableau #gmTableauTrousse .gm-crayon-mine {
+            width: 26px;
+            height: 26px;
+        }
+
+        /* L'ÉCHANTILLON DIT LE TRAIT, pas une idée du trait : il est tracé à la
+           couleur, à l'épaisseur et au pointillé exacts du crayon, et il change
+           quand l'appui long change le crayon. C'est la seule façon de voir, à
+           trois mètres, ce qu'on tient. */
+        body.gm-tableau #gmTableauTrousse .gm-crayon-trait {
+            width: 38px;
+            height: 8px;
+        }
+
+        /* Ce qu'on tient, et ce qui est sorti : même marque pour les deux. */
+        body.gm-tableau #gmTableauTrousse button.actif {
+            border-color: #0f172a;
+            background: #eef4fb;
+            box-shadow: inset 0 0 0 2px #0f172a;
+        }
+
+        body.gm-tableau #gmTableauTrousse #gmTbGomme.actif {
+            border-color: #b5362a;
+            background: #fdecea;
+            box-shadow: inset 0 0 0 2px #b5362a;
         }
 
         body.gm-tableau #gmTableauBarre #gmTbQuitter {
@@ -13007,6 +13089,32 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         };
         const GM_CONSIGNE_CROQUIS = "Dessinez la figure d'un trait";
         const GM_CONSIGNE_MAGIE_DEFAUT = "Un segment, ou 2 points";
+
+        /* ==================================================================
+           LA TROUSSE DU TABLEAU : quatre instruments, six crayons, une gomme.
+           Les couleurs sont CELLES DU LOGICIEL (this.COLORS), et pas une
+           palette inventée pour l'occasion : deux palettes finissent toujours
+           par dériver l'une de l'autre. Chaque crayon porte aussi son
+           ÉPAISSEUR, parce qu'au tableau on ne règle pas une épaisseur, on
+           prend un crayon : le gris est fin, c'est le trait de construction ;
+           les feutres sont épais, ce sont les traits qu'on montre. L'appui
+           long met un crayon en pointillés et l'y LAISSE — un crayon de
+           construction reste un crayon de construction.
+           ================================================================== */
+        const GM_CRAYONS = [
+            { nom: 'Crayon gris', couleur: '#7f8c8d', epaisseur: 2 },
+            { nom: 'Feutre noir', couleur: '#333333', epaisseur: 3 },
+            { nom: 'Feutre bleu', couleur: '#2980b9', epaisseur: 3 },
+            { nom: 'Feutre rouge', couleur: '#c0392b', epaisseur: 3 },
+            { nom: 'Feutre vert', couleur: '#27ae60', epaisseur: 3 },
+            { nom: 'Feutre jaune', couleur: '#f1c40f', epaisseur: 4 },
+        ];
+        const GM_TROUSSE = [
+            { type: 'ruler', nom: 'Règle' },
+            { type: 'setsquare', nom: 'Équerre' },
+            { type: 'protractor', nom: 'Rapporteur' },
+            { type: 'compass', nom: 'Compas' },
+        ];
 
         /* LES CINQ TRANSFORMATIONS, ET CE QU'IL LEUR FAUT. Elles se ressemblent
            toutes : une figure, puis UNE chose — un point (centre), une droite
@@ -23698,6 +23806,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const avant = c.getBoundingClientRect();
                 this.modeTableau = true;
                 document.body.classList.add('gm-tableau');
+                this.construireTrousseTableau();
                 const apres = c.getBoundingClientRect();
                 this.view.x += (avant.left - apres.left);
                 this.view.y += (avant.top - apres.top);
@@ -23718,6 +23827,152 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (btn) btn.classList.remove('gm-cran-tableau');
                 this.render();
                 return true;
+            }
+            /* ==================================================================
+               LA TROUSSE SE REMPLIT LA PREMIÈRE FOIS QU'ON VA AU TABLEAU, et
+               pas au chargement de la page : onze touches de plus dans le
+               document, c'est onze cibles de plus pour tout ce qui parcourt la
+               page — à commencer par la recherche de commandes. Tant qu'on n'y
+               est pas allé, le mode ne coûte rien.
+               ================================================================== */
+            construireTrousseTableau() {
+                const bI = document.getElementById('gmTbInstruments');
+                const bC = document.getElementById('gmTbCrayons');
+                if (!bI || !bC || bI.childElementCount) return false;
+                /* Les icônes sont celles de la barre d'outils, au trait près :
+                   l'instrument qu'on prend au tableau doit être reconnaissable
+                   comme celui qu'on prend ailleurs. */
+                const ICONES = {
+                    ruler: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">'
+                        + '<rect x="4" y="8" width="16" height="8" rx="1"/>'
+                        + '<path d="M6 8v3 M9 8v2 M12 8v3 M15 8v2 M18 8v3" stroke-width="1.5"/></svg>',
+                    setsquare: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">'
+                        + '<path d="M4 20h16L4 4z"/></svg>',
+                    protractor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">'
+                        + '<path d="M 2 16 A 8 10 0 0 1 22 16 Z"/>'
+                        + '<line x1="12" y1="16" x2="12" y2="12" stroke-width="1.5"/></svg>',
+                    compass: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'
+                        + '<circle cx="12" cy="5" r="2"/><line x1="12" y1="7" x2="7" y2="21"/>'
+                        + '<line x1="12" y1="7" x2="17" y2="21"/></svg>',
+                };
+                GM_TROUSSE.forEach((i) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'gm-tb-outil';
+                    b.id = 'gmTbInstr-' + i.type;
+                    b.setAttribute('aria-label', i.nom);
+                    b.innerHTML = ICONES[i.type] || '';
+                    b.addEventListener('click', () => this.instrumentTableau(i.type));
+                    bI.appendChild(b);
+                });
+                GM_CRAYONS.forEach((c, i) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'gm-tb-crayon';
+                    b.id = 'gmTbCrayon-' + i;
+                    b.setAttribute('aria-label', c.nom + ' — appui long : pointillés');
+                    b.innerHTML = '<svg class="gm-crayon-mine" viewBox="0 0 24 24" aria-hidden="true">'
+                        + '<path d="M4 20l1-4L16 5l3 3L8 19z" fill="' + c.couleur + '"/></svg>'
+                        + '<svg class="gm-crayon-trait" viewBox="0 0 40 8" aria-hidden="true">'
+                        + '<line x1="2" y1="4" x2="38" y2="4" stroke="' + c.couleur
+                        + '" stroke-width="' + c.epaisseur + '" stroke-linecap="round"/></svg>';
+                    b.addEventListener('click', () => this.prendreCrayon(i));
+                    this.appuiLongTableau(b, () => this.pointillerCrayon(i));
+                    bC.appendChild(b);
+                });
+                const g = document.createElement('button');
+                g.type = 'button';
+                g.className = 'gm-tb-outil';
+                g.id = 'gmTbGomme';
+                g.setAttribute('aria-label', 'Gomme');
+                g.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#b5362a" stroke-width="2" '
+                    + 'stroke-linecap="round" stroke-linejoin="round">'
+                    + '<path d="M4 17l6-6 7 7-3 3H7z"/><path d="M10 11l5-5 7 7-5 5"/>'
+                    + '<path d="M3 21h18"/></svg>';
+                g.addEventListener('click', () => this.gommeTableau());
+                bC.appendChild(g);
+                return true;
+            }
+            /* L'appui long, comme ailleurs dans le logiciel : un délai, et le
+               menu contextuel pour la souris qui fait un clic droit. Le clic qui
+               suit l'appui long n'est pas annulé, et c'est voulu — « appuie
+               longtemps sur le rouge » veut dire « prends le rouge, en
+               pointillés », pas « change le rouge sans le prendre ». */
+            appuiLongTableau(el, action) {
+                let minuteur = null;
+                const annuler = () => { clearTimeout(minuteur); minuteur = null; };
+                el.addEventListener('pointerdown', () => {
+                    annuler();
+                    minuteur = setTimeout(() => { minuteur = null; action(); }, 500);
+                });
+                ['pointerup', 'pointerleave', 'pointercancel'].forEach(
+                    (t) => el.addEventListener(t, annuler));
+                el.addEventListener('contextmenu', (e) => { e.preventDefault(); annuler(); action(); });
+            }
+            prendreCrayon(i) {
+                const c = GM_CRAYONS[i];
+                if (!c) return false;
+                this.setGlobalColor(c.couleur);
+                this.setGlobalWidth(c.epaisseur);
+                this.setGlobalDash(!!(this.crayonsPointilles || {})[i]);
+                /* PRENDRE UN CRAYON, C'EST VOULOIR TRACER. La flèche ne fait
+                   rien au tableau, et la gomme, elle, EFFACE : la laisser armée
+                   pendant qu'on croit dessiner coûterait la figure. On revient
+                   donc au segment, le geste de construction le plus courant.
+                   Mais on ne touche à rien si un outil de tracé est déjà en
+                   main : le crayon change la couleur, pas l'intention. */
+                if (this.currentTool === 'move' || this.currentTool === 'delete') this.setTool('segment');
+                this.majTrousseTableau();
+                this.render();
+                return true;
+            }
+            pointillerCrayon(i) {
+                const c = GM_CRAYONS[i];
+                if (!c) return false;
+                if (!this.crayonsPointilles) this.crayonsPointilles = {};
+                const pointille = !this.crayonsPointilles[i];
+                this.crayonsPointilles[i] = pointille;
+                const b = document.getElementById('gmTbCrayon-' + i);
+                const trait = b && b.querySelector('.gm-crayon-trait line');
+                if (trait) trait.setAttribute('stroke-dasharray', pointille ? '6 5' : '');
+                this.prendreCrayon(i);
+                this.showToast(c.nom + (pointille ? ' : pointillés' : ' : trait plein'));
+                return pointille;
+            }
+            gommeTableau() {
+                /* La gomme ne RESTE pas armée : un second appui la repose. Au
+                   tableau, un outil qui efface et qu'on croit rangé est le plus
+                   coûteux de tous. */
+                this.setTool(this.currentTool === 'delete' ? 'segment' : 'delete');
+                this.majTrousseTableau();
+                return this.currentTool;
+            }
+            instrumentTableau(type) {
+                this.toggleWidget(type);
+                this.majTrousseTableau();
+                return !!(this.activeWidgets || {})[type];
+            }
+            majTrousseTableau() {
+                if (!this.modeTableau) return;
+                GM_TROUSSE.forEach((i) => {
+                    const b = document.getElementById('gmTbInstr-' + i.type);
+                    if (b) b.classList.toggle('actif', !!(this.activeWidgets || {})[i.type]);
+                });
+                const g = document.getElementById('gmTbGomme');
+                if (g) g.classList.toggle('actif', this.currentTool === 'delete');
+                /* LE CRAYON EN MAIN EST CELUI DONT LE STYLE EST POSÉ, et non
+                   celui qu'on a cliqué en dernier : la couleur peut venir
+                   d'ailleurs — d'un lien rouvert, de la palette avant d'entrer,
+                   d'un Ctrl+Z. Montrer un crayon pris qui ne trace pas de cette
+                   couleur-là serait exactement le genre de « ✓ » qui ment. */
+                const st = this.globalStyle || {};
+                const coul = String(st.color || '').toLowerCase();
+                GM_CRAYONS.forEach((c, i) => {
+                    const b = document.getElementById('gmTbCrayon-' + i);
+                    if (!b) return;
+                    b.classList.toggle('actif', this.currentTool !== 'delete'
+                        && coul === c.couleur && (st.width | 0) === c.epaisseur);
+                });
             }
             /* Le bandeau du tableau n'invente pas de consigne : il montre le
                texte attaché à l'étape où l'on est — le même que la barre de
@@ -23744,10 +23999,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const nEnt = this.entities.length;
                 const posee = (this.replayIndex === null || this.replayIndex === undefined)
                     ? nEnt : this.replayIndex;
+                const st = this.globalStyle || {};
                 const cle = nEnt + '\u00a6' + posee + '\u00a6'
-                    + Object.keys(this.stepInstructions || {}).join(',');
+                    + Object.keys(this.stepInstructions || {}).join(',')
+                    + '\u00a6' + this.currentTool + '\u00a6' + (st.color || '')
+                    + '\u00a6' + (st.width || '') + '\u00a6' + ((st.dash || []).length ? 1 : 0)
+                    + '\u00a6' + GM_TROUSSE.map((i) => ((this.activeWidgets || {})[i.type] ? 1 : 0)).join('');
                 if (!force && cle === this._cleTableau) return;
                 this._cleTableau = cle;
+                this.majTrousseTableau();
                 const bandeau = document.getElementById('gmTableauConsigne');
                 if (bandeau) {
                     const t = this.texteEtapeCourante();
@@ -49766,7 +50026,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-03 · 11h';
+        window.GM_VERSION = '2026-12-04 · 10h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
@@ -53868,6 +54128,14 @@ var qrcode = function() {
          et les commandes, assez grosses pour le doigt, là où la main se pose.
          ====================================================================== -->
     <div id="gmTableauConsigne" aria-live="polite"></div>
+    <!-- La trousse se remplit à la première entrée dans le mode : tant qu'on
+         n'est pas allé au tableau, ces onze touches n'existent pas dans la
+         page — ni à l'écran, ni pour la recherche de commandes. -->
+    <div id="gmTableauTrousse" role="toolbar" aria-label="Trousse du tableau">
+        <div class="gm-tb-groupe" id="gmTbInstruments"></div>
+        <div class="gm-tb-separateur" aria-hidden="true"></div>
+        <div class="gm-tb-groupe" id="gmTbCrayons"></div>
+    </div>
     <div id="gmTableauBarre" role="toolbar" aria-label="Mode tableau">
         <button type="button" id="gmTbUndo" onclick="app.undo()" aria-label="Annuler">↶</button>
         <button type="button" id="gmTbPrev" onclick="app.allerEtape(-1)" aria-label="Étape précédente">⏴</button>

@@ -81,7 +81,7 @@ const ck = (nom, ok, detail) => {
         /* LES CIBLES, COMPTÉES. Tout ce qui se clique, d'au moins 4 px de côté,
            visible et dans le cadre : c'est ce qu'un œil voit à l'écran, pas ce
            qu'une feuille de style prétend. */
-        o.cibles = Array.from(document.querySelectorAll(
+        const visibles = Array.from(document.querySelectorAll(
             'button, input, select, textarea, a[href], [onclick]')).filter(el => {
             const r = el.getBoundingClientRect();
             if (r.width < 4 || r.height < 4) return false;
@@ -89,7 +89,11 @@ const ck = (nom, ok, detail) => {
             if (r.right < 0 || r.left > window.innerWidth) return false;
             const s = getComputedStyle(el);
             return s.display !== 'none' && s.visibility !== 'hidden' && s.opacity !== '0';
-        }).length;
+        });
+        o.cibles = visibles.length;
+        o.pluspetite = visibles.length
+            ? Math.round(Math.min(...visibles.map(el => el.getBoundingClientRect().height)))
+            : 0;
         const a = window.app;
         o.tableau = !!a.modeTableau;
         o.facteur = Math.round((a.facteurProjection || 1) * 100) / 100;
@@ -107,6 +111,11 @@ const ck = (nom, ok, detail) => {
                     y: Math.round((b.top + v.y + A.y * v.zoom) * 10) / 10,
                     mx: Math.round(A.x * 10) / 10, my: Math.round(A.y * 10) / 10 };
         }
+        const st = a.globalStyle || {};
+        o.couleur = st.color;
+        o.largeur = st.width;
+        o.trousse = document.querySelectorAll('#gmTbCrayons button, #gmTbInstruments button').length;
+        o.allumes = Array.from(document.querySelectorAll('#gmTableauTrousse button.actif')).map(b => b.id);
         o.bandeau = (document.getElementById('gmTableauConsigne') || {}).textContent || '';
         o.rang = (document.getElementById('gmTableauRang') || {}).textContent || '';
         return o;
@@ -149,6 +158,11 @@ const ck = (nom, ok, detail) => {
 
     console.log('\n=== 1. trois crans sur le bouton projecteur ===');
     await poserTriangle();
+    /* Compté AVANT d'entrer : la trousse ne se remplit qu'à la première
+       entrée dans le mode, et tant qu'on n'y va pas elle ne coûte rien à la
+       page — pas une cible, pas une ligne dans la recherche de commandes. */
+    const trousseAvant = await page.evaluate(() =>
+        document.querySelectorAll('#gmTbCrayons button, #gmTbInstruments button').length);
     const e0 = await ecran();
     ck('au repos : ni projection ni tableau', e0.facteur === 1 && !e0.tableau,
        `facteur ${e0.facteur}, tableau ${e0.tableau}, ${e0.cibles} cibles à l'écran`);
@@ -166,8 +180,13 @@ const ck = (nom, ok, detail) => {
     ck('en-tête, colonne d\'outils, panneau et barre de lecture partis',
        !e2.header.la && !e2.toolbar.la && !e2.rightPanel.la && !e2.replayBar.la,
        `en-tête ${e2.header.la}, outils ${e2.toolbar.la}, panneau ${e2.rightPanel.la}, lecture ${e2.replayBar.la}`);
-    ck('il reste moins de dix cibles à l\'écran', e2.cibles < 10,
-       `${e0.cibles} cibles en mode ordinaire, ${e2.cibles} au tableau`);
+    /* LE NOMBRE A CHANGÉ QUAND LA TROUSSE EST ARRIVÉE, et c'est normal : le
+       mode ne promet pas quatre cibles, il promet PEU de cibles et des cibles
+       GROSSES. On exige donc les deux ensemble — moins de vingt, et pas une
+       en dessous de 56 px de haut. */
+    ck('il reste moins de vingt cibles, toutes de 56 px au moins',
+       e2.cibles < 20 && e2.pluspetite >= 56,
+       `${e0.cibles} cibles en mode ordinaire, ${e2.cibles} au tableau — la plus petite fait ${e2.pluspetite} px`);
     ck('la feuille a repris la place de l\'en-tête et des outils',
        e2.feuille.w > e0.feuille.w + 80 && e2.feuille.h > e0.feuille.h + 40,
        `${e0.feuille.w}×${e0.feuille.h} puis ${e2.feuille.w}×${e2.feuille.h}`);
@@ -179,6 +198,13 @@ const ck = (nom, ok, detail) => {
     const saut = Math.round(Math.hypot(e2.A.x - e1.A.x, e2.A.y - e1.A.y) * 10) / 10;
     ck('A reste à sa place à l\'écran', saut <= 1.5,
        `A en (${e1.A.x} ; ${e1.A.y}) puis (${e2.A.x} ; ${e2.A.y}) — ${saut} px`);
+    /* ENTRER NE DOIT RIEN RÉGLER À LA PLACE DU PROFESSEUR. Le mode ouvre une
+       trousse, il ne prend pas un crayon : la couleur en cours est celle
+       d'avant, et aucun crayon ne s'allume tant qu'elle ne correspond à
+       aucun d'eux. */
+    ck('la couleur en cours n\'a pas changé en entrant',
+       e2.couleur === e1.couleur && e2.largeur === e1.largeur,
+       `${e1.couleur} à ${e1.largeur} px, puis ${e2.couleur} à ${e2.largeur} px`);
 
     console.log('\n=== 4. le verrou : on ne déplace plus les points ===');
     await page.waitForTimeout(100);
@@ -276,7 +302,130 @@ const ck = (nom, ok, detail) => {
        recul.un.b !== recul.deux.b || recul.deux.b === 'On place les trois sommets.',
        `étape ${recul.un.i} : « ${recul.un.b} » (${recul.un.r}) → étape ${recul.deux.i} : « ${recul.deux.b} » (${recul.deux.r})`);
 
-    console.log('\n=== 7. on revient, et l\'écran est rendu ===');
+    console.log('\n=== 7. la trousse : quatre instruments, six crayons, une gomme ===');
+    ck('elle n\'existe pas tant qu\'on n\'est pas allé au tableau', trousseAvant === 0,
+       `${trousseAvant} touche(s) avant la première entrée, ${e2.trousse} après`);
+    ck('et elle en porte onze', e2.trousse === 11, `${e2.trousse} touches`);
+
+    /* Sur une version où la trousse n'existe pas, un clic Playwright ATTEND sa
+       cible et finit par lever une exception : la sonde doit ÉCHOUER, pas
+       tomber. On vise donc toujours à travers ce garde-fou. */
+    const clicTb = async (sel) => {
+        const el = await page.$(sel);
+        if (!el) return false;
+        await el.click();
+        await page.waitForTimeout(150);
+        return true;
+    };
+    const styleCourant = () => page.evaluate(() => {
+        const a = window.app, st = a.globalStyle || {};
+        return {
+            couleur: String(st.color || '').toLowerCase(),
+            largeur: st.width,
+            pointille: (st.dash || []).length,
+            outil: a.currentTool,
+            allumes: Array.from(document.querySelectorAll('#gmTableauTrousse button.actif')).map(b => b.id),
+        };
+    });
+    /* Ce que le crayon trace VRAIMENT : on relit le dernier segment posé sur la
+       feuille, pas le réglage qu'on vient d'écrire. */
+    const dernierTrait = () => page.evaluate(() => {
+        const a = window.app;
+        const seg = a.entities.filter(e => e instanceof Segment).pop();
+        if (!seg) return null;
+        return { couleur: String(seg.color || '').toLowerCase(),
+                 largeur: seg.lineWidth, pointille: (seg.dash || []).length };
+    });
+
+    await page.evaluate(() => window.app.setTool('segment'));
+    await clicTb('#gmTbCrayon-3');
+    const rouge = await styleCourant();
+    ck('le feutre rouge se prend, et lui seul s\'allume',
+       rouge.couleur === '#c0392b' && rouge.largeur === 3
+       && rouge.allumes.length === 1 && rouge.allumes[0] === 'gmTbCrayon-3',
+       `${rouge.couleur} à ${rouge.largeur} px, allumés : ${JSON.stringify(rouge.allumes)}`);
+    await tirer(360, 260, 220, 60);
+    const traitRouge = await dernierTrait();
+    ck('et le trait posé est rouge, à la bonne épaisseur',
+       !!traitRouge && traitRouge.couleur === '#c0392b' && traitRouge.largeur === 3
+       && traitRouge.pointille === 0, JSON.stringify(traitRouge));
+
+    /* L'APPUI LONG, UN VRAI : on enfonce, on attend, on relâche. */
+    const appuiLong = async (sel) => {
+        const b = await page.$(sel);
+        if (!b) return false;
+        const r = await b.boundingBox();
+        await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+        await page.mouse.down();
+        await page.waitForTimeout(700);
+        await page.mouse.up();
+        await page.waitForTimeout(200);
+        return true;
+    };
+    await appuiLong('#gmTbCrayon-3');
+    const pointille = await styleCourant();
+    const echantillon = await page.evaluate(() => {
+        const l = document.querySelector('#gmTbCrayon-3 .gm-crayon-trait line');
+        return l ? (l.getAttribute('stroke-dasharray') || '') : '(absent)';
+    });
+    ck('l\'appui long met CE crayon en pointillés, échantillon compris',
+       pointille.pointille === 2 && /\d/.test(echantillon),
+       `trait du logiciel : ${pointille.pointille} valeurs · échantillon du bouton : « ${echantillon} »`);
+    await tirer(360, 360, 220, 60);
+    const traitPointille = await dernierTrait();
+    ck('et le trait posé est pointillé', !!traitPointille && traitPointille.pointille === 2,
+       JSON.stringify(traitPointille));
+    await appuiLong('#gmTbCrayon-3');
+    const replein = await styleCourant();
+    ck('un second appui long le rend plein', replein.pointille === 0,
+       `${replein.pointille} valeur(s) de pointillé`);
+
+    /* LE CRAYON ALLUMÉ SUIT LE STYLE, PAS LE CLIC. La couleur peut venir
+       d'ailleurs — d'un lien rouvert, d'un Ctrl+Z : on la pose ici comme le
+       ferait la palette, sans toucher à la trousse. */
+    await page.evaluate(() => window.app.setGlobalColor('#27ae60'));
+    await page.evaluate(() => window.app.render());
+    await page.waitForTimeout(150);
+    const vert = await styleCourant();
+    ck('un style posé ailleurs allume le crayon correspondant',
+       vert.allumes.length === 1 && vert.allumes[0] === 'gmTbCrayon-4',
+       `allumés : ${JSON.stringify(vert.allumes)}`);
+
+    console.log('\n=== 8. la gomme, et ce qu\'elle ne doit pas faire ===');
+    const avantGomme = await page.evaluate(() => window.app.entities.length);
+    await clicTb('#gmTbGomme');
+    const gommeArmee = await styleCourant();
+    ck('la gomme s\'arme, et aucun crayon ne reste allumé',
+       gommeArmee.outil === 'delete' && gommeArmee.allumes.length === 1
+       && gommeArmee.allumes[0] === 'gmTbGomme',
+       `outil ${gommeArmee.outil}, allumés : ${JSON.stringify(gommeArmee.allumes)}`);
+    /* On efface le trait rouge qu'on vient de poser : on vise son MILIEU. */
+    await page.mouse.click(470, 290);
+    await page.waitForTimeout(250);
+    const apresGomme = await page.evaluate(() => window.app.entities.length);
+    ck('elle efface ce qu\'on touche', apresGomme < avantGomme,
+       `${avantGomme} objets, puis ${apresGomme}`);
+    await clicTb('#gmTbCrayon-1');
+    const reprise = await styleCourant();
+    ck('reprendre un crayon désarme la gomme', reprise.outil === 'segment'
+       && reprise.allumes.length === 1 && reprise.allumes[0] === 'gmTbCrayon-1',
+       `outil ${reprise.outil}, allumés : ${JSON.stringify(reprise.allumes)}`);
+
+    console.log('\n=== 9. les instruments sortent et se rangent ===');
+    const touche = () => page.evaluate(() => {
+        const b = document.getElementById('gmTbInstr-compass');
+        if (!b) return { sorti: null, allume: null };
+        b.click();
+        return { sorti: !!window.app.activeWidgets.compass,
+                 allume: b.classList.contains('actif') };
+    });
+    const compas1 = await touche();
+    ck('le compas sort et sa touche s\'allume', compas1.sorti && compas1.allume,
+       JSON.stringify(compas1));
+    const compas2 = await touche();
+    ck('un second appui le range', !compas2.sorti && !compas2.allume, JSON.stringify(compas2));
+
+    console.log('\n=== 10. on revient, et l\'écran est rendu ===');
     const quitteur = await page.$('#gmTbQuitter');
     if (quitteur) await quitteur.click();
     else ck('le bouton « Quitter » existe', false, 'absent de la page');
@@ -291,7 +440,12 @@ const ck = (nom, ok, detail) => {
     ck('A est revenu à sa place à l\'écran', saut2 <= 1.5,
        `(${e2.A.x} ; ${e2.A.y}) puis (${e4.A.x} ; ${e4.A.y}) — ${saut2} px`);
 
-    console.log('\n=== 8. et hors du tableau, on déplace de nouveau ===');
+    console.log('\n=== 11. et hors du tableau, on déplace de nouveau ===');
+    /* On repose la flèche : la trousse a laissé un crayon en main, et c'est le
+       VERROU qu'on mesure ici, pas l'outil courant. Sans cette ligne, le geste
+       traçait un segment et le point ne bougeait pas — 0 px, pour une tout
+       autre raison. */
+    await page.evaluate(() => window.app.setTool('move'));
     const av5 = await ecran();
     await tirer(av5.A.x, av5.A.y, 130, -60);
     const ap5 = await ecran();
@@ -299,7 +453,7 @@ const ck = (nom, ok, detail) => {
     ck('le même geste déplace A de nouveau', bouge2 > 100,
        `${bouge2} px — le verrou ne tenait que le tableau`);
 
-    console.log('\n=== 9. Échap est la sortie de secours ===');
+    console.log('\n=== 12. Échap est la sortie de secours ===');
     await clicProjo(); await clicProjo();
     const e6 = await ecran();
     await page.keyboard.press('Escape');
