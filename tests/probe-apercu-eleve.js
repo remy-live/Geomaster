@@ -181,6 +181,50 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
   console.log('  pixel hors du cadre : ' + JSON.stringify(px));
   ck('la feuille du professeur passe derrière', Math.max(...px) < 70, JSON.stringify(px));
 
+  /* ==================================================================
+     ON DEPLACE LA FEUILLE, PAS LES POINTS.
+     « Dans exporter pour l'élève, on ne peut bouger le canvas, il faudrait
+       pouvoir le faire, et non pas autoriser la modification de point. »
+     C'était l'inverse de ce que cette vue promet. On mesure les DEUX
+     moitiés dans le cadre lui-même : un sommet tiré ne doit pas bouger d'un
+     pixel, et le même geste doit déplacer la vue d'autant qu'il a parcouru.
+     Les événements sont lancés DANS le cadre plutôt qu'à la souris de la
+     page : le cadre est mis à l'échelle par une transformation CSS, et une
+     souris de la page tomberait à côté de ce qu'elle croit viser.
+     ================================================================== */
+  console.log('\n=== dans la vue élève, on déplace la feuille et rien d\'autre ===');
+  {
+    const f = cadre();
+    const geste = f ? await f.evaluate(() => {
+      const a = window.app;
+      const pt = a.entities.find(e => e.constructor.name === 'Point');
+      if (!pt) return { err: 'aucun point' };
+      const avant = { x: pt.x, y: pt.y, vx: a.view.x, vy: a.view.y };
+      const b = a.canvas.getBoundingClientRect(), z = a.view.zoom;
+      const ecran = (p) => ({ x: b.left + p.x * z + a.view.x, y: b.top + p.y * z + a.view.y });
+      const o = ecran(pt);
+      const lancer = (type, x, y) => a.canvas.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, cancelable: true, clientX: x, clientY: y,
+        pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1,
+      }));
+      lancer('pointerdown', o.x, o.y);
+      for (let k = 1; k <= 8; k++) lancer('pointermove', o.x + 10 * k, o.y + 5 * k);
+      lancer('pointerup', o.x + 80, o.y + 40);
+      return {
+        bouge: Math.round(Math.hypot(pt.x - avant.x, pt.y - avant.y)),
+        vue: Math.round(Math.hypot(a.view.x - avant.vx, a.view.y - avant.vy)),
+        geste: Math.round(Math.hypot(80, 40)),
+        outil: a.currentTool,
+      };
+    }) : { err: 'pas de cadre' };
+    console.log('  ' + JSON.stringify(geste));
+    ck('le sommet tiré ne bouge pas d\'un pixel', geste.bouge === 0,
+       `le point a bougé de ${geste.bouge} px (outil « ${geste.outil} »)`);
+    ck('et le même geste déplace la feuille d\'autant',
+       geste.vue >= geste.geste - 2 && geste.vue <= geste.geste + 2,
+       `geste de ${geste.geste} px, vue déplacée de ${geste.vue} px`);
+  }
+
   ck('aucune erreur JS', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close();
   console.log(`\n${fail ? `=== ${fail} échec(s) ===` : '=== tout passe ==='}`);

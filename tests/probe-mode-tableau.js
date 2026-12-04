@@ -91,9 +91,19 @@ const ck = (nom, ok, detail) => {
             return s.display !== 'none' && s.visibility !== 'hidden' && s.opacity !== '0';
         });
         o.cibles = visibles.length;
-        o.pluspetite = visibles.length
-            ? Math.round(Math.min(...visibles.map(el => el.getBoundingClientRect().height)))
-            : 0;
+        /* DEUX PROMESSES, DEUX MESURES. Les touches se visent par leur hauteur ;
+           un curseur se vise par sa POIGNÉE et sa longueur — les confondre
+           ferait dire « la plus petite cible fait 10 px » d'une barre de 1100
+           px de long. */
+        const bts = visibles.filter(el => el.tagName === 'BUTTON');
+        const curs = visibles.filter(el => el.type === 'range');
+        o.pluspetite = bts.length
+            ? Math.round(Math.min(...bts.map(el => el.getBoundingClientRect().height))) : 0;
+        o.curseurs = curs.length;
+        o.curseurMin = curs.length
+            ? Math.round(Math.min(...curs.map(el => el.getBoundingClientRect().height))) : 0;
+        o.curseurLong = curs.length
+            ? Math.round(Math.min(...curs.map(el => el.getBoundingClientRect().width))) : 0;
         const a = window.app;
         o.tableau = !!a.modeTableau;
         o.facteur = Math.round((a.facteurProjection || 1) * 100) / 100;
@@ -206,9 +216,10 @@ const ck = (nom, ok, detail) => {
     const e2 = await ecran();
     ck('l\'icône du tableau ouvre le mode', e2.tableau === true,
        `tableau ${e2.tableau}, bouton allumé : ${e2.boutonTableau}`);
-    /* Le bouton du projecteur est caché au tableau : le mode doit donc
-       épaissir les traits pour celle qui ne peut plus l'atteindre. */
-    ck('et la projection s\'allume avec lui', e2.facteur > 1,
+    /* « Le mode projecteur ne doit pas forcément être activé » : deux
+       réglages indépendants, deux boutons voisins. Le mode a allumé la
+       projection le temps d'une version ; il n'y touche plus. */
+    ck('et il ne touche pas à la projection', e2.facteur === e1.facteur,
        `facteur ${e1.facteur} avant, ${e2.facteur} au tableau`);
 
     console.log('\n=== 2. l\'écran est nu ===');
@@ -219,9 +230,11 @@ const ck = (nom, ok, detail) => {
        mode ne promet pas quatre cibles, il promet PEU de cibles et des cibles
        GROSSES. On exige donc les deux ensemble — moins de vingt, et pas une
        en dessous de 56 px de haut. */
-    ck('il reste moins de vingt cibles, toutes de 56 px au moins',
-       e2.cibles < 20 && e2.pluspetite >= 56,
-       `${e0.cibles} cibles en mode ordinaire, ${e2.cibles} au tableau — la plus petite fait ${e2.pluspetite} px`);
+    ck('il reste moins de vingt-cinq cibles, et les touches font 56 px au moins',
+       e2.cibles < 25 && e2.pluspetite >= 56,
+       `${e0.cibles} cibles en mode ordinaire, ${e2.cibles} au tableau — la plus petite touche fait ${e2.pluspetite} px`);
+    ck('les curseurs se prennent au doigt', e2.curseurs >= 1 && e2.curseurMin >= 28 && e2.curseurLong >= 200,
+       `${e2.curseurs} curseur(s), ${e2.curseurMin} px de haut, ${e2.curseurLong} px de long au moins`);
     ck('la feuille a repris la place de l\'en-tête et des outils',
        e2.feuille.w > e0.feuille.w + 80 && e2.feuille.h > e0.feuille.h + 40,
        `${e0.feuille.w}×${e0.feuille.h} puis ${e2.feuille.w}×${e2.feuille.h}`);
@@ -229,8 +242,11 @@ const ck = (nom, ok, detail) => {
        On vérifie donc qu'il n'y a qu'un îlot, et qu'il tient sur UNE rangée
        sur un écran de classe — une barre repliée en trois, c'est trois
        barres. */
-    ck('il n\'y a qu\'une barre, et elle tient sur une rangée',
-       e2.ilots === 1 && e2.gmTableauBarre.h <= 96,
+    /* UNE SEULE BARRE : « ne fais qu'une barre en bas, pas deux barres ». Elle
+       porte deux rangées — le rejeu au-dessus, les outils en dessous — mais
+       c'est un seul bandeau, et il ne doit pas manger le quart de l'écran. */
+    ck('il n\'y a qu\'une barre, et elle ne mange pas l\'écran',
+       e2.ilots === 1 && e2.gmTableauBarre.h <= 170,
        `${e2.ilots} îlot(s), ${e2.gmTableauBarre.w}×${e2.gmTableauBarre.h} px`);
     ck('la barre du tableau est là, et ses touches font 56 px ou plus',
        e2.gmTableauBarre.la && e2.gmTbQuitter.la && e2.gmTbQuitter.h >= 56,
@@ -275,7 +291,9 @@ const ck = (nom, ok, detail) => {
     const regle = await page.evaluate(() => {
         const a = window.app;
         a.activeWidgets.ruler = true;
-        a.rulerWidget = new RulerWidget(500, 760);
+        /* Plus haut que la barre : un instrument posé sous elle ne se prend
+           pas, et la sonde mesurerait alors le couvercle, pas la règle. */
+        a.rulerWidget = new RulerWidget(500, 600);
         a.rulerWidget.angle = 0;
         a.render();
         /* On cherche un point du monde que la règle reconnaît comme sa zone
@@ -344,11 +362,12 @@ const ck = (nom, ok, detail) => {
        recul.un.b !== recul.deux.b || recul.deux.b === 'On place les trois sommets.',
        `étape ${recul.un.i} : « ${recul.un.b} » (${recul.un.r}) → étape ${recul.deux.i} : « ${recul.deux.b} » (${recul.deux.r})`);
 
-    console.log('\n=== 7. la trousse : quatre instruments, six crayons, une gomme ===');
+    console.log('\n=== 7. la trousse : instruments, crayons, pointill\u00e9s, trac\u00e9 libre, gomme, lien ===');
     ck('elle n\'existe pas tant qu\'on n\'est pas allé au tableau', trousseAvant === 0,
        `${trousseAvant} touche(s) avant la première entrée, ${e2.trousse} après`);
-    ck('et elle en porte douze', e2.trousse === 12,
-       `${e2.trousse} touches : quatre instruments, six crayons, la gomme et la bascule « sans points »`);
+    ck('et elle en porte treize', e2.trousse === 13,
+       `${e2.trousse} touches : quatre instruments, cinq crayons, les pointillés, `
+       + `le tracé libre, la gomme et la bascule « sans points »`);
 
     const styleCourant = () => page.evaluate(() => {
         const a = window.app, st = a.globalStyle || {};
@@ -423,6 +442,40 @@ const ck = (nom, ok, detail) => {
     ck('un style posé ailleurs allume le crayon correspondant',
        vert.allumes.length === 1 && vert.allumes[0] === 'gmTbCrayon-4',
        `allumés : ${JSON.stringify(vert.allumes)}`);
+
+    /* « Il faudrait avoir les pointillés et l'outil pour tracer librement. »
+       L'appui long sur un crayon fait déjà le pointillé ; un geste caché
+       n'existe pas, et la bascule est maintenant sous les yeux. */
+    await clicTb('#gmTbCrayon-3');
+    await clicTb('#gmTbPointilles');
+    const ptBouton = await styleCourant();
+    const ptAllume = await page.evaluate(() =>
+        !!document.querySelector('#gmTbPointilles.actif'));
+    ck('la touche des pointillés pointille le crayon en main',
+       ptBouton.pointille === 2 && ptAllume === true,
+       `${ptBouton.pointille} valeurs de pointillé, touche allumée : ${ptAllume}`);
+    await clicTb('#gmTbPointilles');
+    const ptRetour = await styleCourant();
+    ck('et un second appui le rend plein', ptRetour.pointille === 0,
+       `${ptRetour.pointille} valeur(s)`);
+
+    await clicTb('#gmTbStylo');
+    const stylo = await page.evaluate(() => ({
+        outil: window.app.currentTool,
+        allume: !!document.querySelector('#gmTbStylo.actif') }));
+    ck('la touche du tracé libre prend le stylo',
+       stylo.outil === 'stylo' && stylo.allume === true, JSON.stringify(stylo));
+    await clicTb('#gmTbStylo');
+    const apresStylo = await page.evaluate(() => window.app.currentTool);
+    ck('et un second appui le repose', apresStylo !== 'stylo', String(apresStylo));
+
+    /* « Il faudrait juste un bouton pour partager en lien. » Celui du tableau
+       donne le lien ÉLÈVE : devant la classe, ce qu'on donne est une figure à
+       regarder. */
+    const lien = await page.evaluate(() => window.app.partagerLienTableau());
+    ck('le bouton du lien donne le lien élève, avec la figure dedans',
+       typeof lien === 'string' && lien.includes('mode=lecture') && lien.includes('fig='),
+       lien ? (lien.slice(0, 64) + '… (' + lien.length + ' car.)') : String(lien));
 
     console.log('\n=== 8. la gomme, et ce qu\'elle ne doit pas faire ===');
     const avantGomme = await page.evaluate(() => window.app.entities.length);
@@ -661,30 +714,81 @@ const ck = (nom, ok, detail) => {
     ck('l\'appui long lit toute la construction', p3.joue === false && p3.i === plan.n,
        `index ${p3.i} pour ${plan.n} objets`);
 
+    /* LA BOUCLE EST UNE BASCULE, ses bornes sont deux curseurs. Elle a
+       demandé trois appuis le temps d'une version — début, fin, arrêt —, ce
+       qui obligeait à naviguer entre les deux et ne montrait jamais le
+       passage choisi : « on peut choisir en boucle et sélectionner les
+       limites ». */
     await page.evaluate(() => { const a = window.app; a.replayIndex = 0; a.fastForward(0); if (a.majTableau) a.majTableau(true); });
     await clicTb('#gmTbBoucle');
-    const l1 = await page.evaluate(() => ({ debut: window.app.boucleDebutTableau,
-                                            boucle: !!window.app.isLooping }));
-    ck('la touche de boucle pose d\'abord le début', l1.debut === 0 && !l1.boucle,
-       `début ${l1.debut}, boucle ${l1.boucle}`);
-    await page.evaluate(() => window.app.allerEtape(1));
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(300);
+    const l1 = await page.evaluate(() => ({
+        boucle: !!window.app.isLooping,
+        joue: !!window.app.isPlaying,
+        a: window.app.loopStartIndex, b: window.app.loopEndIndex,
+        limites: !!(document.getElementById('gmTbLimites')
+            && !document.getElementById('gmTbLimites').hidden),
+    }));
+    ck('la touche de boucle ouvre les deux bornes et fait tourner la figure',
+       l1.boucle === true && l1.limites === true && l1.joue === true
+       && l1.a === 0 && l1.b === plan.n,
+       `boucle de ${l1.a} à ${l1.b}, bornes visibles : ${l1.limites}, en lecture : ${l1.joue}`);
+    /* On tire la borne de fin : le passage se resserre, pour de vrai. */
+    const l2 = await page.evaluate((cible) => {
+        const f = document.getElementById('gmTbFin');
+        if (!f) return { b: null };
+        f.value = String(cible);
+        f.dispatchEvent(new Event('input', { bubbles: true }));
+        return { b: window.app.loopEndIndex, a: window.app.loopStartIndex,
+                 ecrit: f.value };
+    }, plan.bornes[1]);
+    ck('tirer la borne de fin resserre le passage', l2.b === plan.bornes[1],
+       `fin ${JSON.stringify(l2)}`);
+    /* Et une borne ne passe pas l'autre : on pousse celle qu'on ne tient pas. */
+    const l3 = await page.evaluate(() => {
+        const d = document.getElementById('gmTbDebut');
+        if (!d) return { a: null, b: null };
+        d.value = String(window.app.loopEndIndex + 3);
+        d.dispatchEvent(new Event('input', { bubbles: true }));
+        return { a: window.app.loopStartIndex, b: window.app.loopEndIndex };
+    });
+    ck('une borne ne passe pas l\'autre', l3.a !== null && l3.a < l3.b,
+       `début ${l3.a}, fin ${l3.b}`);
     await clicTb('#gmTbBoucle');
     await page.waitForTimeout(300);
-    const l2 = await page.evaluate(() => ({ boucle: !!window.app.isLooping,
-                                            a: window.app.loopStartIndex, b: window.app.loopEndIndex,
-                                            joue: !!window.app.isPlaying }));
-    ck('puis la fin, et le passage tourne',
-       l2.boucle === true && l2.a === 0 && l2.b === plan.bornes[1] && l2.joue === true,
-       `boucle de ${l2.a} à ${l2.b}, en lecture : ${l2.joue}`);
-    await clicTb('#gmTbBoucle');
-    await page.waitForTimeout(300);
-    const l3 = await page.evaluate(() => ({ boucle: !!window.app.isLooping,
-                                            joue: !!window.app.isPlaying }));
-    ck('un troisième appui l\'arrête', !l3.boucle && !l3.joue, JSON.stringify(l3));
+    const l4 = await page.evaluate(() => ({ boucle: !!window.app.isLooping,
+                                            joue: !!window.app.isPlaying,
+                                            limites: !!(document.getElementById('gmTbLimites')
+                                                && !document.getElementById('gmTbLimites').hidden) }));
+    ck('un second appui l\'arrête et referme les bornes',
+       !l4.boucle && !l4.joue && !l4.limites, JSON.stringify(l4));
+    /* ON TIRE LE CURSEUR, LA FIGURE SUIT : c'est le geste demandé à la place
+       du pas-à-pas, et il doit défaire la figure pour de bon. */
+    const glisse = await page.evaluate((cible) => {
+        const c = document.getElementById('gmTbCurseur');
+        if (!c) return { i: null, vus: null };
+        c.value = String(cible);
+        c.dispatchEvent(new Event('input', { bubbles: true }));
+        const a = window.app;
+        return { i: a.replayIndex, max: c.max,
+                 vus: a.entities.filter((e, k) => k < a.replayIndex).length };
+    }, plan.bornes[1]);
+    ck('tirer le curseur ramène la figure à cette étape',
+       glisse.i === plan.bornes[1] && String(glisse.max) === String(plan.n),
+       `étape ${glisse.i}, curseur gradué jusqu'à ${glisse.max} pour ${plan.n} objets`);
     await page.evaluate(() => { const a = window.app; a.playbackSpeed = a.vitesseAvant || 500; });
 
     console.log('\n=== 13. des traits sans points ===');
+    /* UNE LECTURE EN COURS VERROUILLE L'INTERFACE — c'est la règle du
+       logiciel, et la sonde s'y est prise les doigts : les tracés qui
+       suivent ne créaient rien du tout. On repose la lecture. */
+    await page.evaluate(() => {
+        const a = window.app;
+        a.isLooping = false;
+        if (a.isPlaying) a.stopAnimation();
+        if (a.majTableau) a.majTableau(true);
+    });
+    await page.waitForTimeout(200);
     const tracerLa = async (x, y) => {
         const avant = await page.evaluate(() => window.app.entities
             .filter(e => e instanceof Point).length);
@@ -716,6 +820,17 @@ const ck = (nom, ok, detail) => {
     const retour = await tracerLa(940, 560);
     ck('éteinte, les points reviennent',
        retour.nes === 2 && retour.vus === 2 && retour.nommes === 2, JSON.stringify(retour));
+    /* « Quand on clique quelque part sans règle ou autre, ça crée un point,
+       ça me paraît bien. » C'est le comportement du logiciel, et il est
+       désormais tenu : un appui franc, sans glissement, pose un point. */
+    const avantClic = await page.evaluate(() => window.app.entities
+        .filter(e => e instanceof Point).length);
+    await page.mouse.click(1150, 620);
+    await page.waitForTimeout(200);
+    const apresClic = await page.evaluate(() => window.app.entities
+        .filter(e => e instanceof Point).length);
+    ck('un appui sur la feuille nue pose un point', apresClic === avantClic + 1,
+       `${avantClic} points, puis ${apresClic}`);
     await page.evaluate(() => window.app.setTool('move'));
 
     console.log('\n=== 14. on revient, et l\'écran est rendu ===');

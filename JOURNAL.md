@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent neuf entrées à ce jour, et presque autant de
+Cent dix entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -26,6 +26,69 @@ une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
 
 ---
+
+### Le tableau se règle, et la vue élève se laisse enfin déplacer
+
+*« Le mode projecteur ne doit pas forcément être activé. »* — *« Enlève la
+couleur jaune. »* — *« Pour le bouton play, je préfère qu'on puisse
+sélectionner avec un slide ; on peut choisir en boucle et sélectionner les
+limites. »* — *« Le titre du haut doit rester optionnel. »* — *« Il faudrait
+juste un bouton pour partager en lien. »* — *« Il faudrait avoir les pointillés
+et l'outil pour tracer librement. »* — *« Dans exporter pour l'élève, on ne peut
+bouger le canvas, il faudrait pouvoir le faire, et non pas autoriser la
+modification de point. »*
+
+**Le mode n'allume plus la projection.** Il le faisait au nom du « on est vu de
+loin », et c'était décider à la place de quelqu'un : deux réglages
+indépendants, deux boutons voisins, chacun pris quand on en veut. Mesuré :
+facteur 1 avant d'entrer, 1 au tableau.
+
+**Le pas-à-pas devient un curseur.** Les deux flèches restent — elles sautent
+d'étape en étape, ce que fait la télécommande de présentation — mais on tire
+maintenant la construction là où l'on veut, et la boucle est une **bascule**
+dont les deux bornes sont deux curseurs visibles. Elle a demandé trois appuis
+le temps d'une version : début, fin, arrêt. C'était trois gestes pour un
+choix, et surtout on ne voyait jamais le passage retenu. Une borne ne passe
+pas l'autre : on pousse celle qu'on ne tient pas plutôt que de refuser le
+geste. Tout cela tient dans la **même barre** — deux rangées d'un seul
+bandeau, le rejeu au-dessus des outils, et non deux barres.
+
+**La cible fait 28 px, le trait 10.** Un curseur haut de dix pixels se rate au
+doigt. On lui donne la hauteur de sa poignée et l'on dessine le rail dans sa
+piste, sans quoi la zone touchable ne fait que l'épaisseur du rail. La sonde
+mesure désormais deux promesses au lieu d'une : les **touches** font 56 px au
+moins, les **curseurs** 28 px de haut et 200 px de long — les confondre faisait
+dire « la plus petite cible fait 10 px » d'une barre de mille pixels de long.
+
+**Le bandeau reste optionnel.** Vide, il n'est plus une bande blanche en haut
+de l'écran mais une petite invite posée au milieu : assez visible pour qu'on
+sache où appuyer, assez discrète pour qu'on puisse ne jamais s'en servir.
+
+**Un bouton pour le lien**, et c'est le lien ÉLÈVE qu'il donne : devant une
+classe, ce qu'on partage est une figure à regarder. Il se fabrique là où tous
+les autres se fabriquent — un seul endroit, sinon deux liens finissent par
+différer.
+
+**Les pointillés sortent de l'ombre.** L'appui long sur un crayon les posait
+déjà, mais un geste caché n'existe pas : la bascule est sous les yeux, et elle
+agit sur le crayon en main. À côté, le tracé libre — le stylo qui souligne,
+entoure, barre.
+
+**Et la vue élève se laisse enfin déplacer.** C'est le plus net de la série,
+parce que le logiciel faisait exactement l'inverse de ce qu'il promettait. Le
+commentaire du lien dit depuis toujours : *« la figure s'ouvre dans l'interface
+élève, non modifiable »*. Mesuré dans l'aperçu, sur la version d'hier : un
+sommet tiré de 89 px **se déplaçait de 89 px**, et la feuille, elle, **ne
+bougeait pas d'un pixel**. Un doigt posé n'importe où déplace maintenant la
+feuille, et rien d'autre ne bouge — 0 px pour le point, 89 pour la vue. La
+branche qui déplace les points n'est même plus atteinte : celle du panoramique
+rend la main avant.
+
+**La sonde s'est prise les doigts dans sa propre mesure**, et cela valait d'être
+noté : une lecture en cours **verrouille l'interface** — c'est la règle du
+logiciel — et les tracés qui suivaient dans la sonde ne créaient donc rien du
+tout. Zéro point né, zéro segment : tout était rouge sans qu'aucun défaut
+existe. Elle repose la lecture avant de tracer.
 
 ### Une porte à soi, une réglette, et le play qui s'arrête où il faut
 
