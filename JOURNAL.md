@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent onze entrées à ce jour, et presque autant de
+Cent douze entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -26,6 +26,54 @@ une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
 
 ---
+
+### Le rejeu dans une modale, et la couronne resserrée
+
+*« Je n'aime pas du tout le play qui prend de la place : il faudrait cliquer
+sur le play et avoir une petite modale au-dessus, avec juste un slider qui
+place le début, la fin, et la boucle et la vitesse. »* — *« Le cercle de
+lettres doit être plus petit. »*
+
+**Un réglage qu'on touche une fois par leçon ne doit pas occuper l'écran toute
+l'heure.** Le curseur de rejeu a vécu une version dans la barre, sur une
+seconde rangée : cinquante pixels de haut en permanence, pris sur la feuille,
+pour deux bornes qu'on pose au début d'une démonstration et qu'on ne retouche
+plus. La barre revient à **une seule rangée de 83 px**, et les réglages
+s'ouvrent dans une petite modale de 520 × 166, **juste au-dessus du bouton qui
+l'a ouverte** — pas au milieu de l'écran : on regarde l'endroit où l'on vient
+d'appuyer. Elle se referme dès que la main retourne à la feuille, parce qu'un
+réglage qu'on oublie de fermer finit par couvrir la figure, ce que ce mode
+cherche précisément à éviter.
+
+**Un seul appui fait les deux.** Le ▶ lance la lecture ET ouvre les réglages :
+demander un appui pour lire et un autre pour régler aurait coûté un geste à
+chaque fois.
+
+**Une piste, deux poignées, et l'on voit ce qu'on choisit.** Les deux curseurs
+se superposent sur le même rail et ne sont transparents qu'à leurs poignées —
+sans cela celui du dessus avalerait tous les appuis et l'autre serait
+intouchable. La poignée qu'on tient **amène la figure à son étape** : au début
+si l'on tient le début, à la fin si l'on tient la fin. Sans cela on choisit un
+passage à l'aveugle, et les deux poignées ne servent plus qu'à poser deux
+nombres. La tête de lecture et la zone retenue se dessinent en pourcentage de
+la piste, seule façon qu'elles restent sur les poignées quand la fenêtre
+change. S'y ajoutent la boucle et trois crans de vitesse — 0,5×, 1×, 2× : ceux
+de l'interface élève, pas une seconde échelle.
+
+**La couronne de lettres passe de 536 px de diamètre à 411.** Les vingt-six
+pastilles se touchent sur le cercle : leur taille en fixe le rayon. À 44 px
+au lieu de 56, la couronne cesse de couvrir la figure qu'on est en train de
+renommer, et chaque lettre reste deux fois plus large qu'une pulpe de doigt.
+La sonde tient les deux bouts : plus petite qu'avant, et jamais sous 44.
+
+**Mesuré en passant, et laissé tel quel** : un simple appui sur la feuille nue
+pose son point **dès l'appui**, pas au relâché — la figure suit le doigt
+pendant le glissement qui suit, et pour un clic franc cela ne se distingue pas.
+Et un geste commencé **sur** un instrument appartient à l'instrument, crayon en
+main ou non : mesuré avec le segment, le stylo et la droite, la règle se
+déplace de 136 px et **rien n'est tracé**. Ce qui reste à trancher, c'est le
+« près de » : la trace le long d'une règle commence à quelques pixels de son
+bord, et élargir la prise de l'instrument mangerait précisément ce geste-là.
 
 ### Un pixel séparait « ça tient » de « ça ne tient pas »
 

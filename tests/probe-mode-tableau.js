@@ -233,8 +233,6 @@ const ck = (nom, ok, detail) => {
     ck('il reste moins de vingt-cinq cibles, et les touches font 56 px au moins',
        e2.cibles < 25 && e2.pluspetite >= 56,
        `${e0.cibles} cibles en mode ordinaire, ${e2.cibles} au tableau — la plus petite touche fait ${e2.pluspetite} px`);
-    ck('les curseurs se prennent au doigt', e2.curseurs >= 1 && e2.curseurMin >= 28 && e2.curseurLong >= 200,
-       `${e2.curseurs} curseur(s), ${e2.curseurMin} px de haut, ${e2.curseurLong} px de long au moins`);
     ck('la feuille a repris la place de l\'en-tête et des outils',
        e2.feuille.w > e0.feuille.w + 80 && e2.feuille.h > e0.feuille.h + 40,
        `${e0.feuille.w}×${e0.feuille.h} puis ${e2.feuille.w}×${e2.feuille.h}`);
@@ -532,7 +530,7 @@ const ck = (nom, ok, detail) => {
         /* Sur une version sans couronne, tous ces relevés doivent valoir
            QUELQUE CHOSE : une sonde qui lit une propriété de `undefined`
            tombe, et une sonde qui tombe ne dit rien. */
-        if (!h) return { ouverte: false, noms, lettres: 0, pris: [], nom: '', prime: false, taille: 0 };
+        if (!h) return { ouverte: false, noms, lettres: 0, pris: [], nom: '', prime: false, taille: 0, diametre: 0 };
         return {
             ouverte: true, noms,
             lettres: h.querySelectorAll('.gm-c-lettre').length,
@@ -541,6 +539,14 @@ const ck = (nom, ok, detail) => {
             prime: !!document.querySelector('#gmCouronnePrime.actif'),
             taille: Math.round((h.querySelector('.gm-c-lettre') || {}).getBoundingClientRect
                 ? h.querySelector('.gm-c-lettre').getBoundingClientRect().height : 0),
+            /* Le diamètre, mesuré sur les pastilles elles-mêmes : la plus à
+               gauche et la plus à droite, bords compris. */
+            diametre: (() => {
+                const L = Array.from(h.querySelectorAll('.gm-c-lettre'))
+                    .map(b => b.getBoundingClientRect());
+                if (!L.length) return 0;
+                return Math.round(Math.max(...L.map(r => r.right)) - Math.min(...L.map(r => r.left)));
+            })(),
         };
     });
     const toucherLettre = async (L) => {
@@ -556,9 +562,17 @@ const ck = (nom, ok, detail) => {
     if (!placeC) ck('la lettre C est sur la feuille', false, 'point C introuvable');
     else { await page.mouse.click(placeC.x, placeC.y); await page.waitForTimeout(250); }
     const c0 = await couronne();
+    /* « Le cercle de lettres doit être plus petit. » Les vingt-six pastilles
+       se touchent sur le cercle : leur taille en fixe le rayon. À 44 px, la
+       couronne fait 414 px de diamètre au lieu de 536 — elle cesse de couvrir
+       la figure qu'on renomme — et chaque lettre reste deux fois plus large
+       qu'une pulpe de doigt. La sonde tient les DEUX : plus petite qu'avant,
+       et jamais sous 44. */
     ck('une seule touche sur la lettre ouvre les vingt-six',
-       c0.ouverte && c0.lettres === 26 && c0.taille >= 56,
+       c0.ouverte && c0.lettres === 26 && c0.taille >= 44 && c0.taille < 56,
        `ouverte : ${c0.ouverte}, ${c0.lettres} lettres de ${c0.taille} px`);
+    ck('et la couronne tient dans 420 px', c0.diametre > 0 && c0.diametre <= 420,
+       `${c0.diametre} px de diamètre (536 avant)`);
     /* Les grisées doivent être EXACTEMENT les lettres que la feuille porte
        déjà, celle du point mise à part — calculées ici, et non recopiées :
        la feuille en porte neuf à ce stade de la sonde, et une liste écrite à
@@ -686,6 +700,22 @@ const ck = (nom, ok, detail) => {
         if (a.majTableau) a.majTableau(true);
         return { n, bornes: a.bornesEtapes() };
     });
+    /* Les réglages du rejeu : où ils sont, et ce qu'ils prennent. */
+    const modale = () => page.evaluate(() => {
+        const m = document.getElementById('gmRejeuModale');
+        const r = m ? m.getBoundingClientRect() : null;
+        const barre = document.getElementById('gmTableauBarre');
+        const play = document.getElementById('gmTbPlay');
+        return {
+            ouverte: !!(m && m.classList.contains('ouverte')),
+            h: r ? Math.round(r.height) : 0,
+            l: r ? Math.round(r.width) : 0,
+            surLaBarre: (r && barre) ? Math.round(window.innerHeight - barre.offsetHeight - r.bottom) : null,
+            ecartAuBouton: (r && play) ? Math.round(Math.abs((r.left + r.width / 2)
+                - (play.getBoundingClientRect().left + play.getBoundingClientRect().width / 2))) : null,
+            vitesse: window.app.playbackSpeed,
+        };
+    });
     const attendreArret = async (max = 12000) => {
         const t0 = Date.now();
         while (Date.now() - t0 < max) {
@@ -696,6 +726,9 @@ const ck = (nom, ok, detail) => {
         }
         return await page.evaluate(() => ({ joue: !!window.app.isPlaying, i: window.app.replayIndex }));
     };
+    const mAvant = await modale();
+    ck('au repos, aucune modale ne prend de place', mAvant.ouverte === false,
+       `ouverte : ${mAvant.ouverte}`);
     await clicTb('#gmTbPlay');
     const p1 = await attendreArret();
     ck('▶ lit, puis s\'arrête à l\'étape suivante',
@@ -714,25 +747,45 @@ const ck = (nom, ok, detail) => {
     ck('l\'appui long lit toute la construction', p3.joue === false && p3.i === plan.n,
        `index ${p3.i} pour ${plan.n} objets`);
 
-    /* LA BOUCLE EST UNE BASCULE, ses bornes sont deux curseurs. Elle a
-       demandé trois appuis le temps d'une version — début, fin, arrêt —, ce
-       qui obligeait à naviguer entre les deux et ne montrait jamais le
-       passage choisi : « on peut choisir en boucle et sélectionner les
-       limites ». */
+    /* LES RÉGLAGES DU REJEU SONT DANS UNE MODALE, au-dessus du bouton qui
+       l'ouvre : « je n'aime pas du tout le play qui prend de la place ; il
+       faudrait cliquer sur le play et avoir une petite modale au-dessus avec
+       juste un slider qui place le début, la fin, et la boucle et la
+       vitesse ». Le curseur a vécu une version dans la barre, sur une seconde
+       rangée : cinquante pixels de haut en permanence pour un réglage qu'on
+       touche une fois par leçon. */
     await page.evaluate(() => { const a = window.app; a.replayIndex = 0; a.fastForward(0); if (a.majTableau) a.majTableau(true); });
+    await clicTb('#gmTbPlay');
+    await page.waitForTimeout(250);
+    const mApres = await modale();
+    const curseurs = await page.evaluate(() => {
+        const L = Array.from(document.querySelectorAll('#gmRejeuModale input[type=range]'))
+            .map(el => el.getBoundingClientRect());
+        return { n: L.length,
+                 h: L.length ? Math.round(Math.min(...L.map(r => r.height))) : 0,
+                 l: L.length ? Math.round(Math.min(...L.map(r => r.width))) : 0 };
+    });
+    ck('ses deux curseurs se prennent au doigt',
+       curseurs.n === 2 && curseurs.h >= 28 && curseurs.l >= 200,
+       `${curseurs.n} curseur(s), ${curseurs.h} px de haut, ${curseurs.l} px de long`);
+    ck('le play ouvre les réglages, juste au-dessus de lui',
+       mApres.ouverte === true && mApres.h <= 200 && mApres.surLaBarre >= 0
+       && mApres.surLaBarre <= 40 && mApres.ecartAuBouton <= 400,
+       `${mApres.l}×${mApres.h} px, à ${mApres.surLaBarre} px au-dessus de la barre, `
+       + `centre à ${mApres.ecartAuBouton} px du bouton`);
+    await page.evaluate(() => { const a = window.app; if (a.isPlaying) a.pauseAnimation(); });
     await clicTb('#gmTbBoucle');
     await page.waitForTimeout(300);
     const l1 = await page.evaluate(() => ({
         boucle: !!window.app.isLooping,
         joue: !!window.app.isPlaying,
         a: window.app.loopStartIndex, b: window.app.loopEndIndex,
-        limites: !!(document.getElementById('gmTbLimites')
-            && !document.getElementById('gmTbLimites').hidden),
+        allumee: !!document.querySelector('#gmTbBoucle.actif'),
     }));
-    ck('la touche de boucle ouvre les deux bornes et fait tourner la figure',
-       l1.boucle === true && l1.limites === true && l1.joue === true
+    ck('la touche de boucle fait tourner le passage entier',
+       l1.boucle === true && l1.allumee === true && l1.joue === true
        && l1.a === 0 && l1.b === plan.n,
-       `boucle de ${l1.a} à ${l1.b}, bornes visibles : ${l1.limites}, en lecture : ${l1.joue}`);
+       `boucle de ${l1.a} à ${l1.b}, touche allumée : ${l1.allumee}, en lecture : ${l1.joue}`);
     /* On tire la borne de fin : le passage se resserre, pour de vrai. */
     const l2 = await page.evaluate((cible) => {
         const f = document.getElementById('gmTbFin');
@@ -758,24 +811,47 @@ const ck = (nom, ok, detail) => {
     await page.waitForTimeout(300);
     const l4 = await page.evaluate(() => ({ boucle: !!window.app.isLooping,
                                             joue: !!window.app.isPlaying,
-                                            limites: !!(document.getElementById('gmTbLimites')
-                                                && !document.getElementById('gmTbLimites').hidden) }));
-    ck('un second appui l\'arrête et referme les bornes',
-       !l4.boucle && !l4.joue && !l4.limites, JSON.stringify(l4));
-    /* ON TIRE LE CURSEUR, LA FIGURE SUIT : c'est le geste demandé à la place
-       du pas-à-pas, et il doit défaire la figure pour de bon. */
+                                            allumee: !!document.querySelector('#gmTbBoucle.actif') }));
+    ck('un second appui l\'arrête', !l4.boucle && !l4.joue && !l4.allumee, JSON.stringify(l4));
+    /* ON TIRE LA POIGNÉE DE DÉBUT, LA FIGURE SUIT : c'est le geste qui
+       remplace le pas-à-pas, et il doit défaire la figure pour de bon. */
+    await page.evaluate((n) => {
+        /* Des bornes CONNUES : les essais précédents les ont poussées l'une
+           contre l'autre, et la sonde mesurerait leurs restes. */
+        const a = window.app;
+        a.loopStartIndex = 0; a.loopEndIndex = n;
+        if (a.majTableau) a.majTableau(true);
+    }, plan.n);
     const glisse = await page.evaluate((cible) => {
-        const c = document.getElementById('gmTbCurseur');
-        if (!c) return { i: null, vus: null };
+        const c = document.getElementById('gmTbDebut');
+        if (!c) return { i: null, max: null };
         c.value = String(cible);
         c.dispatchEvent(new Event('input', { bubbles: true }));
         const a = window.app;
-        return { i: a.replayIndex, max: c.max,
-                 vus: a.entities.filter((e, k) => k < a.replayIndex).length };
+        return { i: a.replayIndex, max: c.max, a: a.loopStartIndex };
     }, plan.bornes[1]);
-    ck('tirer le curseur ramène la figure à cette étape',
+    ck('tirer la poignée de début ramène la figure à cette étape',
        glisse.i === plan.bornes[1] && String(glisse.max) === String(plan.n),
        `étape ${glisse.i}, curseur gradué jusqu'à ${glisse.max} pour ${plan.n} objets`);
+    /* LA VITESSE : trois crans, ceux de l'interface élève. */
+    const v1 = await page.evaluate(() => {
+        const b = document.querySelector('.gm-rj-vitesse[data-vitesse="250"]');
+        if (!b) return { v: null };
+        b.click();
+        return { v: window.app.playbackSpeed,
+                 allumee: Array.from(document.querySelectorAll('.gm-rj-vitesse.actif'))
+                     .map(x => x.dataset.vitesse).join(',') };
+    });
+    ck('la vitesse se choisit, et la touche choisie s\'allume',
+       v1.v === 250 && v1.allumee === '250', JSON.stringify(v1));
+    await page.evaluate(() => { const b = document.querySelector('.gm-rj-vitesse[data-vitesse="500"]'); if (b) b.click(); });
+    /* ET LA MODALE SE REFERME DÈS QU'ON RETOUCHE LA FEUILLE : un réglage
+       oublié finit par couvrir la figure. */
+    await page.mouse.click(1150, 300);
+    await page.waitForTimeout(200);
+    const mFerme = await modale();
+    ck('toucher la feuille referme les réglages', mFerme.ouverte === false,
+       `ouverte : ${mFerme.ouverte}`);
     await page.evaluate(() => { const a = window.app; a.playbackSpeed = a.vitesseAvant || 500; });
 
     console.log('\n=== 13. des traits sans points ===');

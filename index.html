@@ -8275,14 +8275,19 @@
             cursor: pointer;
         }
 
+        /* 44 px, ET NON 56 : « le cercle de lettres doit être plus petit ». Les
+           vingt-six pastilles se touchent sur le cercle — leur taille FIXE
+           donc son rayon, et la couronne entière passe de 536 px de diamètre à
+           414. 44 px, c'est encore deux fois la pulpe d'un doigt ; en dessous
+           on viserait. */
         #gmCouronne .gm-c-lettre {
-            width: 56px;
-            height: 56px;
-            margin: -28px 0 0 -28px;
+            width: 44px;
+            height: 44px;
+            margin: -22px 0 0 -22px;
             border-radius: 999px;
             border: 1px solid #cbd5e1;
             background: #fff;
-            font-size: 24px;
+            font-size: 19px;
             font-weight: 600;
             color: #0f172a;
             display: flex;
@@ -8317,13 +8322,13 @@
 
         #gmCouronne .gm-c-prime,
         #gmCouronne .gm-c-fermer {
-            width: 72px;
-            height: 56px;
-            margin: -28px 0 0 -36px;
-            border-radius: 16px;
+            width: 64px;
+            height: 48px;
+            margin: -24px 0 0 -32px;
+            border-radius: 14px;
             border: 1px solid #cbd5e1;
             background: #fff;
-            font-size: 24px;
+            font-size: 20px;
             font-weight: 600;
             color: #0f172a;
         }
@@ -8454,12 +8459,6 @@
             gap: 8px;
         }
 
-        /* La barre tient deux rangées : le rejeu au-dessus, les outils en
-           dessous. C'est la même barre — un seul bandeau, un seul fond. */
-        body.gm-tableau #gmTableauBarre {
-            flex-direction: column;
-        }
-
         .gm-tb-rangee {
             display: flex;
             align-items: center;
@@ -8467,14 +8466,6 @@
             gap: 8px;
             width: 100%;
             flex-wrap: wrap;
-        }
-
-        .gm-tb-curseurs {
-            flex: 1 1 320px;
-            min-width: 200px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
         }
 
         /* UN CURSEUR QUI SE PREND AU DOIGT. Les curseurs du logiciel font 14 px
@@ -8552,6 +8543,222 @@
             width: 1px;
             height: 44px;
             background: #dbe2ea;
+        }
+
+        /* ======================================================================
+           LA MODALE DU REJEU : elle ne vit que le temps du réglage, au-dessus
+           du bouton qui l'a ouverte. Sa hauteur ne coûte rien à la feuille,
+           puisqu'elle n'est là que lorsqu'on la demande.
+           ====================================================================== */
+        #gmRejeuModale {
+            display: none;
+        }
+
+        body.gm-tableau #gmRejeuModale.ouverte {
+            display: block;
+            position: fixed;
+            z-index: 10045;
+            width: 520px;
+            max-width: calc(100vw - 32px);
+            box-sizing: border-box;
+            padding: 16px 20px 14px;
+            border-radius: 18px;
+            background: #fff;
+            border: 1px solid #dbe2ea;
+            box-shadow: 0 14px 40px rgba(15, 23, 42, .18);
+        }
+
+        .gm-rj-tete-ligne {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .gm-rj-titre {
+            font-size: 16px;
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        .gm-rj-bornes {
+            font-size: 15px;
+            color: #475569;
+        }
+
+        .gm-rj-bornes b {
+            color: #0f172a;
+        }
+
+        #gmRejeuModale #gmRjFermer {
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            font-size: 17px;
+            line-height: 1;
+            color: #475569;
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        /* UNE SEULE PISTE, DEUX POIGNÉES. Les deux curseurs se superposent et
+           ne sont transparents QU'À LEURS POIGNÉES : sans cela, celui du dessus
+           avalerait tous les appuis et l'autre serait intouchable. */
+        .gm-rj-piste {
+            position: relative;
+            height: 34px;
+            margin: 0 6px 14px;
+        }
+
+        .gm-rj-rail,
+        .gm-rj-zone {
+            position: absolute;
+            top: 12px;
+            height: 10px;
+            border-radius: 999px;
+        }
+
+        .gm-rj-rail {
+            left: 0;
+            right: 0;
+            background: #e2e8f0;
+        }
+
+        .gm-rj-zone {
+            background: #bfd4ea;
+        }
+
+        .gm-rj-tete {
+            position: absolute;
+            top: 4px;
+            width: 4px;
+            height: 26px;
+            margin-left: -2px;
+            border-radius: 2px;
+            background: #0f172a;
+        }
+
+        body.gm-tableau #gmRejeuModale .gm-rj-curseur {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 34px;
+            margin: 0;
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            pointer-events: none;
+            outline: none;
+        }
+
+        body.gm-tableau #gmRejeuModale .gm-rj-curseur::-webkit-slider-runnable-track {
+            height: 34px;
+            background: transparent;
+        }
+
+        body.gm-tableau #gmRejeuModale .gm-rj-curseur::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            pointer-events: auto;
+            width: 28px;
+            height: 28px;
+            margin-top: 3px;
+            border-radius: 999px;
+            background: #1e63a8;
+            border: 2px solid #fff;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, .35);
+            cursor: pointer;
+        }
+
+        body.gm-tableau #gmRejeuModale .gm-rj-curseur::-moz-range-thumb {
+            pointer-events: auto;
+            width: 28px;
+            height: 28px;
+            border-radius: 999px;
+            background: #1e63a8;
+            border: 2px solid #fff;
+            cursor: pointer;
+        }
+
+        body.gm-tableau #gmRejeuModale .gm-rj-curseur::-moz-range-track {
+            height: 34px;
+            background: transparent;
+        }
+
+        .gm-rj-reglages {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        body.gm-tableau #gmRejeuModale #gmTbBoucle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: inherit;
+            font-size: 15px;
+            color: #0f172a;
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 14px;
+            padding: 9px 14px;
+            cursor: pointer;
+        }
+
+        body.gm-tableau #gmRejeuModale #gmTbBoucle svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        body.gm-tableau #gmRejeuModale #gmTbBoucle.actif {
+            background: #eef4fb;
+            border-color: #0f172a;
+            box-shadow: inset 0 0 0 1px #0f172a;
+        }
+
+        .gm-rj-vitesses {
+            display: flex;
+            border: 1px solid #cbd5e1;
+            border-radius: 14px;
+            overflow: hidden;
+        }
+
+        body.gm-tableau #gmRejeuModale .gm-rj-vitesse {
+            font-family: inherit;
+            font-size: 15px;
+            color: #475569;
+            background: #fff;
+            border: none;
+            border-right: 1px solid #cbd5e1;
+            padding: 9px 14px;
+            cursor: pointer;
+        }
+
+        body.gm-tableau #gmRejeuModale .gm-rj-vitesse:last-child {
+            border-right: none;
+        }
+
+        body.gm-tableau #gmRejeuModale .gm-rj-vitesse.actif {
+            font-weight: 600;
+            color: #fff;
+            background: #0f172a;
+        }
+
+        .gm-rj-fleche {
+            position: absolute;
+            bottom: -9px;
+            width: 18px;
+            height: 18px;
+            margin-left: -9px;
+            background: #fff;
+            border-right: 1px solid #dbe2ea;
+            border-bottom: 1px solid #dbe2ea;
+            transform: rotate(45deg);
         }
 
         body.gm-tableau #gmTableauBarre button {
@@ -24069,6 +24276,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             quitterTableau() {
                 if (!this.modeTableau) return false;
                 this.fermerCouronneLettres();
+                this.fermerModaleRejeu();
                 /* On ne laisse rien tourner derrière soi : ni lecture, ni
                    boucle, ni demi-boucle commencée. Le tiroir qui porte les
                    bornes est caché ici — une boucle oubliée rejouerait sans
@@ -24215,11 +24423,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    de plus, et non deux poignées à dessiner : on ne réécrit pas
                    un glisser-déposer que le navigateur sait faire, au doigt
                    comme à la souris. */
-                const cur = document.getElementById('gmTbCurseur');
-                if (cur && !cur.dataset.branche) {
-                    cur.dataset.branche = '1';
-                    cur.addEventListener('input', () => this.curseurTableau(parseInt(cur.value, 10)));
+                const fermer = document.getElementById('gmRjFermer');
+                if (fermer && !fermer.dataset.branche) {
+                    fermer.dataset.branche = '1';
+                    fermer.addEventListener('click', () => this.fermerModaleRejeu());
                 }
+                document.querySelectorAll('.gm-rj-vitesse').forEach((b2) => {
+                    if (b2.dataset.branche) return;
+                    b2.dataset.branche = '1';
+                    b2.addEventListener('click', () => this.vitesseTableau(parseInt(b2.dataset.vitesse, 10)));
+                });
                 const deb = document.getElementById('gmTbDebut');
                 const fin = document.getElementById('gmTbFin');
                 if (deb && !deb.dataset.branche) {
@@ -24231,6 +24444,52 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     fin.addEventListener('input', () => this.bornesTableau(null, parseInt(fin.value, 10)));
                 }
                 return true;
+            }
+            /* ==================================================================
+               LA MODALE DU REJEU s'ouvre OÙ ON A APPUYÉ : juste au-dessus du
+               bouton, pas au milieu de l'écran. Elle se referme dès qu'on
+               touche la feuille — un réglage qu'on oublie de fermer finit par
+               couvrir la figure, et c'est tout ce que ce mode cherche à éviter.
+               ================================================================== */
+            ouvrirModaleRejeu() {
+                const m = document.getElementById('gmRejeuModale');
+                const b = document.getElementById('gmTbPlay');
+                const barre = document.getElementById('gmTableauBarre');
+                if (!m || !b) return false;
+                m.classList.add('ouverte');
+                const rb = b.getBoundingClientRect();
+                const hb = barre ? barre.offsetHeight : 90;
+                const larg = m.offsetWidth || 520;
+                let x = rb.left + rb.width / 2 - larg / 2;
+                x = Math.max(16, Math.min(x, window.innerWidth - larg - 16));
+                m.style.left = Math.round(x) + 'px';
+                m.style.bottom = (hb + 12) + 'px';
+                const fl = m.querySelector('.gm-rj-fleche');
+                if (fl) fl.style.left = Math.round(rb.left + rb.width / 2 - x) + 'px';
+                this.majTableau(true);
+                return true;
+            }
+            fermerModaleRejeu() {
+                const m = document.getElementById('gmRejeuModale');
+                if (!m || !m.classList.contains('ouverte')) return false;
+                m.classList.remove('ouverte');
+                return true;
+            }
+            modaleRejeuOuverte() {
+                const m = document.getElementById('gmRejeuModale');
+                return !!(m && m.classList.contains('ouverte'));
+            }
+            /* TROIS CRANS, CEUX DE L'INTERFACE ÉLÈVE : 0,5×, 1×, 2×. Le nombre
+               est une DURÉE de pas (500 ms à vitesse normale), donc deux fois
+               plus vite veut dire deux fois moins longtemps. */
+            vitesseTableau(ms) {
+                const v = parseInt(ms, 10);
+                if (!(v > 0)) return this.playbackSpeed;
+                this.playbackSpeed = v;
+                this.majTrousseTableau();
+                this.showToast(v === 250 ? 'Lecture \u00e0 2\u00d7'
+                    : (v === 1000 ? 'Lecture \u00e0 0,5\u00d7' : 'Lecture \u00e0 1\u00d7'));
+                return v;
             }
             /* Le crayon en main : celui dont le style est posé, s'il y en a un. */
             crayonEnMain() {
@@ -24300,9 +24559,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 this.loopStartIndex = a;
                 this.loopEndIndex = b;
-                if (this.replayIndex < a || this.replayIndex > b) {
-                    this.replayIndex = a;
-                    this.fastForward(a);
+                /* ON VOIT CE QU'ON CHOISIT. La poignée qu'on tient amène la
+                   figure à SON étape : au début si l'on tient le début, à la fin
+                   si l'on tient la fin. Sans cela on choisit un passage à
+                   l'aveugle, et les deux poignées ne servent plus qu'à poser
+                   deux nombres. */
+                const vise = (debut !== null && debut !== undefined) ? a : b;
+                if (this.replayIndex !== vise) {
+                    this.replayIndex = vise;
+                    this.fastForward(vise);
                 }
                 this.majTableau(true);
                 this.render();
@@ -24436,13 +24701,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    changé, et le maximum suit la taille de la figure. */
                 const n = this.entities.length;
                 const pos = (this.replayIndex === null || this.replayIndex === undefined) ? n : this.replayIndex;
-                const cur = document.getElementById('gmTbCurseur');
-                if (cur) {
-                    if (cur.max !== String(n)) cur.max = String(Math.max(1, n));
-                    if (cur.value !== String(pos)) cur.value = String(pos);
-                }
-                const lim = document.getElementById('gmTbLimites');
-                if (lim) lim.hidden = !this.isLooping;
                 const deb = document.getElementById('gmTbDebut');
                 const fin = document.getElementById('gmTbFin');
                 if (deb && fin) {
@@ -24452,11 +24710,26 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     if (fin.max !== String(n)) fin.max = String(Math.max(1, n));
                     if (deb.value !== String(a0)) deb.value = String(a0);
                     if (fin.value !== String(b0)) fin.value = String(b0);
-                    const dv = document.getElementById('gmTbDebutVal');
-                    const fv = document.getElementById('gmTbFinVal');
+                    const dv = document.getElementById('gmRjDebutVal');
+                    const fv = document.getElementById('gmRjFinVal');
                     if (dv) dv.textContent = String(a0);
                     if (fv) fv.textContent = (b0 >= n) ? 'la fin' : String(b0);
+                    /* La zone retenue et la tête de lecture se dessinent EN
+                       POURCENTAGE de la piste : c'est la seule façon qu'elles
+                       restent sur les poignées quand la fenêtre change. */
+                    const pc = (v) => (n > 0 ? (v / n) * 100 : 0);
+                    const zone = document.getElementById('gmRjZone');
+                    if (zone) {
+                        zone.style.left = pc(a0) + '%';
+                        zone.style.width = Math.max(0, pc(b0) - pc(a0)) + '%';
+                    }
+                    const tete = document.getElementById('gmRjTete');
+                    if (tete) tete.style.left = pc(Math.max(0, Math.min(n, pos))) + '%';
                 }
+                const vit = this.playbackSpeed || 500;
+                document.querySelectorAll('.gm-rj-vitesse').forEach((b2) => {
+                    b2.classList.toggle('actif', parseInt(b2.dataset.vitesse, 10) === vit);
+                });
                 /* LE CRAYON EN MAIN EST CELUI DONT LE STYLE EST POSÉ, et non
                    celui qu'on a cliqué en dernier : la couleur peut venir
                    d'ailleurs — d'un lien rouvert, de la palette avant d'entrer,
@@ -24481,6 +24754,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                seconde façon de découper la figure.
                ================================================================== */
             lireEtapeTableau() {
+                /* UN SEUL APPUI FAIT LES DEUX : la lecture part, et les réglages
+                   s'ouvrent au-dessus du bouton. Demander un appui pour lire et
+                   un autre pour régler aurait coûté un geste à chaque fois,
+                   pour un réglage qu'on touche une fois par leçon. */
+                this.ouvrirModaleRejeu();
                 if (this.isPlaying) {
                     this.arretTableau = null;
                     this.pauseAnimation();
@@ -24627,7 +24905,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const d = (pt.padding + fs / 2) * (typeof gmGros === 'function' ? gmGros() : 1);
                 const lx = pt.x + Math.cos(ang) * d, ly = pt.y + Math.sin(ang) * d;
                 const vw = window.innerWidth, vh = window.innerHeight;
-                const R = Math.max(130, Math.min(240, Math.min(vw, vh) / 2 - 56));
+                /* Le rayon suit la taille des pastilles : vingt-six de 44 px
+                   bout à bout font un cercle de 185 px de rayon. Plus petit,
+                   elles se chevaucheraient et l'on toucherait la voisine. */
+                const R = Math.max(120, Math.min(185, Math.min(vw, vh) / 2 - 48));
                 const marge = R + 40;
                 const cx = Math.max(marge, Math.min(b.left + lx * z + this.view.x, vw - marge));
                 const cy = Math.max(marge, Math.min(b.top + ly * z + this.view.y, vh - marge));
@@ -24636,7 +24917,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 nom.className = 'gm-c-nom';
                 nom.id = 'gmCouronneNom';
                 nom.style.left = cx + 'px';
-                nom.style.top = (cy - 44) + 'px';
+                nom.style.top = (cy - 38) + 'px';
                 hote.appendChild(nom);
                 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach((L, i) => {
                     const a = -Math.PI / 2 + i * 2 * Math.PI / 26;
@@ -24657,8 +24938,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 pr.id = 'gmCouronnePrime';
                 pr.textContent = "A'";
                 pr.setAttribute('aria-label', 'Ajouter ou retirer le prime');
-                pr.style.left = (cx - 44) + 'px';
-                pr.style.top = (cy + 36) + 'px';
+                pr.style.left = (cx - 38) + 'px';
+                pr.style.top = (cy + 30) + 'px';
                 pr.addEventListener('click', () => this.basculerPrime());
                 hote.appendChild(pr);
                 const fe = document.createElement('button');
@@ -24667,8 +24948,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 fe.id = 'gmCouronneFermer';
                 fe.textContent = '\u2715';
                 fe.setAttribute('aria-label', 'Fermer');
-                fe.style.left = (cx + 44) + 'px';
-                fe.style.top = (cy + 36) + 'px';
+                fe.style.left = (cx + 38) + 'px';
+                fe.style.top = (cy + 30) + 'px';
                 fe.addEventListener('click', () => this.fermerCouronneLettres());
                 hote.appendChild(fe);
                 hote.classList.add('ouverte');
@@ -24780,7 +25061,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     + '\u00a6' + GM_TROUSSE.map((i) => ((this.activeWidgets || {})[i.type] ? 1 : 0)).join('')
                     + '\u00a6' + (this.isPlaying ? 1 : 0) + (this.isLooping ? 1 : 0)
                     + (this.sansPoints ? 1 : 0)
-                    + '\u00a6' + (this.loopStartIndex | 0) + '-' + (this.loopEndIndex | 0);
+                    + '\u00a6' + (this.loopStartIndex | 0) + '-' + (this.loopEndIndex | 0)
+                    + '\u00a6' + (this.playbackSpeed | 0) + (this.modaleRejeuOuverte() ? 'o' : 'f');
                 if (!force && cle === this._cleTableau) return;
                 this._cleTableau = cle;
                 this.majTrousseTableau();
@@ -25599,7 +25881,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                                sortie de secours, et elle rend tout l'écran —
                                mais la couronne ouverte se referme d'abord, comme
                                se referme d'abord tout ce qu'on vient d'ouvrir. */
-                            if (!this.fermerCouronneLettres()) this.quitterTableau();
+                            /* On referme d'abord ce qu'on vient d'ouvrir : la
+                               couronne, puis les réglages du rejeu, et le mode
+                               en dernier. */
+                            if (!this.fermerCouronneLettres()
+                                && !this.fermerModaleRejeu()) this.quitterTableau();
                         } else {
                             this.setTool('move');
                         }
@@ -34268,6 +34554,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    flèche : les instruments se prennent et se tournent comme
                    toujours — leur saisie a rendu la main bien plus haut — et
                    tous les outils de tracé créent comme toujours. */
+                /* Un réglage qu'on oublie de fermer finit par couvrir la
+                   figure : la modale du rejeu se referme dès que la main
+                   retourne à la feuille. */
+                if (this.modeTableau) this.fermerModaleRejeu();
                 if (this.modeTableau && this.currentTool === 'move') return;
                 if (this.replayIndex !== null && this.replayIndex < this.entities.length) this.replayIndex = this.entities.length;
                 if (this.currentTool === 'move') {
@@ -50893,7 +51183,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-05 · 12h';
+        window.GM_VERSION = '2026-12-05 · 16h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
@@ -55002,30 +55292,6 @@ var qrcode = function() {
          pas allé, ces touches n'existent pas dans la page, ni à l'écran ni
          pour la recherche de commandes. -->
     <div id="gmTableauBarre" role="toolbar" aria-label="Mode tableau">
-        <!-- LA RANGÉE DU REJEU. « Pour le bouton play, je préfère qu'on puisse
-             sélectionner avec un slide, on peut mettre un bouton au-dessus, on
-             peut choisir en boucle et sélectionner les limites. » C'est bien un
-             bouton AU-DESSUS, mais dans la même barre : deux rangées d'un seul
-             bandeau, et non deux barres. -->
-        <div class="gm-tb-rangee" id="gmTbRejeu">
-            <button type="button" id="gmTbPlay"
-                aria-label="Lire jusqu'à l'étape suivante — appui long : toute la construction">▶</button>
-            <div class="gm-tb-curseurs">
-                <input type="range" id="gmTbCurseur" min="0" max="100" value="100" step="1"
-                    aria-label="Position dans la construction">
-                <div class="gm-tb-limites" id="gmTbLimites" hidden>
-                    <label for="gmTbDebut">début <b id="gmTbDebutVal">0</b></label>
-                    <input type="range" id="gmTbDebut" min="0" max="100" value="0" step="1"
-                        aria-label="Début de la boucle">
-                    <label for="gmTbFin">fin <b id="gmTbFinVal">fin</b></label>
-                    <input type="range" id="gmTbFin" min="0" max="100" value="100" step="1"
-                        aria-label="Fin de la boucle">
-                </div>
-            </div>
-            <button type="button" id="gmTbBoucle"
-                aria-label="Choisir un passage et le répéter">↺</button>
-            <span id="gmTableauRang"></span>
-        </div>
         <div class="gm-tb-rangee">
             <div class="gm-tb-groupe" id="gmTbInstruments"></div>
             <div class="gm-tb-separateur" aria-hidden="true"></div>
@@ -55033,11 +55299,56 @@ var qrcode = function() {
             <div class="gm-tb-separateur" aria-hidden="true"></div>
             <button type="button" id="gmTbUndo" onclick="app.undo()" aria-label="Annuler">↶</button>
             <button type="button" id="gmTbPrev" onclick="app.allerEtape(-1)" aria-label="Étape précédente">⏴</button>
+            <span id="gmTableauRang"></span>
             <button type="button" id="gmTbNext" onclick="app.allerEtape(1)" aria-label="Étape suivante">⏵</button>
+            <button type="button" id="gmTbPlay"
+                aria-label="Lire — et ouvrir les réglages du rejeu">▶</button>
             <button type="button" id="gmTbLien" onclick="app.partagerLienTableau()"
                 aria-label="Copier le lien de la figure pour les élèves">🔗</button>
             <button type="button" id="gmTbQuitter" onclick="app.quitterTableau()">Quitter</button>
         </div>
+    </div>
+    <!-- ======================================================================
+         LA MODALE DU REJEU. « Je n'aime pas du tout le play qui prend de la
+         place : il faudrait cliquer sur le play et avoir une petite modale
+         au-dessus, avec juste un slider qui place le début, la fin, et la
+         boucle et la vitesse. » Le curseur a vécu une version dans la barre,
+         sur une seconde rangée : il lui prenait cinquante pixels de haut en
+         permanence pour un réglage qu'on touche une fois par leçon.
+         ====================================================================== -->
+    <div id="gmRejeuModale" role="dialog" aria-label="Réglages du rejeu">
+        <div class="gm-rj-tete-ligne">
+            <span class="gm-rj-titre">Rejouer</span>
+            <span class="gm-rj-bornes">de l'étape <b id="gmRjDebutVal">0</b> à <b id="gmRjFinVal">la fin</b></span>
+            <button type="button" id="gmRjFermer" aria-label="Fermer">✕</button>
+        </div>
+        <div class="gm-rj-piste">
+            <div class="gm-rj-rail" aria-hidden="true"></div>
+            <div class="gm-rj-zone" id="gmRjZone" aria-hidden="true"></div>
+            <div class="gm-rj-tete" id="gmRjTete" aria-hidden="true"></div>
+            <input type="range" class="gm-rj-curseur" id="gmTbDebut" min="0" max="100" value="0" step="1"
+                aria-label="Début du passage">
+            <input type="range" class="gm-rj-curseur" id="gmTbFin" min="0" max="100" value="100" step="1"
+                aria-label="Fin du passage">
+        </div>
+        <div class="gm-rj-reglages">
+            <button type="button" id="gmTbBoucle" aria-label="Répéter le passage">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="17 1 21 5 17 9"></polyline>
+                    <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                    <polyline points="7 23 3 19 7 15"></polyline>
+                    <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+                </svg>
+                En boucle
+            </button>
+            <div class="gm-rj-vitesses" role="group" aria-label="Vitesse de lecture">
+                <button type="button" class="gm-rj-vitesse" data-vitesse="1000">0,5×</button>
+                <button type="button" class="gm-rj-vitesse" data-vitesse="500">1×</button>
+                <button type="button" class="gm-rj-vitesse" data-vitesse="250">2×</button>
+            </div>
+        </div>
+        <div class="gm-rj-fleche" aria-hidden="true"></div>
     </div>
 </body>
 
