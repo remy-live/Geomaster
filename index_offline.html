@@ -8245,8 +8245,93 @@
            ====================================================================== */
         #gmTableauConsigne,
         #gmTableauTrousse,
-        #gmTableauBarre {
+        #gmTableauBarre,
+        #gmCouronne {
             display: none;
+        }
+
+        /* ======================================================================
+           LA COURONNE DE LETTRES. On touche la lettre d'un point, les
+           vingt-six s'ouvrent autour d'elle, et l'on touche celle qu'on veut.
+           Pas de clavier : au tableau, il n'y en a pas, et un champ de saisie
+           de 40 px ne se vise pas au doigt à bout de bras. Elle ne vit que le
+           temps du geste — c'est la règle de tout ce mode.
+           ====================================================================== */
+        body.gm-tableau #gmCouronne.ouverte {
+            display: block;
+            position: fixed;
+            inset: 0;
+            z-index: 10050;
+        }
+
+        #gmCouronne .gm-c-voile {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, .18);
+        }
+
+        #gmCouronne button {
+            position: absolute;
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        #gmCouronne .gm-c-lettre {
+            width: 56px;
+            height: 56px;
+            margin: -28px 0 0 -28px;
+            border-radius: 999px;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            font-size: 24px;
+            font-weight: 600;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, .12);
+        }
+
+        /* UNE LETTRE DÉJÀ PRISE SE VOIT AVANT D'ÊTRE TOUCHÉE. Le logiciel
+           refuse depuis toujours deux points du même nom — il fait clignoter
+           celui qui le porte. C'est juste, mais au tableau on ne veut pas
+           découvrir le refus après coup : la lettre prise est grisée, et elle
+           fait quand même clignoter son point si on la touche, pour qu'on voie
+           OÙ elle est déjà. */
+        #gmCouronne .gm-c-lettre.pris {
+            color: #94a3b8;
+            background: #f1f5f9;
+            border-style: dashed;
+        }
+
+        #gmCouronne .gm-c-nom {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            padding: 10px 22px;
+            border-radius: 16px;
+            background: #0f172a;
+            color: #fff;
+            font-size: 34px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        #gmCouronne .gm-c-prime,
+        #gmCouronne .gm-c-fermer {
+            width: 72px;
+            height: 56px;
+            margin: -28px 0 0 -36px;
+            border-radius: 16px;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            font-size: 24px;
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        #gmCouronne .gm-c-prime.actif {
+            border-color: #0f172a;
+            box-shadow: inset 0 0 0 2px #0f172a;
         }
 
         body.gm-tableau header,
@@ -21854,6 +21939,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         existing.blink();
                     } else {
                         point.label = newName;
+                        /* MESURÉ : renommer ne laissait AUCUNE trace dans
+                           l'historique — pile à 2 états avant, 2 après. Le
+                           Ctrl+Z suivant emportait donc le renommage ET le
+                           geste d'avant : sur une feuille où l'on venait de
+                           tracer [AB] puis de renommer A en Z, une seule
+                           annulation retirait le segment et rendait le nom A.
+                           « Un geste, un Ctrl+Z » est la règle de ce logiciel,
+                           et elle a sa sonde ; le renommage lui échappait. */
+                        this.saveState();
                     }
                     removeInput();
                 };
@@ -23816,6 +23910,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             }
             quitterTableau() {
                 if (!this.modeTableau) return false;
+                this.fermerCouronneLettres();
                 const c = this.canvas.parentElement;
                 const avant = c.getBoundingClientRect();
                 this.modeTableau = false;
@@ -23973,6 +24068,155 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     b.classList.toggle('actif', this.currentTool !== 'delete'
                         && coul === c.couleur && (st.width | 0) === c.epaisseur);
                 });
+            }
+            /* ==================================================================
+               LA COURONNE DE LETTRES : vingt-six lettres autour du point, et le
+               prime. « Oui il faut le nom des points que je peux modifier »,
+               « il faut pouvoir ajouter le ' ». Le champ de saisie existant
+               fait 40 px et demande un clavier : les deux manquent au tableau.
+               ================================================================== */
+            ouvrirCouronneLettres(pt) {
+                const hote = document.getElementById('gmCouronne');
+                if (!hote || !pt) return false;
+                this.couronnePoint = pt;
+                hote.innerHTML = '';
+                const voile = document.createElement('div');
+                voile.className = 'gm-c-voile';
+                voile.addEventListener('pointerdown', (ev) => {
+                    ev.preventDefault();
+                    this.fermerCouronneLettres();
+                });
+                hote.appendChild(voile);
+                /* LA COURONNE S'OUVRE SUR LA LETTRE, pas au milieu de l'écran :
+                   on regarde ce qu'on touche. Mais une couronne qui déborde
+                   n'est pas touchable — elle rentre donc dans la fenêtre, et
+                   son rayon se réduit si la fenêtre est petite. */
+                const b = this.canvas.getBoundingClientRect();
+                const z = this.view ? this.view.zoom : 1;
+                const fs = pt.fontSize || 14;
+                const ang = (pt.labelAngle !== undefined) ? pt.labelAngle : -Math.PI / 2;
+                const d = (pt.padding + fs / 2) * (typeof gmGros === 'function' ? gmGros() : 1);
+                const lx = pt.x + Math.cos(ang) * d, ly = pt.y + Math.sin(ang) * d;
+                const vw = window.innerWidth, vh = window.innerHeight;
+                const R = Math.max(130, Math.min(240, Math.min(vw, vh) / 2 - 56));
+                const marge = R + 40;
+                const cx = Math.max(marge, Math.min(b.left + lx * z + this.view.x, vw - marge));
+                const cy = Math.max(marge, Math.min(b.top + ly * z + this.view.y, vh - marge));
+                this.couronneCentre = { x: cx, y: cy, r: R };
+                const nom = document.createElement('div');
+                nom.className = 'gm-c-nom';
+                nom.id = 'gmCouronneNom';
+                nom.style.left = cx + 'px';
+                nom.style.top = (cy - 44) + 'px';
+                hote.appendChild(nom);
+                'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach((L, i) => {
+                    const a = -Math.PI / 2 + i * 2 * Math.PI / 26;
+                    const t = document.createElement('button');
+                    t.type = 'button';
+                    t.className = 'gm-c-lettre';
+                    t.id = 'gmCouronneL-' + L;
+                    t.dataset.lettre = L;
+                    t.textContent = L;
+                    t.style.left = (cx + Math.cos(a) * R) + 'px';
+                    t.style.top = (cy + Math.sin(a) * R) + 'px';
+                    t.addEventListener('click', () => this.choisirLettre(L));
+                    hote.appendChild(t);
+                });
+                const pr = document.createElement('button');
+                pr.type = 'button';
+                pr.className = 'gm-c-prime';
+                pr.id = 'gmCouronnePrime';
+                pr.textContent = "A'";
+                pr.setAttribute('aria-label', 'Ajouter ou retirer le prime');
+                pr.style.left = (cx - 44) + 'px';
+                pr.style.top = (cy + 36) + 'px';
+                pr.addEventListener('click', () => this.basculerPrime());
+                hote.appendChild(pr);
+                const fe = document.createElement('button');
+                fe.type = 'button';
+                fe.className = 'gm-c-fermer';
+                fe.id = 'gmCouronneFermer';
+                fe.textContent = '\u2715';
+                fe.setAttribute('aria-label', 'Fermer');
+                fe.style.left = (cx + 44) + 'px';
+                fe.style.top = (cy + 36) + 'px';
+                fe.addEventListener('click', () => this.fermerCouronneLettres());
+                hote.appendChild(fe);
+                hote.classList.add('ouverte');
+                this.majCouronneLettres();
+                return true;
+            }
+            majCouronneLettres() {
+                const hote = document.getElementById('gmCouronne');
+                const pt = this.couronnePoint;
+                if (!hote || !hote.classList.contains('ouverte') || !pt) return;
+                const nom = String(pt.label || '');
+                const chip = document.getElementById('gmCouronneNom');
+                if (chip) chip.textContent = nom || '\u2014';
+                const prime = nom.endsWith("'");
+                const base = prime ? nom.slice(0, -1) : nom;
+                const pr = document.getElementById('gmCouronnePrime');
+                if (pr) pr.classList.toggle('actif', prime);
+                /* Une lettre est PRISE si elle l'est AVEC le prime courant :
+                   A et A' sont deux noms, et c'est tout l'intérêt du prime. */
+                const occupes = new Set(this.entities
+                    .filter(e => e instanceof Point && e !== pt && e.label)
+                    .map(e => String(e.label)));
+                hote.querySelectorAll('.gm-c-lettre').forEach((t) => {
+                    const L = t.dataset.lettre;
+                    t.classList.toggle('pris', occupes.has(L + (prime ? "'" : '')));
+                    t.classList.toggle('actif', L === base);
+                });
+            }
+            choisirLettre(L) {
+                const pt = this.couronnePoint;
+                if (!pt) return false;
+                const nom = String(pt.label || '');
+                return this.nommerAuTableau(pt, L + (nom.endsWith("'") ? "'" : ''));
+            }
+            basculerPrime() {
+                const pt = this.couronnePoint;
+                if (!pt) return false;
+                const nom = String(pt.label || '');
+                if (!nom) return false;
+                return this.nommerAuTableau(pt, nom.endsWith("'") ? nom.slice(0, -1) : nom + "'");
+            }
+            /* LE REFUS EST CELUI QUI EXISTE DÉJÀ : deux points ne portent pas le
+               même nom, et c'est le point qui le porte déjà qui clignote. On ne
+               réécrit pas cette règle pour le tableau, on l'y ramène. */
+            nommerAuTableau(pt, nom) {
+                if (!pt || !nom) return false;
+                if (this.entities.indexOf(pt) < 0) { this.fermerCouronneLettres(); return false; }
+                if (nom === pt.label) return true;
+                const pris = this.entities.find(e => e instanceof Point && e !== pt && e.label === nom);
+                if (pris) {
+                    if (pris.blink) pris.blink();
+                    this.showToast('\u00ab ' + nom + ' \u00bb est d\u00e9j\u00e0 pris');
+                    this.majCouronneLettres();
+                    this.render();
+                    return false;
+                }
+                pt.label = nom;
+                /* Renommer est un changement de la figure comme un autre : il
+                   s'annule. Le champ de saisie, lui, ne le faisait pas — un
+                   Ctrl+Z après un renommage sautait par-dessus. */
+                this.saveState();
+                this.majCouronneLettres();
+                this.render();
+                return true;
+            }
+            /* Fermer ne redessine RIEN : la couronne est du DOM posé par-dessus
+               la feuille, la feuille n'a pas bougé. Et ce détail compte : on
+               ferme aussi depuis la fin de render(), quand le point renommé
+               vient de disparaître de la liste — un redessin à cet endroit
+               rappellerait render() depuis render(). */
+            fermerCouronneLettres() {
+                const hote = document.getElementById('gmCouronne');
+                if (!hote || !hote.classList.contains('ouverte')) return false;
+                hote.classList.remove('ouverte');
+                hote.innerHTML = '';
+                this.couronnePoint = null;
+                return true;
             }
             /* Le bandeau du tableau n'invente pas de consigne : il montre le
                texte attaché à l'étape où l'on est — le même que la barre de
@@ -24813,8 +25057,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                             this.render();
                         } else if (this.modeTableau) {
                             /* Au tableau l'en-tête est cachée : Échap est la
-                               sortie de secours, et elle rend tout l'écran. */
-                            this.basculerProjection(false);
+                               sortie de secours, et elle rend tout l'écran —
+                               mais la couronne ouverte se referme d'abord, comme
+                               se referme d'abord tout ce qu'on vient d'ouvrir. */
+                            if (!this.fermerCouronneLettres()) this.basculerProjection(false);
                         } else {
                             this.setTool('move');
                         }
@@ -30720,6 +30966,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         this.majFeuilleVide();
                         this.majCurseurRejeu();
                         this.majTableau();
+                        /* LE POINT PEUT DISPARAÎTRE SOUS LA COURONNE : un Ctrl+Z
+                           remplace toute la liste par des objets relus, la gomme
+                           en retire un, « tout effacer » les retire tous. La
+                           couronne tiendrait alors un fantôme et renommerait un
+                           point qui n'est plus sur la feuille. */
+                        if (this.couronnePoint
+                            && this.entities.indexOf(this.couronnePoint) < 0) {
+                            this.fermerCouronneLettres();
+                        }
                     }
                 }
             }
@@ -33048,6 +33303,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     ent instanceof Point && ent.visible !== false && ent.isLabelHit && ent.isLabelHit(this.ctx, mousePos.x, mousePos.y)
                 );
                 if (pointWithClickedLabel) {
+                    /* AU TABLEAU, UNE SEULE TOUCHE SUR LA LETTRE. Le double
+                       appui qui ouvre le champ de saisie est un geste de
+                       souris : au tableau il n'y a pas de clavier, et viser
+                       deux fois de suite la même lettre à bout de bras ne
+                       marche pas. Une touche ouvre la couronne — et la lettre
+                       ne se déplace plus, comme rien ne se déplace ici. */
+                    if (this.modeTableau) {
+                        this.ouvrirCouronneLettres(pointWithClickedLabel);
+                        this.draggedLabelPoint = null;
+                        this.lastLabelClickTime = 0;
+                        e.preventDefault();
+                        return;
+                    }
                     const now = Date.now();
                     if (this.lastLabelClickTime && (now - this.lastLabelClickTime < 300) && this.lastClickedLabel === pointWithClickedLabel) {
                         this.startRenaming(pointWithClickedLabel, e.clientX, e.clientY);
@@ -50026,7 +50294,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-04 · 10h';
+        window.GM_VERSION = '2026-12-04 · 15h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
@@ -54136,6 +54404,7 @@ var qrcode = function() {
         <div class="gm-tb-separateur" aria-hidden="true"></div>
         <div class="gm-tb-groupe" id="gmTbCrayons"></div>
     </div>
+    <div id="gmCouronne" role="dialog" aria-label="Changer la lettre du point"></div>
     <div id="gmTableauBarre" role="toolbar" aria-label="Mode tableau">
         <button type="button" id="gmTbUndo" onclick="app.undo()" aria-label="Annuler">↶</button>
         <button type="button" id="gmTbPrev" onclick="app.allerEtape(-1)" aria-label="Étape précédente">⏴</button>

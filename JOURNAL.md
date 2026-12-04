@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent sept entrées à ce jour, et presque autant de
+Cent huit entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -26,6 +26,54 @@ une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
 
 ---
+
+### Vingt-six lettres autour du point, et le prime
+
+*« Oui, il faut le nom des points que je peux modifier. »* — *« Il faut pouvoir
+ajouter le ′. »*
+
+Renommer un point se faisait d'un double-clic sur sa lettre, qui ouvrait un
+champ de saisie de 40 px. Deux choses manquent au tableau : le clavier, et la
+précision. Viser deux fois de suite la même lettre à bout de bras ne marche
+pas, et il n'y a rien pour taper. **Une touche sur la lettre ouvre donc les
+vingt-six autour d'elle**, en pastilles de 56 px, et l'on touche celle qu'on
+veut. La couronne ne vit que le temps du geste — c'est la règle de tout ce
+mode.
+
+**Les lettres déjà prises se voient avant d'être touchées.** Le logiciel refuse
+depuis toujours deux points du même nom : il fait clignoter celui qui le porte.
+C'est juste, mais découvrir le refus après coup, devant une classe, ne l'est
+pas. Les lettres occupées sont donc grisées — et elles font quand même
+clignoter leur point si on les touche, pour qu'on voie **où** elles sont. La
+sonde ne recopie pas la liste : elle la **calcule** depuis la feuille et la
+compare à ce que la couronne grise, parce qu'une liste écrite à la main
+vérifierait ma mémoire plutôt que le logiciel.
+
+**Le prime fait un autre nom, et c'est tout son intérêt.** Mesuré : sans le
+prime, huit lettres sont grisées ; le prime posé, **plus aucune** — A′ n'est pas
+A. On peut donc nommer A′ à côté de A, ce qui est exactement ce qu'on fait au
+tableau quand on construit l'image d'une figure. Et le refus tient dans l'autre
+sens : retirer le prime de A′ rendrait A, qui est pris — le point reste A′ et
+l'autre clignote.
+
+**Un renommage s'annule, maintenant.** En cherchant où brancher la couronne,
+j'ai mesuré ce que faisait l'ancien chemin : renommer par le champ de saisie
+**ne laissait aucune trace dans l'historique** — pile à 2 états avant, 2 après.
+Conséquence mesurée sur une feuille où l'on venait de tracer [AB] puis de
+renommer A en Z : **un seul Ctrl+Z retirait le segment ET rendait le nom A**.
+Deux changements pour une annulation, alors que « un geste, un Ctrl+Z » est une
+règle de ce logiciel, qui a sa propre sonde. La couronne enregistre son état ;
+le champ de saisie aussi, désormais.
+
+**La couronne lâche un point qui disparaît.** Un Ctrl+Z remplace toute la liste
+par des objets relus, la gomme en retire un, « tout effacer » les retire tous :
+la couronne tiendrait alors un fantôme et renommerait un point qui n'est plus
+sur la feuille. Elle se referme donc dès que son point n'est plus dans la
+liste — vérifié à la fin du dessin, là où l'on sait ce que la feuille porte
+vraiment.
+
+Hors du tableau, rien ne change : une touche sur une lettre la prend pour la
+déplacer, deux ouvrent le champ. La couronne est un geste de tableau.
 
 ### La trousse du tableau, et le trou qu'elle bouche
 

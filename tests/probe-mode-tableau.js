@@ -425,7 +425,117 @@ const ck = (nom, ok, detail) => {
     const compas2 = await touche();
     ck('un second appui le range', !compas2.sorti && !compas2.allume, JSON.stringify(compas2));
 
-    console.log('\n=== 10. on revient, et l\'écran est rendu ===');
+    console.log('\n=== 10. la couronne de lettres ===');
+    /* La place de la lettre à l'écran, calculée comme le logiciel la calcule :
+       angle du nom, distance au point, zoom et grossissement compris. */
+    const placeLettre = (nom) => page.evaluate((nom) => {
+        const a = window.app;
+        const p = a.entities.find(e => e instanceof Point && e.label === nom);
+        if (!p) return null;
+        const b = a.canvas.getBoundingClientRect(), z = a.view.zoom;
+        const fs = p.fontSize || 14;
+        const ang = (p.labelAngle !== undefined) ? p.labelAngle : -Math.PI / 2;
+        const d = (p.padding + fs / 2) * (typeof gmGros === 'function' ? gmGros() : 1);
+        return { x: b.left + (p.x + Math.cos(ang) * d) * z + a.view.x,
+                 y: b.top + (p.y + Math.sin(ang) * d) * z + a.view.y };
+    }, nom);
+    const couronne = () => page.evaluate(() => {
+        const h = document.querySelector('#gmCouronne.ouverte');
+        const noms = window.app.entities
+            .filter(e => e instanceof Point && e.label).map(e => e.label);
+        /* Sur une version sans couronne, tous ces relevés doivent valoir
+           QUELQUE CHOSE : une sonde qui lit une propriété de `undefined`
+           tombe, et une sonde qui tombe ne dit rien. */
+        if (!h) return { ouverte: false, noms, lettres: 0, pris: [], nom: '', prime: false, taille: 0 };
+        return {
+            ouverte: true, noms,
+            lettres: h.querySelectorAll('.gm-c-lettre').length,
+            pris: Array.from(h.querySelectorAll('.gm-c-lettre.pris')).map(b => b.dataset.lettre),
+            nom: (document.getElementById('gmCouronneNom') || {}).textContent,
+            prime: !!document.querySelector('#gmCouronnePrime.actif'),
+            taille: Math.round((h.querySelector('.gm-c-lettre') || {}).getBoundingClientRect
+                ? h.querySelector('.gm-c-lettre').getBoundingClientRect().height : 0),
+        };
+    });
+    const toucherLettre = async (L) => {
+        const b = await page.$('#gmCouronneL-' + L);
+        if (!b) return false;
+        await b.click();
+        await page.waitForTimeout(150);
+        return true;
+    };
+
+    await page.evaluate(() => window.app.setTool('move'));
+    const placeC = await placeLettre('C');
+    if (!placeC) ck('la lettre C est sur la feuille', false, 'point C introuvable');
+    else { await page.mouse.click(placeC.x, placeC.y); await page.waitForTimeout(250); }
+    const c0 = await couronne();
+    ck('une seule touche sur la lettre ouvre les vingt-six',
+       c0.ouverte && c0.lettres === 26 && c0.taille >= 56,
+       `ouverte : ${c0.ouverte}, ${c0.lettres} lettres de ${c0.taille} px`);
+    /* Les grisées doivent être EXACTEMENT les lettres que la feuille porte
+       déjà, celle du point mise à part — calculées ici, et non recopiées :
+       la feuille en porte neuf à ce stade de la sonde, et une liste écrite à
+       la main aurait vérifié ma mémoire plutôt que le logiciel. */
+    const dejaPrises = c0.noms.filter(n => /^[A-Z]$/.test(n) && n !== 'C').sort().join('');
+    ck('les lettres d\u00e9j\u00e0 prises se voient AVANT d\'être touchées',
+       !!c0.pris && c0.pris.slice().sort().join('') === dejaPrises,
+       `grisées : ${JSON.stringify(c0.pris)} — la feuille porte ${JSON.stringify(c0.noms)}`);
+    ck('et le nom du point est écrit au centre', c0.nom === 'C', `« ${c0.nom} »`);
+
+    await toucherLettre('M');
+    const c1 = await couronne();
+    ck('toucher une lettre renomme le point, et la couronne reste ouverte',
+       c1.ouverte && c1.noms.includes('M') && !c1.noms.includes('C') && c1.nom === 'M',
+       `la feuille porte ${JSON.stringify(c1.noms)}, au centre « ${c1.nom} »`);
+
+    await clicTb('#gmCouronnePrime');
+    const c2 = await couronne();
+    ck('le prime s\'ajoute — « il faut pouvoir ajouter le \' »',
+       c2.noms.includes("M'") && c2.nom === "M'" && c2.prime === true,
+       `la feuille porte ${JSON.stringify(c2.noms)}`);
+
+    /* LE PRIME FAIT UN AUTRE NOM, et c'est tout son intérêt : A est pris,
+       A' ne l'est pas. La couronne doit le dire. */
+    const c3 = await couronne();
+    ck('prime posé, les lettres prises ne sont plus les mêmes',
+       c3.pris.length === 0,
+       `grisées avec le prime : ${JSON.stringify(c3.pris)} (sans le prime : ${JSON.stringify(c0.pris)})`);
+    await toucherLettre('A');
+    const c4 = await couronne();
+    ck('A\' est libre alors que A est pris', c4.noms.includes("A'") && c4.noms.includes('A'),
+       `la feuille porte ${JSON.stringify(c4.noms)}`);
+
+    await clicTb('#gmCouronnePrime');
+    const c5 = await couronne();
+    ck('un second appui retire le prime, et le refus se fait entendre',
+       c5.nom === "A'" && c5.noms.filter(n => n === 'A').length === 1,
+       `au centre « ${c5.nom} », la feuille porte ${JSON.stringify(c5.noms)}`);
+
+    const avantZ = await page.evaluate(() => window.app.entities
+        .filter(e => e instanceof Point && e.label).map(e => e.label).join(''));
+    await page.keyboard.press('Control+z');
+    await page.waitForTimeout(250);
+    const c6 = await couronne();
+    ck('Ctrl+Z défait le renommage, et la couronne lâche le point disparu',
+       !c6.ouverte && c6.noms.join('') !== avantZ,
+       `avant : ${avantZ}, après : ${c6.noms.join('')} — couronne ouverte : ${c6.ouverte}`);
+
+    /* Échap referme d'abord la couronne, et ne quitte PAS le tableau : on
+       ferme ce qu'on vient d'ouvrir, pas tout le reste. */
+    const placeB = await placeLettre('B');
+    if (placeB) { await page.mouse.click(placeB.x, placeB.y); await page.waitForTimeout(250); }
+    const c7 = await couronne();
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    const c8 = await page.evaluate(() => ({
+        ouverte: !!document.querySelector('#gmCouronne.ouverte'),
+        tableau: !!window.app.modeTableau }));
+    ck('Échap referme la couronne sans quitter le tableau',
+       c7.ouverte && !c8.ouverte && c8.tableau === true,
+       `couronne ${c7.ouverte} → ${c8.ouverte}, tableau ${c8.tableau}`);
+
+    console.log('\n=== 11. on revient, et l\'écran est rendu ===');
     const quitteur = await page.$('#gmTbQuitter');
     if (quitteur) await quitteur.click();
     else ck('le bouton « Quitter » existe', false, 'absent de la page');
@@ -440,7 +550,7 @@ const ck = (nom, ok, detail) => {
     ck('A est revenu à sa place à l\'écran', saut2 <= 1.5,
        `(${e2.A.x} ; ${e2.A.y}) puis (${e4.A.x} ; ${e4.A.y}) — ${saut2} px`);
 
-    console.log('\n=== 11. et hors du tableau, on déplace de nouveau ===');
+    console.log('\n=== 12. et hors du tableau, on déplace de nouveau ===');
     /* On repose la flèche : la trousse a laissé un crayon en main, et c'est le
        VERROU qu'on mesure ici, pas l'outil courant. Sans cette ligne, le geste
        traçait un segment et le point ne bougeait pas — 0 px, pour une tout
@@ -453,7 +563,15 @@ const ck = (nom, ok, detail) => {
     ck('le même geste déplace A de nouveau', bouge2 > 100,
        `${bouge2} px — le verrou ne tenait que le tableau`);
 
-    console.log('\n=== 12. Échap est la sortie de secours ===');
+    console.log('\n=== et hors du tableau, la lettre ne s\'ouvre pas d\'une touche ===');
+    const placeHors = await placeLettre('A');
+    if (placeHors) { await page.mouse.click(placeHors.x, placeHors.y); await page.waitForTimeout(250); }
+    const horsCouronne = await page.evaluate(() =>
+        !!document.querySelector('#gmCouronne.ouverte'));
+    ck('hors du tableau, une touche sur la lettre n\'ouvre pas la couronne',
+       horsCouronne === false, `couronne ouverte : ${horsCouronne}`);
+
+    console.log('\n=== 13. Échap est la sortie de secours ===');
     await clicProjo(); await clicProjo();
     const e6 = await ecran();
     await page.keyboard.press('Escape');
