@@ -33869,6 +33869,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                                 this.widgetOffset.x = mousePos.x - targetWidget.x; this.widgetOffset.y = mousePos.y - targetWidget.y;
                                 // on repart libre : l'aimant devra reprendre pour tenir
                                 this.colleAuRail = false;
+                                this.colleAuTrait = false;
                             }
                         }
                         this.render();
@@ -34825,7 +34826,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                                     }
                                 }
                                 if (!snapPoint && !toolToToolSnap && (w instanceof SetSquareWidget || w instanceof RulerWidget || w instanceof CompassWidget)) {
-                                    let bestLineDist = 15;
+                                    /* L'AIMANT DU TRAIT PREND À 15 px ET LÂCHE À 30.
+                                       « Quand je trace un trait perpendiculaire et que je
+                                       veux bouger l'équerre pour prolonger, elle ne semble
+                                       pas glisser au trait que j'ai tracé. » Mesuré, et
+                                       le chiffre est net : à 15 px de la ligne l'équerre
+                                       y glisse exactement ; à SEIZE elle la lâche. Un
+                                       pixel sépare « ça tient » de « ça ne tient pas »,
+                                       et aucune main ne tient un pixel — surtout au
+                                       doigt, devant une classe. C'est l'hystérésis déjà
+                                       écrite pour le rail de la règle, pour exactement la
+                                       même raison : « l'équerre lâchait la règle au
+                                       moindre tremblement de la main ». Un aimant qui
+                                       prend de trop loin agace ; un aimant qui lâche
+                                       aussitôt ne sert à rien. */
+                                    let bestLineDist = this.colleAuTrait ? 30 : 15;
                                     this.entities.forEach(ent => {
                                         if (ent.visible === false && !this.showHidden) return;
                                         if (ent instanceof Segment || ent instanceof Line || ent instanceof Ray || ent instanceof ParallelLine || ent instanceof PerpendicularLine) {
@@ -34854,6 +34869,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                             }
                             // mémoire de l'aimant : c'est elle qui donne l'hystérésis
                             this.colleAuRail = toolToToolSnap;
+                            this.colleAuTrait = !!(snapLine && projLine && !snapPoint && !toolToToolSnap);
                             if (toolToToolSnap) { if (snapSideShift) { this.pendingSnap = { x: w.x + snapSideShift.dx, y: w.y + snapSideShift.dy }; this.canvas.style.cursor = 'crosshair'; } }
                             else if (snapPoint) { w.x = snapPoint.x; w.y = snapPoint.y; }
                             else if (snapLine && projLine) { w.x = projLine.x; w.y = projLine.y; if (snapSideShift) { this.pendingSnap = { x: projLine.x + snapSideShift.dx, y: projLine.y + snapSideShift.dy }; this.canvas.style.cursor = 'crosshair'; } }
@@ -50877,7 +50893,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-05 · 10h';
+        window.GM_VERSION = '2026-12-05 · 12h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

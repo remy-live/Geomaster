@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent dix entrées à ce jour, et presque autant de
+Cent onze entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -26,6 +26,45 @@ une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
 
 ---
+
+### Un pixel séparait « ça tient » de « ça ne tient pas »
+
+*« Quand je trace un trait perpendiculaire et que je veux bouger l'équerre pour
+prolonger, elle ne semble pas glisser au trait que j'ai tracé. »*
+
+L'aimant existait pourtant, et il marchait. Mesuré sur une équerre posée le
+long du segment qu'elle venait de tracer, en la tirant vers le bas avec une
+dérive latérale croissante :
+
+| dérive de la main | ce que fait l'équerre |
+|---|---|
+| 8 px | elle glisse sur le trait, à 0 px |
+| 14 px | elle glisse sur le trait, à 0 px |
+| **16 px** | **elle lâche** — origine à 16 px du trait |
+| 20 px | elle lâche |
+
+**Quinze pixels d'un côté, seize de l'autre.** Un pixel séparait l'outil qui
+tient de l'outil qui part, et aucune main ne tient un pixel — surtout au doigt,
+debout, devant une classe. Vu de l'utilisatrice, cela ne ressemble pas à un
+seuil : cela ressemble à un aimant qui n'existe pas, parce qu'on ne le
+rencontre qu'une fois sur deux.
+
+Le remède était déjà écrit, douze lignes plus haut, pour le rail de la règle —
+et pour exactement la même raison, notée alors dans le code : *« l'équerre
+lâchait la règle au moindre tremblement de la main ; un aimant qui prend de
+trop loin agace, un aimant qui lâche aussitôt ne sert à rien »*. L'hystérésis
+qui tenait les instruments entre eux ne tenait pas les instruments sur les
+**traits**. Elle les tient maintenant : on prend la ligne à 15 px, on ne la
+lâche qu'à 30.
+
+Mesuré après correction, dans la sonde de l'aimant : elle glisse dès qu'on
+l'approche, elle tient à 8, 16 et 25 px de dérive, et elle **lâche à 45** —
+car on veut aussi pouvoir partir. Sur la version d'avant, la même sonde rougit
+à 16 et à 25.
+
+Cela vaut pour les trois instruments qui se posent sur un trait — la règle,
+l'équerre et le compas — puisque c'est le même aimant. La règle du logiciel ne
+change pas, seulement son endurance : **prendre de près, lâcher de loin.**
 
 ### Le tableau se règle, et la vue élève se laisse enfin déplacer
 

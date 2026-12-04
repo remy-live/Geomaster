@@ -128,6 +128,69 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
   ck('de 24 px encore', hyst.d24.tient, String(hyst.d24.ecart));
   ck('mais elle lâche à 40 px : ce n\'est pas de la glu', !hyst.d40.tient, String(hyst.d40.ecart));
 
+  /* ====================================================================
+     ET L'AIMANT DU TRAIT TIENT COMME CELUI DE LA RÈGLE.
+     « Quand je trace un trait perpendiculaire et que je veux bouger
+       l'équerre pour prolonger, elle ne semble pas glisser au trait que j'ai
+       tracé. »
+     Mesuré avant correction, et le chiffre était net : à 15 px de la ligne
+     l'équerre y glissait exactement ; à SEIZE elle la lâchait. Un pixel
+     séparait « ça tient » de « ça ne tient pas », et aucune main ne tient un
+     pixel. C'est la même hystérésis que pour le rail de la règle, et la
+     sonde l'exige des deux côtés : elle tient quand on tremble, elle lâche
+     quand on part.
+     ==================================================================== */
+  console.log('\n=== collée au TRAIT qu\'elle vient de tracer, elle tient ===');
+  const surTrait = await page.evaluate(() => {
+    const app = window.app, rc = app.canvas.getBoundingClientRect();
+    const ev = (t, s, bt) => { const X = s.x*app.view.zoom+app.view.x+rc.left, Y = s.y*app.view.zoom+app.view.y+rc.top;
+      (t==='pointerup'?window:app.canvas).dispatchEvent(new PointerEvent(t,{ pointerId:4, pointerType:'mouse',
+        isPrimary:true, button:0, buttons:bt, clientX:X, clientY:Y, bubbles:true, cancelable:true })); };
+    app.entities = []; app.historyPast = [];
+    app.setTool('move');
+    for (const w of ['ruler', 'compass', 'protractor']) if (app.activeWidgets[w]) app.toggleWidget(w);
+    if (!app.activeWidgets.setsquare) app.toggleWidget('setsquare');
+    const sq = app.setSquareWidget;
+    /* Le trait que l'équerre vient de tracer : le long de son côté vertical.
+       Ses extrémités sont posées LOIN du coin, sinon c'est l'aimant des
+       POINTS qui prendrait — il passe avant celui des lignes, et la sonde
+       mesurerait autre chose que ce qu'elle croit. */
+    const A = new Point(400, 150, 'A'), B = new Point(400, 800, 'B');
+    app.entities.push(A, B, new Segment(A, B));
+    app.saveState();
+    const dist = () => {
+      const seg = app.entities.find(e => e instanceof Segment);
+      const pr = MathUtils.getProjectedPoint(sq.x, sq.y, seg);
+      return Math.round(Math.hypot(sq.x - pr.x, sq.y - pr.y) * 10) / 10;
+    };
+    const essai = (derive) => {
+      sq.x = 400; sq.y = 400; sq.angle = 0;
+      app.render();
+      const prise = sq.toGlobal(120, 90);
+      ev('pointerdown', prise, 1);
+      // on glisse le long du trait…
+      for (let i = 1; i <= 6; i++) ev('pointermove', { x: prise.x, y: prise.y + 10 * i }, 1);
+      const colle = (dist() < 0.5);
+      // … puis la main dérive de « derive » pixels
+      for (let i = 1; i <= 10; i++) ev('pointermove', { x: prise.x + derive * i / 10, y: prise.y + 60 }, 1);
+      const tient = (dist() < 0.5);
+      const ecart = dist();
+      ev('pointerup', { x: prise.x, y: prise.y + 60 }, 0);
+      return { colle, tient, ecart };
+    };
+    return { d8: essai(8), d16: essai(16), d25: essai(25), d45: essai(45) };
+  });
+  Object.entries(surTrait).forEach(([k, v]) => console.log(`  dérive de ${k.slice(1)} px : ${JSON.stringify(v)}`));
+  ck('elle glisse sur le trait d\u00e8s qu\'on l\'approche',
+     surTrait.d8.colle && surTrait.d16.colle && surTrait.d25.colle,
+     JSON.stringify(surTrait.d8));
+  ck('elle tient quand la main d\u00e9rive de 8 px', surTrait.d8.tient, String(surTrait.d8.ecart));
+  ck('de 16 px aussi \u2014 c\'est le pixel qui la faisait l\u00e2cher', surTrait.d16.tient,
+     String(surTrait.d16.ecart));
+  ck('de 25 px encore', surTrait.d25.tient, String(surTrait.d25.ecart));
+  ck('mais elle l\u00e2che \u00e0 45 px : on veut pouvoir partir', !surTrait.d45.tient,
+     String(surTrait.d45.ecart));
+
   ck('aucune erreur JS', errs.length === 0, errs.slice(0, 2).join(' | '));
   await b.close();
   console.log(`\n${fail ? `=== ${fail} échec(s) ===` : '=== tout passe ==='}`);
