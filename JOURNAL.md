@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent dix-huit entrées à ce jour, et presque autant de
+Cent dix-neuf entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -26,6 +26,52 @@ une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
 
 ---
+
+### Le griffonnage soudé à un segment qu'il ne touchait pas
+
+Elle a envoyé sa figure, sans un mot. Quarante objets : douze points, quatre
+segments, sept encres, dix-sept animations d'instruments. Tout se charge, le
+rejeu lit les quarante d'un seul appui, aucune erreur. Et au milieu de l'écran,
+une masse grise de boucles qui couvre la moitié droite de la feuille.
+
+**Ce n'est pas le griffonnage qui est en cause, c'est ce à quoi il tient.** Il
+compte 874 points, il a été tracé en plein vide — et il est **ancré au segment
+[AB]**, qui passe à 220 px de son centre, en mode « deux » : son repère est ce
+segment. Mesuré : déplacer B de 209 px fait passer le griffonnage de 704×696 à
+**1386×1281**. Il enfle avec le segment, parce que c'est ce qu'on lui a demandé
+sans le savoir.
+
+**La cause est une portée sans plafond.** Quand on lève le stylo, le logiciel
+cherche ce que l'encre annote : il prend le centre du tracé, son rayon, et
+regarde ce qui tombe dans `rayon + 35 px`. Cette proportionnalité a une bonne
+raison, écrite dans le code : un arc de codage *entoure* son sommet, il est
+donc à distance de lui par construction, et une portée fixe le manquait. Mais
+elle a un effet qu'on ne voit qu'à la grande échelle : **plus le griffonnage
+est gros, plus il cherche loin.** C'est l'inverse du bon sens — un grand
+griffonnage a moins de chances d'être la marque de quelque chose, pas plus.
+
+Plus bas, une seconde règle tranche entre « marque » (taille fixe) et
+« étendue » (grandit avec l'objet) à 35 % de l'objet. Elle est juste pour une
+accolade qui court sous le segment. Mais elle n'avait **pas de haut** : une
+encre couvrant **360 %** du segment était rangée parmi les étendues, et c'est
+le segment qui se mettait à la tirer.
+
+**La règle a maintenant un haut : au-delà de deux fois l'objet, l'encre n'est
+pas une marque de cet objet.** Elle reste où elle a été tracée, en coordonnées
+de feuille. Et les figures déjà enregistrées portent les ancres d'hier : on les
+détache **à l'ouverture**, sans bouger l'encre d'un pixel — on la relit d'abord
+dans le monde avec son ancre, on la repose ensuite en coordonnées de feuille.
+Ce second passage attend que toutes les entités soient câblées, parce que
+l'ancre d'une annotation peut être rangée après elle et que ses extrémités
+n'existeraient pas encore.
+
+**La sonde tient les deux moitiés, et c'est tout l'intérêt.** Un griffonnage
+quatre fois plus grand que le segment reste libre et ne bouge plus d'un pixel
+quand on déplace le segment ; une accolade à la taille du segment reste
+accrochée et grandit avec lui, de 380 à 760 px. Sans cette seconde moitié, on
+aurait « corrigé » en supprimant purement et simplement l'ancrage. Contre la
+version d'avant : quatre rouges — le griffonnage passait de 1016×600 à
+**3326×2740**, et celui qui venait d'un fichier de 840×480 à **4854×4190**.
 
 ### La règle qui pivote sur A et ne voit pas B
 

@@ -154,6 +154,120 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
     return { present: !!an, pts: an ? an.local.length : 0, mode: an ? an.mode : null };
   });
   ck('l\'encre survit à l\'enregistrement', r6.present === true && r6.pts > 4, JSON.stringify(r6));
+  /* ================================================================
+     UN GRIFFONNAGE QUI DÉBORDE SON ANCRE N'EST PAS UNE MARQUE DE CETTE ANCRE.
+     Mesuré sur une figure reçue : une encre libre de 874 points, tracée en
+     plein vide, s'était accrochée à un segment situé à 220 px de là — elle
+     couvrait trois fois et demie sa longueur. Déplacer B de 209 px la faisait
+     passer de 704×696 à 1386×1281, tout l'écran, puisque son repère était ce
+     segment-là. La sonde mesure la BOÎTE de l'encre avant et après qu'on
+     déplace le point : c'est ce qu'on voit, et c'est ce qui enflait.
+     Les deux moitiés comptent — une accolade qui court SOUS le segment doit,
+     elle, continuer de suivre.
+     ================================================================ */
+  console.log('\n=== une encre qui d\u00e9borde son ancre ne s\'y accroche pas ===');
+  const boite = `(an) => { const P = an.versMonde();
+      const xs = P.map((q) => q.x), ys = P.map((q) => q.y);
+      return { l: Math.round(Math.max(...xs) - Math.min(...xs)),
+               h: Math.round(Math.max(...ys) - Math.min(...ys)) }; }`;
+  const demesure = await page.evaluate(`(() => {
+    const s = window.__s, a = window.app, boite = ${boite};
+    a.entities = []; a.historyPast = []; a.saveState();
+    a.setTool('segment');
+    const cl = (x, y, t, bt) => { const r = a.canvas.getBoundingClientRect();
+      const o = { pointerId: 9, pointerType: 'mouse', isPrimary: true, button: 0, buttons: bt,
+                  clientX: x * a.view.zoom + a.view.x + r.left, clientY: y * a.view.zoom + a.view.y + r.top,
+                  bubbles: true, cancelable: true };
+      (t === 'pointerup' ? window : a.canvas).dispatchEvent(new PointerEvent(t, o)); };
+    cl(300, 300, 'pointerdown', 1); cl(500, 300, 'pointermove', 1); cl(500, 300, 'pointerup', 0);
+    const seg = a.entities.find((e) => e.constructor.name === 'Segment');
+    if (!seg) return { erreur: 'segment non cr\u00e9\u00e9' };
+    a.setTool('stylo');
+    /* UN GRIFFONNAGE DE BOUCLES, comme on raye un morceau de tableau : il
+       couvre quatre fois la longueur du segment. */
+    const g = []; for (let i = 0; i <= 120; i++) { const t = i / 120 * Math.PI * 10;
+      g.push({ x: 560 + 400 * Math.cos(t) + i * 2, y: 420 + 300 * Math.sin(t) }); }
+    s.trace(g);
+    const an = a.entities.find((e) => e.constructor.name === 'Annotation');
+    if (!an) return { erreur: 'encre non pos\u00e9e' };
+    const avant = boite(an);
+    seg.p2.x = 900; seg.p2.y = 700;
+    return { ancre: an.ancre ? an.ancre.constructor.name : null, mode: an.mode,
+             avant, apres: boite(an) };
+  })()`);
+  ck('un griffonnage quatre fois plus grand que le segment reste libre',
+     demesure.ancre === null && demesure.mode === 'libre',
+     `ancre : ${demesure.ancre}, mode : ${demesure.mode}`);
+  ck('et d\u00e9placer le segment ne le fait plus enfler',
+     !!demesure.avant && demesure.avant.l === demesure.apres.l
+     && demesure.avant.h === demesure.apres.h,
+     `${demesure.avant && demesure.avant.l}\u00d7${demesure.avant && demesure.avant.h} `
+     + `puis ${demesure.apres && demesure.apres.l}\u00d7${demesure.apres && demesure.apres.h}`);
+
+  /* L'AUTRE MOITIÉ : une accolade à la taille du segment reste accrochée et
+     grandit avec lui. Sans elle, on aurait « corrigé » en supprimant l'ancrage. */
+  const accolade = await page.evaluate(`(() => {
+    const s = window.__s, a = window.app, boite = ${boite};
+    a.entities = []; a.historyPast = []; a.saveState();
+    a.setTool('segment');
+    const cl = (x, y, t, bt) => { const r = a.canvas.getBoundingClientRect();
+      const o = { pointerId: 10, pointerType: 'mouse', isPrimary: true, button: 0, buttons: bt,
+                  clientX: x * a.view.zoom + a.view.x + r.left, clientY: y * a.view.zoom + a.view.y + r.top,
+                  bubbles: true, cancelable: true };
+      (t === 'pointerup' ? window : a.canvas).dispatchEvent(new PointerEvent(t, o)); };
+    cl(300, 300, 'pointerdown', 1); cl(700, 300, 'pointermove', 1); cl(700, 300, 'pointerup', 0);
+    const seg = a.entities.find((e) => e.constructor.name === 'Segment');
+    a.setTool('stylo');
+    const arc = []; for (let i = 0; i <= 20; i++) { const t = i / 20;
+      arc.push({ x: 310 + 380 * t, y: 330 + 40 * Math.sin(t * Math.PI) }); }
+    s.trace(arc);
+    const an = a.entities.find((e) => e.constructor.name === 'Annotation');
+    const avant = boite(an);
+    seg.p2.x = 1100;
+    return { ancre: an.ancre ? an.ancre.constructor.name : null, mode: an.mode,
+             avant, apres: boite(an) };
+  })()`);
+  ck('une accolade \u00e0 la taille du segment reste accroch\u00e9e, et grandit avec lui',
+     accolade.ancre === 'Segment' && accolade.apres.l > accolade.avant.l + 50,
+     `ancre : ${accolade.ancre}, ${accolade.avant.l} px de large puis ${accolade.apres.l}`);
+
+  /* ET LES FIGURES DÉJÀ ENREGISTRÉES PORTENT LES ANCRES D'HIER : on les
+     détache à l'ouverture, SANS bouger l'encre d'un pixel. On passe par le
+     vrai chemin d'enregistrement du logiciel, pas par un JSON écrit à la main :
+     une figure fabriquée ne prouverait que ce qu'on y aurait mis. */
+  const relue = await page.evaluate(`(() => {
+    const a = window.app, boite = ${boite};
+    a.entities = []; a.historyPast = [];
+    const A = new Point(300, 300, 'A'), B = new Point(500, 300, 'B');
+    const seg = new Segment(A, B);
+    const an = new Annotation();
+    an.ancre = seg; an.mode = 'deux';
+    /* Quatre longueurs de segment : l'ordre de grandeur de la figure re\u00e7ue. */
+    an.local = [];
+    for (let i = 0; i <= 30; i++) an.local.push({ u: -1 + i * 0.14, v: (i % 2) ? 1.2 : -1.2 });
+    a.entities.push(A, B, seg, an);
+    const avant = boite(an);
+    const rec = a.deserialize(a.serialize());
+    const an2 = rec.find((e) => e.constructor.name === 'Annotation');
+    const seg2 = rec.find((e) => e.constructor.name === 'Segment');
+    if (!an2 || !seg2) return { erreur: 'relecture incompl\u00e8te' };
+    const apres = boite(an2);
+    seg2.p2.x = 1200; seg2.p2.y = 800;
+    return { ancre: an2.ancre ? an2.ancre.constructor.name : null, mode: an2.mode,
+             avant, apres, bouge: boite(an2) };
+  })()`);
+  ck('une ancre d\u00e9mesur\u00e9e d\u00e9j\u00e0 enregistr\u00e9e se d\u00e9tache \u00e0 l\'ouverture',
+     relue.ancre === null && relue.mode === 'libre',
+     `ancre : ${relue.ancre}, mode : ${relue.mode}`);
+  ck('et l\'encre n\'a pas boug\u00e9 d\'un pixel en se d\u00e9tachant',
+     !!relue.avant && relue.avant.l === relue.apres.l && relue.avant.h === relue.apres.h,
+     `${relue.avant && relue.avant.l}\u00d7${relue.avant && relue.avant.h} avant, `
+     + `${relue.apres && relue.apres.l}\u00d7${relue.apres && relue.apres.h} apr\u00e8s`);
+  ck('ni quand on d\u00e9place ensuite le segment',
+     !!relue.bouge && relue.bouge.l === relue.apres.l && relue.bouge.h === relue.apres.h,
+     `${relue.apres && relue.apres.l}\u00d7${relue.apres && relue.apres.h} puis `
+     + `${relue.bouge && relue.bouge.l}\u00d7${relue.bouge && relue.bouge.h}`);
+
   ck('aucune erreur JS', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close();
   console.log(`\n${fail ? `=== ${fail} échec(s) ===` : '=== tout passe ==='}`);

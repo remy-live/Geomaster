@@ -16727,6 +16727,25 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     v0 = Math.min(v0, q.v); v1 = Math.max(v1, q.v);
                 });
                 const etendue = Math.max(u1 - u0, v1 - v0);
+                /* L'ENCRE QUI DÉBORDE SON ANCRE N'EST PAS UNE MARQUE DE CETTE
+                   ANCRE. Mesuré sur une figure reçue : un griffonnage libre de
+                   874 points, tracé en plein vide, s'était accroché à un segment
+                   situé à 220 px de là — il couvrait TROIS FOIS ET DEMIE sa
+                   longueur. Conséquence, mesurée elle aussi : déplacer B de
+                   209 px faisait passer le griffonnage de 704×696 à 1386×1281,
+                   soit tout l'écran, puisque son repère est ce segment-là.
+                   La règle du dessus tranche entre « marque » et « étendue » à
+                   35 % de l'objet, et elle a raison pour une accolade qui court
+                   sous le segment. Mais elle n'avait pas de haut : au-delà de
+                   DEUX FOIS l'objet, le trait ne parle plus de lui, et c'est
+                   l'objet qui se mettrait à le tirer. Il reste alors où il a été
+                   tracé, en coordonnées de feuille. */
+                if (etendue > 2) {
+                    this.ancre = null;
+                    this.mode = 'libre';
+                    this.local = ptsMonde.map((pm) => ({ u: pm.x, v: pm.y }));
+                    return;
+                }
                 const fixe = (echelle === 'fixe') ? true
                     : (echelle === 'suit') ? false : (etendue < 0.35);
                 if (fixe) {
@@ -29255,6 +29274,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 return JSON.stringify(state);
             }
             deserialize(jsonString) {
+                /* Les annotations à relire une fois tout le monde câblé : voir
+                   plus bas, « les figures déjà enregistrées ». */
+                const aRelire = [];
                 const state = JSON.parse(jsonString);
                 const idMap = new Map();
                 const newEntities = [];
@@ -29398,6 +29420,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         // ancre perdue (objet supprimé depuis) : l'encre redevient du décor
                         obj.ancre = data.ancreId ? (idMap.get(data.ancreId) || null) : null;
                         if (!obj.ancre) obj.mode = 'libre';
+                        else aRelire.push(obj);
                     } else if (data.type === 'Repere') {
                         obj.origine = idMap.get(data.origineId) || null;
                     } else if (data.type === 'Polygon') {
@@ -29413,6 +29436,27 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         obj.p1 = idMap.get(data.p1Id);
                         obj.p2 = idMap.get(data.p2Id);
                     }
+                });
+                /* LES FIGURES DÉJÀ ENREGISTRÉES PORTENT LES ANCRES D'HIER. Une
+                   encre démesurée y reste accrochée à son ancre et continue
+                   d'enfler dès qu'on déplace un point. On la détache à
+                   l'ouverture, SANS la bouger : on la relit d'abord dans le monde
+                   avec son ancre, on la repose ensuite en coordonnées de feuille.
+                   Ce second passage attend que TOUTES les entités soient câblées —
+                   l'ancre d'une annotation peut être rangée après elle, et ses
+                   extrémités n'existeraient pas encore. */
+                aRelire.forEach((an) => {
+                    if (an.mode !== 'deux' || !an.local || !an.local.length) return;
+                    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+                    an.local.forEach((q) => {
+                        a0 = Math.min(a0, q.u); a1 = Math.max(a1, q.u);
+                        b0 = Math.min(b0, q.v); b1 = Math.max(b1, q.v);
+                    });
+                    if (Math.max(a1 - a0, b1 - b0) <= 2) return;
+                    const monde = an.versMonde();
+                    an.ancre = null;
+                    an.mode = 'libre';
+                    an.local = monde.map((pm) => ({ u: pm.x, v: pm.y }));
                 });
                 return newEntities;
             }
@@ -51483,7 +51527,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-06 · 15h';
+        window.GM_VERSION = '2026-12-06 · 17h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
