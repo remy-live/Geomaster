@@ -27,9 +27,15 @@
  *    souris doit créer son segment, et la règle doit se prendre et se déplacer
  *    comme hors du tableau : ce sont les outils de base, et ils ne changent pas.
  *
- * 6. LE BANDEAU DIT L'ÉTAPE OÙ L'ON EST. Pas un texte de son cru : celui qui
- *    est attaché à l'étape, le même que transporte le lien de la séance. Et il
- *    se lit du fond de la salle — on mesure la taille réelle de ses lettres.
+ * 6. PLUS DE BANDEAU. Il a eu trois vies — fixe, puis éditable, puis
+ *    optionnel — et aucune ne valait le haut de l'écran : « enlève le titre en
+ *    haut ». On ne mesure pas l'absence d'une boîte : on COMPTE ce qui occupe
+ *    encore le premier tiers de l'écran, consignes attachées ou non. Le rang
+ *    « 3/7 » reste, lui, dans la barre du bas.
+ *
+ * 6 bis. LE TRAIT : plein ou pointillé, et son épaisseur, sous une seule
+ *    touche. L'épaisseur se mesure sur le TRAIT POSÉ, pas sur le réglage, et
+ *    le crayon en main ne doit pas s'éteindre quand on épaissit son trait.
  *
  * 7. ON REVIENT. Échap et le bouton « Quitter » rendent l'écran entier.
  */
@@ -385,37 +391,46 @@ const ck = (nom, ok, detail) => {
            `déplacée de ${d} px (geste de 126 px)`);
     }
 
-    console.log('\n=== 6. le bandeau dit l\'étape où l\'on est ===');
+    console.log('\n=== 6. plus de bandeau : rien au-dessus de la figure ===');
+    /* « Enlève le titre en haut. » Le bandeau a eu trois vies — fixe, puis
+       éditable, puis optionnel — et aucune ne valait le haut de l'écran : au
+       tableau, ce qui est écrit est écrit au tableau, de la main du
+       professeur, pas dans une boîte de texte. On mesure qu'il n'y a plus
+       rien là-haut, consignes attachées ou non. */
     const etapes = await page.evaluate(() => {
         const a = window.app;
         const n = a.entities.length;
-        /* Deux consignes attachées à deux étapes : exactement ce qu'écrit le
-           studio, et ce que transporte le lien de la séance. */
+        /* Deux consignes attachées : si un bandeau existait encore, c'est
+           maintenant qu'il s'afficherait. */
         a.stepInstructions = { 1: 'On place les trois sommets.',
                                4: 'On referme le triangle.' };
         a.replayIndex = n;
         /* La sonde doit ÉCHOUER, pas tomber : sur une version où le mode
-           n'existe pas, ni la méthode ni le bandeau ne sont là. */
-        if (a.majTableau) if (a.majTableau) a.majTableau(true);
-        const el = document.getElementById('gmTableauConsigne');
-        const er = document.getElementById('gmTableauRang');
-        return { n, bandeau: el ? el.textContent : '(pas de bandeau)',
-                 rang: er ? er.textContent : '',
-                 taille: el ? parseFloat(getComputedStyle(el).fontSize) : 0 };
+           n'existe pas, la méthode n'est pas là. */
+        if (a.majTableau) a.majTableau(true);
+        /* Ce qui occupe le haut de l'écran : toute boîte fixe, visible, large
+           et posée dans le premier tiers, qui porte du texte. */
+        const haut = Array.from(document.querySelectorAll('body *')).filter((el) => {
+            const st = getComputedStyle(el);
+            if (st.position !== 'fixed' || st.display === 'none'
+                || st.visibility === 'hidden' || parseFloat(st.opacity) < 0.05) return false;
+            const r = el.getBoundingClientRect();
+            return r.width > 200 && r.height > 20 && r.top < window.innerHeight / 3
+                && String(el.textContent || '').trim().length > 0;
+        }).map((el) => el.id || el.className || el.tagName);
+        return { n, bandeau: !!document.getElementById('gmTableauConsigne'), haut,
+                 rang: (document.getElementById('gmTableauRang') || {}).textContent || '' };
     });
-    ck('la dernière consigne posée est au tableau',
-       etapes.bandeau === 'On referme le triangle.',
-       `« ${etapes.bandeau} » · rang ${etapes.rang || '(vide)'}`);
-    ck('elle se lit du fond de la salle', etapes.taille >= 30,
-       `${etapes.taille} px de hauteur de lettre`);
+    ck('le bandeau du haut n\'existe plus', etapes.bandeau === false,
+       `#gmTableauConsigne présent : ${etapes.bandeau}`);
+    ck('et rien d\'autre ne s\'installe en haut de l\'écran', etapes.haut.length === 0,
+       etapes.haut.join(' · ') || 'rien');
+    /* LE RANG RESTE, LUI : c'est le « 3/7 » de la barre, et il dit où l'on en
+       est sans rien écrire au-dessus de la figure. */
     const recul = await page.evaluate(() => {
         const a = window.app;
-        const lire = () => {
-            const el = document.getElementById('gmTableauConsigne');
-            const er = document.getElementById('gmTableauRang');
-            return { b: el ? el.textContent : '(pas de bandeau)',
-                     r: er ? er.textContent : '', i: a.replayIndex };
-        };
+        const lire = () => ({ r: (document.getElementById('gmTableauRang') || {}).textContent || '',
+                              i: a.replayIndex });
         a.allerEtape(-1);
         const un = lire();
         a.allerEtape(-1);
@@ -423,9 +438,9 @@ const ck = (nom, ok, detail) => {
         a.allerEtape(-1);
         return { un, deux: lire() };
     });
-    ck('en revenant d\'une étape, le bandeau change de texte',
-       recul.un.b !== recul.deux.b || recul.deux.b === 'On place les trois sommets.',
-       `étape ${recul.un.i} : « ${recul.un.b} » (${recul.un.r}) → étape ${recul.deux.i} : « ${recul.deux.b} » (${recul.deux.r})`);
+    ck('le rang de la barre change quand on recule d\'une étape',
+       recul.un.r !== '' && recul.un.r !== recul.deux.r,
+       `étape ${recul.un.i} : « ${recul.un.r} » → étape ${recul.deux.i} : « ${recul.deux.r} »`);
 
     console.log('\n=== 7. la trousse : instruments, crayons, pointill\u00e9s, trac\u00e9 libre, gomme, lien ===');
     ck('elle n\'existe pas tant qu\'on n\'est pas allé au tableau', trousseAvant === 0,
@@ -515,19 +530,19 @@ const ck = (nom, ok, detail) => {
 
     /* « Il faudrait avoir les pointillés et l'outil pour tracer librement. »
        L'appui long sur un crayon fait déjà le pointillé ; un geste caché
-       n'existe pas, et la bascule est maintenant sous les yeux. */
+       n'existe pas, et la bascule est maintenant sous les yeux. La touche ne
+       bascule plus rien toute seule : elle OUVRE les réglages du trait, qui
+       sont mesurés en entier plus bas. */
     await clicTb('#gmTbCrayon-3');
     await clicTb('#gmTbPointilles');
-    const ptBouton = await styleCourant();
-    const ptAllume = await page.evaluate(() =>
-        !!document.querySelector('#gmTbPointilles.actif'));
-    ck('la touche des pointillés pointille le crayon en main',
-       ptBouton.pointille === 2 && ptAllume === true,
-       `${ptBouton.pointille} valeurs de pointillé, touche allumée : ${ptAllume}`);
-    await clicTb('#gmTbPointilles');
-    const ptRetour = await styleCourant();
-    ck('et un second appui le rend plein', ptRetour.pointille === 0,
-       `${ptRetour.pointille} valeur(s)`);
+    const ptModale = await page.evaluate(() => {
+        const m = document.getElementById('gmTraitModale');
+        return !!(m && m.classList.contains('ouverte'));
+    });
+    ck('la touche du trait ouvre ses réglages', ptModale === true,
+       `réglages ouverts : ${ptModale}`);
+    await page.evaluate(() => { if (window.app.fermerModaleTrait) window.app.fermerModaleTrait(); });
+    await page.waitForTimeout(120);
 
     await clicTb('#gmTbStylo');
     const stylo = await page.evaluate(() => ({
@@ -707,55 +722,85 @@ const ck = (nom, ok, detail) => {
        c7.ouverte && !c8.ouverte && c8.tableau === true,
        `couronne ${c7.ouverte} → ${c8.ouverte}, tableau ${c8.tableau}`);
 
-    console.log('\n=== 11. le bandeau s\'écrit ===');
-    const lireBandeau = () => page.evaluate(() => {
-        const b = document.getElementById('gmTableauConsigne');
-        const a = window.app;
-        const enCours = a.replayIndex > 0 && a.replayIndex < a.entities.length;
-        const index = enCours ? a.replayIndex : a.entities.length;
+    console.log('\n=== 11. le trait : plein ou pointillé, et son épaisseur ===');
+    /* « Avoir l'épaisseur serait quand même pas mal. » Les deux réglages d'un
+       même trait vont ensemble, sous la même touche, dans une modale posée
+       au-dessus d'elle : c'est la forme qu'ont déjà prise les réglages du
+       rejeu et ceux des noms — on n'invente pas une troisième façon d'ouvrir
+       un réglage. */
+    const lireTrait = () => page.evaluate(() => {
+        const m = document.getElementById('gmTraitModale');
+        const b = document.getElementById('gmTbPointilles');
+        const barre = document.getElementById('gmTableauBarre');
+        const r = m ? m.getBoundingClientRect() : null;
+        const st = window.app.globalStyle || {};
         return {
-            texte: b ? b.textContent : '(pas de bandeau)',
-            vide: !!(b && b.classList.contains('vide')),
-            champ: !!document.getElementById('gmTableauConsigneChamp'),
-            index,
-            consigne: (a.stepInstructions || {})[index] || null,
+            ouverte: !!(m && m.classList.contains('ouverte')),
+            h: r ? Math.round(r.height) : 0,
+            l: r ? Math.round(r.width) : 0,
+            surLaBarre: (r && barre) ? Math.round(window.innerHeight - barre.offsetHeight - r.bottom) : null,
+            ecartAuBouton: (r && b) ? Math.round(Math.abs((r.left + r.width / 2)
+                - (b.getBoundingClientRect().left + b.getBoundingClientRect().width / 2))) : null,
+            largeur: st.width,
+            pointille: (st.dash || []).length,
+            allumes: Array.from(document.querySelectorAll('#gmTraitModale .actif'))
+                .map((x) => String(x.textContent || '').trim()),
+            crayonAllume: !!document.querySelector('#gmTbCrayon-3.actif'),
         };
     });
-    await page.evaluate(() => { window.app.stepInstructions = {}; (window.app.majTableau && window.app.majTableau(true)); });
-    const b0 = await lireBandeau();
-    ck('vide, le bandeau invite au lieu de disparaître',
-       b0.vide === true && /[Tt]ouche/.test(b0.texte),
-       `« ${b0.texte} »`);
-    await clicTb('#gmTableauConsigne');
-    await page.waitForTimeout(100);
-    const b1 = await lireBandeau();
-    ck('une touche ouvre la ligne d\'écriture', b1.champ === true, `champ : ${b1.champ}`);
-    await page.keyboard.type('Trace la hauteur issue de A.');
-    await page.keyboard.press('Enter');
-    await page.waitForTimeout(250);
-    const b2 = await lireBandeau();
-    ck('Entrée pose la consigne à l\'étape, et le bandeau la montre',
-       b2.consigne === 'Trace la hauteur issue de A.'
-       && b2.texte === 'Trace la hauteur issue de A.' && !b2.vide && !b2.champ,
-       `étape ${b2.index} : ${JSON.stringify(b2.consigne)}`);
-    /* Échap abandonne la retouche : le texte d'avant doit rester. */
-    await clicTb('#gmTableauConsigne');
-    await page.keyboard.type('XXX');
-    await page.keyboard.press('Escape');
+    await page.evaluate(() => { window.app.setTool('segment'); });
+    const tr0 = await lireTrait();
+    ck('au repos, les réglages du trait ne prennent pas de place', tr0.ouverte === false,
+       `ouverts : ${tr0.ouverte}`);
+    await clicTb('#gmTbCrayon-3');
+    await clicTb('#gmTbPointilles');
+    const tr1 = await lireTrait();
+    ck('la touche du trait ouvre ses réglages juste au-dessus d\'elle',
+       tr1.ouverte === true && tr1.h <= 220 && tr1.surLaBarre >= 0
+       && tr1.surLaBarre <= 40 && tr1.ecartAuBouton <= 400,
+       `${tr1.l}×${tr1.h} px, à ${tr1.surLaBarre} px au-dessus de la barre, `
+       + `centre à ${tr1.ecartAuBouton} px du bouton`);
+    /* L'ÉPAISSEUR SE MESURE SUR LE TRAIT POSÉ, pas sur le réglage : c'est le
+       trait qu'on voit du fond de la salle, pas la valeur. */
+    await page.evaluate(() => {
+        const b = document.querySelector('.gm-tr-ep[data-ep="6"]'); if (b) b.click(); });
+    await page.waitForTimeout(150);
+    const tr2 = await lireTrait();
+    await tirer(360, 420, 220, 60);
+    const traitEpais = await dernierTrait();
+    ck('« Épais » épaissit le trait que l\'on pose',
+       tr2.largeur === 6 && !!traitEpais && traitEpais.largeur === 6,
+       `réglage ${tr2.largeur} px, trait posé ${traitEpais && traitEpais.largeur} px`);
+    /* ET LE CRAYON NE TOMBE PAS DE LA MAIN. Le crayon allumé se reconnaissait
+       à sa couleur ET à son épaisseur : le feutre rouge se serait éteint dès
+       qu'on épaissit son trait, et l'on ne saurait plus avec quoi l'on écrit. */
+    ck('le crayon en main reste allumé quand on change l\'épaisseur',
+       tr2.crayonAllume === true, `feutre rouge allumé : ${tr2.crayonAllume}`);
+    await page.evaluate(() => {
+        const b = document.querySelector('.gm-tr-dash[data-dash="1"]'); if (b) b.click(); });
+    await page.waitForTimeout(150);
+    const tr3 = await lireTrait();
+    await tirer(360, 500, 220, 60);
+    const traitPt = await dernierTrait();
+    ck('« Pointillés » pointille le trait que l\'on pose',
+       tr3.pointille === 2 && !!traitPt && traitPt.pointille === 2,
+       `réglage ${tr3.pointille} valeurs, trait posé ${traitPt && traitPt.pointille}`);
+    ck('et les deux réglages choisis sont ceux qui s\'allument',
+       tr3.allumes.indexOf('Pointillés') >= 0 && tr3.allumes.indexOf('Épais') >= 0,
+       tr3.allumes.join(' · ') || 'aucun');
+    await page.evaluate(() => {
+        const d = document.querySelector('.gm-tr-dash[data-dash="0"]'); if (d) d.click();
+        const e = document.querySelector('.gm-tr-ep[data-ep="2"]'); if (e) e.click(); });
+    await page.waitForTimeout(150);
+    const tr4 = await lireTrait();
+    ck('on revient au trait plein et fin', tr4.pointille === 0 && tr4.largeur === 2,
+       `${tr4.largeur} px, ${tr4.pointille} valeur(s) de pointillé`);
+    /* ET CES RÉGLAGES-LÀ SE REFERMENT AUSSI dès qu'on retouche la feuille. */
+    await page.mouse.click(1150, 300);
     await page.waitForTimeout(200);
-    const b3 = await lireBandeau();
-    ck('Échap abandonne la retouche', b3.consigne === 'Trace la hauteur issue de A.',
-       JSON.stringify(b3.consigne));
-    /* Et une ligne vidée retire la consigne : c'est la règle du bouton
-       « Étape » du panneau, celle qu'on ne réécrit pas. */
-    await clicTb('#gmTableauConsigne');
-    await page.keyboard.press('Control+a');
-    await page.keyboard.press('Delete');
-    await page.keyboard.press('Enter');
-    await page.waitForTimeout(250);
-    const b4 = await lireBandeau();
-    ck('une ligne vidée retire la consigne', b4.consigne === null && b4.vide === true,
-       `${JSON.stringify(b4.consigne)}, bandeau « ${b4.texte} »`);
+    const tr5 = await lireTrait();
+    ck('toucher la feuille referme les réglages du trait', tr5.ouverte === false,
+       `ouverts : ${tr5.ouverte}`);
 
     console.log('\n=== 12. le play, et les bornes ===');
     const plan = await page.evaluate(() => {
@@ -821,6 +866,36 @@ const ck = (nom, ok, detail) => {
     const p3 = await attendreArret();
     ck('l\'appui long lit toute la construction', p3.joue === false && p3.i === plan.n,
        `index ${p3.i} pour ${plan.n} objets`);
+
+    /* « L'ANIMATION BLOQUE SUR LE TRACÉ DE CHAQUE POINT, IL FAUT RELANCER LE
+       PLAY. » Mesuré sur sa figure : dix-neuf objets, aucune consigne
+       attachée, et douze crans — un par objet, parce qu'une figure sans
+       étapes se dévoile pièce à pièce avec les flèches. C'est juste pour les
+       flèches ; c'est absurde pour le ▶, qu'il fallait alors rappuyer douze
+       fois. Pas de consigne, pas d'étape : un seul appui lit tout. */
+    const sansC = await page.evaluate(() => {
+        const a = window.app;
+        a.stepInstructions = {};
+        a.passageChoisiTableau = false;
+        a.arretTableau = null;
+        a.loopStartIndex = 0; a.loopEndIndex = a.entities.length;
+        a.replayIndex = a.entities.length;
+        if (a.majTableau) a.majTableau(true);
+        return { n: a.entities.length, crans: a.bornesEtapes().length };
+    });
+    await clicTb('#gmTbPlay');
+    const p4 = await attendreArret();
+    ck('sans consigne posée, un seul ▶ lit toute la figure',
+       p4.joue === false && p4.i === sansC.n && sansC.crans > 3,
+       `arrêté à ${p4.i} pour ${sansC.n} objets, alors que les flèches ont ${sansC.crans} crans`);
+    /* On remet les deux consignes : la suite mesure les bornes. */
+    await page.evaluate((n) => {
+        const a = window.app;
+        a.stepInstructions = {};
+        a.stepInstructions[Math.max(1, Math.floor(n / 3))] = 'un tiers';
+        a.stepInstructions[Math.max(2, Math.floor(2 * n / 3))] = 'deux tiers';
+        if (a.majTableau) a.majTableau(true);
+    }, plan.n);
 
     /* LES RÉGLAGES DU REJEU SONT DANS UNE MODALE, au-dessus du bouton qui
        l'ouvre : « je n'aime pas du tout le play qui prend de la place ; il

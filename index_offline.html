@@ -8237,13 +8237,16 @@
         }
 
         /* ======================================================================
-           MODE TABLEAU — le troisième cran du bouton projecteur.
-           L'écran se vide : il ne reste que la feuille, la consigne de l'étape
-           en grand, et quatre commandes assez grosses pour le doigt. Tout tient
-           à UNE classe sur <body> : rien de ceci n'existe tant qu'on n'est pas
-           au tableau, et l'interface ordinaire ne gagne pas un pixel.
+           MODE TABLEAU. L'écran se vide : il ne reste que la feuille et une
+           barre de touches assez grosses pour le doigt. Tout tient à UNE
+           classe sur <body> : rien de ceci n'existe tant qu'on n'est pas au
+           tableau, et l'interface ordinaire ne gagne pas un pixel.
+           LE BANDEAU DE CONSIGNE A VÉCU TROIS VERSIONS ICI — affiché en grand,
+           puis éditable d'une touche, puis réduit à une invite quand il était
+           vide — avant de partir : « enlève le titre en haut ». La consigne
+           s'écrit dans l'interface ordinaire, et le haut de l'écran reste à
+           la figure.
            ====================================================================== */
-        #gmTableauConsigne,
         #gmTableauBarre,
         #gmCouronne {
             display: none;
@@ -8362,70 +8365,10 @@
             height: 100% !important;
         }
 
-        body.gm-tableau #gmTableauConsigne {
-            display: block;
-            position: fixed;
-            left: 0;
-            right: 0;
-            top: 0;
-            z-index: 10040;
-            padding: 18px 120px;
-            box-sizing: border-box;
-            text-align: center;
-            font-size: 34px;
-            line-height: 1.25;
-            font-weight: 600;
-            color: #0f172a;
-            background: rgba(255, 255, 255, .92);
-            border-bottom: 1px solid #e2e8f0;
-            /* La consigne se lit, elle ne se touche pas : la main qui trace
-               passe au travers. */
-            pointer-events: none;
-        }
-
         /* DEUX ÎLOTS, PAS UNE BARRE. Les crayons sont à gauche, là où la main
            qui écrit les prend ; « Quitter » est à l'autre bout de l'écran, aussi
            loin que possible du geste qu'on répète. Une seule barre les aurait
            mis côte à côte. */
-        /* Le bandeau se touche : il ne se contente plus de se lire. */
-        body.gm-tableau #gmTableauConsigne {
-            pointer-events: auto;
-            cursor: text;
-        }
-
-        /* VIDE, IL NE PREND PAS LE HAUT DE L'ÉCRAN. « Le titre du haut doit
-           rester optionnel » : tant que rien n'est écrit, le bandeau n'est
-           qu'une petite invite posée au milieu, sans bande blanche ni filet —
-           assez visible pour qu'on sache où appuyer, assez discrète pour qu'on
-           puisse ne jamais s'en servir. */
-        body.gm-tableau #gmTableauConsigne.vide {
-            left: 50%;
-            right: auto;
-            transform: translateX(-50%);
-            width: auto;
-            padding: 8px 18px;
-            font-size: 17px;
-            font-weight: 500;
-            color: #94a3b8;
-            background: transparent;
-            border-bottom: none;
-        }
-
-        body.gm-tableau #gmTableauConsigneChamp {
-            width: 100%;
-            box-sizing: border-box;
-            font: inherit;
-            font-size: 34px;
-            font-weight: 600;
-            color: #0f172a;
-            text-align: center;
-            background: transparent;
-            border: none;
-            border-bottom: 2px solid #1e63a8;
-            outline: none;
-            padding: 0 0 4px;
-        }
-
         /* UNE SEULE BARRE, AU MILIEU DU BAS. Les instruments, les crayons et
            les commandes y sont trois groupes séparés par un filet. Deux îlots
            — la trousse à gauche, les commandes à droite — ont vécu le temps
@@ -8749,10 +8692,12 @@
             background: #0f172a;
         }
 
-        #gmNomsModale {
+        #gmNomsModale,
+        #gmTraitModale {
             display: none;
         }
 
+        body.gm-tableau #gmTraitModale.ouverte,
         body.gm-tableau #gmNomsModale.ouverte {
             display: block;
             position: fixed;
@@ -8780,6 +8725,7 @@
             color: #475569;
         }
 
+        body.gm-tableau #gmTraitModale #gmTraitFermer,
         body.gm-tableau #gmNomsModale #gmNomsFermer {
             width: 34px;
             height: 34px;
@@ -8793,6 +8739,8 @@
             cursor: pointer;
         }
 
+        body.gm-tableau #gmTraitModale .gm-tr-dash,
+        body.gm-tableau #gmTraitModale .gm-tr-ep,
         body.gm-tableau #gmNomsModale .gm-nm-choix,
         body.gm-tableau #gmNomsModale .gm-nm-rangement,
         body.gm-tableau #gmNomsModale .gm-nm-style {
@@ -8806,10 +8754,12 @@
             cursor: pointer;
         }
 
+        body.gm-tableau #gmTraitModale .gm-rj-vitesses > button:last-child,
         body.gm-tableau #gmNomsModale .gm-rj-vitesses > button:last-child {
             border-right: none;
         }
 
+        body.gm-tableau #gmTraitModale .actif,
         body.gm-tableau #gmNomsModale .actif {
             font-weight: 600;
             color: #fff;
@@ -24362,6 +24312,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.fermerCouronneLettres();
                 this.fermerModaleRejeu();
                 this.fermerModaleNoms();
+                this.fermerModaleTrait();
                 /* On ne laisse rien tourner derrière soi : ni lecture, ni
                    boucle, ni demi-boucle commencée. Le tiroir qui porte les
                    bornes est caché ici — une boucle oubliée rejouerait sans
@@ -24462,8 +24413,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 po.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
                     + 'stroke-width="3" stroke-linecap="round">'
                     + '<line x1="3" y1="12" x2="21" y2="12" stroke-dasharray="4 4"/></svg>';
-                po.setAttribute('aria-label', 'Pointill\u00e9s');
-                po.addEventListener('click', () => this.basculerPointillesTableau());
+                po.setAttribute('aria-label', 'Le trait : plein ou pointill\u00e9, et son \u00e9paisseur');
+                po.addEventListener('click', () => this.ouvrirModaleTrait());
                 bC.appendChild(po);
                 /* LE TRACÉ LIBRE : la main qui souligne, entoure, barre. C'est
                    l'outil « stylo » du logiciel, celui qui ne transforme rien. */
@@ -24497,13 +24448,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 nm.setAttribute('aria-label', 'Les noms des points : les montrer, les cacher, choisir le point');
                 nm.addEventListener('click', () => this.ouvrirModaleNoms());
                 bC.appendChild(nm);
-                /* Le bandeau s'écrit d'une touche : on le branche une seule
-                   fois, en même temps que la trousse. */
-                const bandeau = document.getElementById('gmTableauConsigne');
-                if (bandeau && !bandeau.dataset.branche) {
-                    bandeau.dataset.branche = '1';
-                    bandeau.addEventListener('click', () => this.editerConsigneTableau());
-                }
                 const play = document.getElementById('gmTbPlay');
                 if (play && !play.dataset.branche) {
                     play.dataset.branche = '1';
@@ -24521,6 +24465,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    de plus, et non deux poignées à dessiner : on ne réécrit pas
                    un glisser-déposer que le navigateur sait faire, au doigt
                    comme à la souris. */
+                const ftr = document.getElementById('gmTraitFermer');
+                if (ftr && !ftr.dataset.branche) {
+                    ftr.dataset.branche = '1';
+                    ftr.addEventListener('click', () => this.fermerModaleTrait());
+                }
+                document.querySelectorAll('.gm-tr-dash').forEach((b2) => {
+                    if (b2.dataset.branche) return;
+                    b2.dataset.branche = '1';
+                    b2.addEventListener('click', () => this.traitPointilleTableau(b2.dataset.dash === '1'));
+                });
+                document.querySelectorAll('.gm-tr-ep').forEach((b2) => {
+                    if (b2.dataset.branche) return;
+                    b2.dataset.branche = '1';
+                    b2.addEventListener('click', () => this.epaisseurTableau(parseInt(b2.dataset.ep, 10)));
+                });
                 const fnm = document.getElementById('gmNomsFermer');
                 if (fnm && !fnm.dataset.branche) {
                     fnm.dataset.branche = '1';
@@ -24575,6 +24534,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const barre = document.getElementById('gmTableauBarre');
                 if (!m || !b) return false;
                 this.fermerModaleNoms();
+                this.fermerModaleTrait();
                 m.classList.add('ouverte');
                 const rb = b.getBoundingClientRect();
                 const hb = barre ? barre.offsetHeight : 90;
@@ -24599,6 +24559,68 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 return !!(m && m.classList.contains('ouverte'));
             }
             /* ==================================================================
+               LE TRAIT : plein ou pointillé, et son épaisseur. « Avoir
+               l'épaisseur serait quand même pas mal. » Les crayons portent
+               chacun la leur, mais au tableau on veut parfois un trait qu'on
+               voit du fond de la salle. Les deux réglages vont ensemble :
+               ce sont ceux du MÊME objet.
+               ================================================================== */
+            ouvrirModaleTrait() {
+                const m = document.getElementById('gmTraitModale');
+                const b = document.getElementById('gmTbPointilles');
+                const barre = document.getElementById('gmTableauBarre');
+                if (!m || !b) return false;
+                this.fermerModaleRejeu();
+                this.fermerModaleNoms();
+                m.classList.add('ouverte');
+                const rb = b.getBoundingClientRect();
+                const hb = barre ? barre.offsetHeight : 90;
+                const larg = m.offsetWidth || 430;
+                let x = rb.left + rb.width / 2 - larg / 2;
+                x = Math.max(16, Math.min(x, window.innerWidth - larg - 16));
+                m.style.left = Math.round(x) + 'px';
+                m.style.bottom = (hb + 12) + 'px';
+                const fl = m.querySelector('.gm-rj-fleche');
+                if (fl) fl.style.left = Math.round(rb.left + rb.width / 2 - x) + 'px';
+                this.majTableau(true);
+                return true;
+            }
+            fermerModaleTrait() {
+                const m = document.getElementById('gmTraitModale');
+                if (!m || !m.classList.contains('ouverte')) return false;
+                m.classList.remove('ouverte');
+                return true;
+            }
+            modaleTraitOuverte() {
+                const m = document.getElementById('gmTraitModale');
+                return !!(m && m.classList.contains('ouverte'));
+            }
+            traitPointilleTableau(pointille) {
+                const i = this.crayonEnMain();
+                if (i >= 0) {
+                    if (!this.crayonsPointilles) this.crayonsPointilles = {};
+                    this.crayonsPointilles[i] = !!pointille;
+                    const b = document.getElementById('gmTbCrayon-' + i);
+                    const trait = b && b.querySelector('.gm-crayon-trait line');
+                    if (trait) trait.setAttribute('stroke-dasharray', pointille ? '6 5' : '');
+                }
+                this.setGlobalDash(!!pointille);
+                this.majTrousseTableau();
+                return !!pointille;
+            }
+            /* L'ÉPAISSEUR NE DÉPOSE PAS LE CRAYON. Le crayon en main se
+               reconnaît à sa COULEUR seule : s'il fallait aussi l'épaisseur, le
+               feutre rouge s'éteindrait dès qu'on épaissit son trait, et l'on
+               ne saurait plus avec quoi l'on écrit. */
+            epaisseurTableau(px) {
+                const v = parseInt(px, 10);
+                if (!(v > 0)) return (this.globalStyle || {}).width;
+                this.setGlobalWidth(v);
+                this.majTrousseTableau();
+                this.showToast('Trait de ' + v + ' px');
+                return v;
+            }
+            /* ==================================================================
                LES NOMS DES POINTS, sous la même forme que les réglages du rejeu :
                une touche, une petite modale au-dessus d'elle. Les trois réglages
                qu'elle porte EXISTENT DÉJÀ dans la palette de style — montrer les
@@ -24611,6 +24633,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const barre = document.getElementById('gmTableauBarre');
                 if (!m || !b) return false;
                 this.fermerModaleRejeu();
+                this.fermerModaleTrait();
                 m.classList.add('ouverte');
                 const rb = b.getBoundingClientRect();
                 const hb = barre ? barre.offsetHeight : 90;
@@ -24665,20 +24688,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             }
             /* Le crayon en main : celui dont le style est posé, s'il y en a un. */
             crayonEnMain() {
-                const st = this.globalStyle || {};
-                const coul = String(st.color || '').toLowerCase();
-                return GM_CRAYONS.findIndex((c) => coul === c.couleur && (st.width | 0) === c.epaisseur);
-            }
-            basculerPointillesTableau() {
-                const i = this.crayonEnMain();
-                if (i >= 0) return !!this.pointillerCrayon(i);
-                /* Aucun crayon reconnu — une couleur venue d'ailleurs : on agit
-                   alors directement sur le trait courant. */
-                const pointille = !((this.globalStyle.dash || []).length);
-                this.setGlobalDash(pointille);
-                this.majTrousseTableau();
-                this.showToast(pointille ? 'Pointill\u00e9s' : 'Trait plein');
-                return pointille;
+                const coul = String((this.globalStyle || {}).color || '').toLowerCase();
+                return GM_CRAYONS.findIndex((c) => coul === c.couleur);
             }
             styloTableau() {
                 this.setTool(this.currentTool === 'stylo' ? 'segment' : 'stylo');
@@ -24916,6 +24927,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     const tete = document.getElementById('gmRjTete');
                     if (tete) tete.style.left = pc(Math.max(0, Math.min(n, pos))) + '%';
                 }
+                const pointille = ((this.globalStyle || {}).dash || []).length > 0;
+                document.querySelectorAll('.gm-tr-dash').forEach((b2) => {
+                    b2.classList.toggle('actif', (b2.dataset.dash === '1') === pointille);
+                });
+                const ep = (this.globalStyle || {}).width | 0;
+                document.querySelectorAll('.gm-tr-ep').forEach((b2) => {
+                    b2.classList.toggle('actif', parseInt(b2.dataset.ep, 10) === ep);
+                });
                 const nm2 = document.getElementById('gmTbNoms');
                 if (nm2) nm2.classList.toggle('actif', !!this.globalLabelsEnabled);
                 document.querySelectorAll('.gm-nm-choix').forEach((b2) => {
@@ -24942,8 +24961,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 GM_CRAYONS.forEach((c, i) => {
                     const b = document.getElementById('gmTbCrayon-' + i);
                     if (!b) return;
-                    b.classList.toggle('actif', this.currentTool !== 'delete'
-                        && coul === c.couleur && (st.width | 0) === c.epaisseur);
+                    b.classList.toggle('actif', this.currentTool !== 'delete' && coul === c.couleur);
                 });
             }
             /* ==================================================================
@@ -24990,12 +25008,22 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     this.majTableau(true);
                     return bB;
                 }
-                const bornes = this.bornesEtapes();
+                /* SANS CONSIGNE POSÉE, IL N'Y A PAS D'ÉTAPES — IL Y A DES OBJETS.
+                   « L'animation bloque sur le tracé de chaque point, il faut
+                   relancer le play. » Mesuré sur sa figure : dix-neuf objets,
+                   aucune consigne attachée, et DOUZE crans — un par objet, parce
+                   qu'une figure sans étapes se dévoile pièce à pièce avec les
+                   flèches. C'est juste pour les flèches, qui avancent d'un
+                   geste ; c'est absurde pour le ▶, qu'il faut alors rappuyer
+                   douze fois. Pas de consigne, pas d'étape : on lit tout. */
+                const marques = Object.keys(this.stepInstructions || {})
+                    .map(Number).filter((i) => i > 0 && i < n).sort((x, y) => x - y);
+                if (!marques.length) return this.lireToutTableau();
                 let cur = (this.replayIndex === null || this.replayIndex === undefined) ? n : this.replayIndex;
                 /* Figure terminée : on efface le tableau et l'on repart du
                    début, comme le fait la flèche « étape suivante ». */
                 if (cur >= n) { cur = 0; this.replayIndex = 0; this.fastForward(0); }
-                const cible = bornes.find((i) => i > cur);
+                const cible = marques.find((i) => i > cur);
                 this.arretTableau = (cible === undefined) ? n : cible;
                 this.isLooping = false;
                 this.resumeAnimation();
@@ -25039,65 +25067,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 this.majTableau(true);
                 return !!this.isLooping;
-            }
-            /* ==================================================================
-               LE BANDEAU S'ÉCRIT. « Je n'ai pas la main sur le titre du haut, il
-               faut pouvoir éditer le texte du haut. » Il montrait la consigne de
-               l'étape sans jamais permettre de l'écrire : au tableau, on invente
-               l'exercice devant la classe. Une touche ouvre la ligne, Entrée la
-               pose, Échap l'abandonne. Le texte va là où le bouton « Étape » du
-               panneau des consignes le met déjà — même règle d'index, même
-               enregistrement, donc même lien de partage.
-               ================================================================== */
-            editerConsigneTableau() {
-                if (!this.modeTableau) return false;
-                const bandeau = document.getElementById('gmTableauConsigne');
-                if (!bandeau || document.getElementById('gmTableauConsigneChamp')) return false;
-                const champ = document.createElement('input');
-                champ.type = 'text';
-                champ.id = 'gmTableauConsigneChamp';
-                champ.setAttribute('aria-label', "Consigne de l'\u00e9tape");
-                champ.value = this.texteEtapeCourante();
-                champ.placeholder = 'La consigne de cette \u00e9tape\u2026';
-                bandeau.textContent = '';
-                bandeau.classList.remove('vide');
-                bandeau.appendChild(champ);
-                champ.focus();
-                champ.select();
-                let parti = false;
-                const fermer = (garder) => {
-                    if (parti) return;
-                    parti = true;
-                    champ.onblur = null;
-                    const texte = champ.value.trim();
-                    if (champ.parentNode) champ.parentNode.removeChild(champ);
-                    if (garder) this.poserConsigneTableau(texte);
-                    else this.majTableau(true);
-                };
-                champ.onkeydown = (k) => {
-                    if (k.key === 'Enter') { k.preventDefault(); fermer(true); }
-                    else if (k.key === 'Escape') { k.preventDefault(); fermer(false); }
-                    k.stopPropagation();
-                };
-                champ.onblur = () => fermer(true);
-                return true;
-            }
-            poserConsigneTableau(texte) {
-                if (!this.stepInstructions) this.stepInstructions = {};
-                /* L'INDEX DE L'ÉTAPE EST CELUI DU BOUTON « ÉTAPE », à la ligne
-                   près : là où en est le rejeu s'il est commencé, la fin de la
-                   figure sinon — « à partir d'ici ». Deux règles différentes
-                   auraient mis deux consignes à deux endroits pour le même
-                   geste. */
-                const enCours = this.replayIndex > 0 && this.replayIndex < this.entities.length;
-                const index = enCours ? this.replayIndex : this.entities.length;
-                if (!texte) delete this.stepInstructions[index];
-                else this.stepInstructions[index] = texte;
-                this.saveState();
-                this.majTableau(true);
-                this.showToast(texte ? 'Consigne pos\u00e9e \u00e0 l\'\u00e9tape ' + index
-                                     : 'Consigne retir\u00e9e de l\'\u00e9tape ' + index);
-                return index;
             }
             /* ==================================================================
                LA COURONNE DE LETTRES : vingt-six lettres autour du point, et le
@@ -25251,22 +25220,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.couronnePoint = null;
                 return true;
             }
-            /* Le bandeau du tableau n'invente pas de consigne : il montre le
-               texte attaché à l'étape où l'on est — le même que la barre de
-               lecture affiche en petit, celui que le lien de la séance
-               transporte. Entre deux marques, c'est la dernière posée qui
-               parle, puisque c'est elle qu'on est en train de faire. Rien
-               d'attaché : rien à lire, et le bandeau ne prend pas la place. */
-            texteEtapeCourante() {
-                const si = this.stepInstructions || {};
-                const n = this.entities.length;
-                const cur = (this.replayIndex === null || this.replayIndex === undefined)
-                    ? n : this.replayIndex;
-                for (let k = cur; k >= 0; k--) {
-                    if (si[k]) return String(si[k]);
-                }
-                return '';
-            }
             /* Appelé depuis render(), donc des dizaines de fois par seconde
                pendant qu'on tire un instrument : on ne touche au DOM que si la
                ligne à écrire a changé. C'est la règle déjà suivie par le
@@ -25287,24 +25240,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     + '\u00a6' + (this.loopStartIndex | 0) + '-' + (this.loopEndIndex | 0)
                     + '\u00a6' + (this.playbackSpeed | 0) + (this.modaleRejeuOuverte() ? 'o' : 'f')
                     + '\u00a6' + (this.globalLabelsEnabled ? 1 : 0) + (this.defaultPointStyle || '')
-                    + (this.modaleNomsOuverte() ? 'o' : 'f')
+                    + (this.modaleNomsOuverte() ? 'o' : 'f') + (this.modaleTraitOuverte() ? 'o' : 'f')
                     + ((this.autoPlaceLabelsMode || this.isAutoLabelMode) ? 1 : 0);
                 if (!force && cle === this._cleTableau) return;
                 this._cleTableau = cle;
                 this.majTrousseTableau();
-                const bandeau = document.getElementById('gmTableauConsigne');
-                /* On ne réécrit pas le bandeau pendant qu'on y tape : ce serait
-                   effacer la phrase sous les doigts. */
-                if (bandeau && !document.getElementById('gmTableauConsigneChamp')) {
-                    const t = this.texteEtapeCourante();
-                    /* VIDE, IL INVITE. Un bandeau caché ne se touche pas, et
-                       écrire la consigne au tableau est justement ce qu'on vient
-                       de demander : il reste donc là, en plus pâle et plus petit,
-                       pour dire où appuyer. */
-                    bandeau.textContent = t || 'Touche ici pour \u00e9crire la consigne';
-                    bandeau.classList.toggle('vide', !t);
-                    bandeau.style.visibility = 'visible';
-                }
                 const rang = document.getElementById('gmTableauRang');
                 if (rang) {
                     const b = this.bornesEtapes();
@@ -26112,7 +26052,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                                en dernier. */
                             if (!this.fermerCouronneLettres()
                                 && !this.fermerModaleRejeu()
-                                && !this.fermerModaleNoms()) this.quitterTableau();
+                                && !this.fermerModaleNoms()
+                                && !this.fermerModaleTrait()) this.quitterTableau();
                         } else {
                             this.setTool('move');
                         }
@@ -34794,7 +34735,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 /* Un réglage qu'on oublie de fermer finit par couvrir la
                    figure : la modale du rejeu se referme dès que la main
                    retourne à la feuille. */
-                if (this.modeTableau) { this.fermerModaleRejeu(); this.fermerModaleNoms(); }
+                if (this.modeTableau) {
+                    this.fermerModaleRejeu();
+                    this.fermerModaleNoms();
+                    this.fermerModaleTrait();
+                }
                 /* Chaque appui ouvre un nouveau geste : les points nés du
                    précédent ne lui appartiennent plus. C'est ce qui distingue
                    le point qu'on A POSÉ de celui qu'un trait vient d'ajouter. */
@@ -51428,7 +51373,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-06 · 09h';
+        window.GM_VERSION = '2026-12-06 · 11h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
@@ -55529,7 +55474,6 @@ var qrcode = function() {
          ne porte pas la classe gm-tableau : la consigne de l'étape en grand,
          et les commandes, assez grosses pour le doigt, là où la main se pose.
          ====================================================================== -->
-    <div id="gmTableauConsigne" aria-live="polite"></div>
     <div id="gmCouronne" role="dialog" aria-label="Changer la lettre du point"></div>
     <!-- UNE SEULE BARRE EN BAS : les instruments, les crayons et les
          commandes, trois groupes séparés par un filet. Les deux premiers se
@@ -55567,6 +55511,32 @@ var qrcode = function() {
          choisir le mode. » Même forme que les réglages du rejeu : une touche,
          une petite modale au-dessus d'elle, et rien qui reste à l'écran.
          ====================================================================== */ -->
+    <!-- « Avoir l'épaisseur serait quand même pas mal. » Les crayons portent
+         chacun la leur — le gris est fin, les feutres épais — mais au tableau
+         on veut parfois un trait qu'on voit du fond. Le trait plein ou
+         pointillé le rejoint : ce sont les deux réglages du MÊME objet. -->
+    <div id="gmTraitModale" role="dialog" aria-label="Le trait">
+        <div class="gm-rj-tete-ligne">
+            <span class="gm-rj-titre">Le trait</span>
+            <button type="button" id="gmTraitFermer" aria-label="Fermer">✕</button>
+        </div>
+        <div class="gm-nm-ligne">
+            <span class="gm-nm-label">Plein ou pointillé</span>
+            <div class="gm-rj-vitesses" role="group" aria-label="Plein ou pointillé">
+                <button type="button" class="gm-tr-dash" data-dash="0">Plein</button>
+                <button type="button" class="gm-tr-dash" data-dash="1">Pointillés</button>
+            </div>
+        </div>
+        <div class="gm-nm-ligne">
+            <span class="gm-nm-label">Épaisseur</span>
+            <div class="gm-rj-vitesses" role="group" aria-label="Épaisseur du trait">
+                <button type="button" class="gm-tr-ep" data-ep="2">Fin</button>
+                <button type="button" class="gm-tr-ep" data-ep="4">Moyen</button>
+                <button type="button" class="gm-tr-ep" data-ep="6">Épais</button>
+            </div>
+        </div>
+        <div class="gm-rj-fleche" aria-hidden="true"></div>
+    </div>
     <div id="gmNomsModale" role="dialog" aria-label="Noms des points">
         <div class="gm-rj-tete-ligne">
             <span class="gm-rj-titre">Les noms des points</span>

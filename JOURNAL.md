@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quinze entrées à ce jour, et presque autant de
+Cent seize entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -26,6 +26,58 @@ une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
 
 ---
+
+### Douze appuis pour une figure de dix-neuf objets
+
+*« L'animation bloque sur le tracé de chaque point, il faut relancer le play. »*
+— *« Enlève le titre en haut. »* — *« Avoir l'épaisseur serait quand même pas
+mal. »*
+
+Elle a joint sa figure, et c'est elle qui a tout dit. **Dix-neuf objets, aucune
+consigne attachée** — et `bornesEtapes()` rendait `[0, 1, 2, 3, 7, 9, 11, 12,
+14, 16, 17, 19]` : **douze crans**. Le ▶ s'arrêtait donc à 1, puis à 2, puis à
+3, puis à 7. Rien ne bloquait : la lecture faisait exactement ce qu'on lui
+avait demandé, douze fois de suite.
+
+L'erreur est ancienne et elle est de conception. Une figure **sans étapes
+posées** se découpe tout de même en crans, un par objet, pour que les flèches
+« étape précédente / suivante » avancent d'un geste. C'est juste pour les
+flèches, qui existent pour cela. **C'est absurde pour le ▶**, qui est le geste
+de « montre-moi la construction ». La règle est désormais écrite : **pas de
+consigne, pas d'étape — on lit tout.** Mesuré sur sa figure : un seul appui, et
+les dix-neuf objets se posent. La sonde le mesure sur son triangle — arrêt à 24
+pour 24 objets, alors que les flèches y comptent 23 crans ; sur la version
+d'avant, elle s'arrêtait à 1.
+
+**Le bandeau du haut a eu trois vies, et aucune ne valait le haut de l'écran.**
+Fixe d'abord, il affichait la consigne attachée à l'étape ; éditable ensuite,
+parce qu'elle n'avait « pas la main sur le titre du haut » ; optionnel enfin,
+parce qu'il n'avait pas toujours lieu d'être. Il est retiré. Au tableau, ce qui
+est écrit est écrit **au tableau**, de la main du professeur — pas dans une
+boîte de texte qui prend trente pixels de hauteur de lettre sur la figure. Le
+rang reste, lui : c'est le « 3/7 » de la barre du bas, qui dit où l'on en est
+sans rien poser au-dessus de la figure. La sonde ne mesure pas l'absence d'une
+boîte, ce qui ne prouverait rien : elle **compte ce qui occupe encore le
+premier tiers de l'écran**, consignes attachées ou non. Zéro.
+
+**Et l'épaisseur est revenue, avec le pointillé, sous la même touche.** Ce sont
+les deux réglages du même objet : le trait. La touche des pointillés ouvre
+maintenant une petite modale au-dessus d'elle — la forme déjà prise par les
+réglages du rejeu et par ceux des noms, et l'on n'invente pas une troisième
+façon d'ouvrir un réglage. Plein ou pointillés, fin / moyen / épais, et rien
+d'autre : 430 × 166 px, posés à 12 px au-dessus de la barre, centrés sur le
+bouton.
+
+**Un piège y attendait, et il valait la mesure.** Le crayon allumé se
+reconnaissait à sa couleur **et** à son épaisseur. Le feutre rouge se serait
+donc éteint dès qu'on épaissit son trait, et l'on n'aurait plus su avec quoi
+l'on écrit. Le crayon en main se reconnaît maintenant à sa **couleur seule**.
+La sonde mesure l'épaisseur sur le **trait posé** et non sur le réglage — 6 px
+annoncés, 6 px dans le segment tracé à la souris — et vérifie dans le même
+souffle que le feutre rouge est resté allumé.
+
+Les neuf mesures neuves passent au rouge sur la version d'avant, sans une
+exception.
 
 ### Une règle qui paraît sans qu'on l'ait prise
 
