@@ -191,6 +191,83 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
   ck('mais elle l\u00e2che \u00e0 45 px : on veut pouvoir partir', !surTrait.d45.tient,
      String(surTrait.d45.ecart));
 
+  /* ================================================================
+     LA RÈGLE POSÉE SUR UN POINT SE RABAT SUR LE SUIVANT.
+     « Je pose deux points A et B, je mets la règle qui s'aimante sur le A,
+       et quand je la tourne elle ne s'aimante pas sur le B. »
+     Mesuré avant : le bord passe à 3,5 px de B et poursuit sa route. L'aimant
+     de rotation ne regardait que la distance de la SOURIS aux points — et la
+     souris est à l'autre bout de la règle, sur la poignée.
+     LA SONDE NE MESURE PAS UN ANGLE : elle mesure l'ÉCART DU BORD À B, en
+     pixels, à chaque pas du balayage. Zéro veut dire que le bord passe par B,
+     et c'est la seule chose que l'on voit quand on trace.
+     ================================================================ */
+  console.log('\n=== la r\u00e8gle pos\u00e9e sur A se rabat sur B ===');
+  const balayage = await page.evaluate(async () => {
+    const app = window.app;
+    app.isObjectMagnetActive = true;
+    /* ON RANGE L'ÉQUERRE D'ABORD, ET L'ON VIDE LA FEUILLE ENSUITE : ranger un
+       instrument y laisse sa trace, et la sonde a mesuré pendant dix minutes
+       un « B » qui était en réalité le A décalé d'un rang. */
+    app.setTool('move');
+    if (app.activeWidgets.setsquare) app.toggleWidget('setsquare');
+    if (!app.activeWidgets.ruler) app.toggleWidget('ruler');
+    app.entities = []; app.historyPast = []; app.historyFuture = [];
+    app.view = { x: 0, y: 0, zoom: 1 };
+    const A = new Point(500, 400, 'A'), B = new Point(900, 620, 'B');
+    app.entities.push(A, B);
+    const r = app.rulerWidget;
+    /* LE ZÉRO DE LA RÈGLE SUR A : c'est le seul endroit où elle s'aimante sur
+       un point, et c'est aussi son centre de rotation. */
+    r.x = A.x; r.y = A.y; r.angle = 0;
+    app.render();
+    const g = r.toGlobal(r.width + 15, r.height / 2);
+    const rc = app.canvas.getBoundingClientRect();
+    return { poignee: { x: Math.round(rc.left + g.x), y: Math.round(rc.top + g.y),
+                        zone: r.getHitZone(g.x, g.y) },
+             centre: { x: Math.round(rc.left + A.x), y: Math.round(rc.top + A.y) },
+             viseB: Math.atan2(B.y - A.y, B.x - A.x) * 180 / Math.PI };
+  });
+  /* La sonde doit ÉCHOUER, pas tomber : si la poignée n'est pas là où le
+     widget la dit, on le voit dans le détail plutôt qu'en exception. */
+  const pas = [];
+  if (balayage.poignee.zone === 'rotate') {
+    await page.mouse.move(balayage.poignee.x, balayage.poignee.y);
+    await page.waitForTimeout(120);
+    await page.mouse.down();
+    const R = Math.hypot(balayage.poignee.x - balayage.centre.x, balayage.poignee.y - balayage.centre.y);
+    const a0 = Math.atan2(balayage.poignee.y - balayage.centre.y, balayage.poignee.x - balayage.centre.x);
+    for (let k = 1; k <= 40; k++) {
+      const ang = (k / 40) * 45 * Math.PI / 180;
+      await page.mouse.move(balayage.centre.x + R * Math.cos(a0 + ang),
+                            balayage.centre.y + R * Math.sin(a0 + ang));
+      pas.push(await page.evaluate(() => {
+        const app = window.app, r = app.rulerWidget;
+        const B = app.entities.find((e) => e instanceof Point && e.label === 'B');
+        return B ? Math.round(Math.abs(r.toLocal(B.x, B.y).y) * 10) / 10 : null;
+      }));
+    }
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+  }
+  const colle = pas.filter((d) => d < 1).length;
+  const frole = pas.length ? Math.min(...pas) : null;
+  ck('en tournant, le bord vient passer PAR B', colle > 0,
+     `${colle} pas sur ${pas.length} o\u00f9 le bord passe par B (au plus pr\u00e8s : ${frole} px)`);
+  /* ET IL S'EN DÉTACHE : un aimant qui ne lâche pas empêcherait de viser
+     ailleurs. On veut les deux moitiés. */
+  ck('et il s\'en d\u00e9tache quand on continue de tourner',
+     pas.length > 0 && pas[pas.length - 1] > 30,
+     `\u00e9cart final : ${pas[pas.length - 1]} px`);
+  /* L'AIMANT PREND DE PRÈS ET TIENT DE LOIN : il doit attraper sous 15 px et
+     tenir au-delà, sans quoi il ne sert à rien ou il agace. */
+  const premier = pas.findIndex((d) => d < 1);
+  const attrape = premier > 0 ? pas[premier - 1] : null;
+  ck('il attrape de pr\u00e8s, et tient plus loin qu\'il n\'attrape',
+     attrape !== null && attrape <= 30 && colle >= 2,
+     `le dernier pas libre \u00e9tait \u00e0 ${attrape} px de B ; une fois pris, tenu sur `
+     + `${colle} pas, soit jusqu'\u00e0 ${pas[premier + colle]} px`);
+
   ck('aucune erreur JS', errs.length === 0, errs.slice(0, 2).join(' | '));
   await b.close();
   console.log(`\n${fail ? `=== ${fail} échec(s) ===` : '=== tout passe ==='}`);

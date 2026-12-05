@@ -636,6 +636,17 @@ const ck = (nom, ok, detail) => {
             })(),
         };
     });
+    /* L'APPUI LONG SUR LA LETTRE. « La roue des points se met en route quand
+       on appuie longtemps sur la lettre du point (sinon ça apparaît trop
+       souvent). » On appuie à la vraie souris, sans relâcher, et l'on attend. */
+    const appuiLettre = async (ou, ms) => {
+        await page.mouse.move(ou.x, ou.y);
+        await page.waitForTimeout(80);
+        await page.mouse.down();
+        await page.waitForTimeout(ms);
+        await page.mouse.up();
+        await page.waitForTimeout(250);
+    };
     const toucherLettre = async (L) => {
         const b = await page.$('#gmCouronneL-' + L);
         if (!b) return false;
@@ -647,7 +658,19 @@ const ck = (nom, ok, detail) => {
     await page.evaluate(() => window.app.setTool('move'));
     const placeC = await placeLettre('C');
     if (!placeC) ck('la lettre C est sur la feuille', false, 'point C introuvable');
-    else { await page.mouse.click(placeC.x, placeC.y); await page.waitForTimeout(250); }
+    /* UN APPUI BREF N'OUVRE PLUS RIEN. « Ça apparaît trop souvent » : les
+       lettres entourent les points, on les frôle en traçant, et la couronne
+       venait couvrir la figure au milieu d'une construction. On mesure aussi
+       ce que la feuille porte avant et après : un appui bref qui ouvrirait
+       autre chose se verrait là. */
+    const nAvantBref = await page.evaluate(() => window.app.entities.length);
+    if (placeC) await appuiLettre(placeC, 120);
+    const cBref = await couronne();
+    const nApresBref = await page.evaluate(() => window.app.entities.length);
+    ck('un appui bref sur la lettre n\'ouvre pas la couronne',
+       cBref.ouverte === false && nApresBref === nAvantBref,
+       `ouverte : ${cBref.ouverte}, ${nAvantBref} objets puis ${nApresBref}`);
+    if (placeC) await appuiLettre(placeC, 700);
     const c0 = await couronne();
     /* « Le cercle de lettres doit être plus petit. » Les vingt-six pastilles
        se touchent sur le cercle : leur taille en fixe le rayon. À 44 px, la
@@ -655,7 +678,7 @@ const ck = (nom, ok, detail) => {
        la figure qu'on renomme — et chaque lettre reste deux fois plus large
        qu'une pulpe de doigt. La sonde tient les DEUX : plus petite qu'avant,
        et jamais sous 44. */
-    ck('une seule touche sur la lettre ouvre les vingt-six',
+    ck('un appui long sur la lettre ouvre les vingt-six',
        c0.ouverte && c0.lettres === 26 && c0.taille >= 44 && c0.taille < 56,
        `ouverte : ${c0.ouverte}, ${c0.lettres} lettres de ${c0.taille} px`);
     ck('et la couronne tient dans 420 px', c0.diametre > 0 && c0.diametre <= 420,
@@ -711,7 +734,7 @@ const ck = (nom, ok, detail) => {
     /* Échap referme d'abord la couronne, et ne quitte PAS le tableau : on
        ferme ce qu'on vient d'ouvrir, pas tout le reste. */
     const placeB = await placeLettre('B');
-    if (placeB) { await page.mouse.click(placeB.x, placeB.y); await page.waitForTimeout(250); }
+    if (placeB) await appuiLettre(placeB, 700);
     const c7 = await couronne();
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
@@ -1202,12 +1225,21 @@ const ck = (nom, ok, detail) => {
        `${gradHors} graduation(s) pendant l'appui (0 au tableau)`);
     await page.evaluate(() => window.app.setTool('move'));
 
-    console.log('\n=== et hors du tableau, la lettre ne s\'ouvre pas d\'une touche ===');
+    console.log('\n=== et hors du tableau, la lettre n\'ouvre pas la couronne ===');
     const placeHors = await placeLettre('A');
-    if (placeHors) { await page.mouse.click(placeHors.x, placeHors.y); await page.waitForTimeout(250); }
+    /* MÊME MAINTENU : hors du tableau il y a un clavier, et renommer passe par
+       le double appui qui ouvre le champ de saisie. */
+    if (placeHors) {
+        await page.mouse.move(placeHors.x, placeHors.y);
+        await page.waitForTimeout(80);
+        await page.mouse.down();
+        await page.waitForTimeout(700);
+        await page.mouse.up();
+        await page.waitForTimeout(250);
+    }
     const horsCouronne = await page.evaluate(() =>
         !!document.querySelector('#gmCouronne.ouverte'));
-    ck('hors du tableau, une touche sur la lettre n\'ouvre pas la couronne',
+    ck('hors du tableau, un appui long sur la lettre n\'ouvre pas la couronne',
        horsCouronne === false, `couronne ouverte : ${horsCouronne}`);
 
     console.log('\n=== 16. Échap est la sortie de secours ===');

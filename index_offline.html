@@ -25214,6 +25214,38 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.render();
                 return true;
             }
+            /* L'APPUI LONG QUI DEMANDE LA COURONNE. Il vit comme celui des
+               touches de la barre : un minuteur, que le moindre glissement ou le
+               relâché annule. Le geste en cours est ABANDONNÉ quand il aboutit —
+               sans quoi la couronne s'ouvrirait sur un trait parti dessous — et
+               les points que ce geste a fait naître repartent avec lui : on
+               demandait un nom, pas un point de plus. */
+            armerCouronneLettres(pt, ou) {
+                this.desarmerCouronneLettres();
+                this._couronneDepart = { x: ou.x, y: ou.y };
+                this._couronneMinuteur = setTimeout(() => {
+                    this._couronneMinuteur = null;
+                    if (!this.modeTableau || this.entities.indexOf(pt) < 0) return;
+                    const nes = this.nesDuGeste || [];
+                    if (nes.length) {
+                        this.entities = this.entities.filter((en) => nes.indexOf(en) < 0 || en === pt);
+                        this.nesDuGeste = [];
+                    }
+                    this.isDraggingCreation = false;
+                    this.creationStartPoint = null;
+                    this.draggedPoint = null;
+                    this.draggedLabelPoint = null;
+                    this.ouvrirCouronneLettres(pt);
+                    if (navigator.vibrate) navigator.vibrate(30);
+                    this.render();
+                }, 450);
+            }
+            desarmerCouronneLettres(ou) {
+                if (ou && this._couronneDepart
+                    && Math.hypot(ou.x - this._couronneDepart.x, ou.y - this._couronneDepart.y) < 10) return;
+                if (this._couronneMinuteur) clearTimeout(this._couronneMinuteur);
+                this._couronneMinuteur = null;
+            }
             /* Fermer ne redessine RIEN : la couronne est du DOM posé par-dessus
                la feuille, la feuille n'a pas bougé. Et ce détail compte : on
                ferme aussi depuis la fin de render(), quand le point renommé
@@ -34353,6 +34385,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                                 this.colleAuRail = false;
                                 this.colleAuTrait = false;
                             }
+                            /* La rotation repart libre elle aussi : sans cela, un
+                               aimant encore « pris » du geste précédent accrocherait
+                               d'emblée à 30 px au lieu de 15. */
+                            if (zone === 'rotate') this.colleAuPointTourne = false;
                         }
                         this.render();
                         return;
@@ -34368,20 +34404,22 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const pointWithClickedLabel = outilEncre ? null : this.entities.slice().reverse().find(ent =>
                     ent instanceof Point && ent.visible !== false && ent.isLabelHit && ent.isLabelHit(this.ctx, mousePos.x, mousePos.y)
                 );
-                if (pointWithClickedLabel) {
-                    /* AU TABLEAU, UNE SEULE TOUCHE SUR LA LETTRE. Le double
-                       appui qui ouvre le champ de saisie est un geste de
-                       souris : au tableau il n'y a pas de clavier, et viser
-                       deux fois de suite la même lettre à bout de bras ne
-                       marche pas. Une touche ouvre la couronne — et la lettre
-                       ne se déplace plus, comme rien ne se déplace ici. */
-                    if (this.modeTableau) {
-                        this.ouvrirCouronneLettres(pointWithClickedLabel);
-                        this.draggedLabelPoint = null;
-                        this.lastLabelClickTime = 0;
-                        e.preventDefault();
-                        return;
-                    }
+                /* AU TABLEAU, LA COURONNE SE DEMANDE. Le double appui qui ouvre
+                   le champ de saisie est un geste de souris : au tableau il n'y a
+                   pas de clavier, et viser deux fois de suite la même lettre à
+                   bout de bras ne marche pas. Une SEULE touche l'ouvrait donc —
+                   et « ça apparaît trop souvent » : les lettres entourent les
+                   points, on les frôle en traçant, et la couronne venait couvrir
+                   la figure au milieu d'une construction. C'est maintenant un
+                   APPUI LONG, le même geste que les touches de la barre. Le geste
+                   bref, lui, n'appartient plus à la lettre : il retourne à la
+                   feuille, où il pose un point ou tire un trait depuis le point —
+                   au tableau la lettre ne se déplace pas, comme rien ne s'y
+                   déplace. */
+                if (pointWithClickedLabel && this.modeTableau) {
+                    this.armerCouronneLettres(pointWithClickedLabel, mousePos);
+                }
+                if (pointWithClickedLabel && !this.modeTableau) {
                     const now = Date.now();
                     if (this.lastLabelClickTime && (now - this.lastLabelClickTime < 300) && this.lastClickedLabel === pointWithClickedLabel) {
                         this.startRenaming(pointWithClickedLabel, e.clientX, e.clientY);
@@ -35065,6 +35103,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     this.canvas.style.cursor = 'not-allowed';
                     return;
                 }
+                /* Un doigt qui glisse ne demande pas un nom : il trace. La
+                   tolérance de tremblement est celle de l'appui long du reste du
+                   logiciel. */
+                if (this._couronneMinuteur) this.desarmerCouronneLettres(this.getMousePos(e));
                 if (this.activePointers.has(e.pointerId)) {
                     this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
                 }
@@ -35456,6 +35498,55 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                                         bestDist = distMousePoint;
                                     }
                                 }
+                            }
+                            /* LA RÈGLE POSÉE SUR UN POINT SE RABAT SUR LE SUIVANT.
+                               « Je pose deux points A et B, je mets la règle qui
+                               s'aimante sur le A, et quand je la tourne elle ne
+                               s'aimante pas sur le B. » Mesuré : en pivotant, le bord
+                               passe à 3,5 px de B et poursuit sa route sans rien
+                               sentir. L'aimant de rotation ci-dessus ne regarde que la
+                               DISTANCE DE LA SOURIS aux points — et la souris est à
+                               l'autre bout de la règle, sur la poignée.
+                               Le zéro de la règle est à la fois son centre de rotation
+                               et le SEUL endroit où elle s'aimante sur un point
+                               (mesuré : posée par son zéro, elle s'y colle ; posée par
+                               son milieu, elle reste à 7 px). Règle posée sur A, elle
+                               PIVOTE donc autour de A, et la seule chose qu'on cherche
+                               alors est un second point.
+                               ON MESURE L'ÉCART EN PIXELS AU POINT VISÉ, et non en
+                               degrés : en degrés, un point lointain serait plus collant
+                               qu'un point proche, ce qu'aucune règle de bois ne fait.
+                               Prendre de trop loin agace, lâcher aussitôt ne sert à
+                               rien : on attrape à 15 px et l'on tient jusqu'à 30, comme
+                               les deux autres aimants du logiciel. */
+                            if (snappedAngle === null && w instanceof RulerWidget) {
+                                const pts = this.entities.filter((en) => en instanceof Point
+                                    && (en.visible !== false || this.showHidden));
+                                const pivot = pts.find((pt) => MathUtils.dist(pt.x, pt.y, w.x, w.y) < 8);
+                                let viseur = null, accroche = null;
+                                if (pivot) {
+                                    let seuil = this.colleAuPointTourne ? 30 : 15;
+                                    for (const pt of pts) {
+                                        if (pt === pivot) continue;
+                                        /* Un point sur l'axe même ne désigne aucune
+                                           direction : il n'y a rien à viser. */
+                                        const d = MathUtils.dist(pt.x, pt.y, w.x, w.y);
+                                        if (d < 20) continue;
+                                        const dir = Math.atan2(pt.y - w.y, pt.x - w.x);
+                                        for (const cible of [dir, dir + Math.PI]) {
+                                            const ecart = Math.abs(Math.atan2(Math.sin(newAngle - cible),
+                                                Math.cos(newAngle - cible)));
+                                            if (ecart >= Math.PI / 2) continue;
+                                            const px = d * Math.sin(ecart);
+                                            if (px < seuil) { seuil = px; accroche = cible; viseur = pt; }
+                                        }
+                                    }
+                                }
+                                if (accroche !== null) {
+                                    snappedAngle = accroche;
+                                    this.visualFeedbackPoint = { x: viseur.x, y: viseur.y };
+                                }
+                                this.colleAuPointTourne = accroche !== null;
                             }
                             /* Équerre posée sur la règle : en tournant, elle se colle
                                dès qu'elle approche de la direction de la règle ou de sa
@@ -36048,6 +36139,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             }
             handlePointerUp(e) {
                 if (this.isLocked) return;
+                this.desarmerCouronneLettres();
                 this.activePointers.delete(e.pointerId);
                 /* Le nom d'une droite qu'on vient de poser : rien d'autre à
                    faire, et surtout pas laisser l'outil courant croire qu'il
@@ -51391,7 +51483,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-06 · 13h';
+        window.GM_VERSION = '2026-12-06 · 15h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

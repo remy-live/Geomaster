@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent dix-sept entrées à ce jour, et presque autant de
+Cent dix-huit entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -26,6 +26,60 @@ une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
 
 ---
+
+### La règle qui pivote sur A et ne voit pas B
+
+*« Je pose 2 points A et B. Je mets la règle qui s'aimante sur le A, et quand
+je la tourne elle ne s'aimante pas sur le B. J'aimerais que ça le fasse. »* —
+*« La roue des points se met en route quand on appuie longtemps sur la lettre
+du point (sinon ça apparaît trop souvent). »*
+
+**Mesuré d'abord, le geste exact.** Règle posée par son zéro sur A, on prend la
+poignée et l'on balaie quarante-cinq degrés en quarante pas : le bord passe au
+plus près à **3,5 px de B** et poursuit sa route sans rien sentir. La cause est
+nette. L'aimant de rotation existait, mais il ne regarde que la **distance de
+la souris aux points** — et pendant qu'on tourne, la souris est à l'autre bout
+de la règle, sur la poignée, à quatre cents pixels de B. Il est fait pour
+*viser* un point avec le curseur, pas pour *pivoter* vers lui.
+
+**Deux mesures ont donné la forme de la correction.** Le zéro de la règle est
+son centre de rotation ; et c'est aussi le seul endroit où elle s'aimante sur
+un point — posée par son zéro sur A, elle s'y colle au pixel ; posée par son
+milieu, elle reste à 7 px et ne colle pas. Règle posée sur A, elle **pivote**
+donc autour de A, et la seule chose qu'on cherche alors est un second point.
+C'est tout ce que fait la règle nouvelle : quand un point est sous son zéro,
+tourner rabat le bord sur la direction d'un autre point.
+
+**L'écart se mesure en pixels au point visé, pas en degrés.** En degrés, un
+point lointain serait plus collant qu'un point proche — un demi-degré vaut
+quatre pixels à cinq cents et deux à deux cent cinquante — ce qu'aucune règle
+de bois ne fait. On attrape donc sous 15 px et l'on tient jusqu'à 30, les
+mêmes nombres que les deux autres aimants du logiciel. Mesuré : le dernier pas
+libre était à 23,4 px de B, le bord passe ensuite **par** B pendant cinq pas,
+et lâche à 30,4. La sonde tient les deux moitiés : un aimant qui ne lâche pas
+empêcherait de viser ailleurs.
+
+**Et la couronne de lettres demande maintenant qu'on insiste.** Une seule
+touche l'ouvrait, ce qui était juste tant que le mode tableau n'avait pas de
+crayon en main ; depuis, les lettres entourent les points qu'on vise, on les
+frôle en traçant, et la couronne venait couvrir la figure au milieu d'une
+construction — *« sinon ça apparaît trop souvent »*. C'est un appui long, le
+même geste que les touches de la barre : 450 ms, annulé par le moindre
+glissement de plus de dix pixels et par le relâché. Le geste bref n'appartient
+plus à la lettre : il retourne à la feuille, où il pose un point ou tire un
+trait **depuis** le point. Mesuré sur les trois gestes : appui de 120 ms, rien
+ne s'ouvre et la feuille porte toujours ses 17 objets ; appui de 700 ms, les
+vingt-six lettres paraissent ; glissement de 160 px parti de la lettre, rien ne
+s'ouvre et un segment naît. Quand l'appui long aboutit, le geste en cours est
+abandonné et les points qu'il a fait naître repartent avec lui : on demandait un
+nom, pas un point de plus.
+
+**La sonde s'est trompée de point pendant dix minutes.** Elle vidait la feuille
+puis rangeait l'équerre — et ranger un instrument laisse sa trace sur la
+feuille. Le « B » qu'elle mesurait était en réalité le A, décalé d'un rang, à
+zéro pixel du bord de la règle : elle annonçait fièrement quarante pas sur
+quarante. Elle range maintenant les instruments d'abord, vide ensuite, et
+désigne B par son nom et non par son rang.
 
 ### Le zéro d'un trait qui n'existe pas
 
