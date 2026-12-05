@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent seize entrées à ce jour, et presque autant de
+Cent dix-sept entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -26,6 +26,44 @@ une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
 
 ---
+
+### Le zéro d'un trait qui n'existe pas
+
+*« J'ai trouvé un petit bug : quand tu poses un point, le 0,0 de la règle
+s'affiche puis disparaît. »*
+
+Mesuré avant de chercher, en espionnant ce que la toile **écrit** : le doigt
+posé sans bouger, elle portait `0.0` dans sa petite boîte blanche, juste
+au-dessus du point ; au relâché, plus rien. Ce n'était pas la règle — la règle
+d'aide avait été retirée du mode tableau l'avant-veille, et la sonde confirme
+qu'aucune de ses douze graduations ne paraît plus. **C'est la longueur du trait
+en cours**, celle qu'on lit au milieu du segment pendant qu'on le tire. Posée
+au milieu d'un segment de longueur nulle, elle s'écrit sur le point lui-même,
+et elle annonce zéro.
+
+Le défaut n'est pas l'affichage d'un zéro : c'est qu'**il parle d'un trait qui
+n'existera pas**. Le logiciel sait déjà où est la frontière — au relâché, sous
+dix pixels, le geste pose un point et ne trace rien. Le nombre, lui, ne
+connaissait pas cette frontière et se mettait à parler dès le premier pixel. Le
+seuil est maintenant écrit **une seule fois**, sous le nom `GM_SEUIL_TRACE`, et
+les deux endroits s'y réfèrent : une seconde valeur ailleurs aurait fini par
+s'en écarter, et l'on serait revenu au même mensonge, décalé de trois pixels.
+
+**La sonde ne mesure pas le seuil**, ce qui ne ferait que recopier le code.
+Elle mesure l'**accord** entre ce qu'on lit pendant le geste et ce que le geste
+laisse, geste par geste : 0 px → rien / point · 6 px → rien / point · 20 px →
+« 0.4 » / segment · 300 px → « 6.0 » / segment. Un nombre affiché sans segment
+au bout est un mensonge ; un segment tracé sans son nombre serait une perte. Les
+deux moitiés comptent. Contre la version d'avant : **« 0.0 » / point** aux deux
+premiers gestes, deux rouges.
+
+Le séparateur décimal, lui, n'a pas bougé — et c'est une correction que je
+n'ai **pas** faite après l'avoir mesurée. Ce nombre s'écrit avec un point là où
+le reste du logiciel écrit une virgule, ce qui se voit. Mais le segment **posé**
+affiche `10.0` lui aussi : mettre une virgule au nombre lu pendant le geste
+l'aurait fait diverger de celui qu'on lit après, c'est-à-dire exactement la
+règle que le commentaire de cette ligne-là défend depuis des mois. Le point et
+la virgule se corrigeront ensemble, ou pas du tout.
 
 ### Douze appuis pour une figure de dix-neuf objets
 

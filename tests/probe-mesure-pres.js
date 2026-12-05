@@ -332,6 +332,63 @@ const ck = (n, ok, d) => { console.log(`  ${ok ? '\x1b[32m✓\x1b[0m' : '\x1b[31
        fantaisie === null || fantaisie === undefined, String(fantaisie));
     await page.evaluate(() => { try { localStorage.removeItem('gm_unite'); } catch (e) { void e; } });
 
+    /* ================================================================
+       PAS DE NOMBRE AVANT QU'IL Y AIT UN TRAIT.
+       « Quand tu poses un point, le 0,0 de la règle s'affiche puis
+         disparaît. »
+       Mesuré : le doigt posé sans bouger, la toile portait « 0.0 » dans sa
+       petite boîte blanche, juste au-dessus du point, puis plus rien au
+       relâché. Ce n'était pas la règle — c'est la LONGUEUR du trait en
+       cours, lue au milieu d'un segment qui n'existe pas encore, et qui
+       n'existera pas : sous le seuil, le relâché pose un point.
+       LA SONDE NE MESURE PAS UN SEUIL, elle mesure l'ACCORD entre ce qu'on
+       lit pendant le geste et ce que le geste laisse : un nombre affiché
+       sans segment au bout est un mensonge, et un segment tracé sans son
+       nombre serait une perte. On compte les deux, geste par geste.
+       ================================================================ */
+    console.log('\n=== pas de nombre avant qu\'il y ait un trait ===');
+    const gestes = [];
+    for (const dx of [0, 6, 20, 300]) {
+        await page.evaluate(() => {
+            const a = window.app;
+            const m = document.getElementById('customModal'); if (m) m.style.display = 'none';
+            a.checkAutoSave = () => {};
+            a.entities = []; a.historyPast = []; a.historyFuture = [];
+            a.view = { x: 0, y: 0, zoom: 1 };
+            a.setTool('segment');
+            a.render();
+            /* L'ESPION EST POSÉ À CHAQUE TOUR : on note ce que la toile ÉCRIT,
+               on n'empêche rien de s'écrire. */
+            const c = a.ctx;
+            if (!c.__vrai) { c.__vrai = c.fillText.bind(c);
+                c.fillText = function (t, x, y) { window.__t.push(String(t)); return c.__vrai(t, x, y); }; }
+            window.__t = [];
+        });
+        await page.mouse.move(400, 380);
+        await page.waitForTimeout(60);
+        await page.mouse.down();
+        for (let k = 1; k <= 6; k++) { await page.mouse.move(400 + dx * k / 6, 380); await page.waitForTimeout(25); }
+        const pendant = await page.evaluate(() => {
+            window.__t = []; window.app.render();
+            /* le nombre de la mesure : un décimal. Les graduations de la règle
+               d'aide sont des entiers, et ce n'est pas elles qu'on compte. */
+            return window.__t.filter((t) => /^\d+\.\d$/.test(t));
+        });
+        await page.mouse.up();
+        await page.waitForTimeout(200);
+        const laisse = await page.evaluate(() =>
+            window.app.entities.some((e) => e.constructor && e.constructor.name === 'Segment'));
+        gestes.push({ dx, nombre: pendant[0] || null, segment: laisse });
+    }
+    const dit = gestes.map((g) => `${g.dx} px → ${g.nombre ? '« ' + g.nombre + ' »' : 'rien'}`
+        + (g.segment ? ' / segment' : ' / point')).join(' · ');
+    ck('un appui qui ne trace rien n\'\u00e9crit aucune longueur',
+       gestes[0].nombre === null && gestes[0].segment === false, dit);
+    ck('et un vrai trac\u00e9 \u00e9crit toujours la sienne',
+       gestes[3].nombre !== null && gestes[3].segment === true, dit);
+    ck('le nombre lu et le trait laiss\u00e9 vont toujours ensemble',
+       gestes.every((g) => (g.nombre !== null) === g.segment), dit);
+
     ck('aucune erreur JS', errs.length === 0, errs[0] || '');
     await nav.close();
     console.log(`\n${fail ? `=== ${fail} échec(s) ===` : '=== tout passe ==='}`);

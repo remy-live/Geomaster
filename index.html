@@ -13565,6 +13565,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            long met un crayon en pointillés et l'y LAISSE — un crayon de
            construction reste un crayon de construction.
            ================================================================== */
+        /* LA FRONTIÈRE ENTRE UN POINT POSÉ ET UN TRAIT TRACÉ. Sous ce
+           nombre de pixels, le geste pose un point et ne trace rien : c'est le
+           logiciel qui le décide, au relâché. Écrite ici une seule fois, parce
+           qu'une seconde valeur ailleurs finirait par s'en écarter — et le
+           nombre lu pendant le geste annoncerait un trait qui ne naîtra pas. */
+        const GM_SEUIL_TRACE = 10;
+
         const GM_CRAYONS = [
             { nom: 'Crayon gris', couleur: '#7f8c8d', epaisseur: 2 },
             { nom: 'Feutre noir', couleur: '#333333', epaisseur: 3 },
@@ -31750,13 +31757,24 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         }
                     }
 
-                    if (this.currentTool === 'segment') {
+                    /* PAS DE MESURE AVANT QU'IL Y AIT UN TRAIT. « Quand tu poses
+                       un point, le 0,0 de la règle s'affiche puis disparaît. »
+                       Mesuré : le doigt posé sans bouger, la toile portait
+                       « 0.0 » dans sa petite boîte blanche, juste au-dessus du
+                       point, puis plus rien au relâché. Ce n'était pas la règle :
+                       c'est la LONGUEUR du trait en cours, lue au milieu d'un
+                       segment qui n'existe pas encore — et qui n'existera pas,
+                       puisque sous GM_SEUIL_TRACE le relâché pose un point et ne
+                       trace rien. Le nombre ne paraît donc qu'au-delà de la
+                       même frontière : un seul seuil, pas deux. */
+                    const distTrace = MathUtils.dist(start.x, start.y, end.x, end.y);
+                    if (this.currentTool === 'segment' && distTrace > GM_SEUIL_TRACE) {
                         /* CE QU'ON LIT EN TRAÇANT DOIT ÊTRE CE QU'ON LIRA APRÈS.
                            Sur cahier, ce nombre disait 5,0 là où le trait posé
                            annonçait 4,0 et où l'équerre gravait 4 : trois
                            réponses pour un seul trait, et c'est celle-ci qu'on
                            regarde pendant le geste. */
-                        const dist = MathUtils.dist(start.x, start.y, end.x, end.y);
+                        const dist = distTrace;
                         const val = gmCm(dist).toFixed(1);
                         const mx = (start.x + end.x) / 2;
                         const my = (start.y + end.y) / 2;
@@ -36403,7 +36421,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 if (['segment', 'ray', 'line', 'circle', 'line_clean'].includes(this.currentTool) && this.isDraggingCreation && this.creationStartPoint) {
                     const dist = Math.sqrt((this.mousePos.x - this.creationStartPoint.x) ** 2 + (this.mousePos.y - this.creationStartPoint.y) ** 2);
-                    if (dist > 10) {
+                    if (dist > GM_SEUIL_TRACE) {
                         const countBefore = this.entities.length;
                         const endPoint = this.createPointAt(this.mousePos.x, this.mousePos.y);
                         /* LE POINT D'ARRIVÉE SE TROUVE AU BOUT DU TRAIT, LÀ AUSSI.
@@ -51373,7 +51391,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-06 · 11h';
+        window.GM_VERSION = '2026-12-06 · 13h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
