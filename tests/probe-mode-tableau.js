@@ -959,22 +959,26 @@ const ck = (nom, ok, detail) => {
        l1.boucle === true && l1.allumee === true && l1.joue === true
        && l1.a === 0 && l1.b === plan.n,
        `boucle de ${l1.a} à ${l1.b}, touche allumée : ${l1.allumee}, en lecture : ${l1.joue}`);
-    /* On tire la borne de fin : le passage se resserre, pour de vrai. */
-    const l2 = await page.evaluate((cible) => {
+    /* On tire la borne de fin : le passage se resserre, pour de vrai.
+       LE CURSEUR PORTE DES CRANS D'ÉTAPE, pas des numéros d'objet : on lui
+       donne le RANG de la borne visée, et l'on vérifie que la figure, elle,
+       s'arrête bien sur l'OBJET de cette borne. */
+    const l2 = await page.evaluate((rang) => {
         const f = document.getElementById('gmTbFin');
         if (!f) return { b: null };
-        f.value = String(cible);
+        f.value = String(rang);
         f.dispatchEvent(new Event('input', { bubbles: true }));
         return { b: window.app.loopEndIndex, a: window.app.loopStartIndex,
                  ecrit: f.value };
-    }, plan.bornes[1]);
+    }, 1);
     ck('tirer la borne de fin resserre le passage', l2.b === plan.bornes[1],
        `fin ${JSON.stringify(l2)}`);
     /* Et une borne ne passe pas l'autre : on pousse celle qu'on ne tient pas. */
     const l3 = await page.evaluate(() => {
         const d = document.getElementById('gmTbDebut');
         if (!d) return { a: null, b: null };
-        d.value = String(window.app.loopEndIndex + 3);
+        const f2 = document.getElementById('gmTbFin');
+        d.value = String((parseInt(f2.value, 10) | 0) + 3);
         d.dispatchEvent(new Event('input', { bubbles: true }));
         return { a: window.app.loopStartIndex, b: window.app.loopEndIndex };
     });
@@ -995,17 +999,22 @@ const ck = (nom, ok, detail) => {
         a.loopStartIndex = 0; a.loopEndIndex = n;
         if (a.majTableau) a.majTableau(true);
     }, plan.n);
-    const glisse = await page.evaluate((cible) => {
+    const glisse = await page.evaluate((rang) => {
         const c = document.getElementById('gmTbDebut');
         if (!c) return { i: null, max: null };
-        c.value = String(cible);
+        c.value = String(rang);
         c.dispatchEvent(new Event('input', { bubbles: true }));
         const a = window.app;
         return { i: a.replayIndex, max: c.max, a: a.loopStartIndex };
-    }, plan.bornes[1]);
+    }, 1);
+    /* ET LE CURSEUR EST GRADUÉ EN ÉTAPES. « Le player avec le trait et les
+       disques du slider c'est bizarre » : il allait de 0 au nombre d'OBJETS,
+       soit quatre-vingt-dix positions pour douze étapes sur sa figure. */
     ck('tirer la poignée de début ramène la figure à cette étape',
-       glisse.i === plan.bornes[1] && String(glisse.max) === String(plan.n),
-       `étape ${glisse.i}, curseur gradué jusqu'à ${glisse.max} pour ${plan.n} objets`);
+       glisse.i === plan.bornes[1]
+       && String(glisse.max) === String(plan.bornes.length - 1),
+       `étape ${glisse.i}, curseur gradué jusqu'à ${glisse.max} pour `
+       + `${plan.bornes.length - 1} crans et ${plan.n} objets`);
     /* « LE PLAY NE FONCTIONNE PAS ENTRE LES CRANS DU SWITCH. » On pose les
        deux poignées sur un passage, on appuie sur ▶ — et la lecture repartait
        de là où elle en était, jusqu'à l'étape suivante, sans rien savoir des
@@ -1241,6 +1250,170 @@ const ck = (nom, ok, detail) => {
         !!document.querySelector('#gmCouronne.ouverte'));
     ck('hors du tableau, un appui long sur la lettre n\'ouvre pas la couronne',
        horsCouronne === false, `couronne ouverte : ${horsCouronne}`);
+
+    /* ==================================================================
+       17. UNE SEULE RANGÉE, À TOUTES LES LARGEURS.
+
+       « On reste sur une rangée. » Mesuré avant la correction : à 1400 la barre
+       tenait sur une rangée de 79 px, mais à 1280, 1024 et 900 elle s'enroulait
+       sur deux (139 px) et à 768 sur trois (199 px) — un cinquième de l'écran
+       mangé par la trousse. Elle ne débordait pas : elle se repliait, et c'est
+       la feuille qui payait.
+
+       On ne croit pas une règle CSS sur parole : on compte les ORDONNÉES
+       DISTINCTES des vingt touches. Deux ordonnées, deux rangées. Et l'on
+       mesure aussi la cible du doigt, parce qu'une rangée obtenue avec des
+       touches de 24 px serait une rangée perdue.
+       ================================================================== */
+    console.log('\n=== 17. la barre tient sur une rangée, de 1920 à 900 ===');
+    await clicTb('#btn-tableau');
+    await page.waitForTimeout(200);
+    const rangeesA = [];
+    for (const L of [1920, 1400, 1280, 1100, 1024, 960, 900]) {
+        await page.setViewportSize({ width: L, height: 900 });
+        await page.waitForTimeout(220);
+        rangeesA.push(await page.evaluate((largeur) => {
+            const bar = document.getElementById('gmTableauBarre');
+            if (!bar) return { largeur, rangees: -1, cible: 0 };
+            const bt = Array.from(bar.querySelectorAll('button'));
+            const hauts = Array.from(new Set(bt.map((k) => Math.round(k.getBoundingClientRect().top))));
+            const cible = Math.min.apply(null, bt.map((k) => Math.round(k.getBoundingClientRect().height)));
+            const der = bt[bt.length - 1].getBoundingClientRect();
+            const prem = bt[0].getBoundingClientRect();
+            return { largeur, rangees: hauts.length, cible, boutons: bt.length,
+                     deborde: der.right > window.innerWidth + 1 || prem.left < -1 };
+        }, L));
+    }
+    rangeesA.forEach((r) => {
+        ck(`${r.largeur} px : une seule rangée`, r.rangees === 1,
+           `${r.rangees} rangée(s), ${r.boutons} touches de ${r.cible} px`);
+    });
+    ck('et rien ne déborde de l\'écran à aucune de ces largeurs',
+       rangeesA.every((r) => r.deborde === false),
+       rangeesA.filter((r) => r.deborde).map((r) => r.largeur).join(', ') || 'aucun débordement');
+    /* LA CIBLE RESTE PRENABLE. 44 px est la limite basse d'une cible tactile ;
+       en dessous de 1060 px de fenêtre on descend plus bas, et c'est un choix
+       assumé — mais jamais sous 36. */
+    const cibles = rangeesA.map((r) => r.cible);
+    ck('la touche ne descend jamais sous 36 px', Math.min.apply(null, cibles) >= 36,
+       cibles.join(' / ') + ' px');
+    ck('et elle tient 44 px tant que la fenêtre fait 1100 px ou plus',
+       rangeesA.filter((r) => r.largeur >= 1100).every((r) => r.cible >= 44),
+       rangeesA.filter((r) => r.largeur >= 1100).map((r) => r.largeur + ':' + r.cible).join(' '));
+    await page.setViewportSize({ width: 1400, height: 950 });
+    await page.waitForTimeout(220);
+
+    /* ==================================================================
+       18. LE CURSEUR DU REJEU COMPTE LES ÉTAPES, PAS LES OBJETS.
+
+       « Le player avec le trait et les disques du slider c'est bizarre. »
+       Mesuré avant : sur une figure de 89 objets à 12 étapes, le curseur allait
+       de 0 à 89 par pas de 1 — quatre-vingt-dix positions pour douze étapes. On
+       tirait le disque sur huit crans sans que rien ne bouge, puis la figure
+       sautait. Et la tête de lecture, un trait de 4 px, se garait AU REPOS sur
+       le disque de droite : on la prenait pour un défaut d'affichage.
+
+       La sonde pose une figure dont elle connaît les étapes, puis vérifie
+       trois choses qu'on ne peut pas confondre : la course du curseur, le fait
+       que CHAQUE cran amène la figure à un état DIFFÉRENT, et la tête — cachée
+       quand la figure est entière et qu'on ne joue pas, visible et mobile
+       pendant la lecture.
+       ================================================================== */
+    console.log('\n=== 18. le curseur du rejeu compte les étapes ===');
+    await page.evaluate(() => {
+        const a = window.app;
+        a.entities = [];
+        for (let i = 0; i < 12; i++) a.createPointAt(260 + i * 50, 320);
+        a.stepInstructions = { 3: 'un', 6: 'deux', 9: 'trois' };
+        a.loopStartIndex = 0;
+        a.loopEndIndex = a.entities.length;
+        a.replayIndex = null;
+        a.render();
+    });
+    await page.waitForTimeout(150);
+    /* On ouvre les réglages SANS appuyer sur ▶ : un appui bref lit une étape,
+       et la sonde mesurerait une tête de lecture allumée pour cette lecture-là
+       au lieu de l'état de repos. */
+    await page.evaluate(() => { window.app.ouvrirModaleRejeu(); });
+    await page.waitForTimeout(300);
+    const rj = () => page.evaluate(() => {
+        const d = document.getElementById('gmTbDebut');
+        const cr = document.getElementById('gmRjCrans');
+        const t = document.getElementById('gmRjTete');
+        return {
+            bornes: window.app.bornesEtapes(),
+            objets: window.app.entities.length,
+            max: d ? d.max : null,
+            crans: cr ? cr.childElementCount : -1,
+            tete: t ? (getComputedStyle(t).display !== 'none') : null,
+            teteX: t ? Math.round(t.getBoundingClientRect().left) : null,
+            ouverte: !!document.querySelector('#gmRejeuModale.ouverte')
+        };
+    });
+    const r18 = await rj();
+    ck('la figure a bien cinq bornes pour douze objets',
+       r18.bornes.length === 5 && r18.objets === 12,
+       `bornes ${JSON.stringify(r18.bornes)} pour ${r18.objets} objets`);
+    ck('le curseur va de 0 à 4, pas de 0 à 12',
+       r18.max === String(r18.bornes.length - 1),
+       `max = ${r18.max} (il faut ${r18.bornes.length - 1})`);
+    ck('et la piste porte un cran par étape', r18.crans === r18.bornes.length,
+       `${r18.crans} cran(s) pour ${r18.bornes.length} étapes`);
+    /* CHAQUE CRAN DÉPLACE VRAIMENT LA FIGURE. C'est la mesure qui compte : un
+       curseur juste en apparence mais qui rendrait deux fois le même état
+       n'aurait rien réglé. La dernière position du début est réservée — le
+       début ne peut pas être la fin — on compare donc les crans 0 à 3. */
+    const etats = await page.evaluate(() => {
+        const d = document.getElementById('gmTbDebut');
+        const vus = [];
+        for (let r = 0; r <= 3; r++) {
+            d.value = String(r);
+            d.dispatchEvent(new Event('input', { bubbles: true }));
+            vus.push(window.app.replayIndex);
+        }
+        return vus;
+    });
+    ck('chaque cran amène la figure à un état différent',
+       new Set(etats).size === etats.length,
+       `états atteints : ${JSON.stringify(etats)}`);
+    /* LA TÊTE DE LECTURE. Les deux moitiés comptent : cachée au repos sur une
+       figure entière, visible ET MOBILE pendant la lecture. */
+    await page.evaluate(() => {
+        const a = window.app;
+        if (a.isPlaying) a.pauseAnimation();
+        a.playbackSpeed = 400;
+        a.loopStartIndex = 0;
+        a.loopEndIndex = a.entities.length;
+        a.passageChoisiTableau = false;
+        a.replayIndex = null;
+        a.ouvrirModaleRejeu();
+        a.majTableau(true);
+    });
+    await page.waitForTimeout(250);
+    const repos = await rj();
+    ck('au repos, sur une figure entière, la tête ne se voit pas',
+       repos.tete === false && repos.ouverte === true,
+       `visible : ${repos.tete}, réglages ouverts : ${repos.ouverte}`);
+    await page.evaluate(() => {
+        const a = window.app;
+        a.replayIndex = 0;
+        a.fastForward(0);
+        a.lireToutTableau();
+        a.ouvrirModaleRejeu();
+    });
+    await page.waitForTimeout(600);
+    const lec1 = await rj();
+    await page.waitForTimeout(1600);
+    const lec2 = await rj();
+    ck('pendant la lecture, elle se voit', lec1.tete === true && lec2.tete === true,
+       `${lec1.tete} puis ${lec2.tete}`);
+    ck('et elle avance', lec2.teteX > lec1.teteX,
+       `x = ${lec1.teteX} puis ${lec2.teteX}`);
+    await page.evaluate(() => { if (window.app.isPlaying) window.app.pauseAnimation(); });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
 
     console.log('\n=== 16. Échap est la sortie de secours ===');
     await clicTb('#btn-tableau');

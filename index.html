@@ -8379,6 +8379,57 @@
            bas ». Elle est donc posée d'un bord à l'autre, comme la réglette
            où l'on range vraiment ses instruments — et la feuille s'arrête
            nettement au-dessus, au lieu de passer dessous. */
+        /* ======================================================================
+           UNE SEULE RANGÉE, À TOUTES LES LARGEURS. Mesuré avant : à 1400 la
+           barre tient sur une rangée de 79 px, mais à 1280, 1024 et 900 elle
+           s'enroule sur deux (139 px), et à 768 sur trois (199 px) — un
+           cinquième de l'écran mangé par la trousse. Elle ne débordait pas :
+           elle se repliait, et c'est la feuille qui payait.
+
+           Les touches rétrécissent donc par paliers plutôt que la barre ne
+           s'enroule. La cible du doigt reste à 44 px — la limite basse d'une
+           cible tactile — jusqu'à 1000 px de fenêtre ; en dessous on descend à
+           40, parce qu'un écran de cette taille se pilote à la souris et
+           qu'une rangée de 40 px vaut mieux que trois rangées de 54.
+           ====================================================================== */
+        body.gm-tableau {
+            --tb-touche: 54px;
+            --tb-ecart: 6px;
+            --tb-icone: 30px;
+        }
+
+        @media (max-width: 1340px) {
+            body.gm-tableau {
+                --tb-touche: 48px;
+                --tb-ecart: 4px;
+                --tb-icone: 27px;
+            }
+        }
+
+        @media (max-width: 1160px) {
+            body.gm-tableau {
+                --tb-touche: 44px;
+                --tb-ecart: 3px;
+                --tb-icone: 25px;
+            }
+        }
+
+        @media (max-width: 1060px) {
+            body.gm-tableau {
+                --tb-touche: 40px;
+                --tb-ecart: 2px;
+                --tb-icone: 23px;
+            }
+        }
+
+        @media (max-width: 960px) {
+            body.gm-tableau {
+                --tb-touche: 36px;
+                --tb-ecart: 2px;
+                --tb-icone: 21px;
+            }
+        }
+
         body.gm-tableau #gmTableauBarre {
             display: flex;
             position: fixed;
@@ -8388,7 +8439,7 @@
             z-index: 10040;
             align-items: center;
             justify-content: center;
-            gap: 6px;
+            gap: var(--tb-ecart, 6px);
             padding: 12px 14px;
             background: rgba(255, 255, 255, .96);
             border-top: 1px solid #dbe2ea;
@@ -8399,14 +8450,14 @@
         .gm-tb-groupe {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: var(--tb-ecart, 6px);
         }
 
         .gm-tb-rangee {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 6px;
+            gap: var(--tb-ecart, 6px);
             width: 100%;
             flex-wrap: wrap;
         }
@@ -8484,7 +8535,7 @@
 
         .gm-tb-separateur {
             width: 1px;
-            height: 44px;
+            height: calc(var(--tb-touche, 54px) - 10px);
             background: #dbe2ea;
         }
 
@@ -8552,8 +8603,34 @@
            avalerait tous les appuis et l'autre serait intouchable. */
         .gm-rj-piste {
             position: relative;
-            height: 34px;
+            height: 42px;
             margin: 0 6px 14px;
+        }
+
+        /* LES CRANS DISENT OÙ LA FIGURE S'ARRÊTE. Un cran par étape, sous le
+           rail : sans eux, le curseur promet des positions qui ne mènent nulle
+           part. On ne les dessine qu'en dessous de vingt-cinq — au-delà ils se
+           touchent et ne disent plus rien. */
+        .gm-rj-crans {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 26px;
+            height: 7px;
+            pointer-events: none;
+        }
+
+        .gm-rj-cran {
+            position: absolute;
+            width: 2px;
+            height: 7px;
+            margin-left: -1px;
+            border-radius: 1px;
+            background: #94a3b8;
+        }
+
+        .gm-rj-cran.dedans {
+            background: #0f172a;
         }
 
         .gm-rj-rail,
@@ -8574,14 +8651,39 @@
             background: #bfd4ea;
         }
 
+        /* LA TÊTE DE LECTURE SE VOIT, ET SEULEMENT QUAND ELLE A UN SENS.
+           Mesuré avant : au repos elle se garait à 491 px alors que le rail
+           finit à 493 — collée au disque de droite, on la prenait pour un
+           défaut d'affichage. Elle disparaît donc quand la figure est entière
+           et que rien ne joue, et pendant la lecture elle se voit de loin :
+           orange sur un rail bleu, cernée de blanc, avec sa pointe au-dessus.
+           Orange et bleu diffèrent aussi par la clarté, pas seulement par la
+           teinte. */
         .gm-rj-tete {
+            display: none;
             position: absolute;
-            top: 4px;
-            width: 4px;
-            height: 26px;
-            margin-left: -2px;
-            border-radius: 2px;
-            background: #0f172a;
+            top: 2px;
+            width: 5px;
+            height: 30px;
+            margin-left: -2.5px;
+            border-radius: 3px;
+            background: #c2410c;
+            box-shadow: 0 0 0 2px #fff, 0 1px 6px rgba(15, 23, 42, .35);
+        }
+
+        body.gm-tableau #gmRejeuModale .gm-rj-tete.lit {
+            display: block;
+        }
+
+        .gm-rj-tete::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: -8px;
+            margin-left: -6px;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-top: 8px solid #c2410c;
         }
 
         body.gm-tableau #gmRejeuModale .gm-rj-curseur {
@@ -8630,6 +8732,20 @@
         body.gm-tableau #gmRejeuModale .gm-rj-curseur::-moz-range-track {
             height: 34px;
             background: transparent;
+        }
+
+        /* DEUX DISQUES QU'ON DISTINGUE. Ils étaient identiques : rien ne disait
+           lequel était le début. Le début est creux, la fin est pleine — une
+           différence de clarté, qui se voit aussi de loin et en noir et
+           blanc. */
+        body.gm-tableau #gmRejeuModale #gmTbDebut::-webkit-slider-thumb {
+            background: #fff;
+            border: 3px solid #1e63a8;
+        }
+
+        body.gm-tableau #gmRejeuModale #gmTbDebut::-moz-range-thumb {
+            background: #fff;
+            border: 3px solid #1e63a8;
         }
 
         .gm-rj-reglages {
@@ -8779,11 +8895,11 @@
         }
 
         body.gm-tableau #gmTableauBarre button {
-            min-width: 54px;
-            height: 54px;
+            min-width: var(--tb-touche, 54px);
+            height: var(--tb-touche, 54px);
             padding: 0 10px;
             font-family: inherit;
-            font-size: 24px;
+            font-size: calc(var(--tb-icone, 30px) * 0.8);
             color: #0f172a;
             background: #fff;
             border: 1px solid #cbd5e1;
@@ -8802,9 +8918,9 @@
            ne descend pas plus bas : 54 px, c'est encore deux fois la pulpe. */
         body.gm-tableau #gmTableauBarre .gm-tb-outil,
         body.gm-tableau #gmTableauBarre .gm-tb-crayon {
-            width: 54px;
-            min-width: 54px;
-            height: 54px;
+            width: var(--tb-touche, 54px);
+            min-width: var(--tb-touche, 54px);
+            height: var(--tb-touche, 54px);
             padding: 0;
             display: flex;
             flex-direction: column;
@@ -8821,13 +8937,13 @@
         }
 
         body.gm-tableau #gmTableauBarre .gm-tb-outil svg {
-            width: 30px;
-            height: 30px;
+            width: var(--tb-icone, 30px);
+            height: var(--tb-icone, 30px);
         }
 
         body.gm-tableau #gmTableauBarre .gm-crayon-mine {
-            width: 26px;
-            height: 26px;
+            width: calc(var(--tb-icone, 30px) * 0.87);
+            height: calc(var(--tb-icone, 30px) * 0.87);
         }
 
         /* L'ÉCHANTILLON DIT LE TRAIT, pas une idée du trait : il est tracé à la
@@ -8835,8 +8951,8 @@
            quand l'appui long change le crayon. C'est la seule façon de voir, à
            trois mètres, ce qu'on tient. */
         body.gm-tableau #gmTableauBarre .gm-crayon-trait {
-            width: 38px;
-            height: 8px;
+            width: calc(var(--tb-touche, 54px) * 0.70);
+            height: calc(var(--tb-touche, 54px) * 0.15);
         }
 
         /* Ce qu'on tient, et ce qui est sorti : même marque pour les deux. */
@@ -8853,7 +8969,7 @@
         }
 
         body.gm-tableau #gmTableauBarre #gmTbQuitter {
-            font-size: 20px;
+            font-size: calc(var(--tb-icone, 30px) * 0.67);
             color: #fff;
             background: #0f172a;
             border-color: #0f172a;
@@ -24538,13 +24654,30 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 });
                 const deb = document.getElementById('gmTbDebut');
                 const fin = document.getElementById('gmTbFin');
+                /* LES DEUX POIGNÉES SE LISENT ENSEMBLE. Elles portent des CRANS
+                   d'étape, pas des numéros d'objet : on relit donc les deux au
+                   moment du geste, on les empêche de se croiser dans ce
+                   repère-là, et l'on redescend vers les objets au dernier
+                   moment. */
+                const bougerBorne = (tenu) => {
+                    const b = this.bornesEtapes();
+                    const m = Math.max(1, b.length - 1);
+                    let ra = Math.max(0, Math.min(m, parseInt(deb.value, 10) | 0));
+                    let rb = Math.max(0, Math.min(m, parseInt(fin.value, 10) | 0));
+                    if (ra >= rb) {
+                        if (tenu === 'debut') rb = Math.min(m, ra + 1);
+                        else ra = Math.max(0, rb - 1);
+                    }
+                    if (ra >= rb) { ra = Math.max(0, m - 1); rb = m; }
+                    return this.bornesTableau(b[ra], b[rb], tenu);
+                };
                 if (deb && !deb.dataset.branche) {
                     deb.dataset.branche = '1';
-                    deb.addEventListener('input', () => this.bornesTableau(parseInt(deb.value, 10), null));
+                    deb.addEventListener('input', () => bougerBorne('debut'));
                 }
                 if (fin && !fin.dataset.branche) {
                     fin.dataset.branche = '1';
-                    fin.addEventListener('input', () => this.bornesTableau(null, parseInt(fin.value, 10)));
+                    fin.addEventListener('input', () => bougerBorne('fin'));
                 }
                 return true;
             }
@@ -24754,7 +24887,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.render();
                 return i;
             }
-            bornesTableau(debut, fin) {
+            bornesTableau(debut, fin, tenu) {
                 const n = this.entities.length;
                 let a = (debut === null || debut === undefined) ? (this.loopStartIndex | 0) : (debut | 0);
                 let b = (fin === null || fin === undefined) ? (this.loopEndIndex | 0) : (fin | 0);
@@ -24774,8 +24907,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    si l'on tient la fin. Sans cela on choisit un passage à
                    l'aveugle, et les deux poignées ne servent plus qu'à poser
                    deux nombres. */
-                const vise = (debut !== null && debut !== undefined) ? a : b;
+                const vise = (tenu === 'debut') ? a
+                    : (tenu === 'fin') ? b
+                        : ((debut !== null && debut !== undefined) ? a : b);
                 if (this.replayIndex !== vise) {
+                    /* ON ÉTEINT L'ANIMATION EN COURS AVANT DE REMBOBINER, comme
+                       le fait le pas-à-pas. Sans cela le drapeau d'animation
+                       d'instrument survit au saut, et la lecture suivante
+                       reprend en croyant qu'un instrument se déplace — alors
+                       que l'objet sous la main est devenu un point. Mesuré : la
+                       lecture d'un passage restait figée sur place, le ▶ allumé
+                       et la figure immobile. */
+                    this.isToolAnimating = false;
+                    this.waitEndTime = 0;
                     this.replayIndex = vise;
                     this.fastForward(vise);
                 }
@@ -24933,25 +25077,69 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (deb && fin) {
                     const a0 = Math.max(0, Math.min(n, this.loopStartIndex | 0));
                     const b0 = (this.loopEndIndex > 0) ? Math.min(n, this.loopEndIndex) : n;
-                    if (deb.max !== String(n)) deb.max = String(Math.max(1, n));
-                    if (fin.max !== String(n)) fin.max = String(Math.max(1, n));
-                    if (deb.value !== String(a0)) deb.value = String(a0);
-                    if (fin.value !== String(b0)) fin.value = String(b0);
+                    /* LE CURSEUR COMPTE LES ÉTAPES, PAS LES OBJETS. Mesuré
+                       avant sur une figure de 89 objets : elle a douze étapes,
+                       et le curseur offrait quatre-vingt-dix positions. On
+                       tirait le disque sur huit crans sans que rien ne bouge,
+                       puis la figure sautait. Il indexe donc les bornes :
+                       chaque position déplace vraiment la figure. */
+                    const bornes = this.bornesEtapes();
+                    const m = Math.max(1, bornes.length - 1);
+                    const rangDe = (v) => {
+                        let r = 0;
+                        for (let i = 0; i < bornes.length; i++) if (bornes[i] <= v) r = i;
+                        return r;
+                    };
+                    const ra = rangDe(a0);
+                    const rb = rangDe(b0);
+                    if (deb.max !== String(m)) deb.max = String(m);
+                    if (fin.max !== String(m)) fin.max = String(m);
+                    if (deb.value !== String(ra)) deb.value = String(ra);
+                    if (fin.value !== String(rb)) fin.value = String(rb);
                     const dv = document.getElementById('gmRjDebutVal');
                     const fv = document.getElementById('gmRjFinVal');
-                    if (dv) dv.textContent = String(a0);
-                    if (fv) fv.textContent = (b0 >= n) ? 'la fin' : String(b0);
-                    /* La zone retenue et la tête de lecture se dessinent EN
-                       POURCENTAGE de la piste : c'est la seule façon qu'elles
-                       restent sur les poignées quand la fenêtre change. */
-                    const pc = (v) => (n > 0 ? (v / n) * 100 : 0);
+                    if (dv) dv.textContent = String(ra);
+                    if (fv) fv.textContent = (b0 >= n) ? 'la fin' : String(rb);
+                    /* La zone retenue, les crans et la tête de lecture se
+                       dessinent EN POURCENTAGE de la piste, dans le repère des
+                       crans : c'est la seule façon qu'ils restent sur les
+                       poignées quand la fenêtre change. */
+                    const pc = (r) => (m > 0 ? (r / m) * 100 : 0);
                     const zone = document.getElementById('gmRjZone');
                     if (zone) {
-                        zone.style.left = pc(a0) + '%';
-                        zone.style.width = Math.max(0, pc(b0) - pc(a0)) + '%';
+                        zone.style.left = pc(ra) + '%';
+                        zone.style.width = Math.max(0, pc(rb) - pc(ra)) + '%';
+                    }
+                    const crans = document.getElementById('gmRjCrans');
+                    if (crans) {
+                        const voulu = (bornes.length <= 24) ? bornes.length : 0;
+                        if (crans.dataset.crans !== String(voulu) + '/' + String(m)) {
+                            crans.dataset.crans = String(voulu) + '/' + String(m);
+                            crans.textContent = '';
+                            for (let i = 0; i < voulu; i++) {
+                                const c = document.createElement('div');
+                                c.className = 'gm-rj-cran';
+                                c.style.left = pc(i) + '%';
+                                crans.appendChild(c);
+                            }
+                        }
+                        Array.prototype.forEach.call(crans.children, (c, i) => {
+                            c.classList.toggle('dedans', i >= ra && i <= rb);
+                        });
                     }
                     const tete = document.getElementById('gmRjTete');
-                    if (tete) tete.style.left = pc(Math.max(0, Math.min(n, pos))) + '%';
+                    if (tete) {
+                        /* ENTRE DEUX CRANS, elle glisse : la lecture avance
+                           objet par objet, et une tête qui sauterait de cran en
+                           cran ne dirait plus où en est le trait. */
+                        const rp = rangDe(pos);
+                        const bas = bornes[rp];
+                        const haut = bornes[Math.min(bornes.length - 1, rp + 1)];
+                        const frac = (haut > bas)
+                            ? (Math.max(bas, Math.min(haut, pos)) - bas) / (haut - bas) : 0;
+                        tete.style.left = pc(Math.min(m, rp + frac)) + '%';
+                        tete.classList.toggle('lit', !!this.isPlaying || pos < n);
+                    }
                 }
                 const pointille = ((this.globalStyle || {}).dash || []).length > 0;
                 document.querySelectorAll('.gm-tr-dash').forEach((b2) => {
@@ -27625,6 +27813,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                          crayon: sDebut + sens * r };
             }
             applyInterpolation(anim, t) {
+                /* CE QUI N'EST PAS UNE ANIMATION NE S'INTERPOLE PAS. La boucle
+                   de lecture appelle cette fonction sur l'objet courant dès
+                   qu'elle se croit en train d'animer un instrument ; si le
+                   drapeau a survécu à un saut, l'objet est un point, et la
+                   lecture mourait d'une exception au lieu de continuer. */
+                if (!anim || !anim.widgetType || !anim.startState) {
+                    this.isToolAnimating = false;
+                    return;
+                }
                 const ease = t;
                 const s = anim.startState;
                 const e = anim.endState;
@@ -51527,7 +51724,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-06 · 17h';
+        window.GM_VERSION = '2026-12-06 · 19h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
@@ -55729,6 +55926,7 @@ var qrcode = function() {
         <div class="gm-rj-piste">
             <div class="gm-rj-rail" aria-hidden="true"></div>
             <div class="gm-rj-zone" id="gmRjZone" aria-hidden="true"></div>
+            <div class="gm-rj-crans" id="gmRjCrans" aria-hidden="true"></div>
             <div class="gm-rj-tete" id="gmRjTete" aria-hidden="true"></div>
             <input type="range" class="gm-rj-curseur" id="gmTbDebut" min="0" max="100" value="0" step="1"
                 aria-label="Début du passage">

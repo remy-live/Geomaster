@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent dix-neuf entrées à ce jour, et presque autant de
+Cent vingt entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -4615,3 +4615,58 @@ revenait à 341,46 au lieu de 341,45, soit un cinq-millième de centimètre. Exi
 le chiffre au bit près interdirait à la figure de tenir sa forme ; les points se
 comparent donc à 0,05 px près, et tout le reste — noms, codages, remplissages,
 angles, énoncé — reste exigé à l'identique.
+
+### Une rangée, et un curseur qui compte les étapes
+
+« On reste sur une rangée. » Et : « le player avec le trait et les disques du
+slider c'est bizarre. » Deux remarques, deux mesures, deux défauts dont aucun
+ne se voyait depuis la fenêtre où je travaillais.
+
+**La barre ne débordait pas : elle se repliait.** Mesurée à cinq largeurs, la
+trousse du tableau tenait sur une rangée de 79 px à 1400 — et sur **deux
+rangées de 139 px à 1280, 1024 et 900**, sur **trois rangées de 199 px à
+768**. Aucune touche ne débordait, aucune ne rétrécissait : elles font 54 px
+partout. C'est la feuille qui payait, un cinquième de l'écran au pire. Les
+touches rétrécissent donc par paliers plutôt que la barre ne s'enroule — 54,
+48, 44, 40, 36 px — et la mesure dit où les paliers tombent : le contenu fait
+1294 px à 54 px de touche, 1130 à 48, 1030 à 44, 930 à 40, 853 à 36. **Une
+seule rangée de 1920 à 881 px**, la cible du doigt tenant 44 px — la limite
+basse d'une cible tactile — tant que la fenêtre fait 1100 px ou plus. En
+dessous de 881 px il reste deux rangées, mais de 99 px au lieu de 199.
+
+**Quatre-vingt-dix positions pour douze étapes.** Sur sa figure témoin — 89
+objets, 12 étapes aux objets 0, 3, 4, 5, 8, 9, 15, 24, 43, 62, 82, 89 — les
+deux poignées du rejeu allaient de 0 à 89 par pas de 1. On tirait le disque sur
+huit crans sans que rien ne bouge, puis la figure sautait. Le curseur indexe
+désormais les **bornes d'étape** : douze crans pour douze étapes, un repère
+dessiné sous le rail, et chaque position déplace vraiment la figure.
+
+**Le trait noir n'était pas un défaut d'affichage : c'était la tête de
+lecture.** Quatre pixels de large, vingt-six de haut, et **au repos elle se
+garait à 491 px d'un rail qui finit à 493** — collée au disque de droite.
+Pendant la lecture elle bougeait bien, mesurée de 25 à 67 px en cinq secondes ;
+personne ne pouvait le deviner. Elle disparaît maintenant quand la figure est
+entière et que rien ne joue, et pendant la lecture elle se voit de loin :
+orange sur un rail bleu, cernée de blanc, la pointe au-dessus. Les deux disques
+se distinguent enfin — creux pour le début, plein pour la fin — par la clarté
+et pas seulement par la teinte.
+
+**Et la sonde a trouvé ce que je ne cherchais pas.** En rembobinant pour de
+bon, la poignée de début a réveillé un défaut qui dormait : `bornesTableau`
+sautait à une étape sans éteindre le drapeau d'animation d'instrument.
+`animateLoop` appelait alors `applyInterpolation` sur un point, lisait
+`widgetType.endsWith` d'un objet qui n'en a pas, et la lecture mourait d'une
+exception — ▶ allumé, figure immobile, aucune trace à l'écran. Deux gardes :
+le saut éteint l'animation comme le fait le pas-à-pas, et ce qui n'est pas une
+animation ne s'interpole pas. Ce défaut-là existait avant ces deux corrections ;
+il fallait une poignée qui rembobine vraiment pour le rencontrer.
+
+**La sonde, des deux côtés.** Elle ne croit pas une règle de style : elle
+compte les **ordonnées distinctes** des vingt touches à sept largeurs, et
+mesure la cible du doigt — une rangée obtenue avec des touches de 24 px serait
+une rangée perdue. Pour le curseur, elle pose une figure dont elle connaît les
+bornes et vérifie que **chaque cran amène la figure à un état différent** : un
+curseur juste en apparence qui rendrait deux fois le même état n'aurait rien
+réglé. Et la tête de lecture se mesure dans ses deux états, cachée au repos,
+visible ET mobile pendant la lecture. Éprouvée contre la version d'avant : dix
+rouges, aucune exception.
