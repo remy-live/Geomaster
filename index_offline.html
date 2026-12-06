@@ -25066,7 +25066,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const po = document.getElementById('gmTbPointilles');
                 if (po) po.classList.toggle('actif', ((this.globalStyle || {}).dash || []).length > 0);
                 const st2 = document.getElementById('gmTbStylo');
-                if (st2) st2.classList.toggle('actif', this.currentTool === 'stylo');
+                /* Allumée aussi pendant l'emprunt : le mode n'est pas éteint,
+                   il laisse passer un trait à l'instrument. */
+                if (st2) st2.classList.toggle('actif', this.currentTool === 'stylo'
+                    || this.outilAvantInstrument === 'stylo');
                 /* LES CURSEURS DISENT OÙ L'ON EST, sans jamais contrarier le
                    doigt qui les tire : on ne réécrit une valeur que si elle a
                    changé, et le maximum suit la taille de la figure. */
@@ -29958,6 +29961,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.render();
             }
             setTool(toolName) {
+                /* CHOISIR UN OUTIL ANNULE L'EMPRUNT. Le tracé à l'instrument
+                   emprunte l'outil segment à la main levée le temps d'un trait ;
+                   si la maîtresse prend elle-même un outil entre-temps, c'est son
+                   choix qui compte, et il n'y a plus rien à rendre. Sans cela, un
+                   trait resté en suspens aurait pu garder la main levée en gage. */
+                this.outilAvantInstrument = null;
                 /* Un outil pris, c'est un usage : c'est la mesure la plus directe
                    de « qu'est-ce qui sert ? ». On compte le nom demandé, jamais ce
                    qu'on en fait. */
@@ -34635,6 +34644,32 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         return;
                     }
                 }
+                /* ====================================================================
+                   L'INSTRUMENT DÉCIDE, PAS LE MODE.
+                   « Quand on a le mode libre, on ne peut tracer des segments sur la
+                     règle quand on démarre de 0. J'aurais bien aimé. »
+                   Mesuré, règle sortie, mine posée sur la graduation 0 et glissée le
+                   long du bord : le stylo libre laissait une Annotation — de l'encre,
+                   et rien d'autre. Pas de points, pas de longueur lue, pas de crayon
+                   au rejeu. Le MÊME geste, outil segment en main, donnait Point,
+                   ToolAnimation(trace, ruler), Segment, Point.
+                   Dans la vraie vie on ne change pas de mode : on pose la mine CONTRE
+                   la règle, et c'est la règle qui décide que le trait sera droit. Le
+                   mode ne s'éteint donc pas — il s'efface le temps d'UN trait, et
+                   revient de lui-même au doigt levé (voir handlePointerUp). Partout
+                   ailleurs, la main levée reste la main levée.
+                   La bande est celle de l'instrument, telle que getNearbyWidget la
+                   mesure : seize pixels autour du bord, cinquante de rab à chaque
+                   bout — donc la graduation 0 en fait partie, et même un peu avant.
+                   Le CORPS de la règle n'en est pas : il est pris plus haut, et le
+                   prendre déplace l'instrument — une mine ne traverse pas le
+                   plastique. L'équerre suit la même règle, par ses deux côtés.
+                   ==================================================================== */
+                if (!this.outilAvantInstrument && this.currentTool === 'stylo'
+                    && this.getNearbyWidget(mousePos.x, mousePos.y)) {
+                    this.outilAvantInstrument = this.currentTool;
+                    this.currentTool = 'segment';
+                }
                 /* Les outils à main levée ne déplacent PAS les étiquettes. Entourer
                    un nom, le barrer, le souligner : c'est le geste même du stylo, et
                    l'étiquette occupe une vingtaine de pixels autour de chaque point.
@@ -36379,6 +36414,24 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.render();
             }
             handlePointerUp(e) {
+                /* LE MODE REVIENT TOUT SEUL. Le tracé à l'instrument emprunte
+                   l'outil segment le temps d'un trait (voir handlePointerDown) ;
+                   il faut le rendre quoi qu'il arrive, et ce gestionnaire sort
+                   par une vingtaine de « return » différents. D'où l'enveloppe :
+                   un seul endroit qui rend la main levée, et aucun chemin qui
+                   puisse l'oublier. On ne la rend pas tant qu'une extrémité
+                   attend son second appui — un trait commencé reste un trait. */
+                try {
+                    this.terminerPointeur(e);
+                } finally {
+                    if (this.outilAvantInstrument && !this.creationStartPoint) {
+                        this.currentTool = this.outilAvantInstrument;
+                        this.outilAvantInstrument = null;
+                        if (this.modeTableau) this.majTrousseTableau();
+                    }
+                }
+            }
+            terminerPointeur(e) {
                 if (this.isLocked) return;
                 this.desarmerCouronneLettres();
                 this.activePointers.delete(e.pointerId);
@@ -51724,7 +51777,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-06 · 19h';
+        window.GM_VERSION = '2026-12-06 · 21h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

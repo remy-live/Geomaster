@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent vingt entrées à ce jour, et presque autant de
+Cent vingt et une entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -4670,3 +4670,57 @@ curseur juste en apparence qui rendrait deux fois le même état n'aurait rien
 réglé. Et la tête de lecture se mesure dans ses deux états, cachée au repos,
 visible ET mobile pendant la lecture. Éprouvée contre la version d'avant : dix
 rouges, aucune exception.
+
+### L'instrument décide, pas le mode
+
+« Mais du coup, quand on a le mode libre, on ne peut tracer des segments sur
+la règle quand on démarre de 0. J'aurais bien aimé. »
+
+Et, quelques jours plus tôt : « Dans la vraie vie on n'active pas un mode
+crayon quand on veut être libre — on trace. » La seconde phrase explique la
+première. Le mode libre était un interrupteur : allumé, tout devenait de
+l'encre ; éteint, tout redevenait de la géométrie. La règle posée sur la
+feuille n'avait pas voix au chapitre.
+
+**Mesuré.** Règle sortie, mine posée sur la graduation 0, glissée le long du
+bord sur 300 px : le stylo libre laissait une `Annotation`. De l'encre, et rien
+d'autre — pas de points, pas de longueur lue pendant le geste, pas de crayon au
+rejeu. Le **même geste**, outil segment en main, donnait `Point`,
+`ToolAnimation(trace, ruler)`, `Segment`, `Point`. Pour un trait à la règle il
+fallait donc éteindre le mode, tracer, le rallumer : trois gestes pour un
+trait, et le détour devant la classe.
+
+**La bande était déjà là, personne ne la lisait.** `getNearbyWidget` connaît
+depuis toujours le voisinage d'un instrument — relevé au navigateur : seize
+pixels de part et d'autre du bord, cinquante de rab à chaque bout, donc la
+graduation 0 en fait partie et même un peu avant. Seul le tracé de segment la
+consultait. C'est elle qui décide maintenant : mine posée dedans, le mode libre
+s'efface **le temps d'un trait** et revient de lui-même au doigt levé. Pas de
+bouton de plus, pas de mode de plus — l'instrument décide, comme un vrai.
+
+**Les deux moitiés comptent, et la seconde davantage.** Un mode qu'on perdrait
+en traçant serait pire que le détour qu'il remplace. Le gestionnaire du doigt
+levé sort par une vingtaine de `return` différents : la main levée est donc
+rendue dans un `finally`, un seul endroit qu'aucun chemin ne peut oublier — et
+jamais tant qu'une extrémité attend son second appui, un trait commencé restant
+un trait. Prendre un outil soi-même annule l'emprunt : aucun trait en suspens ne
+garde la main levée en gage. Et la touche du stylo **reste allumée** pendant
+l'emprunt, parce que le mode n'est pas éteint : il laisse passer un trait.
+
+**Ce qui ne change pas, et qui est vérifié autant que le reste.** À 330 px de
+la règle, le stylo écrit toujours. Le **corps** de la règle se déplace toujours
+sous la mine libre — 85 px mesurés — parce qu'une mine ne traverse pas le
+plastique, elle le pousse. La règle **rangée**, le même geste au même endroit
+redonne de l'encre : la règle de l'instrument ne vaut que s'il y a un
+instrument. L'équerre, elle, suit la même loi par ses deux côtés, et l'éditeur
+comme le tableau.
+
+**Ce que ça ne répare pas.** La règle ne guide toujours rien : le trait va d'où
+l'on appuie à où l'on lâche, sans être rabattu sur le bord. Ce défaut-là est
+mesuré depuis plusieurs jours — 28 px de flottement — et reste entier. Et un
+appui bref dans la bande pose désormais un **point** là où il posait un point
+d'encre : c'est ce que fait l'outil segment, donc ce que veut dire «
+l'instrument décide », mais c'est un changement, et il se dit.
+
+`probe-instrument-decide.js` éprouve les deux moitiés en vingt-sept contrôles.
+Contre la version d'avant : **douze rouges**, sans planter.
