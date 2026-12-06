@@ -204,18 +204,63 @@ const ck = (nom, ok, detail) => {
     /* ====================================================================
        5. L'ÉQUERRE FAIT PAREIL, PAR SON BORD
        ==================================================================== */
-    console.log('\n=== 5. L\'équerre, par son bord ===');
+    console.log('\n=== 5. L\'équerre, LES DEUX CÔTÉS DE L\'ANGLE DROIT ===');
     await p.evaluate(() => { window.app.toggleWidget('ruler'); window.app.toggleWidget('setsquare'); });
     await p.waitForTimeout(300);
-    await stylo();
-    await vider();
+    const taille = () => p.evaluate(() => ({
+        w: Math.round(window.app.setSquareWidget.width),
+        h: Math.round(window.app.setSquareWidget.height),
+    }));
+    const remettre = () => p.evaluate(() => {
+        const w = window.app.setSquareWidget; w.width = 400; w.height = 250; window.app.render();
+    });
+
+    await remettre(); await stylo(); await vider();
     await traceSur('setsquare', 40, -7, 300, -7);
     const r5 = await bilan();
-    ck('le bord de l\'équerre donne un segment', r5.segment, r5.types.join(' + '));
+    ck('le GRAND côté donne un segment', r5.segment, r5.types.join(' + '));
     ck('l\'animation dit « tracé à l\'équerre »', r5.instrument === 'setsquare',
         'widgetType = ' + r5.instrument);
     ck('et la main levée est revenue', r5.outil === 'stylo' && !r5.emprunt,
         `outil=${r5.outil} emprunt=${r5.emprunt}`);
+
+    await remettre(); await stylo(); await vider();
+    await traceSur('setsquare', -7, 40, -7, 200);
+    const r5b = await bilan();
+    ck('le PETIT côté donne un segment lui aussi', r5b.segment, r5b.types.join(' + '));
+    ck('et son animation dit aussi « équerre »', r5b.instrument === 'setsquare',
+        'widgetType = ' + r5b.instrument);
+
+    /* LE BOUT DE CHAQUE CÔTÉ. Mesuré avant : les poignées d'agrandissement
+       sont des disques de 30 px centrés sur les bouts, et la moitié de chaque
+       disque débordait du côté de la feuille. Mine posée à u = 385 sur 400 et
+       glissée vers l'intérieur : l'équerre passait de 400 à 200 px de large,
+       sans rien tracer. On voulait un trait, on rétrécissait son instrument. */
+    await remettre(); await stylo(); await vider();
+    await traceSur('setsquare', 385, -8, 150, -8);
+    const r5c = await bilan();
+    const t5c = await taille();
+    ck('le grand côté se trace jusqu\'au BOUT', r5c.segment, r5c.types.join(' + '));
+    ck('et l\'équerre n\'a pas rétréci en route', t5c.w === 400, t5c.w + ' px de large');
+
+    await remettre(); await stylo(); await vider();
+    await traceSur('setsquare', -8, 240, -8, 80);
+    const r5d = await bilan();
+    const t5d = await taille();
+    ck('le petit côté se trace jusqu\'au BOUT', r5d.segment, r5d.types.join(' + '));
+    ck('et l\'équerre n\'a pas raccourci en route', t5d.h === 250, t5d.h + ' px de haut');
+
+    /* ET LA POIGNÉE DOIT MARCHER ENCORE : elle garde tout son disque du côté du
+       triangle. Une correction qui l'aurait emportée coûterait plus qu'elle ne
+       rapporte — on ne peut plus agrandir son équerre. */
+    await remettre();
+    await p.evaluate(() => window.app.setTool('move'));
+    const g5 = await pageDe('setsquare', 395, 15);
+    await geste([g5, { x: g5.x - 60, y: g5.y }, { x: g5.x - 120, y: g5.y }]);
+    const t5e = await taille();
+    ck('la poignée agrandit toujours, prise côté triangle', t5e.w < 340,
+        t5e.w + ' px de large');
+    await remettre();
 
     /* ====================================================================
        6. PRENDRE UN OUTIL ANNULE L'EMPRUNT
@@ -271,8 +316,119 @@ const ck = (nom, ok, detail) => {
     ck('et la main levée revient', r8.outil === 'stylo' && !r8.emprunt,
         `outil=${r8.outil} emprunt=${r8.emprunt}`);
 
+    /* ====================================================================
+       9. LA CIBLE FANTÔME
+       « Quand le stylo libre s'approche du 0 de la règle ou de l'équerre, il
+         faut voir la cible fantôme pour comprendre qu'on peut tracer. »
+       Mesuré avant : au survol du bord, mine libre en main, la toile était
+       RIGOUREUSEMENT identique — pas un pixel ne changeait. La règle existait
+       et ne se voyait nulle part. On compare donc des IMAGES, puisque c'est
+       d'images qu'il s'agit : la même zone de toile, loin du bord et près du
+       bord.
+       ==================================================================== */
+    console.log('\n=== 9. La cible fantôme ===');
+    await p.evaluate(() => {
+        const a = window.app;
+        if (a.activeWidgets.setsquare) a.toggleWidget('setsquare');
+        if (!a.activeWidgets.ruler) a.toggleWidget('ruler');
+        a.entities = []; a.render();
+    });
+    await p.waitForTimeout(350);
+    await stylo();
+
+    const cadre = await p.evaluate(() => {
+        const w = window.app.rulerWidget;
+        const rc = window.app.canvas.getBoundingClientRect();
+        const vw = window.app.view;
+        const g = w.toGlobal(0, 0);
+        const px = rc.left + vw.x + g.x * vw.zoom;
+        const py = rc.top + vw.y + g.y * vw.zoom;
+        return { x: Math.round(px - 60), y: Math.round(py - 90), width: 320, height: 180 };
+    });
+
+    const auLoin = await pageDe('ruler', 200, -300);
+    await p.mouse.move(auLoin.x, auLoin.y);
+    await p.waitForTimeout(220);
+    const imgVide = await p.screenshot({ clip: cadre });
+
+    const auZero = await pageDe('ruler', 14, -9);
+    await p.mouse.move(auZero.x, auZero.y);
+    await p.waitForTimeout(250);
+    const imgCible = await p.screenshot({ clip: cadre });
+    ck('au survol du zéro, quelque chose paraît',
+        Buffer.compare(imgVide, imgCible) !== 0,
+        Buffer.compare(imgVide, imgCible) !== 0 ? 'la toile a changé' : 'pas un pixel');
+
+    const c9 = await p.evaluate(() => {
+        const c = window.app.cibleSurvol;
+        if (!c) return null;
+        const w = c.widget;
+        const l = w.toLocal(c.point.x, c.point.y);
+        return { type: c.type, axe: c.axe, u: Math.round(l.x), v: Math.round(l.y),
+                 long: Math.round(Math.hypot(c.bord[1].x - c.bord[0].x, c.bord[1].y - c.bord[0].y)) };
+    });
+    ck('la cible se pose SUR le bord de la règle',
+        !!c9 && Math.abs(c9.v) < 1,
+        c9 ? `à ${c9.v} px du bord, u = ${c9.u}` : 'aucune cible');
+    ck('et elle montre un bout de ce bord',
+        !!c9 && c9.long > 20, c9 ? c9.long + ' px de long' : 'aucune cible');
+
+    await p.mouse.move(auLoin.x, auLoin.y);
+    await p.waitForTimeout(250);
+    const imgEteinte = await p.screenshot({ clip: cadre });
+    ck('elle s\'éteint quand on s\'éloigne',
+        Buffer.compare(imgVide, imgEteinte) === 0,
+        Buffer.compare(imgVide, imgEteinte) === 0 ? 'toile revenue à l\'identique' : 'il reste quelque chose');
+
+    /* Elle n'appartient qu'à la main levée : l'outil segment n'a rien à
+       annoncer, il TRACE des segments, c'est son nom. */
+    await p.evaluate(() => window.app.setTool('segment'));
+    await p.mouse.move(auZero.x, auZero.y);
+    await p.waitForTimeout(250);
+    const imgSegment = await p.screenshot({ clip: cadre });
+    ck('aucune cible avec l\'outil segment en main',
+        Buffer.compare(imgVide, imgSegment) === 0);
+
+    /* LA CIBLE NE MENT PAS : partout où elle paraît, l'appui trace ; partout
+       où elle ne paraît pas, il ne trace pas. C'est le seul contrat qui
+       compte — une cible qui promet à côté est pire que pas de cible. */
+    await stylo();
+    const accord = await p.evaluate(() => {
+        const a = window.app, w = a.rulerWidget, faux = [];
+        /* UNE SONDE DOIT ÉCHOUER, PAS PLANTER. Sur une version qui n'a pas
+           encore la cible, cette fonction n'existe pas : l'appel jetait une
+           exception et emportait TOUTE la sonde — les contrôles d'après
+           n'étaient même plus posés. Un manque se raconte ; il ne tue pas. */
+        if (typeof a.cibleInstrument !== 'function') {
+            return { absente: true, testes: 0, nb: 1, faux: [] };
+        }
+        for (let u = -70; u <= 470; u += 10) {
+            for (const v of [-25, -14, -6, 4, 12, 30]) {
+                const g = w.toGlobal(u, v);
+                const dit = !!a.cibleInstrument(g.x, g.y);
+                /* ce que handlePointerDown ferait, par le même chemin */
+                let pris = false;
+                const map = { ruler: a.rulerWidget, setsquare: a.setSquareWidget,
+                              protractor: a.protractorWidget, compass: a.compassWidget };
+                for (const t of a.widgetZOrder) {
+                    if (!a.activeWidgets[t]) continue;
+                    const ww = map[t];
+                    if (ww && ww.getHitZone(g.x, g.y)) { pris = true; break; }
+                }
+                const trace = !pris && !!a.getNearbyWidget(g.x, g.y);
+                if (dit !== trace) faux.push({ u, v, dit, trace });
+            }
+        }
+        return { testes: 55 * 6, faux: faux.slice(0, 5), nb: faux.length };
+    });
+    ck('la cible dit vrai partout où on l\'a demandée',
+        !accord.absente && accord.nb === 0,
+        accord.absente ? 'cibleInstrument() n\'existe pas sur cette version'
+            : `${accord.testes - accord.nb}/${accord.testes} points d'accord`
+              + (accord.nb ? ' — ex. ' + JSON.stringify(accord.faux[0]) : ''));
+
     /* ---------- aucune exception en route ---------- */
-    console.log('\n=== 9. Aucune exception ===');
+    console.log('\n=== 10. Aucune exception ===');
     ck('la page n\'a lancé aucune erreur', erreurs.length === 0,
         erreurs.length ? erreurs.slice(0, 3).join(' | ') : 'silence');
 

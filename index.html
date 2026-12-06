@@ -17822,8 +17822,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const coll = 10; const l = this.toLocal(mx, my);
                 if (Math.hypot(l.x - (this.width + 15), l.y) < 20) return 'rotate';
                 if (Math.hypot(l.x, l.y - (this.height + 15)) < 20) return 'rotate';
-                if (Math.sqrt((l.x - this.width) ** 2 + (l.y) ** 2) < 30) return 'resizeWidth';
-                if (Math.sqrt((l.x) ** 2 + (l.y - this.height) ** 2) < 30) return 'resizeHeight';
+                /* LA POIGNÉE S'ARRÊTE AU BORD RÉGLÉ. Les deux poignées
+                   d'agrandissement sont des disques de 30 px centrés sur les
+                   bouts des côtés de l'angle droit — et la moitié de chaque
+                   disque débordait DE L'AUTRE CÔTÉ du bord, là où l'on pose la
+                   mine. Mesuré : mine libre posée à 8 px au-dessus du grand
+                   côté, à u = 385 sur 400, et glissée vers l'intérieur —
+                   l'équerre passait de 400 à 200 px de large. On voulait un
+                   trait, on a rétréci son instrument, sans rien tracer. Les
+                   vingt-cinq derniers pixels de chaque côté étaient perdus pour
+                   le tracé. La poignée garde tout son disque du côté du
+                   triangle, et pas un pixel du côté de la feuille. */
+                if (l.y >= 0 && Math.sqrt((l.x - this.width) ** 2 + (l.y) ** 2) < 30) return 'resizeWidth';
+                if (l.x >= 0 && Math.sqrt((l.x) ** 2 + (l.y - this.height) ** 2) < 30) return 'resizeHeight';
                 if (l.x < coll && l.y < coll) return null;
                 if (l.x > 35 && l.x < 65 && l.y > 35 && l.y < 65) return 'toggleSlide';
                 if (l.x <= coll && l.y <= coll) return null;
@@ -29967,6 +29978,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    choix qui compte, et il n'y a plus rien à rendre. Sans cela, un
                    trait resté en suspens aurait pu garder la main levée en gage. */
                 this.outilAvantInstrument = null;
+                this.cibleSurvol = null;
                 /* Un outil pris, c'est un usage : c'est la mesure la plus directe
                    de « qu'est-ce qui sert ? ». On compte le nom demandé, jamais ce
                    qu'on en fait. */
@@ -31799,6 +31811,128 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 this.pendingTextCoords = null;
             }
+            /* ====================================================================
+               OÙ LA MINE LIBRE TRACERAIT-ELLE, ET LE LONG DE QUOI ?
+               « Quand le stylo libre s'approche du 0 de la règle ou de l'équerre,
+                 il faut voir la cible fantôme pour comprendre qu'on peut tracer. »
+               Une seule fonction répond, et c'est la MÊME que consultent l'appui
+               (pour emprunter l'outil segment) et le dessin (pour montrer la
+               cible). Deux fonctions auraient fini par diverger, et une cible
+               qui paraît là où rien ne se trace est pire que pas de cible : elle
+               promet. Elle rend le bord visé, en coordonnées du monde, ou rien.
+               ==================================================================== */
+            cibleInstrument(x, y) {
+                const type = this.getNearbyWidget(x, y);
+                if (!type) return null;
+                const w = type === 'ruler' ? this.rulerWidget : this.setSquareWidget;
+                if (!w) return null;
+                /* Un instrument qu'on PREND n'est pas un instrument sur lequel on
+                   trace : c'est la question que handlePointerDown tranche avant
+                   nous, et elle se repose ici telle quelle pour que la cible ne
+                   paraisse jamais sur une poignée. */
+                const widgetMap = {
+                    'ruler': this.rulerWidget, 'setsquare': this.setSquareWidget,
+                    'protractor': this.protractorWidget, 'compass': this.compassWidget
+                };
+                for (const t of this.widgetZOrder) {
+                    if (!this.activeWidgets[t]) continue;
+                    const ww = widgetMap[t];
+                    if (ww && ww.getHitZone(x, y)) return null;
+                }
+                const l = w.toLocal(x, y);
+                let axe, portee, u;
+                if (type === 'ruler') { axe = 'x'; portee = w.width; u = l.x; }
+                else {
+                    /* LES DEUX CÔTÉS DE L'ANGLE DROIT, et celui dont on est le
+                       moins loin. Le même départage que getNearbyWidget fait pour
+                       décider que l'équerre est là : s'il en choisissait un autre,
+                       la cible montrerait un bord et le trait en suivrait un
+                       autre. */
+                    const dH = (l.x >= 0 && l.x <= w.width) ? Math.abs(l.y) : Infinity;
+                    const dV = (l.y >= 0 && l.y <= w.height) ? Math.abs(l.x) : Infinity;
+                    if (dH === Infinity && dV === Infinity) return null;
+                    if (dH <= dV) { axe = 'x'; portee = w.width; u = l.x; }
+                    else { axe = 'y'; portee = w.height; u = l.y; }
+                }
+                const DEMI = 38;
+                const borne = (t) => Math.max(0, Math.min(portee, t));
+                const versMonde = (t) => (axe === 'x') ? w.toGlobal(t, 0) : w.toGlobal(0, t);
+                return {
+                    type, widget: w, axe,
+                    bord: [versMonde(borne(u - DEMI)), versMonde(borne(u + DEMI))],
+                    point: versMonde(borne(u)),
+                };
+            }
+
+            /* LA CIBLE NE SE MONTRE QU'AU SURVOL, ET D'UN POINTEUR QUI SURVOLE
+               VRAIMENT. Un doigt n'a pas de survol : son dernier point resterait
+               affiché indéfiniment après le lever — c'est le piège où l'anneau
+               d'aimantation était déjà tombé. Au doigt, la cible n'a d'ailleurs
+               rien à apprendre : l'élastique du segment paraît dès le contact. */
+            majCibleSurvol(e) {
+                const survole = e && e.pointerType !== 'touch' && !e.buttons
+                    && this.currentTool === 'stylo'
+                    && !this.traitCroquis && !this.isDraggingCreation
+                    && !this.draggedWidget && !this.outilAvantInstrument;
+                const m = survole ? this.getMousePos(e) : null;
+                const neuve = m ? this.cibleInstrument(m.x, m.y) : null;
+                const avant = this.cibleSurvol;
+                const change = (!avant !== !neuve)
+                    || (avant && neuve && (Math.abs(avant.point.x - neuve.point.x) > 0.5
+                                        || Math.abs(avant.point.y - neuve.point.y) > 0.5));
+                this.cibleSurvol = neuve;
+                if (change) this.render();
+            }
+
+            /* LA CIBLE ELLE-MÊME : le bout de bord qu'on suivrait, le point visé,
+               et le crayon qu'on verra dès qu'on appuiera — le même, à la même
+               inclinaison, pour que rien ne change entre l'annonce et le geste. */
+            dessinerCibleInstrument(ctx, cible, curseur) {
+                const coul = (this.globalStyle && this.globalStyle.color) || '#333333';
+                const a = cible.bord[0], b = cible.bord[1];
+                ctx.save();
+                /* UN HALO BLANC D'ABORD. La cible se pose sur le BORD de
+                   l'instrument, c'est-à-dire sur un trait noir, et par-dessus des
+                   graduations : sans halo, une marque grisée s'y confond
+                   exactement — elle est là et on ne la voit pas, ce qui revient à
+                   ne pas l'avoir mise. Le halo la détache de l'instrument comme du
+                   papier, quelle que soit la couleur du crayon en main. */
+                ctx.lineCap = 'round';
+                ctx.globalAlpha = 0.85;
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 10;
+                ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+                ctx.globalAlpha = 0.55;
+                ctx.strokeStyle = coul; ctx.lineWidth = 6;
+                ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+                ctx.lineCap = 'butt';
+                ctx.globalAlpha = 0.9;
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5;
+                ctx.beginPath(); ctx.arc(cible.point.x, cible.point.y, 7, 0, Math.PI * 2); ctx.stroke();
+                ctx.strokeStyle = coul; ctx.lineWidth = 2.2;
+                ctx.beginPath(); ctx.arc(cible.point.x, cible.point.y, 7, 0, Math.PI * 2); ctx.stroke();
+                if (this.showPencil) {
+                    const ang = Math.atan2(b.y - a.y, b.x - a.x);
+                    /* Le crayon se penche du côté OÙ EST LA MAIN, jamais dans
+                       l'instrument : c'est le curseur qui dit de quel côté on est. */
+                    let nx = (curseur ? curseur.x : cible.point.x) - cible.point.x;
+                    let ny = (curseur ? curseur.y : cible.point.y) - cible.point.y;
+                    if (Math.hypot(nx, ny) < 0.5) { nx = -Math.sin(ang); ny = Math.cos(ang); }
+                    let meilleur = -Math.PI / 4, maxi = -Infinity;
+                    for (const rot of [-Math.PI / 4, -3 * Math.PI / 4]) {
+                        const vx = Math.sin(ang + rot), vy = -Math.cos(ang + rot);
+                        const d = vx * nx + vy * ny;
+                        if (d > maxi) { maxi = d; meilleur = rot; }
+                    }
+                    ctx.globalAlpha = 0.50;
+                    ctx.translate(cible.point.x, cible.point.y);
+                    ctx.rotate(ang + meilleur);
+                    ctx.scale(0.7, 0.7);
+                    if (this.pencilImage) ctx.drawImage(this.pencilImage, 0, -40, 40, 40);
+                    else this.drawPencil(ctx);
+                }
+                ctx.restore();
+            }
+
             getNearbyWidget(x, y) {
                 let best = null;
                 let minDist = 16; // Hit tolerance + 1
@@ -33133,6 +33267,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         }
                     }
                 });
+
+                /* LA CIBLE FANTÔME, PAR-DESSUS L'INSTRUMENT. « Quand le stylo
+                   libre s'approche du 0 de la règle ou de l'équerre, il faut voir
+                   la cible fantôme pour comprendre qu'on peut tracer. » Mesuré
+                   avant : au survol du bord, mine libre en main, la toile était
+                   RIGOUREUSEMENT identique — pas un pixel ne changeait. La règle
+                   « l'instrument décide » existait et ne se voyait nulle part :
+                   il fallait l'avoir lue pour s'en servir. */
+                if (this.cibleSurvol && this.currentTool === 'stylo') {
+                    this.dessinerCibleInstrument(this.ctx, this.cibleSurvol, this.mousePos);
+                }
 
                 this.entities.forEach(ent => {
                     if (ent.formula && ent.isDynamic) {
@@ -34665,8 +34810,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    prendre déplace l'instrument — une mine ne traverse pas le
                    plastique. L'équerre suit la même règle, par ses deux côtés.
                    ==================================================================== */
+                this.cibleSurvol = null;
                 if (!this.outilAvantInstrument && this.currentTool === 'stylo'
-                    && this.getNearbyWidget(mousePos.x, mousePos.y)) {
+                    && this.cibleInstrument(mousePos.x, mousePos.y)) {
                     this.outilAvantInstrument = this.currentTool;
                     this.currentTool = 'segment';
                 }
@@ -35379,6 +35525,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     this.canvas.style.cursor = 'not-allowed';
                     return;
                 }
+                /* La cible fantôme se calcule AVANT tout le reste : elle doit
+                   dire la vérité même quand rien d'autre ne se passe, et surtout
+                   elle doit s'ÉTEINDRE dès qu'on sort de la bande — un chemin qui
+                   rend la main plus bas l'aurait laissée allumée dans le vide. */
+                this.majCibleSurvol(e);
                 /* Un doigt qui glisse ne demande pas un nom : il trace. La
                    tolérance de tremblement est celle de l'appui long du reste du
                    logiciel. */
@@ -51777,7 +51928,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-06 · 21h';
+        window.GM_VERSION = '2026-12-06 · 23h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

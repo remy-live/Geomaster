@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent vingt et une entrées à ce jour, et presque autant de
+Cent vingt-deux entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -4724,3 +4724,59 @@ l'instrument décide », mais c'est un changement, et il se dit.
 
 `probe-instrument-decide.js` éprouve les deux moitiés en vingt-sept contrôles.
 Contre la version d'avant : **douze rouges**, sans planter.
+
+### Une cible fantôme, et les deux côtés de l'angle droit
+
+« Quand le stylo libre s'approche du 0 de la règle ou de l'équerre, il faut
+voir la cible fantôme pour comprendre qu'on peut tracer. Et sur l'équerre il
+faut que ça fonctionne avec les deux côtés de l'angle droit. »
+
+La veille, l'instrument s'est mis à décider : mine libre posée contre la règle,
+c'est un segment qui sort. La règle marchait. **Elle ne se voyait nulle part.**
+
+**Mesuré, et le chiffre est zéro.** Mine libre en main, curseur promené au ras
+du bord : la toile était *rigoureusement identique* — pas un pixel ne changeait
+entre « loin du bord » et « sur le bord ». Il fallait avoir lu la règle pour
+s'en servir, ce qui est une autre façon de dire qu'elle n'existait pas.
+
+Une cible paraît donc au survol : un bout du bord qu'on suivrait, un anneau sur
+le point visé, et le crayon — le même, à la même inclinaison que celui qu'on
+verra dès qu'on appuiera. **Avec un halo blanc dessous**, parce que la cible se
+pose sur le bord de l'instrument, c'est-à-dire sur un trait noir au milieu des
+graduations : la première version, grisée, s'y confondait exactement. Elle était
+là et on ne la voyait pas, ce qui revient à ne pas l'avoir mise.
+
+**Une seule fonction répond à la question.** `cibleInstrument()` est consultée
+par l'appui — pour emprunter l'outil segment — **et** par le dessin, pour
+montrer la cible. Deux fonctions auraient fini par diverger, et une cible qui
+paraît là où rien ne se trace est pire que pas de cible : elle promet. La sonde
+balaie **330 points** de part et d'autre du bord et exige l'accord partout.
+
+**Et la cible ne se montre qu'au survol d'un pointeur qui survole vraiment.** Un
+doigt n'a pas de survol : son dernier point serait resté affiché indéfiniment
+après le lever — le piège où l'anneau d'aimantation était déjà tombé. Au doigt
+elle n'a d'ailleurs rien à apprendre : l'élastique du segment paraît dès le
+contact.
+
+**Les deux côtés de l'angle droit marchaient déjà — sauf au bout.** Mesuré :
+grand côté et petit côté donnaient bien `Point`, `ToolAnimation(trace,
+setsquare)`, `Segment`, `Point`. Mais les poignées d'agrandissement sont des
+disques de 30 px centrés sur les bouts, et **la moitié de chaque disque
+débordait du côté de la feuille**. Mine posée à 8 px au-dessus du grand côté, à
+u = 385 sur 400, et glissée vers l'intérieur : **l'équerre passait de 400 à
+200 px de large**, sans rien tracer. On voulait un trait, on rétrécissait son
+instrument. Les vingt-cinq derniers pixels de chaque côté étaient perdus — et le
+petit côté tombait de 250 à 90 px de haut par le même chemin.
+
+La poignée garde maintenant tout son disque **du côté du triangle**, et pas un
+pixel du côté de la feuille. Vérifié des deux mains : les deux côtés se tracent
+jusqu'au bout sans que l'équerre bouge, et la poignée prise côté triangle
+agrandit toujours — 400 → 275 px, avant comme après. Une correction qui aurait
+emporté la poignée coûterait plus qu'elle ne rapporte.
+
+**La sonde a d'abord planté au lieu d'échouer.** Sur la version d'avant,
+`cibleInstrument` n'existe pas : l'appel jetait une exception et emportait toute
+la sonde, les contrôles suivants n'étaient même plus posés. Un manque se
+raconte, il ne tue pas. `probe-instrument-decide.js` compte désormais
+trente-sept contrôles ; contre la version d'avant : **huit rouges**, sans
+planter.
