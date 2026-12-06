@@ -8809,12 +8809,16 @@
         }
 
         #gmNomsModale,
-        #gmTraitModale {
+        #gmTraitModale,
+        #gmCrayonsModale,
+        #gmAimantModale {
             display: none;
         }
 
         body.gm-tableau #gmTraitModale.ouverte,
-        body.gm-tableau #gmNomsModale.ouverte {
+        body.gm-tableau #gmNomsModale.ouverte,
+        body.gm-tableau #gmCrayonsModale.ouverte,
+        body.gm-tableau #gmAimantModale.ouverte {
             display: block;
             position: fixed;
             z-index: 10045;
@@ -8842,7 +8846,9 @@
         }
 
         body.gm-tableau #gmTraitModale #gmTraitFermer,
-        body.gm-tableau #gmNomsModale #gmNomsFermer {
+        body.gm-tableau #gmNomsModale #gmNomsFermer,
+        body.gm-tableau #gmCrayonsModale #gmCrayonsFermer,
+        body.gm-tableau #gmAimantModale #gmAimantFermer {
             width: 34px;
             height: 34px;
             padding: 0;
@@ -8860,7 +8866,9 @@
         body.gm-tableau #gmTraitModale .gm-tr-bouts,
         body.gm-tableau #gmNomsModale .gm-nm-choix,
         body.gm-tableau #gmNomsModale .gm-nm-rangement,
-        body.gm-tableau #gmNomsModale .gm-nm-style {
+        body.gm-tableau #gmNomsModale .gm-nm-style,
+        body.gm-tableau #gmAimantModale .gm-am-objets,
+        body.gm-tableau #gmAimantModale .gm-am-grille {
             font-family: inherit;
             font-size: 15px;
             color: #475569;
@@ -8872,12 +8880,14 @@
         }
 
         body.gm-tableau #gmTraitModale .gm-rj-vitesses > button:last-child,
-        body.gm-tableau #gmNomsModale .gm-rj-vitesses > button:last-child {
+        body.gm-tableau #gmNomsModale .gm-rj-vitesses > button:last-child,
+        body.gm-tableau #gmAimantModale .gm-rj-vitesses > button:last-child {
             border-right: none;
         }
 
         body.gm-tableau #gmTraitModale .actif,
-        body.gm-tableau #gmNomsModale .actif {
+        body.gm-tableau #gmNomsModale .actif,
+        body.gm-tableau #gmAimantModale .actif {
             font-weight: 600;
             color: #fff;
             background: #0f172a;
@@ -8910,7 +8920,7 @@
 
         body.gm-tableau #gmTableauBarre button:active,
         body.gm-tableau #gmTableauBarre .gm-tb-outil:active,
-        body.gm-tableau #gmTableauBarre .gm-tb-crayon:active {
+        body.gm-tableau .gm-tb-crayon:active {
             background: #e8eef6;
         }
 
@@ -8918,7 +8928,7 @@
            tombait sur une seconde rangée — or c'est UNE barre qu'on veut. On
            ne descend pas plus bas : 54 px, c'est encore deux fois la pulpe. */
         body.gm-tableau #gmTableauBarre .gm-tb-outil,
-        body.gm-tableau #gmTableauBarre .gm-tb-crayon {
+        body.gm-tableau .gm-tb-crayon {
             width: var(--tb-touche, 54px);
             min-width: var(--tb-touche, 54px);
             height: var(--tb-touche, 54px);
@@ -8942,7 +8952,7 @@
             height: var(--tb-icone, 30px);
         }
 
-        body.gm-tableau #gmTableauBarre .gm-crayon-mine {
+        body.gm-tableau .gm-crayon-mine {
             width: calc(var(--tb-icone, 30px) * 0.87);
             height: calc(var(--tb-icone, 30px) * 0.87);
         }
@@ -8951,16 +8961,27 @@
            couleur, à l'épaisseur et au pointillé exacts du crayon, et il change
            quand l'appui long change le crayon. C'est la seule façon de voir, à
            trois mètres, ce qu'on tient. */
-        body.gm-tableau #gmTableauBarre .gm-crayon-trait {
+        body.gm-tableau .gm-crayon-trait {
             width: calc(var(--tb-touche, 54px) * 0.70);
             height: calc(var(--tb-touche, 54px) * 0.15);
         }
 
         /* Ce qu'on tient, et ce qui est sorti : même marque pour les deux. */
-        body.gm-tableau #gmTableauBarre button.actif {
+        body.gm-tableau #gmTableauBarre button.actif,
+        body.gm-tableau #gmCrayonsModale .gm-tb-crayon.actif {
             border-color: #0f172a;
             background: #eef4fb;
             box-shadow: inset 0 0 0 2px #0f172a;
+        }
+
+        /* LES CINQ CRAYONS, EN LIGNE DANS LEUR TIROIR. Ils gardent la taille
+           qu'ils avaient dans la barre — c'est le même objet, déplacé, et
+           un crayon qu'on choisit à trois mètres ne doit pas rétrécir. */
+        body.gm-tableau #gmCrayonsModale .gm-cr-rangee {
+            display: flex;
+            gap: var(--tb-ecart, 6px);
+            justify-content: space-between;
+            margin-top: 10px;
         }
 
         body.gm-tableau #gmTableauBarre #gmTbGomme.actif {
@@ -24464,9 +24485,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             quitterTableau() {
                 if (!this.modeTableau) return false;
                 this.fermerCouronneLettres();
-                this.fermerModaleRejeu();
-                this.fermerModaleNoms();
-                this.fermerModaleTrait();
+                this.fermerReglagesTableau();
                 /* On ne laisse rien tourner derrière soi : ni lecture, ni
                    boucle, ni demi-boucle commencée. Le tiroir qui porte les
                    bornes est caché ici — une boucle oubliée rejouerait sans
@@ -24519,21 +24538,29 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             brancherFermetureReglages() {
                 if (this._fermetureReglages) return false;
                 this._fermetureReglages = true;
+                /* CHAQUE RÉGLAGE A SA TOUCHE, et toucher ailleurs le ferme —
+                   même sur un autre outil. La liste est une TABLE : un réglage
+                   de plus est une LIGNE de plus, et non un `if` de plus
+                   recopié. Ils sont cinq ; le cinquième aurait été la
+                   cinquième occasion d'en oublier un. */
+                const REGLAGES = [
+                    ['Trait', ['#gmTraitModale', '#gmTbPointilles']],
+                    ['Noms', ['#gmNomsModale', '#gmTbNoms']],
+                    ['Crayons', ['#gmCrayonsModale', '#gmTbCrayon']],
+                    ['Aimant', ['#gmAimantModale', '#gmTbAimant']],
+                    ['Rejeu', ['#gmRejeuModale', '#gmTbPlay', '#gmTbPrev',
+                        '#gmTbNext', '#gmTbBoucle']],
+                ];
                 document.addEventListener('pointerdown', (ev) => {
                     if (!this.modeTableau) return;
                     const t = ev.target;
                     const dans = (sel) => !!(t && t.closest && t.closest(sel));
                     let ferme = false;
-                    if (!dans('#gmTraitModale') && !dans('#gmTbPointilles')) {
-                        ferme = this.fermerModaleTrait() || ferme;
-                    }
-                    if (!dans('#gmNomsModale') && !dans('#gmTbNoms')) {
-                        ferme = this.fermerModaleNoms() || ferme;
-                    }
-                    if (!dans('#gmRejeuModale') && !dans('#gmTbPlay') && !dans('#gmTbPrev')
-                        && !dans('#gmTbNext') && !dans('#gmTbBoucle')) {
-                        ferme = this.fermerModaleRejeu() || ferme;
-                    }
+                    REGLAGES.forEach((r) => {
+                        if (r[1].some(dans)) return;
+                        const f = this['fermerModale' + r[0]];
+                        if (typeof f === 'function') ferme = f.call(this) || ferme;
+                    });
                     if (ferme) this.majTableau(true);
                 }, true);
                 return true;
@@ -24569,21 +24596,54 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     b.addEventListener('click', () => this.instrumentTableau(i.type));
                     bI.appendChild(b);
                 });
-                GM_CRAYONS.forEach((c, i) => {
-                    const b = document.createElement('button');
-                    b.type = 'button';
-                    b.className = 'gm-tb-crayon';
-                    b.id = 'gmTbCrayon-' + i;
-                    b.setAttribute('aria-label', c.nom + ' — appui long : pointillés');
-                    b.innerHTML = '<svg class="gm-crayon-mine" viewBox="0 0 24 24" aria-hidden="true">'
-                        + '<path d="M4 20l1-4L16 5l3 3L8 19z" fill="' + c.couleur + '"/></svg>'
-                        + '<svg class="gm-crayon-trait" viewBox="0 0 40 8" aria-hidden="true">'
-                        + '<line x1="2" y1="4" x2="38" y2="4" stroke="' + c.couleur
-                        + '" stroke-width="' + c.epaisseur + '" stroke-linecap="round"/></svg>';
-                    this.brancherToucheTableau(b, () => this.prendreCrayon(i),
-                        () => this.pointillerCrayon(i));
-                    bC.appendChild(b);
+                /* ====================================================================
+                   LES CINQ CRAYONS PASSENT DANS UN TIROIR.
+                   « Je pense que pour les couleurs, il faut cliquer, elle
+                     s'affiche au-dessus et on choisit, ça libèrera de
+                     l'espace. »
+                   Mesuré : les cinq crayons occupaient 594 px des 1372 px de
+                   la barre — 43 % d'une barre qui ne tenait sur une rangée
+                   qu'à grand-peine, et qui passait à deux rangées dès 881 px.
+                   La touche de la barre montre CELUI QU'ON TIENT : même mine,
+                   même échantillon de trait, même appui long pour les
+                   pointillés. Ce n'est pas une icône de « couleurs », c'est le
+                   crayon en main — à trois mètres on voit avec quoi on écrit
+                   sans rien ouvrir.
+                   ==================================================================== */
+                const cr = document.createElement('button');
+                cr.type = 'button';
+                cr.className = 'gm-tb-crayon';
+                cr.id = 'gmTbCrayon';
+                this.brancherToucheTableau(cr, () => {
+                    if (this.modaleCrayonsOuverte()) this.fermerModaleCrayons();
+                    else this.ouvrirModaleCrayons();
+                    this.majTableau(true);
+                }, () => {
+                    const i = this.crayonEnMain();
+                    if (i >= 0) this.pointillerCrayon(i);
                 });
+                bC.appendChild(cr);
+                const choix = document.getElementById('gmCrayonsChoix');
+                if (choix && !choix.childElementCount) {
+                    GM_CRAYONS.forEach((c, i) => {
+                        const b = document.createElement('button');
+                        b.type = 'button';
+                        b.className = 'gm-tb-crayon';
+                        b.id = 'gmTbCrayon-' + i;
+                        b.setAttribute('aria-label', c.nom + ' — appui long : pointillés');
+                        b.innerHTML = this.dessinCrayon(i);
+                        /* Choisir un crayon referme le tiroir — c'est pour ça
+                           qu'on l'a ouvert. L'appui long, lui, le laisse
+                           ouvert : on vient de changer le trait, on veut le
+                           voir changer. */
+                        this.brancherToucheTableau(b, () => {
+                            this.prendreCrayon(i);
+                            this.fermerModaleCrayons();
+                            this.majTableau(true);
+                        }, () => this.pointillerCrayon(i));
+                        choix.appendChild(b);
+                    });
+                }
                 const g = document.createElement('button');
                 g.type = 'button';
                 g.className = 'gm-tb-outil';
@@ -24666,7 +24726,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 am.type = 'button';
                 am.className = 'gm-tb-outil';
                 am.id = 'gmTbAimant';
-                am.addEventListener('click', () => this.basculerAimantObjet());
+                am.addEventListener('click', () => {
+                    if (this.modaleAimantOuverte()) this.fermerModaleAimant();
+                    else this.ouvrirModaleAimant();
+                    this.majTableau(true);
+                });
                 bC.appendChild(am);
                 /* « Mets une icône lettre » : c'est le A qu'on cherche des yeux
                    quand on veut faire paraître ou disparaître les noms. */
@@ -24741,6 +24805,32 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     b2.dataset.branche = '1';
                     b2.addEventListener('click', () => this.styleDuPointTableau(b2.dataset.style));
                 });
+                const fcr = document.getElementById('gmCrayonsFermer');
+                if (fcr && !fcr.dataset.branche) {
+                    fcr.dataset.branche = '1';
+                    fcr.addEventListener('click', () => {
+                        this.fermerModaleCrayons();
+                        this.majTableau(true);
+                    });
+                }
+                const fam = document.getElementById('gmAimantFermer');
+                if (fam && !fam.dataset.branche) {
+                    fam.dataset.branche = '1';
+                    fam.addEventListener('click', () => {
+                        this.fermerModaleAimant();
+                        this.majTableau(true);
+                    });
+                }
+                document.querySelectorAll('.gm-am-objets').forEach((b2) => {
+                    if (b2.dataset.branche) return;
+                    b2.dataset.branche = '1';
+                    b2.addEventListener('click', () => this.aimantObjetTableau(b2.dataset.on === '1'));
+                });
+                document.querySelectorAll('.gm-am-grille').forEach((b2) => {
+                    if (b2.dataset.branche) return;
+                    b2.dataset.branche = '1';
+                    b2.addEventListener('click', () => this.aimantGrilleTableau(b2.dataset.on === '1'));
+                });
                 const fermer = document.getElementById('gmRjFermer');
                 if (fermer && !fermer.dataset.branche) {
                     fermer.dataset.branche = '1';
@@ -24789,20 +24879,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             ouvrirModaleRejeu() {
                 const m = document.getElementById('gmRejeuModale');
                 const b = document.getElementById('gmTbPlay');
-                const barre = document.getElementById('gmTableauBarre');
                 if (!m || !b) return false;
-                this.fermerModaleNoms();
-                this.fermerModaleTrait();
-                m.classList.add('ouverte');
-                const rb = b.getBoundingClientRect();
-                const hb = barre ? barre.offsetHeight : 90;
-                const larg = m.offsetWidth || 520;
-                let x = rb.left + rb.width / 2 - larg / 2;
-                x = Math.max(16, Math.min(x, window.innerWidth - larg - 16));
-                m.style.left = Math.round(x) + 'px';
-                m.style.bottom = (hb + 12) + 'px';
-                const fl = m.querySelector('.gm-rj-fleche');
-                if (fl) fl.style.left = Math.round(rb.left + rb.width / 2 - x) + 'px';
+                this.fermerReglagesTableau('Rejeu');
+                this.poserModaleTableau(m, b, 520);
                 this.majTableau(true);
                 return true;
             }
@@ -24823,23 +24902,50 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                voit du fond de la salle. Les deux réglages vont ensemble :
                ce sont ceux du MÊME objet.
                ================================================================== */
-            ouvrirModaleTrait() {
-                const m = document.getElementById('gmTraitModale');
-                const b = document.getElementById('gmTbPointilles');
+            /* ==================================================================
+               UN SEUL R\u00c9GLAGE POS\u00c9, D'UNE SEULE FA\u00c7ON. Il y en a maintenant
+               cinq \u2014 le rejeu, le trait, les noms, les crayons, l'aimant \u2014 et
+               le calcul de leur place \u00e9tait recopi\u00e9 \u00e0 chaque fois : la
+               cinqui\u00e8me copie aurait \u00e9t\u00e9 la cinqui\u00e8me occasion de se
+               tromper. Un r\u00e9glage se pose AU-DESSUS DE SA TOUCHE, centr\u00e9 sur
+               elle, sans jamais sortir de l'\u00e9cran, et la fl\u00e8che vise la
+               touche m\u00eame quand la bo\u00eete a d\u00fb se d\u00e9caler.
+               ================================================================== */
+            poserModaleTableau(m, b, largeurDefaut) {
                 const barre = document.getElementById('gmTableauBarre');
                 if (!m || !b) return false;
-                this.fermerModaleRejeu();
-                this.fermerModaleNoms();
                 m.classList.add('ouverte');
                 const rb = b.getBoundingClientRect();
                 const hb = barre ? barre.offsetHeight : 90;
-                const larg = m.offsetWidth || 430;
+                const larg = m.offsetWidth || largeurDefaut || 430;
                 let x = rb.left + rb.width / 2 - larg / 2;
                 x = Math.max(16, Math.min(x, window.innerWidth - larg - 16));
                 m.style.left = Math.round(x) + 'px';
                 m.style.bottom = (hb + 12) + 'px';
                 const fl = m.querySelector('.gm-rj-fleche');
                 if (fl) fl.style.left = Math.round(rb.left + rb.width / 2 - x) + 'px';
+                return true;
+            }
+            /* ET UN SEUL OUVERT \u00c0 LA FOIS. Deux bo\u00eetes pos\u00e9es au m\u00eame endroit
+               se recouvrent ; on ferme donc les autres en ouvrant l'une, et la
+               liste est ici, en un seul endroit, pour qu'une sixi\u00e8me ne soit
+               pas oubli\u00e9e dans quatre m\u00e9thodes sur cinq. */
+            fermerReglagesTableau(sauf) {
+                const tous = ['Rejeu', 'Trait', 'Noms', 'Crayons', 'Aimant'];
+                let ferme = false;
+                tous.forEach((n) => {
+                    if (n === sauf) return;
+                    const f = this['fermerModale' + n];
+                    if (typeof f === 'function') ferme = f.call(this) || ferme;
+                });
+                return ferme;
+            }
+            ouvrirModaleTrait() {
+                const m = document.getElementById('gmTraitModale');
+                const b = document.getElementById('gmTbPointilles');
+                if (!m || !b) return false;
+                this.fermerReglagesTableau('Trait');
+                this.poserModaleTableau(m, b, 430);
                 this.majTableau(true);
                 return true;
             }
@@ -24859,8 +24965,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     if (!this.crayonsPointilles) this.crayonsPointilles = {};
                     this.crayonsPointilles[i] = !!pointille;
                     const b = document.getElementById('gmTbCrayon-' + i);
-                    const trait = b && b.querySelector('.gm-crayon-trait line');
-                    if (trait) trait.setAttribute('stroke-dasharray', pointille ? '6 5' : '');
+                    if (b) b.innerHTML = this.dessinCrayon(i);
                 }
                 this.setGlobalDash(!!pointille);
                 this.majTrousseTableau();
@@ -24888,20 +24993,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             ouvrirModaleNoms() {
                 const m = document.getElementById('gmNomsModale');
                 const b = document.getElementById('gmTbNoms');
-                const barre = document.getElementById('gmTableauBarre');
                 if (!m || !b) return false;
-                this.fermerModaleRejeu();
-                this.fermerModaleTrait();
-                m.classList.add('ouverte');
-                const rb = b.getBoundingClientRect();
-                const hb = barre ? barre.offsetHeight : 90;
-                const larg = m.offsetWidth || 430;
-                let x = rb.left + rb.width / 2 - larg / 2;
-                x = Math.max(16, Math.min(x, window.innerWidth - larg - 16));
-                m.style.left = Math.round(x) + 'px';
-                m.style.bottom = (hb + 12) + 'px';
-                const fl = m.querySelector('.gm-rj-fleche');
-                if (fl) fl.style.left = Math.round(rb.left + rb.width / 2 - x) + 'px';
+                this.fermerReglagesTableau('Noms');
+                this.poserModaleTableau(m, b, 430);
                 this.majTableau(true);
                 return true;
             }
@@ -24914,6 +25008,70 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             modaleNomsOuverte() {
                 const m = document.getElementById('gmNomsModale');
                 return !!(m && m.classList.contains('ouverte'));
+            }
+            /* ==================================================================
+               LE CRAYON, DANS SON TIROIR. \u00ab Pour les couleurs, il faut
+               cliquer, elle s'affiche au-dessus et on choisit, \u00e7a lib\u00e9rera
+               de l'espace. \u00bb Mesur\u00e9 : les cinq crayons prenaient 594 px des
+               1372 px de la barre \u2014 43 % d'une barre qui tenait tout juste sur
+               une rang\u00e9e. La touche de la barre montre CELUI QU'ON TIENT, sa
+               mine et son trait ; les cinq s'ouvrent au-dessus d'elle.
+               ================================================================== */
+            ouvrirModaleCrayons() {
+                const m = document.getElementById('gmCrayonsModale');
+                const b = document.getElementById('gmTbCrayon');
+                if (!m || !b) return false;
+                this.fermerReglagesTableau('Crayons');
+                this.poserModaleTableau(m, b, 430);
+                this.majTableau(true);
+                return true;
+            }
+            fermerModaleCrayons() {
+                const m = document.getElementById('gmCrayonsModale');
+                if (!m || !m.classList.contains('ouverte')) return false;
+                m.classList.remove('ouverte');
+                return true;
+            }
+            modaleCrayonsOuverte() {
+                const m = document.getElementById('gmCrayonsModale');
+                return !!(m && m.classList.contains('ouverte'));
+            }
+            /* ==================================================================
+               L'AIMANT, ET SES DEUX AIMANTS. \u00ab En fait l'aimant \u00e7a peut \u00eatre
+               aussi le quadrillage, donc un clic dessus et le choix. \u00bb Il y en
+               avait bien deux dans l'\u00e9diteur \u2014 celui des objets, qui colle aux
+               points et aux instruments, et celui du quadrillage, qui pose sur
+               les n\u0153uds \u2014 et aucun des deux n'\u00e9tait atteignable au tableau.
+               ================================================================== */
+            ouvrirModaleAimant() {
+                const m = document.getElementById('gmAimantModale');
+                const b = document.getElementById('gmTbAimant');
+                if (!m || !b) return false;
+                this.fermerReglagesTableau('Aimant');
+                this.poserModaleTableau(m, b, 430);
+                this.majTableau(true);
+                return true;
+            }
+            fermerModaleAimant() {
+                const m = document.getElementById('gmAimantModale');
+                if (!m || !m.classList.contains('ouverte')) return false;
+                m.classList.remove('ouverte');
+                return true;
+            }
+            modaleAimantOuverte() {
+                const m = document.getElementById('gmAimantModale');
+                return !!(m && m.classList.contains('ouverte'));
+            }
+            /* On dit O\u00d9 L'ON VA, et non \u00ab l'inverse de l\u00e0 o\u00f9 l'on est \u00bb :
+               dans un tiroir \u00e0 deux choix, appuyer sur celui qui est d\u00e9j\u00e0
+               allum\u00e9 ne doit rien changer. */
+            aimantObjetTableau(on) {
+                if (!!this.isObjectMagnetActive !== !!on) this.basculerAimantObjet();
+                return !!this.isObjectMagnetActive;
+            }
+            aimantGrilleTableau(on) {
+                if (!!this.isGridMagnetActive !== !!on) this.basculerAimantGrille();
+                return !!this.isGridMagnetActive;
             }
             montrerNomsTableau(montrer) {
                 if (!!this.globalLabelsEnabled !== !!montrer) this.toggleGlobalLabelState();
@@ -25072,10 +25230,25 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (b) b.classList.toggle('active', !!this.isObjectMagnetActive);
                 if (this.modeTableau) this.majTrousseTableau();
                 this.showToast(this.isObjectMagnetActive
-                    ? 'Aimant allum\u00e9 : les points et les instruments se collent'
-                    : 'Aimant \u00e9teint : rien ne se colle, on pose o\u00f9 l\'on veut');
+                    ? 'Les objets collent : points et instruments s\'attrapent'
+                    : 'Les objets sont libres : on pose o\u00f9 l\'on veut');
                 this.render();
                 return this.isObjectMagnetActive;
+            }
+            /* L'AIMANT DU QUADRILLAGE POSE SUR LES N\u0152UDS, \u00e0 dix pixels pr\u00e8s,
+               et il obéit au quadrillage affich\u00e9 : carreaux, pointill\u00e9s,
+               isom\u00e9trique, s\u00e9yes. Sans quadrillage (gridMode 3) il ne fait
+               rien, et c'est juste \u2014 on ne colle pas \u00e0 ce qu'on ne voit pas. */
+            basculerAimantGrille() {
+                this.isGridMagnetActive = !this.isGridMagnetActive;
+                const b = document.getElementById('btnMagnetGrid');
+                if (b) b.classList.toggle('active', !!this.isGridMagnetActive);
+                if (this.modeTableau) this.majTrousseTableau();
+                this.showToast(this.isGridMagnetActive
+                    ? 'Le quadrillage colle : on pose sur les n\u0153uds'
+                    : 'Le quadrillage est libre : on pose entre les lignes');
+                this.render();
+                return this.isGridMagnetActive;
             }
             /* UNE TOUCHE, DEUX GESTES, UN SEUL BRANCHEMENT. L'appui long est
                celui du reste du logiciel : un délai, et le menu contextuel pour
@@ -25106,6 +25279,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     if (clic) clic();
                 });
             }
+            /* LE DESSIN D'UN CRAYON, EN UN SEUL ENDROIT. La touche de la barre
+               et les cinq du tiroir montrent la MÊME chose — mine et
+               échantillon de trait — et le pointillé du crayon s'y lit. Deux
+               copies de ce dessin auraient divergé au premier retouchage. */
+            dessinCrayon(i) {
+                const c = GM_CRAYONS[i];
+                if (!c) return '';
+                const pointille = !!(this.crayonsPointilles || {})[i];
+                return '<svg class="gm-crayon-mine" viewBox="0 0 24 24" aria-hidden="true">'
+                    + '<path d="M4 20l1-4L16 5l3 3L8 19z" fill="' + c.couleur + '"/></svg>'
+                    + '<svg class="gm-crayon-trait" viewBox="0 0 40 8" aria-hidden="true">'
+                    + '<line x1="2" y1="4" x2="38" y2="4" stroke="' + c.couleur
+                    + '" stroke-width="' + c.epaisseur + '" stroke-linecap="round"'
+                    + (pointille ? ' stroke-dasharray="6 5"' : '') + '/></svg>';
+            }
             prendreCrayon(i) {
                 const c = GM_CRAYONS[i];
                 if (!c) return false;
@@ -25130,8 +25318,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const pointille = !this.crayonsPointilles[i];
                 this.crayonsPointilles[i] = pointille;
                 const b = document.getElementById('gmTbCrayon-' + i);
-                const trait = b && b.querySelector('.gm-crayon-trait line');
-                if (trait) trait.setAttribute('stroke-dasharray', pointille ? '6 5' : '');
+                if (b) b.innerHTML = this.dessinCrayon(i);
                 this.prendreCrayon(i);
                 this.showToast(c.nom + (pointille ? ' : pointillés' : ' : trait plein'));
                 return pointille;
@@ -25156,9 +25343,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    attendrait le prochain geste sur la feuille, prête à effacer
                    ce qu'on voulait garder. */
                 if (this.currentTool === 'delete') this.setTool('segment');
-                this.fermerModaleRejeu();
-                this.fermerModaleNoms();
-                this.fermerModaleTrait();
+                this.fermerReglagesTableau();
                 this.majTrousseTableau();
                 this.clearAll();
                 return true;
@@ -25187,19 +25372,28 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 /* L'ICÔNE DIT CE QU'ON OBTIENDRA, pas ce qu'on vient de quitter :
                    bascule éteinte, le trait montre ses deux points ; allumée, il
                    est nu. */
+                /* LE FER À CHEVAL, REDESSINÉ. Le premier essai empilait trois
+                   traits et deux carrés pleins : à 30 px d'icône on y voyait un
+                   U barbouillé. Celui-ci est le CONTOUR d'un fer à cheval —
+                   deux arcs concentriques fermés par leurs pieds — et les deux
+                   pieds sont pleins : c'est à eux qu'on reconnaît un aimant.
+                   La touche dit si QUELQUE CHOSE colle ; le tiroir dit quoi. */
                 const am2 = document.getElementById('gmTbAimant');
                 if (am2) {
-                    const colle = !!this.isObjectMagnetActive;
+                    const obj = !!this.isObjectMagnetActive;
+                    const gri = !!this.isGridMagnetActive;
+                    const colle = obj || gri;
                     am2.classList.toggle('actif', colle);
-                    am2.setAttribute('aria-label', colle
-                        ? 'Aimant allum\u00e9 \u2014 appuyer pour poser o\u00f9 l\'on veut'
-                        : 'Aimant \u00e9teint \u2014 appuyer pour que les points et les instruments se collent');
+                    am2.setAttribute('aria-label', 'L\'aimant : les objets '
+                        + (obj ? 'collent' : 'sont libres') + ', le quadrillage '
+                        + (gri ? 'colle' : 'est libre'));
                     am2.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-                        + 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
-                        + '<path d="M6 3v9a6 6 0 0 0 12 0V3"/>'
-                        + '<path d="M6 3h4v4H6z" fill="currentColor" stroke="none"/>'
-                        + '<path d="M14 3h4v4h-4z" fill="currentColor" stroke="none"/>'
-                        + '<path d="M6 7h4 M14 7h4"/>'
+                        + 'stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">'
+                        + '<path d="M4.5 19v-7.5a7.5 7.5 0 0 1 15 0V19h-4v-7.5a3.5 3.5 0 0 0-7 0V19z"/>'
+                        + '<rect x="2.8" y="18.6" width="7.4" height="3.2" rx="1" '
+                        + 'fill="currentColor" stroke="none"/>'
+                        + '<rect x="13.8" y="18.6" width="7.4" height="3.2" rx="1" '
+                        + 'fill="currentColor" stroke="none"/>'
                         + (colle ? '' : '<line x1="3" y1="21" x2="21" y2="3" stroke-width="2.4"/>')
                         + '</svg>';
                 }
@@ -25326,6 +25520,37 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     if (!b) return;
                     b.classList.toggle('actif', this.currentTool !== 'delete' && coul === c.couleur);
                 });
+                document.querySelectorAll('.gm-am-objets').forEach((b2) => {
+                    b2.classList.toggle('actif', (b2.dataset.on === '1') === !!this.isObjectMagnetActive);
+                });
+                document.querySelectorAll('.gm-am-grille').forEach((b2) => {
+                    b2.classList.toggle('actif', (b2.dataset.on === '1') === !!this.isGridMagnetActive);
+                });
+                /* LA TOUCHE DE LA BARRE EST LE CRAYON QU'ON TIENT, et non une
+                   icône de « couleurs ». Si le style posé ne correspond à aucun
+                   crayon — une couleur venue de la palette, d'un lien rouvert,
+                   d'un Ctrl+Z — elle montre le trait TEL QU'IL EST plutôt que
+                   de mentir en montrant un crayon qu'on ne tient pas. */
+                const cr2 = document.getElementById('gmTbCrayon');
+                if (cr2) {
+                    const ic = this.crayonEnMain();
+                    if (ic >= 0) {
+                        cr2.innerHTML = this.dessinCrayon(ic);
+                        cr2.setAttribute('aria-label', GM_CRAYONS[ic].nom
+                            + ' — appuyer pour en changer, appui long : pointillés');
+                    } else {
+                        const larg = Math.max(1, Math.min(8, st.width || 2));
+                        const dash = ((st.dash || []).length > 0) ? ' stroke-dasharray="6 5"' : '';
+                        const c0 = st.color || '#333333';
+                        cr2.innerHTML = '<svg class="gm-crayon-mine" viewBox="0 0 24 24" aria-hidden="true">'
+                            + '<path d="M4 20l1-4L16 5l3 3L8 19z" fill="' + c0 + '"/></svg>'
+                            + '<svg class="gm-crayon-trait" viewBox="0 0 40 8" aria-hidden="true">'
+                            + '<line x1="2" y1="4" x2="38" y2="4" stroke="' + c0
+                            + '" stroke-width="' + larg + '" stroke-linecap="round"' + dash + '/></svg>';
+                        cr2.setAttribute('aria-label', 'Choisir un crayon');
+                    }
+                    cr2.classList.toggle('actif', this.modaleCrayonsOuverte());
+                }
             }
             /* ==================================================================
                LIRE AU TABLEAU. « Ce serait bien d'avoir le bouton play avec les
@@ -25632,6 +25857,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     + '\u00a6' + GM_TROUSSE.map((i) => ((this.activeWidgets || {})[i.type] ? 1 : 0)).join('')
                     + '\u00a6' + (this.isPlaying ? 1 : 0) + (this.isLooping ? 1 : 0)
                     + (this.sansPoints ? 1 : 0) + (this.isObjectMagnetActive ? 1 : 0)
+                    + (this.isGridMagnetActive ? 1 : 0) + '|' + this.crayonEnMain()
                     + '\u00a6' + (this.loopStartIndex | 0) + '-' + (this.loopEndIndex | 0)
                     + '\u00a6' + (this.playbackSpeed | 0) + (this.modaleRejeuOuverte() ? 'o' : 'f')
                     + '\u00a6' + (this.globalLabelsEnabled ? 1 : 0) + (this.defaultPointStyle || '')
@@ -26446,9 +26672,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                                couronne, puis les réglages du rejeu, et le mode
                                en dernier. */
                             if (!this.fermerCouronneLettres()
-                                && !this.fermerModaleRejeu()
-                                && !this.fermerModaleNoms()
-                                && !this.fermerModaleTrait()) this.quitterTableau();
+                                && !this.fermerReglagesTableau()) this.quitterTableau();
                         } else {
                             this.setTool('move');
                         }
@@ -27058,10 +27282,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.updateDependents();
             }
             toggleMagnetGrid(btn) {
-                this.isGridMagnetActive = !this.isGridMagnetActive;
-                if (this.isGridMagnetActive) btn.classList.add('active');
-                else btn.classList.remove('active');
-                this.render();
+                this.basculerAimantGrille();
+                if (btn) btn.classList.toggle('active', !!this.isGridMagnetActive);
             }
             toggleMagnetObject(btn) {
                 this.basculerAimantObjet();
@@ -35392,11 +35614,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 /* Un réglage qu'on oublie de fermer finit par couvrir la
                    figure : la modale du rejeu se referme dès que la main
                    retourne à la feuille. */
-                if (this.modeTableau) {
-                    this.fermerModaleRejeu();
-                    this.fermerModaleNoms();
-                    this.fermerModaleTrait();
-                }
+                if (this.modeTableau) this.fermerReglagesTableau();
                 /* Chaque appui ouvre un nouveau geste : les points nés du
                    précédent ne lui appartiennent plus. C'est ce qui distingue
                    le point qu'on A POSÉ de celui qu'un trait vient d'ajouter. */
@@ -52107,7 +52325,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-07 · 5h';
+        window.GM_VERSION = '2026-12-07 · 7h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
@@ -56279,6 +56497,45 @@ var qrcode = function() {
             <div class="gm-rj-vitesses" role="group" aria-label="Points aux bouts du trait">
                 <button type="button" class="gm-tr-bouts" data-sp="0">Des points</button>
                 <button type="button" class="gm-tr-bouts" data-sp="1">Sans points</button>
+            </div>
+        </div>
+        <div class="gm-rj-fleche" aria-hidden="true"></div>
+    </div>
+    <!-- LE TIROIR DES CRAYONS. « Pour les couleurs, il faut cliquer, elle
+         s'affiche au-dessus et on choisit, ça libérera de l'espace. »
+         Mesuré : les cinq crayons occupaient 594 px des 1372 px de la barre,
+         soit 43 % d'une barre qui tenait tout juste sur une rangée. Une seule
+         touche les remplace — celle du crayon qu'on tient, reconnaissable à
+         sa mine et à son trait — et les cinq s'ouvrent au-dessus d'elle. -->
+    <div id="gmCrayonsModale" role="dialog" aria-label="Le crayon">
+        <div class="gm-rj-tete-ligne">
+            <span class="gm-rj-titre">Le crayon</span>
+            <button type="button" id="gmCrayonsFermer" aria-label="Fermer">✕</button>
+        </div>
+        <div class="gm-cr-rangee" id="gmCrayonsChoix" role="group" aria-label="Choisir un crayon"></div>
+        <div class="gm-rj-fleche" aria-hidden="true"></div>
+    </div>
+    <!-- L'AIMANT A DEUX CHOSES À DIRE. « En fait l'aimant ça peut être aussi le
+         quadrillage, donc un clic dessus et le choix. » Les objets et le
+         quadrillage étaient deux réglages distincts dans l'éditeur, et aucun
+         des deux n'était atteignable au tableau. Une touche, deux lignes. -->
+    <div id="gmAimantModale" role="dialog" aria-label="L'aimant">
+        <div class="gm-rj-tete-ligne">
+            <span class="gm-rj-titre">L'aimant</span>
+            <button type="button" id="gmAimantFermer" aria-label="Fermer">✕</button>
+        </div>
+        <div class="gm-nm-ligne">
+            <span class="gm-nm-label">Les objets</span>
+            <div class="gm-rj-vitesses" role="group" aria-label="Aimant des objets">
+                <button type="button" class="gm-am-objets" data-on="1">Collant</button>
+                <button type="button" class="gm-am-objets" data-on="0">Libre</button>
+            </div>
+        </div>
+        <div class="gm-nm-ligne">
+            <span class="gm-nm-label">Le quadrillage</span>
+            <div class="gm-rj-vitesses" role="group" aria-label="Aimant du quadrillage">
+                <button type="button" class="gm-am-grille" data-on="1">Collant</button>
+                <button type="button" class="gm-am-grille" data-on="0">Libre</button>
             </div>
         </div>
         <div class="gm-rj-fleche" aria-hidden="true"></div>

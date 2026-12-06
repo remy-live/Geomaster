@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent vingt-cinq entrées à ce jour, et presque autant de
+Cent vingt-six entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -4912,3 +4912,57 @@ qui n'avait que deux rangées, et les deux panneaux en ont trois.
 Contre la version d'avant : **neuf rouges**, sans planter — dont « aimant
 éteint : plus aucun point fantôme », qui est rouge parce qu'on ne pouvait pas
 l'éteindre.
+
+### 126. Deux tiroirs, et quatre touches rendues à la barre
+
+Trois demandes d'un coup, et elles allaient ensemble. « En fait l'aimant ça
+peut être aussi le quadrillage, donc un clic dessus et le choix. » « Et
+redessine l'aimant. » « Je pense que pour les couleurs, il faut cliquer, elle
+s'affiche au-dessus et on choisit, ça libèrera de l'espace. »
+
+**La place, d'abord, parce qu'elle se mesure.** Les cinq crayons occupaient
+**594 px des 1372 px** de la barre — 43 % d'une barre qui ne tenait sur une
+rangée qu'à grand-peine et passait à deux rangées dès 881 px. Une seule touche
+les remplace, et elle ne montre pas une icône de « couleurs » : elle montre
+**le crayon qu'on tient**, sa mine, son échantillon de trait, son pointillé.
+À trois mètres on voit avec quoi l'on écrit sans rien ouvrir. La barre passe
+de vingt touches à **seize**, et tient sur une rangée jusqu'à **768 px** au
+lieu de 881 — la largeur d'une tablette couchée.
+
+**L'aimant en avait deux à dire.** Il y avait bien deux aimants dans
+l'éditeur — celui des objets, qui colle aux points et aux instruments, et
+celui du quadrillage, qui pose sur les nœuds à dix pixels près — et le
+tableau n'en commandait qu'un. Une touche, deux lignes : « Les objets » et
+« Le quadrillage », chacune *Collant* ou *Libre*. La touche dit si **quelque
+chose** colle ; le tiroir dit quoi.
+
+**Et l'on mesure ce que chaque aimant FAIT.** Pour les objets, le point
+fantôme : il paraît à 3 et à 9 px du point voisin, lâche à 40, et ne paraît
+**à aucune distance** quand on les libère. Pour le quadrillage, où tombe le
+point : posé à (404 ; 296), il reste là quand le quadrillage est libre, se
+range sur le nœud **(400 ; 300)** quand il colle, et à 25 px du nœud il reste
+libre — un aimant qui attraperait tout l'écran ne serait plus un aimant.
+
+**Le fer à cheval, au troisième essai.** Le premier empilait trois traits et
+deux carrés pleins : à 30 px d'icône, un U barbouillé. Le deuxième, un contour
+propre, se lisait comme une *arche* — et il était posé deux touches après le
+rapporteur, qui est un demi-disque. Le troisième fait **déborder les pieds**
+de part et d'autre des branches : ce sont eux qu'on reconnaît, et plus rien ne
+ressemble au rapporteur. Barré en diagonale quand les deux aimants dorment.
+
+**Cinq tiroirs, un seul calcul.** Le rejeu, le trait, les noms, les crayons,
+l'aimant : le calcul de leur place était recopié à chaque fois, et la fermeture
+des autres aussi. Trois copies passent inaperçues ; la cinquième est la
+cinquième occasion de se tromper. `poserModaleTableau()` les pose tous,
+`fermerReglagesTableau()` les ferme tous sauf un, et la fermeture au clic
+ailleurs est devenue une **table** : un réglage de plus est une ligne de plus.
+
+**Et la sonde est morte en route, une fois.** Viser un crayon tiroir fermé
+faisait attendre Playwright trente secondes, puis tuait la sonde au milieu
+d'une section — les deux suivantes ne tournaient plus du tout, et le rapport
+disait « 134 verts » sans dire que rien n'avait été mesuré après. Le clic
+rend maintenant « non cliqué » au bout de quatre secondes : l'assertion qui
+suit vire au rouge, ce qui est exactement ce qu'on voulait savoir. Une sonde
+échoue, elle ne reste pas pendue.
+
+Contre la version d'avant : **vingt et un rouges**, sans planter.

@@ -170,12 +170,51 @@ const ck = (nom, ok, detail) => {
     /* Sur une version où ces touches n'existent pas, un clic Playwright ATTEND
        sa cible et finit par lever une exception : la sonde doit ÉCHOUER, pas
        tomber. On vise donc toujours à travers ce garde-fou. */
+    /* UNE SONDE ÉCHOUE, ELLE NE RESTE PAS PENDUE. Les crayons sont passés
+       dans un tiroir : viser l'un d'eux tiroir fermé faisait attendre
+       Playwright trente secondes, puis tuait la sonde au milieu d'une
+       section — et les deux suivantes ne tournaient plus du tout. On attend
+       quatre secondes, puis on rend « non cliqué » : l'assertion qui suit
+       vire au rouge, ce qui est exactement ce qu'on voulait savoir. */
     const clicTb = async (sel) => {
         const el = await page.$(sel);
         if (!el) return false;
-        await el.click();
+        try { await el.click({ timeout: 4000 }); }
+        catch (e) { return false; }
         await page.waitForTimeout(150);
         return true;
+    };
+    /* L'APPUI LONG, UN VRAI : on enfonce, on attend, on relâche. */
+    const appuiLong = async (sel) => {
+        const b = await page.$(sel);
+        if (!b) return false;
+        const r = await b.boundingBox();
+        if (!r) return false;
+        await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+        await page.mouse.down();
+        await page.waitForTimeout(700);
+        await page.mouse.up();
+        await page.waitForTimeout(200);
+        return true;
+    };
+    /* LES CRAYONS ONT CHANGÉ DE MAISON. « Pour les couleurs, il faut cliquer,
+       elle s'affiche au-dessus et on choisit. » Ils ne sont plus cinq touches
+       de la barre mais cinq choix dans un tiroir ; la sonde mesure les MÊMES
+       choses — le trait posé, l'échantillon, le crayon allumé — par le chemin
+       qu'on emprunte maintenant. Choisir referme le tiroir ; l'appui long le
+       laisse ouvert, et on le referme nous-même pour ne rien laisser traîner
+       devant la section suivante. */
+    const prendreCrayonTb = async (i) => {
+        await clicTb('#gmTbCrayon');
+        const ok = await clicTb('#gmTbCrayon-' + i);
+        await page.waitForTimeout(150);
+        return ok;
+    };
+    const longCrayonTb = async (i) => {
+        await clicTb('#gmTbCrayon');
+        const ok = await appuiLong('#gmTbCrayon-' + i);
+        await clicTb('#gmTbCrayon');
+        return ok;
     };
     const clicProjo = async () => {
         await page.click('#btn-projection');
@@ -445,9 +484,12 @@ const ck = (nom, ok, detail) => {
     console.log('\n=== 7. la trousse : instruments, crayons, pointill\u00e9s, trac\u00e9 libre, gomme, lien ===');
     ck('elle n\'existe pas tant qu\'on n\'est pas allé au tableau', trousseAvant === 0,
        `${trousseAvant} touche(s) avant la première entrée, ${e2.trousse} après`);
-    ck('et elle en porte quatorze', e2.trousse === 14,
-       `${e2.trousse} touches : quatre instruments, cinq crayons, le réglage du trait, `
-       + `le tracé libre, la gomme, l'aimant et les noms des points`);
+    /* DIX, ET NON QUATORZE. Les cinq crayons sont devenus UNE touche — celle
+       du crayon qu'on tient — et les quatre autres sont rendues à la barre.
+       Mesuré : les crayons occupaient 594 px des 1372 px de la barre. */
+    ck('et elle en porte dix', e2.trousse === 10,
+       `${e2.trousse} touches : quatre instruments, le crayon en main, le réglage du `
+       + `trait, le tracé libre, la gomme, l'aimant et les noms des points`);
 
     const styleCourant = () => page.evaluate(() => {
         const a = window.app, st = a.globalStyle || {};
@@ -460,7 +502,8 @@ const ck = (nom, ok, detail) => {
                touche des noms s'allume aussi, mais elle dit autre chose — les
                mêler ferait rougir « le rouge est seul allumé » pour une raison
                qui n'a rien à voir avec les crayons. */
-            allumes: Array.from(document.querySelectorAll('#gmTableauBarre button.actif'))
+            allumes: Array.from(document.querySelectorAll(
+                '#gmTableauBarre button.actif, #gmCrayonsModale button.actif'))
                 .map(b => b.id).filter(id => /^gmTbCrayon-|^gmTbGomme$/.test(id)),
         };
     });
@@ -475,7 +518,7 @@ const ck = (nom, ok, detail) => {
     });
 
     await page.evaluate(() => window.app.setTool('segment'));
-    await clicTb('#gmTbCrayon-3');
+    await prendreCrayonTb(3);
     const rouge = await styleCourant();
     ck('le feutre rouge se prend, et lui seul s\'allume',
        rouge.couleur === '#c0392b' && rouge.largeur === 3
@@ -487,32 +530,31 @@ const ck = (nom, ok, detail) => {
        !!traitRouge && traitRouge.couleur === '#c0392b' && traitRouge.largeur === 3
        && traitRouge.pointille === 0, JSON.stringify(traitRouge));
 
-    /* L'APPUI LONG, UN VRAI : on enfonce, on attend, on relâche. */
-    const appuiLong = async (sel) => {
-        const b = await page.$(sel);
-        if (!b) return false;
-        const r = await b.boundingBox();
-        await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
-        await page.mouse.down();
-        await page.waitForTimeout(700);
-        await page.mouse.up();
-        await page.waitForTimeout(200);
-        return true;
-    };
-    await appuiLong('#gmTbCrayon-3');
+    await longCrayonTb(3);
     const pointille = await styleCourant();
+    await clicTb('#gmTbCrayon');
     const echantillon = await page.evaluate(() => {
         const l = document.querySelector('#gmTbCrayon-3 .gm-crayon-trait line');
         return l ? (l.getAttribute('stroke-dasharray') || '') : '(absent)';
     });
+    /* ET LA TOUCHE DE LA BARRE LE DIT AUSSI : c'est le crayon qu'on tient
+       qu'elle montre, pointillé compris — sans quoi il faudrait ouvrir le
+       tiroir pour savoir avec quoi l'on écrit. */
+    const echantillonBarre = await page.evaluate(() => {
+        const l = document.querySelector('#gmTbCrayon .gm-crayon-trait line');
+        return l ? (l.getAttribute('stroke-dasharray') || '') : '(absent)';
+    });
+    await clicTb('#gmTbCrayon');
     ck('l\'appui long met CE crayon en pointillés, échantillon compris',
        pointille.pointille === 2 && /\d/.test(echantillon),
-       `trait du logiciel : ${pointille.pointille} valeurs · échantillon du bouton : « ${echantillon} »`);
+       `trait du logiciel : ${pointille.pointille} valeurs · échantillon du tiroir : « ${echantillon} »`);
+    ck('et la touche de la barre montre le même trait', /\d/.test(echantillonBarre),
+       `échantillon de la barre : « ${echantillonBarre} »`);
     await tirer(360, 360, 220, 60);
     const traitPointille = await dernierTrait();
     ck('et le trait posé est pointillé', !!traitPointille && traitPointille.pointille === 2,
        JSON.stringify(traitPointille));
-    await appuiLong('#gmTbCrayon-3');
+    await longCrayonTb(3);
     const replein = await styleCourant();
     ck('un second appui long le rend plein', replein.pointille === 0,
        `${replein.pointille} valeur(s) de pointillé`);
@@ -533,7 +575,7 @@ const ck = (nom, ok, detail) => {
        n'existe pas, et la bascule est maintenant sous les yeux. La touche ne
        bascule plus rien toute seule : elle OUVRE les réglages du trait, qui
        sont mesurés en entier plus bas. */
-    await clicTb('#gmTbCrayon-3');
+    await prendreCrayonTb(3);
     await clicTb('#gmTbPointilles');
     const ptModale = await page.evaluate(() => {
         const m = document.getElementById('gmTraitModale');
@@ -576,7 +618,7 @@ const ck = (nom, ok, detail) => {
     const apresGomme = await page.evaluate(() => window.app.entities.length);
     ck('elle efface ce qu\'on touche', apresGomme < avantGomme,
        `${avantGomme} objets, puis ${apresGomme}`);
-    await clicTb('#gmTbCrayon-1');
+    await prendreCrayonTb(1);
     const reprise = await styleCourant();
     ck('reprendre un crayon désarme la gomme', reprise.outil === 'segment'
        && reprise.allumes.length === 1 && reprise.allumes[0] === 'gmTbCrayon-1',
@@ -769,13 +811,18 @@ const ck = (nom, ok, detail) => {
             allumes: Array.from(document.querySelectorAll('#gmTraitModale .actif'))
                 .map((x) => String(x.textContent || '').trim()),
             crayonAllume: !!document.querySelector('#gmTbCrayon-3.actif'),
+            /* La touche de la barre EST le crayon : elle doit rester rouge
+               pendant qu'on épaissit son trait. */
+            barreRouge: ((document.querySelector('#gmTbCrayon .gm-crayon-mine path') || {})
+                .getAttribute ? document.querySelector('#gmTbCrayon .gm-crayon-mine path')
+                    .getAttribute('fill') : null),
         };
     });
     await page.evaluate(() => { window.app.setTool('segment'); });
     const tr0 = await lireTrait();
     ck('au repos, les réglages du trait ne prennent pas de place', tr0.ouverte === false,
        `ouverts : ${tr0.ouverte}`);
-    await clicTb('#gmTbCrayon-3');
+    await prendreCrayonTb(3);
     await clicTb('#gmTbPointilles');
     const tr1 = await lireTrait();
     ck('la touche du trait ouvre ses réglages juste au-dessus d\'elle',
@@ -799,6 +846,9 @@ const ck = (nom, ok, detail) => {
        qu'on épaissit son trait, et l'on ne saurait plus avec quoi l'on écrit. */
     ck('le crayon en main reste allumé quand on change l\'épaisseur',
        tr2.crayonAllume === true, `feutre rouge allumé : ${tr2.crayonAllume}`);
+    ck('et la touche de la barre reste rouge — c\'est elle, le crayon en main',
+       String(tr2.barreRouge || '').toLowerCase() === '#c0392b',
+       `la mine de la barre : ${tr2.barreRouge}`);
     await page.evaluate(() => {
         const b = document.querySelector('.gm-tr-dash[data-dash="1"]'); if (b) b.click(); });
     await page.waitForTimeout(150);
@@ -1290,7 +1340,7 @@ const ck = (nom, ok, detail) => {
     await clicTb('#btn-tableau');
     await page.waitForTimeout(200);
     const rangeesA = [];
-    for (const L of [1920, 1400, 1280, 1100, 1024, 960, 900]) {
+    for (const L of [1920, 1400, 1280, 1100, 1024, 960, 900, 820, 768]) {
         await page.setViewportSize({ width: L, height: 900 });
         await page.waitForTimeout(220);
         rangeesA.push(await page.evaluate((largeur) => {
@@ -1318,6 +1368,10 @@ const ck = (nom, ok, detail) => {
     const cibles = rangeesA.map((r) => r.cible);
     ck('la touche ne descend jamais sous 36 px', Math.min.apply(null, cibles) >= 36,
        cibles.join(' / ') + ' px');
+    /* LES CRAYONS PARTIS, LA BARRE RESPIRE. Elle passait à deux rangées dès
+       881 px ; elle tient maintenant jusqu'à 768 px — la largeur d'une
+       tablette couchée. Ce n'est pas un réglage de style : c'est de la place
+       qu'on a rendue. */
     ck('et elle tient 44 px tant que la fenêtre fait 1100 px ou plus',
        rangeesA.filter((r) => r.largeur >= 1100).every((r) => r.cible >= 44),
        rangeesA.filter((r) => r.largeur >= 1100).map((r) => r.largeur + ':' + r.cible).join(' '));
@@ -1673,8 +1727,9 @@ const ck = (nom, ok, detail) => {
     }));
     await clicTb('#gmTbPointilles');
     ck('le réglage du trait s\'ouvre', (await ouvert()).trait === true);
-    await clicTb('#gmTbCrayon-1');
-    ck('un clic sur un crayon le ferme', (await ouvert()).trait === false);
+    await clicTb('#gmTbCrayon');
+    ck('un clic sur le crayon le ferme', (await ouvert()).trait === false);
+    await clicTb('#gmTbCrayon');
     await clicTb('#gmTbPointilles');
     await clicTb('#gmTbInstr-ruler');
     ck('un clic sur un instrument le ferme', (await ouvert()).trait === false);
@@ -1764,26 +1819,197 @@ const ck = (nom, ok, detail) => {
     ck('et il lâche quand on s\'éloigne — l\'aimant a une portée, pas tout l\'écran',
        (await fantome(40)) === null);
 
+    /* L'AIMANT A DEUX CHOSES À DIRE, et on les choisit dans son tiroir.
+       « En fait l'aimant ça peut être aussi le quadrillage, donc un clic
+         dessus et le choix. » */
+    const choixAimant = async (quoi, on) => {
+        await clicTb('#gmTbAimant');
+        const sel = `.gm-am-${quoi}[data-on="${on ? 1 : 0}"]`;
+        const vu = await page.evaluate((s2) => {
+            const b = document.querySelector(s2);
+            return !!(b && b.offsetParent);
+        }, sel);
+        if (vu) await page.click(sel);
+        await page.waitForTimeout(180);
+        await clicTb('#gmTbAimant');
+        return vu;
+    };
+    const tiroir21 = await page.evaluate(() => {
+        const m = document.getElementById('gmAimantModale');
+        return { ouvert: !!(m && m.classList.contains('ouverte')) };
+    });
+    ck('au repos, le tiroir de l\'aimant ne prend pas de place', tiroir21.ouvert === false);
     await clicTb('#gmTbAimant');
-    await page.waitForTimeout(200);
+    const t21 = await page.evaluate(() => {
+        const m = document.getElementById('gmAimantModale');
+        const r = m ? m.getBoundingClientRect() : null;
+        const barre = document.getElementById('gmTableauBarre');
+        const b = document.getElementById('gmTbAimant');
+        return {
+            ouvert: !!(m && m.classList.contains('ouverte')),
+            h: r ? Math.round(r.height) : 0, l: r ? Math.round(r.width) : 0,
+            surLaBarre: (r && barre) ? Math.round(window.innerHeight - barre.offsetHeight - r.bottom) : null,
+            ecartAuBouton: (r && b) ? Math.round(Math.abs((r.left + r.width / 2)
+                - (b.getBoundingClientRect().left + b.getBoundingClientRect().width / 2))) : null,
+            lignes: Array.from(m ? m.querySelectorAll('.gm-nm-label') : [])
+                .map((x) => String(x.textContent || '').trim()),
+            allumes: Array.from(m ? m.querySelectorAll('.actif') : [])
+                .map((x) => String(x.textContent || '').trim()),
+        };
+    });
+    ck('la touche ouvre son tiroir juste au-dessus d\'elle, et il tient dans 240 px',
+       t21.ouvert === true && t21.h <= 240 && t21.surLaBarre >= 0 && t21.surLaBarre <= 40
+       && t21.ecartAuBouton <= 400,
+       `${t21.l}×${t21.h} px, à ${t21.surLaBarre} px au-dessus de la barre, `
+       + `centre à ${t21.ecartAuBouton} px du bouton`);
+    ck('il offre les deux aimants, et pas un de plus',
+       t21.lignes.length === 2 && t21.lignes.indexOf('Les objets') >= 0
+       && t21.lignes.indexOf('Le quadrillage') >= 0, t21.lignes.join(' · ') || 'aucune ligne');
+    ck('et il dit l\'état où l\'on est : les objets collent, le quadrillage non',
+       t21.allumes.length === 2 && t21.allumes[0] === 'Collant' && t21.allumes[1] === 'Libre',
+       t21.allumes.join(' · '));
+    await clicTb('#gmTbAimant');
+
+    /* LES OBJETS : on les libère, et le point fantôme disparaît. */
+    const vuObjets = await choixAimant('objets', false);
     const b21 = await toucheAimant();
-    ck('un appui l\'éteint, et la touche se barre',
+    ck('le choix « Libre » des objets est bien dans le tiroir', vuObjets === true);
+    ck('les objets libérés, la touche se barre',
        b21.aimant === false && b21.allumee === false && b21.barree === true,
        JSON.stringify(b21));
     ck('le bouton de l\'éditeur dit la même chose — un seul aimant, deux touches',
        b21.editeur === false, JSON.stringify(b21));
     const colleOff = [await fantome(3), await fantome(6), await fantome(9)];
-    ck('aimant éteint : plus aucun point fantôme, à aucune distance',
+    ck('objets libres : plus aucun point fantôme, à aucune distance',
        colleOff.every((v) => v === null), JSON.stringify(colleOff));
 
-    await clicTb('#gmTbAimant');
-    await page.waitForTimeout(200);
+    /* LE QUADRILLAGE : on mesure OÙ TOMBE LE POINT, et non ce que dit le
+       drapeau. Posé à 4 px d'un nœud, il doit s'y ranger ; le nœud le plus
+       proche de (404 ; 296) est (400 ; 300). */
+    const poserA = async (wx, wy) => {
+        await page.evaluate(() => {
+            const a = window.app;
+            a.entities = []; a.selectedEntities = []; a.creationStartPoint = null;
+            a.setTool('point'); a.render();
+        });
+        const q = await page.evaluate((c) => {
+            const a = window.app, r = a.canvas.getBoundingClientRect(), v = a.view;
+            return { x: r.left + v.x + c[0] * v.zoom, y: r.top + v.y + c[1] * v.zoom };
+        }, [wx, wy]);
+        await page.mouse.move(q.x - 50, q.y - 50);
+        await page.mouse.move(q.x, q.y, { steps: 4 });
+        await page.waitForTimeout(60);
+        await page.mouse.down(); await page.mouse.up();
+        await page.waitForTimeout(150);
+        return page.evaluate(() => {
+            const pts = window.app.entities.filter((e) => e.constructor.name === 'Point');
+            if (!pts.length) return 'aucun point';
+            const p2 = pts[pts.length - 1];
+            return Math.round(p2.x) + ',' + Math.round(p2.y);
+        });
+    };
+    const libre = await poserA(404, 296);
+    ck('quadrillage libre : le point reste où on l\'a posé', libre === '404,296', libre);
+    const vuGrille = await choixAimant('grille', true);
+    ck('le choix « Collant » du quadrillage est bien dans le tiroir', vuGrille === true);
+    const colle = await poserA(404, 296);
+    ck('quadrillage collant : le point se range sur le nœud', colle === '400,300', colle);
+    const loin = await poserA(425, 322);
+    ck('mais seulement s\'il en est près — à 25 px il reste libre',
+       loin === '425,322', loin);
+    const g21 = await page.evaluate(() => {
+        const k = document.getElementById('gmTbAimant');
+        const ed = document.getElementById('btnMagnetGrid');
+        return { grille: !!window.app.isGridMagnetActive,
+                 objets: !!window.app.isObjectMagnetActive,
+                 allumee: !!(k && k.classList.contains('actif')),
+                 barree: !!(k && k.innerHTML.indexOf('<line') >= 0),
+                 editeurGrille: !!(ed && ed.classList.contains('active')) };
+    });
+    ck('un seul aimant colle, et la touche n\'est plus barrée',
+       g21.grille === true && g21.objets === false && g21.allumee === true
+       && g21.barree === false, JSON.stringify(g21));
+    ck('et le bouton quadrillage de l\'éditeur suit lui aussi',
+       g21.editeurGrille === true, JSON.stringify(g21));
+
+    await choixAimant('grille', false);
+    await choixAimant('objets', true);
+    await page.evaluate(() => {
+        const a = window.app;
+        a.entities = []; a.createPointAt(400, 300); a.setTool('segment'); a.render();
+    });
+    await page.waitForTimeout(150);
     const c21 = await toucheAimant();
-    ck('un second appui le rallume, et la barre disparaît',
+    ck('on revient comme on était : les objets collent de nouveau',
        c21.aimant === true && c21.allumee === true && c21.barree === false,
        JSON.stringify(c21));
     ck('et le bouton de l\'éditeur se rallume avec lui', c21.editeur === true);
     ck('le point fantôme est revenu', (await fantome(3)) === '400,300');
+
+    /* ====================================================================
+       22. LES CINQ CRAYONS DANS LEUR TIROIR
+       « Je pense que pour les couleurs, il faut cliquer, elle s'affiche
+         au-dessus et on choisit, ça libèrera de l'espace. »
+       Ce que la sonde mesure ici, c'est la PLACE RENDUE et le chemin ;
+       que le crayon trace de la bonne couleur est mesuré en section 7,
+       par ce même chemin.
+       ==================================================================== */
+    console.log('\n=== 22. les cinq crayons dans leur tiroir ===');
+    await clicTb('#gmTbCrayon');
+    const cr22 = await page.evaluate(() => {
+        const m = document.getElementById('gmCrayonsModale');
+        const r = m ? m.getBoundingClientRect() : null;
+        const barre = document.getElementById('gmTableauBarre');
+        const b = document.getElementById('gmTbCrayon');
+        const ch = Array.from(document.querySelectorAll('#gmCrayonsChoix button'));
+        return {
+            ouvert: !!(m && m.classList.contains('ouverte')),
+            h: r ? Math.round(r.height) : 0, l: r ? Math.round(r.width) : 0,
+            surLaBarre: (r && barre) ? Math.round(window.innerHeight - barre.offsetHeight - r.bottom) : null,
+            ecartAuBouton: (r && b) ? Math.round(Math.abs((r.left + r.width / 2)
+                - (b.getBoundingClientRect().left + b.getBoundingClientRect().width / 2))) : null,
+            nb: ch.length, vus: ch.filter((x) => x.offsetParent).length,
+            cible: ch.length ? Math.min.apply(null, ch.map((x) =>
+                Math.round(x.getBoundingClientRect().width))) : 0,
+            touchesBarre: Array.from(barre.querySelectorAll('button'))
+                .filter((x) => x.offsetParent).length,
+        };
+    });
+    ck('la touche du crayon ouvre les cinq, juste au-dessus d\'elle',
+       cr22.ouvert === true && cr22.nb === 5 && cr22.vus === 5
+       && cr22.surLaBarre >= 0 && cr22.surLaBarre <= 40 && cr22.ecartAuBouton <= 400,
+       `${cr22.l}×${cr22.h} px, ${cr22.vus} crayons, à ${cr22.surLaBarre} px de la barre`);
+    /* UN CRAYON QU'ON CHOISIT À TROIS MÈTRES NE DOIT PAS RÉTRÉCIR : il garde
+       la taille qu'il avait dans la barre. */
+    ck('et chaque crayon garde sa cible de 54 px', cr22.cible >= 44,
+       `le plus petit : ${cr22.cible} px`);
+    ck('la barre, elle, ne porte plus que seize touches', cr22.touchesBarre === 16,
+       `${cr22.touchesBarre} touches`);
+    await page.click('#gmTbCrayon-2');
+    await page.waitForTimeout(200);
+    const cr23 = await page.evaluate(() => {
+        const m = document.getElementById('gmCrayonsModale');
+        const mine = document.querySelector('#gmTbCrayon .gm-crayon-mine path');
+        return { ouvert: !!(m && m.classList.contains('ouverte')),
+                 couleur: String((window.app.globalStyle || {}).color || '').toLowerCase(),
+                 mineDeLaBarre: mine ? String(mine.getAttribute('fill')).toLowerCase() : null };
+    });
+    ck('choisir un crayon referme le tiroir — c\'est pour ça qu\'on l\'a ouvert',
+       cr23.ouvert === false, `ouvert : ${cr23.ouvert}`);
+    ck('et la touche de la barre devient CE crayon',
+       cr23.couleur === '#2980b9' && cr23.mineDeLaBarre === '#2980b9',
+       `trait ${cr23.couleur}, mine de la barre ${cr23.mineDeLaBarre}`);
+    /* ET LE TIROIR SE FERME COMME LES AUTRES : toucher ailleurs le referme. */
+    await clicTb('#gmTbCrayon');
+    await clicTb('#gmTbGomme');
+    const cr24 = await page.evaluate(() => {
+        const m = document.getElementById('gmCrayonsModale');
+        return !!(m && m.classList.contains('ouverte'));
+    });
+    ck('un clic sur un outil le referme, comme les autres réglages', cr24 === false);
+    await page.evaluate(() => {
+        if (window.app.currentTool === 'delete') window.app.setTool('segment');
+    });
 
     /* On rend le tableau tel qu'on l'a trouvé : la section suivante y ENTRE,
        et son bouton n'est pas visible quand on y est déjà. Une sonde qui laisse
