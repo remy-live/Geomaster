@@ -446,8 +446,8 @@ const ck = (nom, ok, detail) => {
     ck('elle n\'existe pas tant qu\'on n\'est pas allé au tableau', trousseAvant === 0,
        `${trousseAvant} touche(s) avant la première entrée, ${e2.trousse} après`);
     ck('et elle en porte quatorze', e2.trousse === 14,
-       `${e2.trousse} touches : quatre instruments, cinq crayons, les pointillés, le tracé `
-       + `libre, la gomme, la bascule « sans points » et les noms des points`);
+       `${e2.trousse} touches : quatre instruments, cinq crayons, le réglage du trait, `
+       + `le tracé libre, la gomme, l'aimant et les noms des points`);
 
     const styleCourant = () => page.evaluate(() => {
         const a = window.app, st = a.globalStyle || {};
@@ -1151,12 +1151,32 @@ const ck = (nom, ok, detail) => {
                      traits: a.entities.filter(e => e instanceof Segment).length };
         }, avant);
     };
+    /* « SANS POINTS » A CHANGÉ DE MAISON. Ce n'est plus une touche de la
+       barre : c'est un réglage DU TRAIT, et il vit désormais dans la modale
+       du trait, avec le plein, le pointillé et l'épaisseur. La sonde mesure
+       la MÊME chose qu'avant — un trait nu, un trait avec ses points — par
+       le chemin que l'on emprunte maintenant. */
+    const boutsDuTrait = async (sans) => {
+        await clicTb('#gmTbPointilles');
+        const sel = `.gm-tr-bouts[data-sp="${sans ? 1 : 0}"]`;
+        const dispo = await page.evaluate((s2) => {
+            const b = document.querySelector(s2);
+            return !!(b && b.offsetParent);
+        }, sel);
+        if (dispo) await page.click(sel);
+        await page.waitForTimeout(180);
+        await clicTb('#gmTbPointilles');
+        return dispo;
+    };
     await page.evaluate(() => window.app.setTool('segment'));
     const avecPoints = await tracerLa(940, 200);
     ck('par défaut, un trait pose ses deux points',
        avecPoints.nes === 2 && avecPoints.vus === 2 && avecPoints.nommes === 2,
        JSON.stringify(avecPoints));
-    await clicTb('#gmTbSansPoints');
+    const joignable = await boutsDuTrait(true);
+    ck('le réglage « sans points » se trouve dans la modale du trait',
+       joignable === true, joignable ? 'visible' : 'introuvable ou caché');
+    await page.evaluate(() => window.app.setTool('segment'));
     const sans = await page.evaluate(() => !!window.app.sansPoints);
     const sansPoints = await tracerLa(940, 380);
     ck('bascule allumée, le trait est nu — ni point montré, ni lettre',
@@ -1181,7 +1201,8 @@ const ck = (nom, ok, detail) => {
     }, avantPose);
     ck('bascule allumée, un point POSÉ d\'un appui reste visible',
        pose.sansPoints === true && pose.nes === 1 && pose.vus === 1, JSON.stringify(pose));
-    await clicTb('#gmTbSansPoints');
+    await boutsDuTrait(false);
+    await page.evaluate(() => window.app.setTool('segment'));
     const retour = await tracerLa(940, 560);
     ck('éteinte, les points reviennent',
        retour.nes === 2 && retour.vus === 2 && retour.nommes === 2, JSON.stringify(retour));
@@ -1687,6 +1708,82 @@ const ck = (nom, ok, detail) => {
         a.replayIndex = null;
     });
     await page.waitForTimeout(200);
+
+    /* ====================================================================
+       21. L'AIMANT S'ÉTEINT ET SE RALLUME, SANS QUITTER LE TABLEAU
+       « On avait pas parlé sur cet écran de l'activation désactivation de
+         l'aimant ? » — si, et ça n'avait jamais été fait.
+       Mesuré avant : au tableau, isObjectMagnetActive vaut true et le bouton
+       qui le bascule n'est pas visible. L'aimant était allumé pour toujours.
+       On ne mesure pas la touche : on mesure CE QUE L'AIMANT FAIT. Le point
+       fantôme — celui sur lequel le tracé va se poser — doit apparaître
+       jusqu'à une dizaine de pixels quand l'aimant est allumé, et NE JAMAIS
+       apparaître quand il est éteint. Les deux moitiés comptent.
+       ==================================================================== */
+    console.log('\n=== 21. l\'aimant s\'éteint et se rallume ===');
+    await page.evaluate(() => {
+        const a = window.app;
+        a.entities = []; a.selectedEntities = []; a.creationStartPoint = null;
+        a.historyPast = []; a.historyFuture = [];
+        if (!a.isObjectMagnetActive) a.basculerAimantObjet();
+        a.createPointAt(400, 300); a.setTool('segment'); a.render();
+        if (a.majTableau) a.majTableau(true);
+    });
+    await page.waitForTimeout(250);
+    const toucheAimant = async () => page.evaluate(() => {
+        const k = document.getElementById('gmTbAimant');
+        const ed = document.getElementById('btnMagnetObject');
+        return { existe: !!k, vue: !!(k && k.offsetParent),
+                 allumee: !!(k && k.classList.contains('actif')),
+                 barree: !!(k && k.innerHTML.indexOf('<line') >= 0),
+                 aimant: !!window.app.isObjectMagnetActive,
+                 editeur: !!(ed && ed.classList.contains('active')) };
+    });
+    const fantome = async (ecart) => {
+        const q = await page.evaluate((d) => {
+            const a = window.app, r = a.canvas.getBoundingClientRect(), v = a.view;
+            return { x: r.left + v.x + (400 + d) * v.zoom, y: r.top + v.y + 300 * v.zoom };
+        }, ecart);
+        await page.mouse.move(q.x - 40, q.y - 40);
+        await page.mouse.move(q.x, q.y, { steps: 5 });
+        await page.waitForTimeout(110);
+        return page.evaluate(() => {
+            const g = window.app.ghostSnapPoint;
+            return g ? Math.round(g.x) + ',' + Math.round(g.y) : null;
+        });
+    };
+    const a21 = await toucheAimant();
+    ck('une touche d\'aimant est posée sur la barre du tableau',
+       a21.existe === true && a21.vue === true, JSON.stringify(a21));
+    ck('allumée, elle le dit — et rien ne la barre',
+       a21.aimant === true && a21.allumee === true && a21.barree === false,
+       JSON.stringify(a21));
+    const colleOn = [await fantome(3), await fantome(9)];
+    ck('aimant allumé : le point fantôme apparaît à 3 px et à 9 px',
+       colleOn.every((v) => v === '400,300'), JSON.stringify(colleOn));
+    ck('et il lâche quand on s\'éloigne — l\'aimant a une portée, pas tout l\'écran',
+       (await fantome(40)) === null);
+
+    await clicTb('#gmTbAimant');
+    await page.waitForTimeout(200);
+    const b21 = await toucheAimant();
+    ck('un appui l\'éteint, et la touche se barre',
+       b21.aimant === false && b21.allumee === false && b21.barree === true,
+       JSON.stringify(b21));
+    ck('le bouton de l\'éditeur dit la même chose — un seul aimant, deux touches',
+       b21.editeur === false, JSON.stringify(b21));
+    const colleOff = [await fantome(3), await fantome(6), await fantome(9)];
+    ck('aimant éteint : plus aucun point fantôme, à aucune distance',
+       colleOff.every((v) => v === null), JSON.stringify(colleOff));
+
+    await clicTb('#gmTbAimant');
+    await page.waitForTimeout(200);
+    const c21 = await toucheAimant();
+    ck('un second appui le rallume, et la barre disparaît',
+       c21.aimant === true && c21.allumee === true && c21.barree === false,
+       JSON.stringify(c21));
+    ck('et le bouton de l\'éditeur se rallume avec lui', c21.editeur === true);
+    ck('le point fantôme est revenu', (await fantome(3)) === '400,300');
 
     /* On rend le tableau tel qu'on l'a trouvé : la section suivante y ENTRE,
        et son bouton n'est pas visible quand on y est déjà. Une sonde qui laisse

@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent vingt-quatre entrées à ce jour, et presque autant de
+Cent vingt-cinq entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -4870,3 +4870,45 @@ réponses se cliquent sans mourir si le bouton n'est pas là : une sonde doit
 échouer, pas rester pendue — sur l'ancienne version elle expirait au bout de
 trente secondes en accusant le logiciel d'un défaut qui n'était que le sien.
 Contre la version d'avant : **treize rouges**, sans planter.
+
+### 125. L'aimant s'éteint, et la barre ne grandit pas
+
+« On avait pas parlé sur cet écran de l'activation désactivation de
+l'aimant ? » — si. Et ça n'avait jamais été fait.
+
+**Mesuré d'abord, pour savoir ce qu'on réparait.** Au tableau,
+`isObjectMagnetActive` vaut `true`, et le bouton qui le bascule — celui de la
+barre de l'éditeur — n'est pas visible : `{"existe": true, "visible":
+false}`. L'aimant était donc **allumé pour toujours**. Impossible de poser un
+point où l'on veut à côté d'un autre, impossible de coucher la règle sans
+qu'elle se jette sur le premier point venu. Il fallait quitter le tableau,
+éteindre, et y revenir.
+
+**Ce qu'on mesure, c'est ce que l'aimant FAIT**, et non la touche qui le
+commande. Le point fantôme — celui sur lequel le tracé va se poser — apparaît
+jusqu'à **onze pixels** du point voisin quand l'aimant est allumé, et lâche
+au-delà ; éteint, il **n'apparaît à aucune distance** : trois, six, neuf
+pixels, rien. Les deux moitiés comptent, celle qui doit changer et celle qui
+ne doit pas.
+
+**Un seul aimant, deux touches.** Le tableau et l'éditeur ne portent pas deux
+réglages : ils portent le même, et la touche de l'éditeur se remet à jour en
+même temps que celle du tableau — sans quoi elle mentirait dès qu'on sortirait
+du tableau.
+
+**Et la barre ne grandit pas d'une touche.** « Sans points » lui cède la
+place, parce que ce n'est pas un outil : c'est un réglage **du trait**, et la
+modale du trait existait déjà — plein ou pointillé, épaisseur, et maintenant
+ses bouts. La barre garde ses **vingt touches**, donc sa rangée unique : 79 px
+à 1400, 61 px à 900, et deux rangées seulement à 881 px.
+
+**Un essai, et une mesure qui l'a renversé.** « Sans points » avait d'abord
+été posé dans la modale des POINTS, qui parle déjà des lettres, de leur
+rangement et de la marque du point. La sonde a relevé **264 px de haut** — le
+panneau couvrait la figure, et son plafond est à 240. Le libellé disait
+pourtant où il allait : « bouts **du trait** ». Il est parti chez le trait,
+qui n'avait que deux rangées, et les deux panneaux en ont trois.
+
+Contre la version d'avant : **neuf rouges**, sans planter — dont « aimant
+éteint : plus aucun point fantôme », qui est rouge parce qu'on ne pouvait pas
+l'éteindre.

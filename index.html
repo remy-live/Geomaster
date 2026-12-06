@@ -8857,6 +8857,7 @@
 
         body.gm-tableau #gmTraitModale .gm-tr-dash,
         body.gm-tableau #gmTraitModale .gm-tr-ep,
+        body.gm-tableau #gmTraitModale .gm-tr-bouts,
         body.gm-tableau #gmNomsModale .gm-nm-choix,
         body.gm-tableau #gmNomsModale .gm-nm-rangement,
         body.gm-tableau #gmNomsModale .gm-nm-style {
@@ -24641,12 +24642,32 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 st.setAttribute('aria-label', 'Tracer librement');
                 st.addEventListener('click', () => this.styloTableau());
                 bC.appendChild(st);
-                const sp = document.createElement('button');
-                sp.type = 'button';
-                sp.className = 'gm-tb-outil';
-                sp.id = 'gmTbSansPoints';
-                sp.addEventListener('click', () => this.basculerSansPoints());
-                bC.appendChild(sp);
+                /* ====================================================================
+                   L'AIMANT S'\u00c9TEINT ET SE RALLUME, DEPUIS LE TABLEAU.
+                   \u00ab Je vois bien que l'aimant \u00e0 activer ou d\u00e9sactiver est
+                     indispensable. \u00bb
+                   Mesur\u00e9 : au tableau, isObjectMagnetActive vaut true et le bouton
+                   qui le bascule \u2014 celui de la barre du haut \u2014 n'est PAS visible.
+                   L'aimant \u00e9tait donc allum\u00e9 pour toujours : impossible de poser
+                   un point o\u00f9 l'on veut \u00e0 c\u00f4t\u00e9 d'un autre, impossible de
+                   coucher la r\u00e8gle sans qu'elle se jette sur le premier point
+                   venu. Il fallait quitter le tableau pour l'\u00e9teindre, et y
+                   revenir.
+                   ET LA BARRE NE GRANDIT PAS. \u00ab Sans points \u00bb lui c\u00e8de la
+                   place : c'est un r\u00e9glage DU TRAIT, et la modale du trait
+                   existe d\u00e9j\u00e0 \u2014 plein ou pointill\u00e9, \u00e9paisseur, et
+                   maintenant ses bouts. Chacun va o\u00f9 il appartient, et la barre
+                   garde ses vingt touches, donc sa rang\u00e9e unique jusqu'\u00e0
+                   881 px. Mesur\u00e9 au passage : dans la modale des POINTS, qui en
+                   a d\u00e9j\u00e0 trois, la quatri\u00e8me rang\u00e9e la portait \u00e0 264 px \u2014
+                   elle couvrait la figure. Ici elle en fait trois aussi.
+                   ==================================================================== */
+                const am = document.createElement('button');
+                am.type = 'button';
+                am.className = 'gm-tb-outil';
+                am.id = 'gmTbAimant';
+                am.addEventListener('click', () => this.basculerAimantObjet());
+                bC.appendChild(am);
                 /* « Mets une icône lettre » : c'est le A qu'on cherche des yeux
                    quand on veut faire paraître ou disparaître les noms. */
                 const nm = document.createElement('button');
@@ -24709,6 +24730,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     if (b2.dataset.branche) return;
                     b2.dataset.branche = '1';
                     b2.addEventListener('click', () => this.rangementNomsTableau(b2.dataset.auto === '1'));
+                });
+                document.querySelectorAll('.gm-tr-bouts').forEach((b2) => {
+                    if (b2.dataset.branche) return;
+                    b2.dataset.branche = '1';
+                    b2.addEventListener('click', () => this.boutsDuTrait(b2.dataset.sp === '1'));
                 });
                 document.querySelectorAll('.gm-nm-style').forEach((b2) => {
                     if (b2.dataset.branche) return;
@@ -25018,12 +25044,38 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 return n;
             }
             basculerSansPoints() {
-                this.sansPoints = !this.sansPoints;
+                return this.boutsDuTrait(!this.sansPoints);
+            }
+            /* \u00ab Sans points \u00bb a quitt\u00e9 la barre pour la modale du trait :
+               la bascule devient un CHOIX entre deux, comme le plein, le
+               pointill\u00e9 et l'\u00e9paisseur qui l'entourent. On dit donc O\u00d9
+               L'ON VA, et non \u00ab l'inverse de l\u00e0 o\u00f9 l'on est \u00bb \u2014 et le
+               message ne para\u00eet que si quelque chose a vraiment chang\u00e9. */
+            boutsDuTrait(sans) {
+                const avant = !!this.sansPoints;
+                this.sansPoints = !!sans;
                 this.majTrousseTableau();
-                this.showToast(this.sansPoints
-                    ? 'Traits sans points : les extr\u00e9mit\u00e9s ne seront ni montr\u00e9es ni nomm\u00e9es'
-                    : 'Traits avec leurs points, comme d\'habitude');
+                if (avant !== this.sansPoints) {
+                    this.showToast(this.sansPoints
+                        ? 'Traits sans points : les extr\u00e9mit\u00e9s ne seront ni montr\u00e9es ni nomm\u00e9es'
+                        : 'Traits avec leurs points, comme d\'habitude');
+                }
                 return this.sansPoints;
+            }
+            /* L'AIMANT, DES DEUX C\u00d4T\u00c9S. Le tableau et l'\u00e9diteur n'ont pas
+               deux aimants : ils ont le m\u00eame, et deux touches pour le dire.
+               Celle de l'\u00e9diteur se remet donc \u00e0 jour ici aussi, sans quoi
+               elle mentirait d\u00e8s qu'on sortirait du tableau. */
+            basculerAimantObjet() {
+                this.isObjectMagnetActive = !this.isObjectMagnetActive;
+                const b = document.getElementById('btnMagnetObject');
+                if (b) b.classList.toggle('active', !!this.isObjectMagnetActive);
+                if (this.modeTableau) this.majTrousseTableau();
+                this.showToast(this.isObjectMagnetActive
+                    ? 'Aimant allum\u00e9 : les points et les instruments se collent'
+                    : 'Aimant \u00e9teint : rien ne se colle, on pose o\u00f9 l\'on veut');
+                this.render();
+                return this.isObjectMagnetActive;
             }
             /* UNE TOUCHE, DEUX GESTES, UN SEUL BRANCHEMENT. L'appui long est
                celui du reste du logiciel : un délai, et le menu contextuel pour
@@ -25135,17 +25187,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 /* L'ICÔNE DIT CE QU'ON OBTIENDRA, pas ce qu'on vient de quitter :
                    bascule éteinte, le trait montre ses deux points ; allumée, il
                    est nu. */
-                const sp = document.getElementById('gmTbSansPoints');
-                if (sp) {
-                    sp.classList.toggle('actif', !!this.sansPoints);
-                    sp.setAttribute('aria-label', this.sansPoints
-                        ? 'Traits sans points (allum\u00e9) \u2014 appuyer pour revenir aux points'
-                        : 'Tracer des traits sans points');
-                    sp.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-                        + 'stroke-width="2" stroke-linecap="round"><line x1="4" y1="18" x2="20" y2="6"/>'
-                        + (this.sansPoints ? ''
-                            : '<circle cx="4" cy="18" r="2.6" fill="currentColor"/>'
-                              + '<circle cx="20" cy="6" r="2.6" fill="currentColor"/>')
+                const am2 = document.getElementById('gmTbAimant');
+                if (am2) {
+                    const colle = !!this.isObjectMagnetActive;
+                    am2.classList.toggle('actif', colle);
+                    am2.setAttribute('aria-label', colle
+                        ? 'Aimant allum\u00e9 \u2014 appuyer pour poser o\u00f9 l\'on veut'
+                        : 'Aimant \u00e9teint \u2014 appuyer pour que les points et les instruments se collent');
+                    am2.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                        + 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+                        + '<path d="M6 3v9a6 6 0 0 0 12 0V3"/>'
+                        + '<path d="M6 3h4v4H6z" fill="currentColor" stroke="none"/>'
+                        + '<path d="M14 3h4v4h-4z" fill="currentColor" stroke="none"/>'
+                        + '<path d="M6 7h4 M14 7h4"/>'
+                        + (colle ? '' : '<line x1="3" y1="21" x2="21" y2="3" stroke-width="2.4"/>')
                         + '</svg>';
                 }
                 const play = document.getElementById('gmTbPlay');
@@ -25248,6 +25303,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const rangeAuto = !!(this.autoPlaceLabelsMode || this.isAutoLabelMode);
                 document.querySelectorAll('.gm-nm-rangement').forEach((b2) => {
                     b2.classList.toggle('actif', (b2.dataset.auto === '1') === rangeAuto);
+                });
+                document.querySelectorAll('.gm-tr-bouts').forEach((b2) => {
+                    b2.classList.toggle('actif', (b2.dataset.sp === '1') === !!this.sansPoints);
                 });
                 document.querySelectorAll('.gm-nm-style').forEach((b2) => {
                     b2.classList.toggle('actif', b2.dataset.style === (this.defaultPointStyle || 'cross'));
@@ -25573,7 +25631,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     + '\u00a6' + (st.width || '') + '\u00a6' + ((st.dash || []).length ? 1 : 0)
                     + '\u00a6' + GM_TROUSSE.map((i) => ((this.activeWidgets || {})[i.type] ? 1 : 0)).join('')
                     + '\u00a6' + (this.isPlaying ? 1 : 0) + (this.isLooping ? 1 : 0)
-                    + (this.sansPoints ? 1 : 0)
+                    + (this.sansPoints ? 1 : 0) + (this.isObjectMagnetActive ? 1 : 0)
                     + '\u00a6' + (this.loopStartIndex | 0) + '-' + (this.loopEndIndex | 0)
                     + '\u00a6' + (this.playbackSpeed | 0) + (this.modaleRejeuOuverte() ? 'o' : 'f')
                     + '\u00a6' + (this.globalLabelsEnabled ? 1 : 0) + (this.defaultPointStyle || '')
@@ -27006,10 +27064,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.render();
             }
             toggleMagnetObject(btn) {
-                this.isObjectMagnetActive = !this.isObjectMagnetActive;
-                if (this.isObjectMagnetActive) btn.classList.add('active');
-                else btn.classList.remove('active');
-                this.render();
+                this.basculerAimantObjet();
+                if (btn) btn.classList.toggle('active', !!this.isObjectMagnetActive);
             }
             toggleGrid() {
                 this.gridMode = (this.gridMode + 1) % 5;
@@ -52051,7 +52107,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-07 · 3h';
+        window.GM_VERSION = '2026-12-07 · 5h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
@@ -56211,6 +56267,18 @@ var qrcode = function() {
                 <button type="button" class="gm-tr-ep" data-ep="2">Fin</button>
                 <button type="button" class="gm-tr-ep" data-ep="4">Moyen</button>
                 <button type="button" class="gm-tr-ep" data-ep="6">Épais</button>
+            </div>
+        </div>
+        <!-- LES BOUTS SONT UN RÉGLAGE DU TRAIT, et non des points : c'est le
+             trait qui décide si ses extrémités naissent marquées ou nues. Il
+             est donc ici, avec le plein, le pointillé et l'épaisseur, et non
+             dans la modale des points où il aurait fait une quatrième rangée
+             — mesuré : 264 px de haut, qui couvrent la figure. -->
+        <div class="gm-nm-ligne">
+            <span class="gm-nm-label">Ses bouts</span>
+            <div class="gm-rj-vitesses" role="group" aria-label="Points aux bouts du trait">
+                <button type="button" class="gm-tr-bouts" data-sp="0">Des points</button>
+                <button type="button" class="gm-tr-bouts" data-sp="1">Sans points</button>
             </div>
         </div>
         <div class="gm-rj-fleche" aria-hidden="true"></div>
