@@ -25099,11 +25099,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                        chaque position déplace vraiment la figure. */
                     const bornes = this.bornesEtapes();
                     const m = Math.max(1, bornes.length - 1);
-                    const rangDe = (v) => {
-                        let r = 0;
-                        for (let i = 0; i < bornes.length; i++) if (bornes[i] <= v) r = i;
-                        return r;
-                    };
+                    const rangDe = (v) => Math.max(0, this.rangEtape(v, bornes));
                     const ra = rangDe(a0);
                     const rb = rangDe(b0);
                     if (deb.max !== String(m)) deb.max = String(m);
@@ -25511,7 +25507,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     const n = this.entities.length;
                     const cur = (this.replayIndex === null || this.replayIndex === undefined)
                         ? n : this.replayIndex;
-                    const i = b.indexOf(cur);
+                    const i = this.rangEtape(cur, b);
                     rang.textContent = (i < 0 || b.length < 2) ? '' : i + '/' + (b.length - 1);
                 }
             }
@@ -28531,6 +28527,34 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                objet, ce qui est exactement le geste voulu — dévoiler la figure pièce
                à pièce. Les animations d'instruments ne comptent pas pour des étapes,
                sinon on s'arrêterait sur des images vides. */
+            /* ====================================================================
+               LE RANG D'UNE POSITION PARMI LES ÉTAPES : LA DERNIÈRE BORNE
+               ATTEINTE, ET NON UNE ÉGALITÉ.
+               « Quand on bouge un outil, le compteur d'étape (35/35) laisse place
+                 à un espace blanc. »
+               Mesuré, figure de huit points : le compteur disait 8/8 ; la règle
+               déplacée, il ne disait plus RIEN. Déplacer un instrument ajoute une
+               ToolAnimation aux entités — c'est ainsi que le rejeu saura reposer
+               la règle — donc la position courante passait de 8 à 9 ; or les
+               bornes d'étape ne comptent QUE les objets construits, et s'arrêtent
+               donc à 8. Le rang était cherché par indexOf, qui rendait − 1, et
+               − 1 s'affichait en vide. La même chose arrivait en déplaçant un
+               simple point, pour la même raison.
+               Une position n'a pas à TOMBER sur une borne : elle est APRÈS une
+               borne, et c'est celle-là qu'il faut nommer. Bouger un instrument
+               n'est pas une étape de construction, et le compteur doit donc
+               continuer à dire 8/8. Le curseur du rejeu comptait déjà ainsi ; le
+               compteur et le message d'étape le font maintenant aussi, par la
+               même fonction, pour qu'ils ne puissent plus se contredire.
+               ==================================================================== */
+            rangEtape(valeur, bornes) {
+                const b = bornes || this.bornesEtapes();
+                let r = -1;
+                for (let i = 0; i < b.length; i++) {
+                    if (b[i] <= valeur) r = i; else break;
+                }
+                return r;
+            }
             bornesEtapes() {
                 const n = this.entities.length;
                 const marques = Object.keys(this.stepInstructions || {})
@@ -28549,8 +28573,22 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (!n) return;
                 const bornes = this.bornesEtapes();
                 let cur = (this.replayIndex === null || this.replayIndex === undefined) ? n : this.replayIndex;
+                /* LA POSITION COURANTE SE LIT COMME UNE ÉTAPE. Les animations
+                   d'instrument posées après la dernière construction — une règle
+                   qu'on a boussée, un point qu'on a tiré — ne sont pas une étape
+                   de plus. Sans cette remise au rang, « précédent » cherchait la
+                   dernière borne AVANT 10 sur une figure de huit étapes : il
+                   rendait 8, c'est-à-dire là où l'on était déjà. Mesuré, figure
+                   de huit points et règle déplacée : le premier appui sur
+                   « précédent » ne faisait rien, il fallait appuyer deux fois.
+                   « Terminée » se juge AVANT la remise au rang : la figure entière
+                   est à l'écran dès qu'on est à la fin des entités, animations
+                   comprises, et c'est elle qui fait repartir du début. */
+                const finie = cur >= n;
+                const rangCur = this.rangEtape(cur, bornes);
+                if (rangCur >= 0) cur = bornes[rangCur];
                 // figure terminée + « suivant » : on efface le tableau et on repart
-                if (sens > 0 && cur >= n) cur = 0;
+                if (sens > 0 && finie) cur = 0;
                 let cible;
                 if (sens > 0) cible = bornes.find(i => i > cur);
                 else { const av = bornes.filter(i => i < cur); cible = av.length ? av[av.length - 1] : 0; }
@@ -28561,7 +28599,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.fastForward(cible);
                 this.render();
                 this.majTableau(true);
-                const rang = bornes.indexOf(cible);
+                const rang = this.rangEtape(cible, bornes);
                 const consigne = (this.stepInstructions || {})[cible];
                 this.showToast(`${rang < 0 ? '' : rang + '/' + (bornes.length - 1)}`
                     + (consigne ? ' · ' + consigne : ''));
@@ -51928,7 +51966,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-06 · 23h';
+        window.GM_VERSION = '2026-12-07 · 1h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

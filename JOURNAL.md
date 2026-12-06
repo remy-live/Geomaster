@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent vingt-deux entrées à ce jour, et presque autant de
+Cent vingt-trois entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -4780,3 +4780,43 @@ la sonde, les contrôles suivants n'étaient même plus posés. Un manque se
 raconte, il ne tue pas. `probe-instrument-decide.js` compte désormais
 trente-sept contrôles ; contre la version d'avant : **huit rouges**, sans
 planter.
+
+### Bouger un outil n'est pas une étape
+
+« Quand on bouge un outil, le compteur d'étape (35/35) laisse place à un espace
+blanc. »
+
+**Mesuré, figure de huit points.** Le compteur disait `8/8`. La règle déplacée
+de quatre-vingts pixels, il ne disait plus **rien** — une case vide à la place du
+seul endroit de la barre qui dise où l'on en est.
+
+**Pourquoi.** Déplacer un instrument ajoute une `ToolAnimation` aux entités :
+c'est ainsi, et c'est voulu, que le rejeu saura reposer la règle au bon endroit.
+La position courante passait donc de 8 à 9. Mais les bornes d'étape ne comptent
+que les objets CONSTRUITS — une animation n'en est pas un — et s'arrêtaient à 8.
+Le rang était cherché par égalité : rien à 9, donc − 1, et − 1 s'affichait en
+vide. La même chose en déplaçant un simple point, qui ajoute la même sorte
+d'animation. Et le défaut épargnait précisément les figures qui portent des
+consignes d'étape, dont les bornes incluent toujours le dernier objet : il ne
+frappait que les figures bâties en direct devant la classe.
+
+**Une position n'a pas à TOMBER sur une borne : elle est APRÈS une borne**, et
+c'est celle-là qu'il faut nommer. Bouger sa règle n'est pas construire, donc le
+compteur doit continuer à dire `8/8` — ni se vider, ni se mettre à compter une
+étape de plus. Le curseur du rejeu comptait déjà ainsi, pour son propre compte ;
+le compteur et le message d'étape passent par la **même fonction**, de sorte
+qu'ils ne puissent plus se contredire.
+
+**Et la sonde a trouvé la suite du défaut.** Une fois le compteur réparé, elle
+exigeait qu'un pas en arrière affiche `7/8` : il affichait `8/8`. « Précédent »
+cherchait la dernière borne avant **10** et trouvait 8, c'est-à-dire là où l'on
+était déjà — le premier appui ne faisait rien, il fallait appuyer deux fois. La
+position courante se lit maintenant comme une étape avant qu'on cherche la
+suivante ou la précédente. « Figure terminée » se juge, lui, AVANT cette remise
+au rang : la figure entière est à l'écran dès qu'on est à la fin des entités,
+animations comprises, et c'est elle qui fait repartir du début.
+
+`probe-mode-tableau.js` gagne une section : le compteur avant et après le geste,
+pour un instrument comme pour un point, et le pas à pas qui continue de compter
+juste par-dessus les animations. Contre la version d'avant : **cinq rouges**,
+sans planter.

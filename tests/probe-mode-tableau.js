@@ -1415,6 +1415,124 @@ const ck = (nom, ok, detail) => {
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
 
+    /* ==================================================================
+       19. BOUGER UN OUTIL N'EST PAS UNE ÉTAPE
+       « Quand on bouge un outil, le compteur d'étape (35/35) laisse place à
+         un espace blanc. »
+       Mesuré avant, figure de huit points : le compteur disait 8/8 ; la règle
+       déplacée, il ne disait plus RIEN. Déplacer un instrument ajoute une
+       ToolAnimation aux entités — c'est ainsi que le rejeu saura le reposer —
+       donc la position passait de 8 à 9, quand les bornes d'étape ne comptent
+       que les objets construits et s'arrêtent à 8. Le rang était cherché par
+       égalité : rien à 9, donc − 1, donc vide. La même chose en déplaçant un
+       simple point.
+       Les deux moitiés comptent : le compteur ne doit pas se vider, ET il ne
+       doit pas se mettre à compter une étape de plus — bouger sa règle n'est
+       pas construire. On exige donc le MÊME texte qu'avant le geste.
+       ================================================================== */
+    console.log('\n=== 19. bouger un outil ne vide pas le compteur ===');
+    await page.evaluate(() => {
+        const a = window.app;
+        if (!a.modeTableau) a.entrerTableau();
+        a.entities = []; a.historyPast = []; a.historyFuture = [];
+        a.stepInstructions = {};
+        a.replayIndex = null;
+        a.loopStartIndex = 0; a.loopEndIndex = 0;
+        a.view = { x: 0, y: 0, zoom: 1 };
+        a.setTool('move');
+        for (let i = 0; i < 8; i++) a.createPointAt(300 + i * 60, 300 + (i % 2) * 70);
+        if (!a.activeWidgets.ruler) a.toggleWidget('ruler');
+        a.render(); a.majTableau(true);
+    });
+    await page.waitForTimeout(350);
+
+    const lireRang = () => page.evaluate(() => ({
+        texte: (document.getElementById('gmTableauRang') || {}).textContent || '',
+        n: window.app.entities.length,
+        dernier: window.app.entities.length
+            ? window.app.entities[window.app.entities.length - 1].constructor.name : null,
+    }));
+
+    const rAvant = await lireRang();
+    ck('le compteur dit bien quelque chose au départ', rAvant.texte === '8/8',
+       `« ${rAvant.texte} »`);
+
+    /* on prend la règle par son corps et on la pousse */
+    const prise = await page.evaluate(() => {
+        const a = window.app, w = a.rulerWidget;
+        const g = w.toGlobal(200, 40);
+        const rc = a.canvas.getBoundingClientRect(), v = a.view;
+        return { x: rc.left + v.x + g.x * v.zoom, y: rc.top + v.y + g.y * v.zoom };
+    });
+    await page.mouse.move(prise.x, prise.y);
+    await page.mouse.down();
+    for (let i = 1; i <= 8; i++) {
+        await page.mouse.move(prise.x + 10 * i, prise.y + 6 * i);
+        await page.waitForTimeout(14);
+    }
+    await page.mouse.up();
+    await page.waitForTimeout(350);
+    await page.evaluate(() => window.app.majTableau(true));
+    await page.waitForTimeout(150);
+
+    const rApres = await lireRang();
+    ck('la règle déplacée, le compteur ne se vide pas', rApres.texte !== '',
+       rApres.texte === '' ? 'il est vide' : `« ${rApres.texte} »`);
+    ck('et il dit toujours la même chose — bouger n\'est pas construire',
+       rApres.texte === rAvant.texte,
+       `${rAvant.texte} → ${rApres.texte}`);
+    ck('l\'animation du déplacement est bien dans la figure',
+       rApres.dernier === 'ToolAnimation' && rApres.n === rAvant.n + 1,
+       `${rAvant.n} → ${rApres.n} objets, dernier ${rApres.dernier}`);
+
+    /* et un POINT déplacé, qui ajoute la même sorte d'animation */
+    const ptAvant = await lireRang();
+    const surPoint = await page.evaluate(() => {
+        const a = window.app;
+        const P = a.entities.filter(e => e.constructor.name === 'Point')[2];
+        const rc = a.canvas.getBoundingClientRect(), v = a.view;
+        return { x: rc.left + v.x + P.x * v.zoom, y: rc.top + v.y + P.y * v.zoom };
+    });
+    await page.mouse.move(surPoint.x, surPoint.y);
+    await page.mouse.down();
+    for (let i = 1; i <= 6; i++) {
+        await page.mouse.move(surPoint.x, surPoint.y - 8 * i);
+        await page.waitForTimeout(14);
+    }
+    await page.mouse.up();
+    await page.waitForTimeout(350);
+    await page.evaluate(() => window.app.majTableau(true));
+    await page.waitForTimeout(150);
+    const ptApres = await lireRang();
+    ck('un point déplacé ne vide pas le compteur non plus',
+       ptApres.texte === ptAvant.texte && ptApres.texte !== '',
+       `${ptAvant.texte} → « ${ptApres.texte} »`);
+
+    /* le pas à pas continue de marcher par-dessus les animations */
+    await page.evaluate(() => window.app.allerEtape(-1));
+    await page.waitForTimeout(250);
+    const rRecul = await lireRang();
+    ck('le pas en arrière compte toujours juste', rRecul.texte === '7/8',
+       `« ${rRecul.texte} »`);
+    await page.evaluate(() => window.app.allerEtape(1));
+    await page.waitForTimeout(250);
+    const rAvance = await lireRang();
+    ck('et le pas en avant y revient', rAvance.texte === '8/8', `« ${rAvance.texte} »`);
+
+    /* On rend le tableau tel qu'on l'a trouvé : la section suivante y ENTRE,
+       et son bouton n'est pas visible quand on y est déjà. Une sonde qui laisse
+       traîner son état fait échouer la suivante pour une raison qui n'a rien à
+       voir avec ce qu'elle mesure. */
+    await page.evaluate(() => {
+        const a = window.app;
+        a.replayIndex = null;
+        if (a.activeWidgets.ruler) a.toggleWidget('ruler');
+        a.entities = []; a.historyPast = []; a.historyFuture = [];
+        a.render();
+    });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+
     console.log('\n=== 16. Échap est la sortie de secours ===');
     await clicTb('#btn-tableau');
     await page.waitForTimeout(150);
