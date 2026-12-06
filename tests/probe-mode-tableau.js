@@ -1519,6 +1519,175 @@ const ck = (nom, ok, detail) => {
     const rAvance = await lireRang();
     ck('et le pas en avant y revient', rAvance.texte === '8/8', `« ${rAvance.texte} »`);
 
+    /* ==================================================================
+       20. LA GOMME TENUE, ET LES RÉGLAGES QUI SE FERMENT
+       « Un appui long sur la gomme pour tout effacer (avec validation). »
+       « Quand on a la fenêtre de réglage du trait ou le nom des points et que
+         l'on clique ailleurs, même sur un outil, il faut que ça disparaisse. »
+       Mesuré avant : l'appui long sur la gomme ne faisait RIEN — vider la
+       feuille demandait de quitter le tableau. Et le réglage du trait ouvert,
+       un clic sur un crayon, sur la règle, sur le stylo le laissait ouvert à
+       chaque fois ; même un second appui SUR SA PROPRE TOUCHE, qui ne savait
+       qu'ouvrir. Deux façons seulement de s'en débarrasser : la croix, ou
+       toucher la feuille.
+       Les deux moitiés comptent : la gomme doit toujours s'armer d'un appui
+       bref, et le tiroir du rejeu doit GARDER ses compagnons — jouer, avancer,
+       reculer — sans quoi il se fermerait sous la main qui s'en sert.
+       ================================================================== */
+    console.log('\n=== 20. la gomme tenue, et les réglages qui se ferment ===');
+    const poserCinq = () => page.evaluate(() => {
+        const a = window.app;
+        if (!a.modeTableau) a.entrerTableau();
+        a.entities = []; a.historyPast = []; a.historyFuture = [];
+        a.stepInstructions = {}; a.replayIndex = null;
+        a.setTool('segment');
+        for (let i = 0; i < 5; i++) a.createPointAt(320 + i * 70, 320);
+        if (!a.activeWidgets.ruler) a.toggleWidget('ruler');
+        a.render(); a.majTableau(true);
+    });
+    const figure = () => page.evaluate(() => ({
+        n: window.app.entities.length,
+        outil: window.app.currentTool,
+        regle: !!(window.app.activeWidgets || {}).ruler,
+        tableau: !!window.app.modeTableau,
+    }));
+    const question = () => page.evaluate(() => {
+        const m = document.getElementById('customModal');
+        if (!m) return { vu: false };
+        const z = (el) => parseInt(getComputedStyle(el).zIndex, 10) || 0;
+        const barre = document.getElementById('gmTableauBarre');
+        return {
+            vu: getComputedStyle(m).display !== 'none',
+            texte: (document.getElementById('modalMessage') || {}).textContent || '',
+            devant: barre ? z(m) > z(barre) : null,
+        };
+    });
+    const tenir = async (sel, ms) => {
+        const c = await page.evaluate((s) => {
+            const e = document.querySelector(s); if (!e) return null;
+            const r = e.getBoundingClientRect();
+            return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        }, sel);
+        if (!c) return false;
+        await page.mouse.move(c.x, c.y);
+        await page.mouse.down();
+        await page.waitForTimeout(ms);
+        await page.mouse.up();
+        await page.waitForTimeout(300);
+        return true;
+    };
+
+    /* LA BOÎTE EST FERMÉE AVANT QU'ON DEMANDE. Une section précédente peut
+       l'avoir laissée ouverte avec un autre texte : sans cette remise à zéro,
+       la sonde relevait « Êtes-vous sûr ? » et déclarait que la question
+       était posée DEVANT la barre — elle mesurait une boîte qui ne venait pas
+       d'elle. On exige donc qu'elle soit fermée d'abord. */
+    const refermerBoite = () => page.evaluate(() => {
+        const m = document.getElementById('customModal');
+        if (m) m.style.display = 'none';
+    });
+    const cliquerSiVisible = async (sel) => page.evaluate((s) => {
+        const e = document.querySelector(s);
+        if (!e || !e.offsetParent) return false;
+        e.click();
+        return true;
+    }, sel);
+
+    await poserCinq();
+    await refermerBoite();
+    await page.waitForTimeout(250);
+    ck('la boîte de question est bien fermée avant qu\'on demande',
+       (await question()).vu === false);
+    await tenir('#gmTbGomme', 800);
+    const q20 = await question();
+    const f20 = await figure();
+    ck('l\'appui long sur la gomme pose la question',
+       q20.vu === true && /tout effacer/i.test(q20.texte), `« ${q20.texte} »`);
+    ck('et la question passe DEVANT la barre du tableau',
+       q20.vu === true && q20.devant === true);
+    ck('rien n\'est effacé tant qu\'on n\'a pas répondu', f20.n === 5, f20.n + ' objets');
+
+    /* On répond « annuler » par un clic RÉEL, mais sans mourir si le bouton
+       n'est pas là : une sonde doit échouer, pas rester pendue. */
+    const annuleVu = await cliquerSiVisible('#customModal .modal-cancel');
+    await page.waitForTimeout(300);
+    ck('la question offre bien un « annuler »', annuleVu === true);
+    await refermerBoite();
+    const fAnnule = await figure();
+    ck('« annuler » ne perd rien', fAnnule.n === 5, fAnnule.n + ' objets');
+    ck('et ne laisse pas la gomme armée derrière elle',
+       fAnnule.outil !== 'delete', 'outil = ' + fAnnule.outil);
+
+    await tenir('#gmTbGomme', 800);
+    const confirmeVu = await cliquerSiVisible('#btnModalConfirm');
+    await page.waitForTimeout(450);
+    ck('et un « confirmer »', confirmeVu === true);
+    await refermerBoite();
+    const fVide = await figure();
+    ck('« confirmer » vide la feuille', fVide.n === 0, fVide.n + ' objets');
+    ck('et range les instruments — une feuille vide est une table nette',
+       fVide.regle === false, 'règle sortie : ' + fVide.regle);
+    ck('sans quitter le tableau', fVide.tableau === true);
+
+    /* l'appui BREF garde son sens : la gomme s'arme, et se repose */
+    await poserCinq();
+    await refermerBoite();
+    await page.waitForTimeout(250);
+    await tenir('#gmTbGomme', 80);
+    await refermerBoite();
+    const fBref = await figure();
+    ck('un appui bref arme toujours la gomme', fBref.outil === 'delete',
+       'outil = ' + fBref.outil);
+    await tenir('#gmTbGomme', 80);
+    const fBref2 = await figure();
+    ck('et un second la repose', fBref2.outil !== 'delete', 'outil = ' + fBref2.outil);
+    ck('aucun des deux appuis brefs n\'a effacé la figure', fBref2.n === 5,
+       fBref2.n + ' objets');
+
+    /* les réglages se ferment dès qu'on fait autre chose */
+    const ouvert = () => page.evaluate(() => ({
+        trait: window.app.modaleTraitOuverte(),
+        noms: window.app.modaleNomsOuverte(),
+        rejeu: window.app.modaleRejeuOuverte(),
+    }));
+    await clicTb('#gmTbPointilles');
+    ck('le réglage du trait s\'ouvre', (await ouvert()).trait === true);
+    await clicTb('#gmTbCrayon-1');
+    ck('un clic sur un crayon le ferme', (await ouvert()).trait === false);
+    await clicTb('#gmTbPointilles');
+    await clicTb('#gmTbInstr-ruler');
+    ck('un clic sur un instrument le ferme', (await ouvert()).trait === false);
+    await clicTb('#gmTbPointilles');
+    await clicTb('#gmTbPointilles');
+    ck('et sa propre touche le referme', (await ouvert()).trait === false);
+
+    await clicTb('#gmTbNoms');
+    ck('le réglage des noms s\'ouvre', (await ouvert()).noms === true);
+    await clicTb('#gmTbGomme');
+    ck('un clic sur la gomme le ferme', (await ouvert()).noms === false);
+    await clicTb('#gmTbNoms');
+    await clicTb('#gmTbNoms');
+    ck('et sa propre touche le referme', (await ouvert()).noms === false);
+    await page.evaluate(() => { if (window.app.currentTool === 'delete') window.app.setTool('segment'); });
+
+    /* le tiroir du rejeu garde ses compagnons */
+    await clicTb('#gmTbPlay');
+    await page.waitForTimeout(300);
+    ck('▶ ouvre le tiroir du rejeu', (await ouvert()).rejeu === true);
+    await clicTb('#gmTbNext');
+    await page.waitForTimeout(250);
+    ck('« suivant » ne le ferme pas — c\'est pour ça qu\'on l\'a ouvert',
+       (await ouvert()).rejeu === true);
+    await clicTb('#gmTbInstr-ruler');
+    await page.waitForTimeout(250);
+    ck('mais prendre un instrument le ferme', (await ouvert()).rejeu === false);
+    await page.evaluate(() => {
+        const a = window.app;
+        if (a.isPlaying && a.stopAnimation) a.stopAnimation();
+        a.replayIndex = null;
+    });
+    await page.waitForTimeout(200);
+
     /* On rend le tableau tel qu'on l'a trouvé : la section suivante y ENTRE,
        et son bouton n'est pas visible quand on y est déjà. Une sonde qui laisse
        traîner son état fait échouer la suivante pour une raison qui n'a rien à

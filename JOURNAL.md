@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent vingt-trois entrées à ce jour, et presque autant de
+Cent vingt-quatre entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -4820,3 +4820,53 @@ animations comprises, et c'est elle qui fait repartir du début.
 pour un instrument comme pour un point, et le pas à pas qui continue de compter
 juste par-dessus les animations. Contre la version d'avant : **cinq rouges**,
 sans planter.
+
+### La gomme tenue, et les réglages qui se ferment
+
+« Un appui long sur la gomme pour tout effacer (avec validation). »
+« Quand on a la fenêtre de réglage du trait ou le nom des points et que l'on
+clique ailleurs, même sur un outil, il faut que ça disparaisse, la fenêtre. »
+
+**La gomme efface un objet à la fois.** Pour vider la feuille entre deux
+exercices, il fallait quitter le tableau, retrouver la barre du haut et y
+chercher le bouton rouge : trois gestes et un changement d'écran, devant la
+classe. L'appui long veut déjà dire « la même chose, en plus fort » partout
+dans cette barre — pointillés sur un crayon, lecture entière sur ▶. Même geste,
+même sens, **aucune touche de plus**.
+
+Et c'est le même « tout effacer » que le bouton rouge, pas un second qui en
+différerait d'un détail : la même question, le même arrêt du rejeu, les mêmes
+instruments rangés — une feuille vide où la règle est encore posée n'est pas une
+feuille vide. Mesuré : la question passe devant la barre du tableau, rien n'est
+effacé tant qu'on n'a pas répondu, « annuler » ne perd rien **et ne laisse pas
+la gomme armée derrière elle** — sinon elle aurait attendu le geste suivant,
+prête à effacer ce qu'on voulait garder. L'appui bref, lui, arme et désarme la
+gomme comme avant.
+
+**Les réglages ne se fermaient pas.** Mesuré : le réglage du trait ouvert, un
+clic sur un crayon — ouvert ; sur la règle — ouvert ; sur le stylo — ouvert ; et
+même un second appui **sur sa propre touche**, qui ne savait qu'ouvrir. Il n'y
+avait que deux façons de s'en débarrasser : viser la croix, ou toucher la
+feuille. Or un panneau posé au-dessus de la barre couvre le bas de la figure,
+c'est-à-dire l'endroit où l'on vient d'écrire.
+
+La règle est posée **une seule fois, en capture sur le document**, et non touche
+par touche : branchée sur chaque bouton, elle aurait oublié ceux qui naissent
+plus tard, et il aurait fallu y penser à chaque touche ajoutée. Ce qu'on touche
+DANS le réglage lui appartient, et la touche qui l'ouvre est la seule à le
+refermer d'elle-même.
+
+**Le tiroir du rejeu, lui, garde ses compagnons.** Jouer, reculer, avancer,
+boucler : c'est précisément ce pour quoi on l'a ouvert, et le fermer sous la
+main qui appuie sur ▶ serait le fermer à contretemps. Prendre un instrument le
+ferme, comme les autres.
+
+**Et la sonde mesurait une boîte qui ne venait pas d'elle.** Sur la version
+d'avant, elle relevait « Êtes-vous sûr ? » — le texte écrit en dur dans le
+document, jamais remplacé — et déclarait pourtant que la question passait bien
+devant la barre : elle jugeait de la place d'une boîte qui n'avait pas été
+ouverte. Elle exige maintenant qu'elle soit **fermée d'abord**, et ses deux
+réponses se cliquent sans mourir si le bouton n'est pas là : une sonde doit
+échouer, pas rester pendue — sur l'ancienne version elle expirait au bout de
+trente secondes en accusant le logiciel d'un défaut qui n'était que le sien.
+Contre la version d'avant : **treize rouges**, sans planter.

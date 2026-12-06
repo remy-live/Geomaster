@@ -24493,9 +24493,54 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                page — à commencer par la recherche de commandes. Tant qu'on n'y
                est pas allé, le mode ne coûte rien.
                ================================================================== */
+            /* ====================================================================
+               UN RÉGLAGE OUVERT SE FERME DÈS QU'ON FAIT AUTRE CHOSE.
+               « Quand on a la fenêtre de réglage du trait ou le nom des points et
+                 que l'on clique ailleurs, même sur un outil, il faut que ça
+                 disparaisse, la fenêtre. »
+               Mesuré : le réglage du trait ouvert, un clic sur un crayon, sur la
+               règle, sur le stylo — il restait ouvert à chaque fois ; et même un
+               second appui SUR SA PROPRE TOUCHE le laissait ouvert, puisqu'elle
+               ne savait qu'ouvrir. Il n'y avait que deux façons de s'en
+               débarrasser : la croix, ou toucher la feuille. Un panneau posé
+               au-dessus de la barre couvre le bas de la figure, c'est-à-dire
+               l'endroit où l'on vient d'écrire.
+               La règle est posée UNE FOIS, en capture sur le document, et non
+               touche par touche : branchée sur chaque bouton, elle aurait oublié
+               ceux qui naissent plus tard, et il aurait fallu y penser à chaque
+               touche ajoutée. Ce qu'on touche DANS le réglage lui appartient, et
+               la touche qui l'ouvre est la seule à le refermer d'elle-même.
+               Le tiroir du rejeu, lui, garde ses compagnons : jouer, reculer,
+               avancer, boucler, c'est précisément ce pour quoi on l'a ouvert —
+               le fermer sous la main qui appuie sur ▶ serait le fermer à
+               contretemps.
+               ==================================================================== */
+            brancherFermetureReglages() {
+                if (this._fermetureReglages) return false;
+                this._fermetureReglages = true;
+                document.addEventListener('pointerdown', (ev) => {
+                    if (!this.modeTableau) return;
+                    const t = ev.target;
+                    const dans = (sel) => !!(t && t.closest && t.closest(sel));
+                    let ferme = false;
+                    if (!dans('#gmTraitModale') && !dans('#gmTbPointilles')) {
+                        ferme = this.fermerModaleTrait() || ferme;
+                    }
+                    if (!dans('#gmNomsModale') && !dans('#gmTbNoms')) {
+                        ferme = this.fermerModaleNoms() || ferme;
+                    }
+                    if (!dans('#gmRejeuModale') && !dans('#gmTbPlay') && !dans('#gmTbPrev')
+                        && !dans('#gmTbNext') && !dans('#gmTbBoucle')) {
+                        ferme = this.fermerModaleRejeu() || ferme;
+                    }
+                    if (ferme) this.majTableau(true);
+                }, true);
+                return true;
+            }
             construireTrousseTableau() {
                 const bI = document.getElementById('gmTbInstruments');
                 const bC = document.getElementById('gmTbCrayons');
+                this.brancherFermetureReglages();
                 if (!bI || !bC || bI.childElementCount) return false;
                 /* Les icônes sont celles de la barre d'outils, au trait près :
                    l'instrument qu'on prend au tableau doit être reconnaissable
@@ -24547,7 +24592,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     + 'stroke-linecap="round" stroke-linejoin="round">'
                     + '<path d="M4 17l6-6 7 7-3 3H7z"/><path d="M10 11l5-5 7 7-5 5"/>'
                     + '<path d="M3 21h18"/></svg>';
-                g.addEventListener('click', () => this.gommeTableau());
+                /* « Un appui long sur la gomme pour tout effacer (avec
+                   validation). » La gomme efface UN objet à la fois ; vider la
+                   feuille demandait de quitter le tableau, de retrouver la
+                   barre du haut et d'y chercher le bouton rouge — devant la
+                   classe, trois gestes et un changement d'écran entre deux
+                   exercices. L'appui long veut déjà dire « la même chose, en
+                   plus fort » partout dans cette barre : pointillés sur un
+                   crayon, lecture entière sur ▶. Même geste, même sens, aucune
+                   touche de plus. Et la question est posée : c'est le seul
+                   geste de la barre qui ne se rattrape pas. */
+                this.brancherToucheTableau(g, () => this.gommeTableau(),
+                    () => this.toutEffacerTableau());
                 bC.appendChild(g);
                 /* « La possibilité de tracer des traits sans points, car là on a
                    forcément les points. » Le logiciel savait déjà le faire, mais
@@ -24567,7 +24623,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     + 'stroke-width="3" stroke-linecap="round">'
                     + '<line x1="3" y1="12" x2="21" y2="12" stroke-dasharray="4 4"/></svg>';
                 po.setAttribute('aria-label', 'Le trait : plein ou pointill\u00e9, et son \u00e9paisseur');
-                po.addEventListener('click', () => this.ouvrirModaleTrait());
+                po.addEventListener('click', () => {
+                    if (this.modaleTraitOuverte()) this.fermerModaleTrait();
+                    else this.ouvrirModaleTrait();
+                });
                 bC.appendChild(po);
                 /* LE TRACÉ LIBRE : la main qui souligne, entoure, barre. C'est
                    l'outil « stylo » du logiciel, celui qui ne transforme rien. */
@@ -24599,7 +24658,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     + '<path d="M4 20h16" stroke-width="1.6"/><path d="M7 16l5-11 5 11"/>'
                     + '<path d="M9 12h6"/></svg>';
                 nm.setAttribute('aria-label', 'Les noms des points : les montrer, les cacher, choisir le point');
-                nm.addEventListener('click', () => this.ouvrirModaleNoms());
+                nm.addEventListener('click', () => {
+                    if (this.modaleNomsOuverte()) this.fermerModaleNoms();
+                    else this.ouvrirModaleNoms();
+                });
                 bC.appendChild(nm);
                 const play = document.getElementById('gmTbPlay');
                 if (play && !play.dataset.branche) {
@@ -25029,6 +25091,25 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.setTool(this.currentTool === 'delete' ? 'segment' : 'delete');
                 this.majTrousseTableau();
                 return this.currentTool;
+            }
+            /* TOUT EFFACER DEPUIS LE TABLEAU, c'est TOUT EFFACER — le même que
+               le bouton rouge de la barre du haut, et non un second effacement
+               qui en différerait d'un détail. On passe donc par clearAll(),
+               avec sa question, son arrêt du rejeu, ses instruments rangés et
+               son énoncé emporté : une feuille vide où la règle est encore
+               posée n'est pas une feuille vide. */
+            toutEffacerTableau() {
+                /* La gomme ne reste pas armée derrière la question : l'appui
+                   long vient de la poser, et si l'on répond « annuler » elle
+                   attendrait le prochain geste sur la feuille, prête à effacer
+                   ce qu'on voulait garder. */
+                if (this.currentTool === 'delete') this.setTool('segment');
+                this.fermerModaleRejeu();
+                this.fermerModaleNoms();
+                this.fermerModaleTrait();
+                this.majTrousseTableau();
+                this.clearAll();
+                return true;
             }
             instrumentTableau(type) {
                 this.toggleWidget(type);
@@ -27947,6 +28028,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     this.saveState();
                     if (typeof this.refreshStepInstructionUI === 'function') this.refreshStepInstructionUI();
                     if (typeof this.updateScenarioSliderUI === 'function') this.updateScenarioSliderUI();
+                    /* La barre du tableau compte les étapes et allume les
+                       instruments : après un effacement elle parlerait d'une
+                       figure qui n'existe plus. */
+                    if (this.modeTableau) this.majTableau(true);
                     this.render();
                 });
             }
@@ -51966,7 +52051,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-07 · 1h';
+        window.GM_VERSION = '2026-12-07 · 3h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
