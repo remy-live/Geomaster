@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent vingt-six entrées à ce jour, et presque autant de
+Cent vingt-huit entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -5012,3 +5012,63 @@ règle se prend du **premier coup** par-dessus un tiroir ouvert et suit la main
 de 400 à 490 px. Le tiroir se ferme, l'outil part, le geste n'est pas perdu.
 
 Contre la version d'avant : **cinq rouges**, sans planter.
+
+---
+
+### 128. Quarante-quatre pixels, deux côtés, et le fond qui tourne
+
+Neuf planches sur un canevas, et une phrase : « je veux bien garder le
+44 px ». Puis, dans la foulée : « rajoute un bouton cycle pour le fond d'écran
+(grille / séyes et ce que l'on a déjà) ».
+
+**Les paliers ont vécu.** La touche descendait de 54 à 36 px par quatre
+paliers — 54 jusqu'à 1340, 48 jusqu'à 1160, 44 jusqu'à 1060, 40 jusqu'à 960,
+36 en dessous. C'était une barre qui changeait de taille sous la main selon la
+salle où l'on branchait le vidéoprojecteur. Elle fait maintenant **44 px
+partout**, la limite basse d'une cible tactile, et ne rétrécit qu'en dessous
+de 1000 px de fenêtre, où l'écran se pilote à la souris. Mesuré : une seule
+rangée de 1920 à 768, dix-sept touches, 44 px tant que la fenêtre fait 1024 px
+ou plus, jamais moins de 36.
+
+**Et les deux métiers se séparent.** Les outils à gauche, le lecteur à droite.
+Ce n'est pas une coquetterie : une barre qui porte onze touches pour
+construire et six pour relire porte deux métiers, et les mélanger au centre
+fait hésiter entre le crayon et le ▶.
+
+**Mais pas aux deux bords, et c'est une mesure qui l'a dit.** Les maquettes
+ont été faites à la vraie largeur d'un vidéoprojecteur, 1920, parce que c'est
+là seulement que la séparation coûte quelque chose. Aux deux bords : **656 px
+entre le dernier outil et le play**, soit 68 cm sur un tableau de deux mètres,
+et 196 cm de la règle au bouton Quitter — une traversée du tableau à chaque
+étape du rejeu, au moment précis où l'on commente la figure en la montrant.
+La rangée est donc bornée à **1100 px** : 204 px d'écart, tout à portée de
+bras depuis le milieu. La sonde mesure que le dernier outil finit avant que la
+première touche du lecteur commence, et que la portée ne dépasse jamais 1100
+sur un écran large.
+
+**Le fond de la feuille était prisonnier de l'éditeur.** Les cinq fonds —
+carreaux, points, isométrique, uni, séyes — existaient depuis toujours ; au
+tableau, aucun moyen d'en changer. Pour passer du quadrillage au séyes il
+fallait SORTIR du mode. Une touche, un appui, un fond de plus. L'icône n'est
+pas le symbole d'un réglage : **c'est le fond lui-même en petit**, et l'on
+sait ce qu'on va obtenir avant d'appuyer.
+
+**La sonde ne lit pas le drapeau, elle regarde la feuille.** Lire `gridMode`
+ne prouverait rien : un bouton qui change un nombre sans rien redessiner
+passerait au vert. Elle compte donc les pixels PEINTS du canevas — ni
+transparents, ni blancs — et la teinte qui domine. Les cinq fonds laissent
+cinq signatures : **4944 pixels gris** pour les carreaux, **384 bleutés** pour
+les points, **7608** pour l'isométrique, **aucun** pour l'uni, **10 416 dont
+le violet domine** pour le séyes. Cinq fonds, cinq traces différentes — et
+changer de fond ne crée rien sur la feuille.
+
+**Cinq de ses assertions ne pouvaient pas échouer.** L'épreuve contre la
+version d'avant l'a montrée : « la rangée reste bornée à 1100 px » passait au
+vert sur une barre qui n'avait pas de côtés, parce que la portée valait −1 ;
+« le bouton de l'éditeur dit le même fond » passait sur un tableau sans touche
+de fond, parce qu'on y vérifiait une liste vide, et `every()` d'une liste vide
+est vrai. Trois autres de la même eau. Une assertion qui porte sur une liste
+doit d'abord exiger que la liste existe. Corrigées, l'épreuve passe de douze
+rouges à **quinze**.
+
+Contre la version d'avant : **quinze rouges**, sans planter.

@@ -8380,53 +8380,43 @@
            où l'on range vraiment ses instruments — et la feuille s'arrête
            nettement au-dessus, au lieu de passer dessous. */
         /* ======================================================================
-           UNE SEULE RANGÉE, À TOUTES LES LARGEURS. Mesuré avant : à 1400 la
-           barre tient sur une rangée de 79 px, mais à 1280, 1024 et 900 elle
-           s'enroule sur deux (139 px), et à 768 sur trois (199 px) — un
-           cinquième de l'écran mangé par la trousse. Elle ne débordait pas :
-           elle se repliait, et c'est la feuille qui payait.
+           UNE SEULE RANGEE, A TOUTES LES LARGEURS. Mesure avant : a 1400 la
+           barre tenait sur une rangee de 79 px, mais a 1280, 1024 et 900 elle
+           s'enroulait sur deux (139 px), et a 768 sur trois (199 px) - un
+           cinquieme de l'ecran mange par la trousse.
 
-           Les touches rétrécissent donc par paliers plutôt que la barre ne
-           s'enroule. La cible du doigt reste à 44 px — la limite basse d'une
-           cible tactile — jusqu'à 1000 px de fenêtre ; en dessous on descend à
-           40, parce qu'un écran de cette taille se pilote à la souris et
-           qu'une rangée de 40 px vaut mieux que trois rangées de 54.
+           LA TOUCHE FAIT 44 px, ET NE BOUGE PLUS. Elle descendait de 54 a 36
+           par paliers ; apres les maquettes, le choix est fait : 44 px partout,
+           la limite basse d'une cible tactile. On ne descend qu'au-dessous de
+           1000 px de fenetre, ou l'ecran se pilote a la souris.
+
+           ET LES DEUX METIERS SE SEPARENT. Les outils a gauche, le lecteur a
+           droite - c'est la repartition de tous les logiciels de dessin. Mais
+           pas aux deux bords : sur un videoprojecteur de 1920, cela met 68 cm
+           entre le dernier outil et le play, soit une traversee du tableau a
+           chaque etape du rejeu. La rangee est donc bornee a --tb-bande, et
+           reste a portee de bras depuis le milieu.
            ====================================================================== */
         body.gm-tableau {
-            --tb-touche: 54px;
-            --tb-ecart: 6px;
-            --tb-icone: 30px;
+            --tb-touche: 44px;
+            --tb-ecart: 4px;
+            --tb-icone: 24px;
+            --tb-bande: 1100px;
         }
 
-        @media (max-width: 1340px) {
-            body.gm-tableau {
-                --tb-touche: 48px;
-                --tb-ecart: 4px;
-                --tb-icone: 27px;
-            }
-        }
-
-        @media (max-width: 1160px) {
-            body.gm-tableau {
-                --tb-touche: 44px;
-                --tb-ecart: 3px;
-                --tb-icone: 25px;
-            }
-        }
-
-        @media (max-width: 1060px) {
+        @media (max-width: 1000px) {
             body.gm-tableau {
                 --tb-touche: 40px;
-                --tb-ecart: 2px;
-                --tb-icone: 23px;
+                --tb-ecart: 3px;
+                --tb-icone: 22px;
             }
         }
 
-        @media (max-width: 960px) {
+        @media (max-width: 880px) {
             body.gm-tableau {
                 --tb-touche: 36px;
                 --tb-ecart: 2px;
-                --tb-icone: 21px;
+                --tb-icone: 20px;
             }
         }
 
@@ -8456,10 +8446,17 @@
         .gm-tb-rangee {
             display: flex;
             align-items: center;
-            justify-content: center;
+            justify-content: space-between;
             gap: var(--tb-ecart, 6px);
-            width: 100%;
+            width: min(100%, var(--tb-bande, 1100px));
+            margin: 0 auto;
             flex-wrap: wrap;
+        }
+
+        .gm-tb-cote {
+            display: flex;
+            align-items: center;
+            gap: var(--tb-ecart, 6px);
         }
 
         /* UN CURSEUR QUI SE PREND AU DOIGT. Les curseurs du logiciel font 14 px
@@ -24740,6 +24737,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     this.majTableau(true);
                 });
                 bC.appendChild(am);
+                /* LE FOND DE LA FEUILLE, EN CYCLE. « Rajoute un bouton
+                   cycle pour le fond d'écran (grille / séyes et ce que l'on a
+                   déjà). » Les cinq fonds existaient depuis toujours dans
+                   l'éditeur ; au tableau, aucun moyen d'en changer — on sortait
+                   du mode pour passer du quadrillage au séyes. Un appui avance
+                   d'un fond, et l'icône EST le fond qu'on va voir. */
+                const fo = document.createElement('button');
+                fo.type = 'button';
+                fo.className = 'gm-tb-outil';
+                fo.id = 'gmTbFond';
+                fo.addEventListener('click', () => {
+                    this.cyclerFond();
+                    this.majTableau(true);
+                });
+                bC.appendChild(fo);
                 /* « Mets une icône lettre » : c'est le A qu'on cherche des yeux
                    quand on veut faire paraître ou disparaître les noms. */
                 const nm = document.createElement('button');
@@ -25405,6 +25417,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         + (colle ? '' : '<line x1="3" y1="21" x2="21" y2="3" stroke-width="2.4"/>')
                         + '</svg>';
                 }
+                const fo2 = document.getElementById('gmTbFond');
+                if (fo2) {
+                    const fonds = ['les carreaux', 'les points', 'l\'isom\u00e9trique',
+                        'rien du tout', 'le s\u00e9yes'];
+                    const m = this.gridMode | 0;
+                    fo2.setAttribute('aria-label', 'Le fond de la feuille : '
+                        + (fonds[m] || fonds[0]) + ' \u2014 appuyer pour en changer');
+                    fo2.innerHTML = this.dessinFond(m);
+                }
                 const play = document.getElementById('gmTbPlay');
                 if (play) {
                     play.textContent = this.isPlaying ? '\u23f8' : '\u25b6';
@@ -25866,6 +25887,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     + '\u00a6' + (this.isPlaying ? 1 : 0) + (this.isLooping ? 1 : 0)
                     + (this.sansPoints ? 1 : 0) + (this.isObjectMagnetActive ? 1 : 0)
                     + (this.isGridMagnetActive ? 1 : 0) + '|' + this.crayonEnMain()
+                    + '|' + (this.gridMode | 0)
                     + '\u00a6' + (this.loopStartIndex | 0) + '-' + (this.loopEndIndex | 0)
                     + '\u00a6' + (this.playbackSpeed | 0) + (this.modaleRejeuOuverte() ? 'o' : 'f')
                     + '\u00a6' + (this.globalLabelsEnabled ? 1 : 0) + (this.defaultPointStyle || '')
@@ -27297,16 +27319,44 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.basculerAimantObjet();
                 if (btn) btn.classList.toggle('active', !!this.isObjectMagnetActive);
             }
-            toggleGrid() {
-                this.gridMode = (this.gridMode + 1) % 5;
-                const labels = ["▦", "⁙", "△", "□", "📖"];
-                if (this.gridMode === 4) {
-                    this.cmScale = 0.8;
-                } else {
-                    this.cmScale = 1.0;
-                }
-                document.getElementById('btnGrid').innerText = labels[this.gridMode];
+            /* Les cinq fonds, dans l'ordre où le bouton les fait passer :
+               carreaux, points, isométrique, uni, séyes. L'icône n'est pas le
+               symbole d'un réglage, c'est le fond lui-même en petit — on sait
+               ce qu'on va obtenir avant d'appuyer. */
+            dessinFond(m) {
+                const cadre = '<rect x="3" y="3" width="18" height="18" rx="2"/>';
+                const d = [
+                    cadre + '<path d="M9 3v18 M15 3v18 M3 9h18 M3 15h18" stroke-width="1.2"/>',
+                    cadre + '<g fill="currentColor" stroke="none">'
+                        + '<circle cx="8" cy="8" r="1.1"/><circle cx="12" cy="8" r="1.1"/>'
+                        + '<circle cx="16" cy="8" r="1.1"/><circle cx="8" cy="12" r="1.1"/>'
+                        + '<circle cx="12" cy="12" r="1.1"/><circle cx="16" cy="12" r="1.1"/>'
+                        + '<circle cx="8" cy="16" r="1.1"/><circle cx="12" cy="16" r="1.1"/>'
+                        + '<circle cx="16" cy="16" r="1.1"/></g>',
+                    cadre + '<path d="M3 16l5-9 5 9 5-9 M3 16h18 M8 7l5 9 M13 16l5-9" '
+                        + 'stroke-width="1.2"/>',
+                    cadre,
+                    cadre + '<path d="M7.5 3v18" stroke-width="1.2"/>'
+                        + '<path d="M3 8h18 M3 12h18 M3 16h18" stroke-width="1.2"/>',
+                ];
+                return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                    + 'stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">'
+                    + (d[m] || d[0]) + '</svg>';
+            }
+            /* Un seul chemin pour les deux boutons : celui de l'éditeur et
+               celui du tableau. Deux copies, et l'une des deux mentirait dès
+               qu'on changerait de fond par l'autre. */
+            cyclerFond() {
+                this.gridMode = ((this.gridMode | 0) + 1) % 5;
+                this.cmScale = (this.gridMode === 4) ? 0.8 : 1.0;
+                const b = document.getElementById('btnGrid');
+                if (b) b.innerText = ["\u25a6", "\u2059", "\u25b3", "\u25a1", "\ud83d\udcd6"][this.gridMode];
                 this.render();
+                return this.gridMode;
+            }
+            toggleGrid() {
+                this.cyclerFond();
+                if (this.modeTableau) this.majTableau(true);
             }
             getSmartCoords(evt) {
                 const raw = this.getMousePos(evt);
@@ -52384,7 +52434,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-07 · 9h';
+        window.GM_VERSION = '2026-12-07 · 11h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
@@ -56493,10 +56543,12 @@ var qrcode = function() {
          pour la recherche de commandes. -->
     <div id="gmTableauBarre" role="toolbar" aria-label="Mode tableau">
         <div class="gm-tb-rangee">
-            <div class="gm-tb-groupe" id="gmTbInstruments"></div>
+            <div class="gm-tb-cote" id="gmTbOutils">
+                <div class="gm-tb-groupe" id="gmTbInstruments"></div>
             <div class="gm-tb-separateur" aria-hidden="true"></div>
-            <div class="gm-tb-groupe" id="gmTbCrayons"></div>
-            <div class="gm-tb-separateur" aria-hidden="true"></div>
+                <div class="gm-tb-groupe" id="gmTbCrayons"></div>
+            </div>
+            <div class="gm-tb-cote" id="gmTbLecteur">
             <button type="button" id="gmTbUndo" onclick="app.undo()" aria-label="Annuler">↶</button>
             <button type="button" id="gmTbPrev" onclick="app.allerEtape(-1)" aria-label="Étape précédente">⏴</button>
             <span id="gmTableauRang"></span>
@@ -56506,6 +56558,7 @@ var qrcode = function() {
             <button type="button" id="gmTbLien" onclick="app.partagerLienTableau()"
                 aria-label="Copier le lien de la figure pour les élèves">🔗</button>
             <button type="button" id="gmTbQuitter" onclick="app.quitterTableau()">Quitter</button>
+            </div>
         </div>
     </div>
     <!-- ======================================================================

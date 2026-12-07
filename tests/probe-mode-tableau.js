@@ -276,11 +276,12 @@ const ck = (nom, ok, detail) => {
        mode ne promet pas quatre cibles, il promet PEU de cibles et des cibles
        GROSSES. On exige donc les deux ensemble — moins de vingt, et pas une
        en dessous de 56 px de haut. */
-    /* 54 px et non 56 : à vingt touches la barre débordait sur une seconde
-       rangée, et c'est UNE barre qu'on veut. 54 px, c'est encore deux fois la
-       pulpe d'un doigt ; on ne descendra pas plus bas sans retirer une touche. */
-    ck('il reste moins de vingt-cinq cibles, et les touches font 54 px au moins',
-       e2.cibles < 25 && e2.pluspetite >= 54,
+    /* 44 px, ET PLUS DE PALIERS. La touche est descendue de 54 à 44 après les
+       maquettes : « je veux bien garder le 44 px ». 44 px est la limite basse
+       d'une cible tactile, et c'est le PLANCHER de la sonde — pas une valeur
+       approchée. En dessous, on ne vise plus au doigt à bout de bras. */
+    ck('il reste moins de vingt-cinq cibles, et les touches font 44 px au moins',
+       e2.cibles < 25 && e2.pluspetite >= 44,
        `${e0.cibles} cibles en mode ordinaire, ${e2.cibles} au tableau — la plus petite touche fait ${e2.pluspetite} px`);
     ck('la feuille a repris la place de l\'en-tête et des outils',
        e2.feuille.w > e0.feuille.w + 80 && e2.feuille.h > e0.feuille.h + 40,
@@ -295,8 +296,8 @@ const ck = (nom, ok, detail) => {
     ck('il n\'y a qu\'une barre, et elle ne mange pas l\'écran',
        e2.ilots === 1 && e2.gmTableauBarre.h <= 170,
        `${e2.ilots} îlot(s), ${e2.gmTableauBarre.w}×${e2.gmTableauBarre.h} px`);
-    ck('la barre du tableau est là, et ses touches font 54 px ou plus',
-       e2.gmTableauBarre.la && e2.gmTbQuitter.la && e2.gmTbQuitter.h >= 54,
+    ck('la barre du tableau est là, et ses touches font 44 px ou plus',
+       e2.gmTableauBarre.la && e2.gmTbQuitter.la && e2.gmTbQuitter.h >= 44,
        `barre ${e2.gmTableauBarre.w}×${e2.gmTableauBarre.h}, « Quitter » ${e2.gmTbQuitter.w}×${e2.gmTbQuitter.h}`);
 
     console.log('\n=== 3. la figure ne saute pas en entrant ===');
@@ -487,9 +488,9 @@ const ck = (nom, ok, detail) => {
     /* DIX, ET NON QUATORZE. Les cinq crayons sont devenus UNE touche — celle
        du crayon qu'on tient — et les quatre autres sont rendues à la barre.
        Mesuré : les crayons occupaient 594 px des 1372 px de la barre. */
-    ck('et elle en porte dix', e2.trousse === 10,
+    ck('et elle en porte onze', e2.trousse === 11,
        `${e2.trousse} touches : quatre instruments, le crayon en main, le réglage du `
-       + `trait, le tracé libre, la gomme, l'aimant et les noms des points`);
+       + `trait, le tracé libre, la gomme, l'aimant, le fond et les noms des points`);
 
     const styleCourant = () => page.evaluate(() => {
         const a = window.app, st = a.globalStyle || {};
@@ -1336,11 +1337,11 @@ const ck = (nom, ok, detail) => {
        mesure aussi la cible du doigt, parce qu'une rangée obtenue avec des
        touches de 24 px serait une rangée perdue.
        ================================================================== */
-    console.log('\n=== 17. la barre tient sur une rangée, de 1920 à 900 ===');
+    console.log('\n=== 17. une rangée, deux côtés, et un bandeau borné ===');
     await clicTb('#btn-tableau');
     await page.waitForTimeout(200);
     const rangeesA = [];
-    for (const L of [1920, 1400, 1280, 1100, 1024, 960, 900, 820, 768]) {
+    for (const L of [1920, 1600, 1400, 1280, 1100, 1024, 960, 900, 820, 768]) {
         await page.setViewportSize({ width: L, height: 900 });
         await page.waitForTimeout(220);
         rangeesA.push(await page.evaluate((largeur) => {
@@ -1351,8 +1352,15 @@ const ck = (nom, ok, detail) => {
             const cible = Math.min.apply(null, bt.map((k) => Math.round(k.getBoundingClientRect().height)));
             const der = bt[bt.length - 1].getBoundingClientRect();
             const prem = bt[0].getBoundingClientRect();
+            const g = document.getElementById('gmTbOutils');
+            const d = document.getElementById('gmTbLecteur');
+            const rg = g ? g.getBoundingClientRect() : null;
+            const rd = d ? d.getBoundingClientRect() : null;
             return { largeur, rangees: hauts.length, cible, boutons: bt.length,
-                     deborde: der.right > window.innerWidth + 1 || prem.left < -1 };
+                     deborde: der.right > window.innerWidth + 1 || prem.left < -1,
+                     deuxCotes: !!(rg && rd),
+                     ordre: rg && rd ? Math.round(rd.left - rg.right) : -9999,
+                     portee: rg && rd ? Math.round(rd.right - rg.left) : -1 };
         }, L));
     }
     rangeesA.forEach((r) => {
@@ -1372,9 +1380,28 @@ const ck = (nom, ok, detail) => {
        881 px ; elle tient maintenant jusqu'à 768 px — la largeur d'une
        tablette couchée. Ce n'est pas un réglage de style : c'est de la place
        qu'on a rendue. */
-    ck('et elle tient 44 px tant que la fenêtre fait 1100 px ou plus',
-       rangeesA.filter((r) => r.largeur >= 1100).every((r) => r.cible >= 44),
-       rangeesA.filter((r) => r.largeur >= 1100).map((r) => r.largeur + ':' + r.cible).join(' '));
+    /* LA TOUCHE NE BOUGE PLUS. Les paliers 54/48/44/40/36 ont vécu : après
+       les maquettes, 44 px partout, et l'on ne descend qu'en dessous de
+       1000 px de fenêtre, où l'écran se pilote à la souris. */
+    ck('et elle tient 44 px tant que la fenêtre fait 1024 px ou plus',
+       rangeesA.filter((r) => r.largeur >= 1024).every((r) => r.cible === 44),
+       rangeesA.filter((r) => r.largeur >= 1024).map((r) => r.largeur + ':' + r.cible).join(' '));
+    /* LES DEUX MÉTIERS SONT SÉPARÉS, ET DANS CET ORDRE. Les outils à gauche,
+       le lecteur à droite : on ne mesure pas une classe CSS, on mesure que le
+       dernier outil finit avant que la première touche du lecteur commence. */
+    ck('la barre a bien ses deux côtés à toutes les largeurs',
+       rangeesA.every((r) => r.deuxCotes === true),
+       rangeesA.filter((r) => !r.deuxCotes).map((r) => r.largeur).join(', ') || 'les dix');
+    ck('les outils finissent toujours avant que le lecteur commence',
+       rangeesA.every((r) => r.ordre > 0),
+       rangeesA.map((r) => r.largeur + ':' + r.ordre).join(' '));
+    /* ET LA RANGÉE NE S'ÉTALE PAS D'UN BORD À L'AUTRE. Mesuré sur les
+       maquettes : aux deux bords d'un vidéoprojecteur de 1920, il y a 656 px
+       entre le dernier outil et le play, soit 68 cm sur un tableau de 2 m —
+       une traversée à chaque étape du rejeu. Le bandeau la borne. */
+    ck('et la rangée reste bornée à 1100 px, même sur un écran large',
+       rangeesA.filter((r) => r.largeur >= 1280).every((r) => r.portee > 0 && r.portee <= 1100),
+       rangeesA.filter((r) => r.largeur >= 1280).map((r) => r.largeur + ':' + r.portee).join(' '));
     await page.setViewportSize({ width: 1400, height: 950 });
     await page.waitForTimeout(220);
 
@@ -1983,7 +2010,7 @@ const ck = (nom, ok, detail) => {
        la taille qu'il avait dans la barre. */
     ck('et chaque crayon garde sa cible de 54 px', cr22.cible >= 44,
        `le plus petit : ${cr22.cible} px`);
-    ck('la barre, elle, ne porte plus que seize touches', cr22.touchesBarre === 16,
+    ck('la barre, elle, porte dix-sept touches', cr22.touchesBarre === 17,
        `${cr22.touchesBarre} touches`);
     await page.click('#gmTbCrayon-2');
     await page.waitForTimeout(200);
@@ -2139,6 +2166,107 @@ const ck = (nom, ok, detail) => {
     const e7 = await ecran();
     ck('Échap sort du tableau', e6.tableau === true && e7.tableau === false,
        `tableau ${e6.tableau} puis ${e7.tableau}`);
+
+    /* ======================================================================
+       24. LE FOND DE LA FEUILLE, EN CYCLE. « Rajoute un bouton cycle pour le
+       fond d'écran (grille / séyes et ce que l'on a déjà). » Les cinq fonds
+       existaient dans l'éditeur ; au tableau il fallait SORTIR du mode pour
+       passer du quadrillage au séyes.
+
+       ON NE MESURE PAS LE DRAPEAU, ON MESURE LA FEUILLE. Lire gridMode ne
+       prouverait rien : un bouton qui change un nombre sans rien redessiner
+       passerait au vert. On compte donc les pixels PEINTS du canevas — ni
+       transparents, ni blancs — et la teinte qui domine, et l'on exige que
+       les cinq fonds laissent cinq signatures différentes.
+       ====================================================================== */
+    console.log('\n=== 24. le fond de la feuille, en cycle ===');
+    await clicTb('#btn-tableau');
+    await page.waitForTimeout(250);
+    const fondDepart = await page.evaluate(() => window.app.gridMode | 0);
+    await page.evaluate(() => {
+        window.app.gridMode = 0;
+        window.app.cmScale = 1.0;
+        window.app.render();
+        window.app.majTableau(true);
+    });
+    await page.waitForTimeout(200);
+    const signature = () => page.evaluate(() => {
+        const a = window.app;
+        const x = a.canvas.getContext('2d');
+        const L = 300, H = 220;
+        const d = x.getImageData(60, 60, L, H).data;
+        let peints = 0;
+        const cpt = {};
+        for (let i = 0; i < d.length; i += 4) {
+            const blanc = d[i] > 250 && d[i + 1] > 250 && d[i + 2] > 250;
+            if (d[i + 3] > 0 && !blanc) {
+                peints += 1;
+                const k = d[i] + ',' + d[i + 1] + ',' + d[i + 2];
+                cpt[k] = (cpt[k] || 0) + 1;
+            }
+        }
+        const tri = Object.entries(cpt).sort((u, v) => v[1] - u[1])[0];
+        const bf = document.getElementById('gmTbFond');
+        const be = document.getElementById('btnGrid');
+        return { mode: a.gridMode | 0, peints, teinte: tri ? tri[0] : 'aucune',
+                 cm: a.cmScale, objets: a.entities.length,
+                 dessin: bf ? bf.innerHTML : '', libelle: bf ? bf.getAttribute('aria-label') : '',
+                 editeur: be ? (be.innerText || '').trim() : '' };
+    });
+    const f24 = [await signature()];
+    for (let i = 0; i < 5; i += 1) {
+        const pris = await clicTb('#gmTbFond');
+        if (!pris) break;
+        await page.waitForTimeout(220);
+        f24.push(await signature());
+    }
+    ck('la touche du fond existe, et cinq appuis font cinq fonds', f24.length === 6,
+       `${f24.length - 1} appui(s) sur six attendus`);
+    ck('elle avance d\'un fond à chaque appui, et revient au premier',
+       f24.map((f) => f.mode).join('') === '012340',
+       'fonds traversés : ' + f24.map((f) => f.mode).join(' → '));
+    /* LES CINQ FONDS LAISSENT CINQ TRACES DIFFÉRENTES sur la feuille. Mesuré :
+       les carreaux 4944 pixels gris, les points 384 bleutés, l'isométrique
+       7608, l'uni AUCUN, le séyes 10802 dont le violet domine. */
+    const sig24 = f24.slice(0, 5).map((f) => f.peints + '@' + f.teinte);
+    ck('et chacun laisse une trace différente sur la feuille',
+       f24.length === 6 && new Set(sig24).size === 5,
+       sig24.join('  |  '));
+    const uni = f24.find((f) => f.mode === 3);
+    ck('le fond « rien du tout » ne peint rien, et lui seul',
+       !!uni && uni.peints === 0 && f24.filter((f) => f.peints === 0).length === 1,
+       uni ? `uni : ${uni.peints} pixel(s) peint(s)` : 'le fond uni n\'a pas été atteint');
+    const seyes = f24.find((f) => f.mode === 4);
+    ck('le séyes règle aussi l\'échelle, comme dans l\'éditeur',
+       !!seyes && seyes.cm === 0.8 && f24.filter((f) => f.mode !== 4).every((f) => f.cm === 1),
+       f24.map((f) => f.mode + ':' + f.cm).join(' '));
+    /* L'ICÔNE EST LE FOND, pas le symbole d'un réglage : elle doit donc
+       changer avec lui, sans quoi on appuie à l'aveugle. */
+    ck('l\'icône de la touche change avec le fond',
+       f24.length === 6 && new Set(f24.slice(0, 5).map((f) => f.dessin)).size === 5,
+       f24.slice(0, 5).map((f) => f.dessin.length + ' car.').join(' / '));
+    ck('et elle le dit à voix haute',
+       f24.slice(0, 5).every((f) => /fond de la feuille/.test(f.libelle || ''))
+       && new Set(f24.slice(0, 5).map((f) => f.libelle)).size === 5,
+       (f24[0].libelle || 'aucun libellé'));
+    /* UN SEUL FOND, DEUX BOUTONS. Celui de l'éditeur doit suivre, sans quoi
+       il mentirait dès qu'on sort du tableau. */
+    /* Le bouton de l'éditeur porte une icône SVG tant qu'on n'y a pas
+       touché ; il prend son glyphe au premier changement. On lit donc les
+       cinq fonds ATTEINTS par la touche du tableau, pas l'état de départ. */
+    ck('le bouton de l\'éditeur dit le même fond',
+       f24.length === 6 && f24.slice(1).every((f, i) => f.editeur === ['\u2059', '\u25b3', '\u25a1', '\ud83d\udcd6', '\u25a6'][i]),
+       f24.slice(1).map((f) => f.mode + ':' + f.editeur).join(' '));
+    ck('et changer de fond ne crée rien sur la feuille',
+       f24.length === 6 && f24.every((f) => f.objets === f24[0].objets),
+       f24.map((f) => f.objets).join(' → ') + ' objet(s)');
+    await page.evaluate((m) => {
+        window.app.gridMode = m;
+        window.app.cmScale = (m === 4) ? 0.8 : 1.0;
+        window.app.render();
+    }, fondDepart);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(250);
 
     ck('aucune erreur de page', erreurs.length === 0, erreurs.join(' | ') || 'rien');
 
