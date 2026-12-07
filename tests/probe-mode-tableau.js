@@ -992,6 +992,11 @@ const ck = (nom, ok, detail) => {
     ck('ses deux curseurs se prennent au doigt',
        curseurs.n === 2 && curseurs.h >= 28 && curseurs.l >= 200,
        `${curseurs.n} curseur(s), ${curseurs.h} px de haut, ${curseurs.l} px de long`);
+    /* LA BORNE RESTE À 200 — « je n'aime pas du tout le play qui prend de la
+       place ». La rangée des réglages a pris la touche « à la fin » et le
+       tiroir est passé à 211 px : c'était un SVG sans largeur ni hauteur,
+       qui en réclame 300 par défaut et coupait le libellé en trois lignes.
+       Dessin dimensionné, le tiroir mesure 174 px avec sa touche de plus. */
     ck('le play ouvre les réglages, juste au-dessus de lui',
        mApres.ouverte === true && mApres.h <= 200 && mApres.surLaBarre >= 0
        && mApres.surLaBarre <= 40 && mApres.ecartAuBouton <= 400,
@@ -2011,14 +2016,14 @@ const ck = (nom, ok, detail) => {
     ck('le point fantôme est revenu', (await fantome(3)) === '400,300');
 
     /* ====================================================================
-       22. LES CINQ CRAYONS DANS LEUR TIROIR
+       22. LES DIX CRAYONS DANS LEUR TIROIR
        « Je pense que pour les couleurs, il faut cliquer, elle s'affiche
          au-dessus et on choisit, ça libèrera de l'espace. »
        Ce que la sonde mesure ici, c'est la PLACE RENDUE et le chemin ;
        que le crayon trace de la bonne couleur est mesuré en section 7,
        par ce même chemin.
        ==================================================================== */
-    console.log('\n=== 22. les cinq crayons dans leur tiroir ===');
+    console.log('\n=== 22. les dix crayons dans leur tiroir ===');
     await clicTb('#gmTbCrayon');
     const cr22 = await page.evaluate(() => {
         const m = document.getElementById('gmCrayonsModale');
@@ -2039,8 +2044,8 @@ const ck = (nom, ok, detail) => {
                 .filter((x) => x.offsetParent).length,
         };
     });
-    ck('la touche du crayon ouvre les cinq, juste au-dessus d\'elle',
-       cr22.ouvert === true && cr22.nb === 5 && cr22.vus === 5
+    ck('la touche du crayon ouvre les dix, juste au-dessus d\'elle',
+       cr22.ouvert === true && cr22.nb === 10 && cr22.vus === 10
        && cr22.surLaBarre >= 0 && cr22.surLaBarre <= 40 && cr22.ecartAuBouton <= 400,
        `${cr22.l}×${cr22.h} px, ${cr22.vus} crayons, à ${cr22.surLaBarre} px de la barre`);
     /* UN CRAYON QU'ON CHOISIT À TROIS MÈTRES NE DOIT PAS RÉTRÉCIR : il garde
@@ -2302,6 +2307,248 @@ const ck = (nom, ok, detail) => {
         window.app.cmScale = (m === 4) ? 0.8 : 1.0;
         window.app.render();
     }, fondDepart);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(250);
+
+    /* ======================================================================
+       25. LE TIROIR DU REJEU : CONDUIRE LA LECTURE À LA MAIN. « On ne peut
+       déplacer le curseur rouge », « pas la possibilité d'aller à la fin
+       direct (comme un bouton stop) », « la boule du slide ne cache pas le
+       trait rouge sur les extrémités ».
+
+       ON NE MESURE PAS replayIndex, ON MESURE LA FIGURE. Un rang qui change
+       sans que la feuille change n'aurait rien réglé : on compte donc les
+       pixels PEINTS du canevas à chaque position, et l'on exige que trois
+       positions laissent trois quantités d'encre différentes, croissantes
+       avec le rang. Les deux moitiés comptent aussi : glisser sur la piste
+       ne doit RIEN créer, et le tiroir doit rester ouvert.
+       ====================================================================== */
+    console.log('\n=== 25. conduire la lecture à la main ===');
+    await clicTb('#btn-tableau');
+    await page.waitForTimeout(250);
+    await page.evaluate(() => {
+        const a = window.app;
+        a.entities = [];
+        for (let i = 0; i < 12; i++) a.createPointAt(260 + i * 50, 320);
+        a.stepInstructions = {};
+        a.loopStartIndex = 0;
+        a.loopEndIndex = a.entities.length;
+        a.replayIndex = null;
+        a.passageChoisiTableau = false;
+        a.render();
+        a.ouvrirModaleRejeu();
+        a.majTableau(true);
+    });
+    await page.waitForTimeout(350);
+    const encre25 = () => page.evaluate(() => {
+        const a = window.app;
+        const x = a.canvas.getContext('2d');
+        const d = x.getImageData(240, 280, 680, 90).data;
+        let peints = 0;
+        for (let i = 0; i < d.length; i += 4) {
+            const blanc = d[i] > 250 && d[i + 1] > 250 && d[i + 2] > 250;
+            if (d[i + 3] > 0 && !blanc) peints += 1;
+        }
+        const t = document.getElementById('gmRjTete');
+        const pos = (a.replayIndex === null || a.replayIndex === undefined)
+            ? a.entities.length : a.replayIndex;
+        return { peints, pos, objets: a.entities.length, joue: !!a.isPlaying,
+                 tete: t ? t.classList.contains('lit') : null,
+                 teteX: t ? t.style.left : '',
+                 ouverte: !!document.querySelector('#gmRejeuModale.ouverte') };
+    });
+    const piste25 = await page.evaluate(() => {
+        const g = document.getElementById('gmRjGlisse');
+        if (!g) return null;
+        const r = g.getBoundingClientRect();
+        return (r.width > 0) ? { x: r.left, y: r.top + r.height / 2, l: r.width } : null;
+    });
+    ck('la piste du rejeu offre une bande qu\'on peut saisir',
+       !!piste25 && piste25.l > 100, piste25 ? `${Math.round(piste25.l)} px de large` : 'absente');
+    const vus25 = [];
+    if (piste25) {
+        /* UN VRAI GLISSEMENT : on enfonce au milieu, puis on promène le doigt
+           sans le lever. C'est le geste décrit, et c'est la capture du pointeur
+           qui permet d'atteindre les bouts, que les boules recouvrent. */
+        await page.mouse.move(piste25.x + piste25.l * 0.5, piste25.y);
+        await page.mouse.down();
+        await page.waitForTimeout(160);
+        vus25.push(await encre25());
+        for (const f of [0.82, 0.18, 0.0, 1.0]) {
+            await page.mouse.move(piste25.x + piste25.l * f, piste25.y, { steps: 6 });
+            await page.waitForTimeout(160);
+            vus25.push(await encre25());
+        }
+        await page.mouse.up();
+        await page.waitForTimeout(150);
+    }
+    ck('enfoncer au milieu de la piste pose la lecture à mi-figure',
+       vus25.length === 5 && vus25[0].pos > 3 && vus25[0].pos < 9,
+       vus25.length ? `étape ${vus25[0].pos} sur ${vus25[0].objets}` : 'aucune mesure');
+    ck('et le doigt qui glisse emmène la figure avec lui',
+       vus25.length === 5 && vus25[1].peints > vus25[0].peints
+       && vus25[2].peints < vus25[0].peints,
+       vus25.map((v) => v.pos + ':' + v.peints + 'px').join(' '));
+    ck('les deux bouts sont atteignables sans lâcher',
+       vus25.length === 5 && vus25[3].pos === 0 && vus25[4].pos === vus25[4].objets,
+       vus25.length === 5 ? `${vus25[3].pos} puis ${vus25[4].pos}` : 'aucune mesure');
+    /* LE FOND PEINT AUSSI. Mesuré : à l'étape 0, la bande lue porte déjà
+       5 128 pixels de carreaux. On n'exige donc pas une feuille nue — on
+       exige que l'encre CROISSE avec le rang, strictement, sur les cinq
+       positions visitées. */
+    const tri25 = vus25.slice().sort((a, b) => a.pos - b.pos);
+    ck('plus on avance dans la lecture, plus la feuille porte d\'encre',
+       tri25.length === 5 && tri25.every((v, i) => i === 0 || v.peints > tri25[i - 1].peints),
+       tri25.map((v) => v.pos + ':' + v.peints + 'px').join(' < '));
+    /* LA TÊTE SOUS LA BOULE. « Ce qui est pas beau, c'est que la boule du
+       slide ne cache pas le trait rouge sur les extrémités. » */
+    ck('la tête de lecture s\'efface sous la boule, et se montre entre les deux',
+       vus25.length === 5 && vus25[3].tete === false && vus25[4].tete === false
+       && vus25[0].tete === true,
+       vus25.map((v) => v.pos + ':' + (v.tete ? 'vue' : 'cachée')).join(' '));
+    const apres25 = await encre25();
+    ck('glisser sur la piste ne crée rien et laisse le tiroir ouvert',
+       apres25.objets === 12 && apres25.ouverte === true,
+       `${apres25.objets} objet(s), tiroir ${apres25.ouverte ? 'ouvert' : 'fermé'}`);
+    /* « PAS LA POSSIBILITÉ D'ALLER À LA FIN DIRECT (COMME UN BOUTON STOP). »
+       Deux exigences, pas une : la figure entière, ET la lecture arrêtée —
+       un bouton qui montrerait la fin pendant que la lecture continue
+       rejouerait tout seul une seconde plus tard. */
+    /* UNE SONDE ÉCHOUE, ELLE NE PLANTE PAS : sur une version qui n'a pas
+       encore ces méthodes, l'appel direct jetait une exception et les
+       mesures suivantes ne tombaient même pas en rouge. */
+    await page.evaluate(() => {
+        const a = window.app;
+        a.playbackSpeed = 400;
+        if (typeof a.poserLectureTableau === 'function') a.poserLectureTableau(0);
+        else { a.replayIndex = 0; if (a.fastForward) a.fastForward(0); a.render(); }
+        if (typeof a.startAnimation === 'function') a.startAnimation();
+        else { const b = document.getElementById('gmTbPlay'); if (b) b.click(); }
+    });
+    await page.waitForTimeout(500);
+    const pendant25 = await encre25();
+    const prisFin = await clicTb('#gmRjFin');
+    await page.waitForTimeout(300);
+    const fin25 = await encre25();
+    await page.waitForTimeout(800);
+    const tard25 = await encre25();
+    ck('la touche « à la fin » existe dans le tiroir', prisFin === true,
+       prisFin ? 'trouvée' : 'absente');
+    ck('un appui amène la figure entière',
+       fin25.pos === fin25.objets && fin25.peints >= pendant25.peints,
+       `étape ${pendant25.pos} → ${fin25.pos} sur ${fin25.objets}`);
+    ck('et il arrête la lecture, qui ne repart pas toute seule',
+       pendant25.joue === true && fin25.joue === false && tard25.pos === tard25.objets,
+       `lecture ${pendant25.joue} → ${fin25.joue}, encore ${tard25.pos} une seconde après`);
+
+    /* ======================================================================
+       26. DIX CRAYONS, EN DEUX RANGÉES DE CINQ. « Resserre les crayons au
+       dessus et mets 2 rangées de 5 couleurs », « pour le crayon il est
+       aligné vers le haut ».
+
+       LA DEUXIÈME RANGÉE DOIT ÉCRIRE, pas seulement s'afficher : on appuie
+       sur un crayon du bas et l'on vérifie que le style POSÉ est le sien.
+       Et le dessin de la touche de la barre se mesure en encre, pas en
+       boîte : c'est son encre qui était collée en haut.
+       ====================================================================== */
+    console.log('\n=== 26. dix crayons, en deux rangées de cinq ===');
+    /* On ne suppose pas où la section précédente nous laisse : Échap ferme
+       le tiroir ouvert AVANT de sortir du tableau, et un appui de plus sur
+       le bouton projecteur aurait quitté le mode au lieu d'y entrer — les
+       neuf mesures qui suivent auraient alors porté sur des boîtes nulles. */
+    await page.evaluate(() => {
+        const a = window.app;
+        a.fermerReglagesTableau();
+        if (!a.modeTableau) a.entrerTableau();
+        a.majTableau(true);
+    });
+    await page.waitForTimeout(300);
+    await clicTb('#gmTbCrayon');
+    await page.waitForTimeout(300);
+    const cr26 = await page.evaluate(() => {
+        const ch = document.getElementById('gmCrayonsChoix');
+        const m = document.getElementById('gmCrayonsModale');
+        if (!ch || !m) return null;
+        const bs = [...ch.querySelectorAll('button')];
+        const rangs = {};
+        bs.forEach((b) => {
+            const y = Math.round(b.getBoundingClientRect().top);
+            rangs[y] = (rangs[y] || 0) + 1;
+        });
+        const ecarts = [];
+        for (let i = 1; i < bs.length; i++) {
+            const a = bs[i - 1].getBoundingClientRect();
+            const b = bs[i].getBoundingClientRect();
+            if (Math.round(a.top) === Math.round(b.top)) ecarts.push(Math.round(b.left - a.right));
+        }
+        const encre = (bt) => {
+            if (!bt) return null;
+            const rb = bt.getBoundingClientRect();
+            const mp = bt.querySelector('.gm-crayon-mine path');
+            const tl = bt.querySelector('.gm-crayon-trait line');
+            if (!mp || !tl) return null;
+            const a = mp.getBoundingClientRect(), b = tl.getBoundingClientRect();
+            return { haut: Math.round(a.top - rb.top), bas: Math.round(rb.bottom - b.bottom),
+                     mine: Math.round(a.height) };
+        };
+        return {
+            nombre: bs.length,
+            rangees: Object.values(rangs),
+            ecarts,
+            largeur: Math.round(m.getBoundingClientRect().width),
+            couleurs: bs.map((b) => {
+                const p = b.querySelector('.gm-crayon-mine path');
+                return p ? (p.getAttribute('fill') || '').toLowerCase() : '';
+            }),
+            barre: encre(document.getElementById('gmTbCrayon')),
+            tiroir: encre(bs[0])
+        };
+    });
+    ck('le tiroir porte dix crayons', !!cr26 && cr26.nombre === 10,
+       cr26 ? `${cr26.nombre} crayon(s)` : 'tiroir absent');
+    ck('rangés en deux rangées de cinq',
+       !!cr26 && cr26.rangees.length === 2 && cr26.rangees.every((n) => n === 5),
+       cr26 ? `rangées de ${cr26.rangees.join(' et ')}` : 'aucune mesure');
+    ck('et resserrés : plus de 42 px de vide entre deux touches',
+       !!cr26 && cr26.ecarts.length === 8 && cr26.ecarts.every((e) => e <= 8),
+       cr26 ? `écarts ${cr26.ecarts.join(' ')}` : 'aucune mesure');
+    ck('la boîte se règle sur ses crayons au lieu des 430 px d\'avant',
+       !!cr26 && cr26.largeur > 0 && cr26.largeur <= 340,
+       cr26 ? `${cr26.largeur} px` : 'aucune mesure');
+    ck('les dix crayons portent dix couleurs différentes',
+       !!cr26 && cr26.couleurs.length === 10
+       && new Set(cr26.couleurs).size === 10 && cr26.couleurs.every((c) => /^#[0-9a-f]{6}$/.test(c)),
+       cr26 ? cr26.couleurs.join(' ') : 'aucune mesure');
+    /* « LE CRAYON EST ALIGNÉ VERS LE HAUT. » Mesuré avant correction : 5 px
+       d'encre au-dessus pour 11 en dessous dans la touche de la barre, quand
+       le tiroir, lui, était d'aplomb. La touche montre le même objet que le
+       tiroir : elle doit le montrer de la même taille et à la même place. */
+    ck('le dessin de la touche est d\'aplomb dans sa touche',
+       !!cr26 && !!cr26.barre && Math.abs(cr26.barre.haut - cr26.barre.bas) <= 2,
+       cr26 && cr26.barre ? `${cr26.barre.haut} px au-dessus, ${cr26.barre.bas} en dessous`
+           : 'aucune mesure');
+    ck('et c\'est exactement le dessin du tiroir',
+       !!cr26 && !!cr26.barre && !!cr26.tiroir
+       && cr26.barre.mine === cr26.tiroir.mine && cr26.barre.haut === cr26.tiroir.haut,
+       cr26 && cr26.barre && cr26.tiroir
+           ? `mine ${cr26.barre.mine} px contre ${cr26.tiroir.mine}, encre à ${cr26.barre.haut}`
+           + ` contre ${cr26.tiroir.haut}` : 'aucune mesure');
+    /* LA DEUXIÈME RANGÉE ÉCRIT VRAIMENT. */
+    const pris26 = await clicTb('#gmTbCrayon-7');
+    await page.waitForTimeout(250);
+    const pose26 = await page.evaluate(() => {
+        const st = window.app.globalStyle || {};
+        const b = document.getElementById('gmTbCrayon');
+        const m = b ? b.innerHTML.match(/#[0-9a-f]{6}/i) : null;
+        return { couleur: String(st.color || '').toLowerCase(),
+                 dessin: m ? m[0].toLowerCase() : '' };
+    });
+    ck('un crayon de la seconde rangée se prend et pose sa couleur',
+       pris26 === true && !!cr26 && pose26.couleur === cr26.couleurs[7],
+       `posé ${pose26.couleur || 'rien'} pour ${cr26 ? cr26.couleurs[7] : '?'}`);
+    ck('et la touche de la barre montre ce crayon-là',
+       !!cr26 && pose26.dessin === cr26.couleurs[7],
+       `la touche dessine ${pose26.dessin || 'rien'}`);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(250);
 

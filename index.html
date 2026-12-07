@@ -8683,6 +8683,22 @@
             border-top: 8px solid #c2410c;
         }
 
+        /* ON ATTRAPE LA LECTURE. « On ne peut déplacer le curseur rouge. »
+           La tête se posait où la lecture en était, et nulle part ailleurs :
+           on pouvait la regarder, pas la conduire. Cette couche transparente
+           couvre la piste SOUS les deux poignées — elles gardent leurs
+           gestes, tout le reste du rail conduit la lecture. */
+        body.gm-tableau #gmRejeuModale .gm-rj-glisse {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 2px;
+            height: 32px;
+            background: transparent;
+            cursor: pointer;
+            touch-action: none;
+        }
+
         body.gm-tableau #gmRejeuModale .gm-rj-curseur {
             position: absolute;
             left: 0;
@@ -8752,6 +8768,7 @@
             gap: 14px;
         }
 
+        body.gm-tableau #gmRejeuModale #gmRjFin,
         body.gm-tableau #gmRejeuModale #gmTbBoucle {
             display: flex;
             align-items: center;
@@ -8763,12 +8780,19 @@
             border: 1px solid #cbd5e1;
             border-radius: 14px;
             padding: 9px 14px;
+            white-space: nowrap;
             cursor: pointer;
         }
 
-        body.gm-tableau #gmRejeuModale #gmTbBoucle svg {
+        /* UN SVG SANS TAILLE MESURE 300×150. Mesuré : sans cette règle, le
+           dessin du stop réclamait 300 px, le flex écrasait tout le reste et
+           « À la fin » se coupait en trois lignes — le tiroir passait de 166
+           à 211 px de haut pour un libellé de huit lettres. */
+        body.gm-tableau #gmRejeuModale #gmTbBoucle svg,
+        body.gm-tableau #gmRejeuModale #gmRjFin svg {
             width: 20px;
             height: 20px;
+            flex: none;
         }
 
         body.gm-tableau #gmRejeuModale #gmTbBoucle.actif {
@@ -8946,9 +8970,15 @@
 
         /* Une touche qui porte un dessin est carrée comme les autres : avec
            le remplissage des touches à glyphe elle faisait 46 px pour 44. */
+        /* ET CENTRE DEDANS. Mesuré : avec `display: block` sur le dessin,
+           il se posait à 1 px du bord gauche et 19 du droit — un bouton
+           centre son TEXTE, pas un bloc. « Le undo n'est pas centré. » */
         body.gm-tableau #gmTableauBarre button.gm-tb-icone {
             width: var(--tb-touche, 54px);
             padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
         body.gm-tableau #gmTableauBarre .gm-tb-outil svg,
@@ -8972,6 +9002,27 @@
             height: calc(var(--tb-touche, 54px) * 0.15);
         }
 
+        /* LA MINE ET LE TRAIT GARDENT LEUR TAILLE JUSQUE DANS LA BARRE.
+           Mesuré : la règle générale des icônes, qui porte un identifiant,
+           l'emportait sur ces deux classes et mettait les DEUX dessins à
+           24 px — échantillon de trait compris. Les deux carrés plus
+           l'écart faisaient 51 px dans une touche de 44, le flex les
+           écrasait à 19,5, et l'encre se posait à 5 px du haut pour 11 du
+           bas : « le crayon est aligné vers le haut ». La touche de la
+           barre montre le même objet que le tiroir ; elle le montre donc
+           de la même taille. */
+        body.gm-tableau #gmTableauBarre .gm-crayon-mine {
+            width: calc(var(--tb-icone, 30px) * 0.87);
+            height: calc(var(--tb-icone, 30px) * 0.87);
+            flex: none;
+        }
+
+        body.gm-tableau #gmTableauBarre .gm-crayon-trait {
+            width: calc(var(--tb-touche, 54px) * 0.70);
+            height: calc(var(--tb-touche, 54px) * 0.15);
+            flex: none;
+        }
+
         /* Ce qu'on tient, et ce qui est sorti : même marque pour les deux. */
         body.gm-tableau #gmTableauBarre button.actif,
         body.gm-tableau #gmCrayonsModale .gm-tb-crayon.actif {
@@ -8980,14 +9031,24 @@
             box-shadow: inset 0 0 0 2px #0f172a;
         }
 
-        /* LES CINQ CRAYONS, EN LIGNE DANS LEUR TIROIR. Ils gardent la taille
-           qu'ils avaient dans la barre — c'est le même objet, déplacé, et
-           un crayon qu'on choisit à trois mètres ne doit pas rétrécir. */
+        /* DIX CRAYONS, EN DEUX RANGÉES DE CINQ. Ils gardent la taille qu'ils
+           avaient dans la barre — c'est le même objet, déplacé, et un crayon
+           qu'on choisit à trois mètres ne doit pas rétrécir. Cinq colonnes
+           fixes, et non `space-between` : à cinq crayons dans une boîte de
+           430 px, 42 px de vide séparaient deux touches de 44 — une grille
+           de couleurs qu'on lit d'un coup d'œil, pas une rangée étalée. */
         body.gm-tableau #gmCrayonsModale .gm-cr-rangee {
-            display: flex;
+            display: grid;
+            grid-template-columns: repeat(5, var(--tb-touche, 54px));
             gap: var(--tb-ecart, 6px);
-            justify-content: space-between;
+            justify-content: center;
             margin-top: 10px;
+        }
+
+        /* La boîte se règle sur ses crayons, et non l'inverse : c'est la
+           seule des cinq dont le contenu a une largeur naturelle. */
+        body.gm-tableau #gmCrayonsModale.ouverte {
+            width: max-content;
         }
 
         body.gm-tableau #gmTableauBarre #gmTbGomme.actif {
@@ -13722,6 +13783,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             { nom: 'Feutre bleu', couleur: '#2980b9', epaisseur: 3 },
             { nom: 'Feutre rouge', couleur: '#c0392b', epaisseur: 3 },
             { nom: 'Feutre vert', couleur: '#27ae60', epaisseur: 3 },
+            { nom: 'Feutre orange', couleur: '#e67e22', epaisseur: 3 },
+            { nom: 'Feutre violet', couleur: '#8e44ad', epaisseur: 3 },
+            { nom: 'Feutre rose', couleur: '#d6336c', epaisseur: 3 },
+            { nom: 'Feutre turquoise', couleur: '#16a085', epaisseur: 3 },
+            { nom: 'Feutre marron', couleur: '#8d6e63', epaisseur: 3 },
         ];
         const GM_TROUSSE = [
             { type: 'ruler', nom: 'Règle' },
@@ -24897,6 +24963,42 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     fin.dataset.branche = '1';
                     fin.addEventListener('input', () => bougerBorne('fin'));
                 }
+                /* LE GESTE SE CALE SUR LES CRANS. La figure n'a d'états qu'aux
+                   étapes ; une tête qui s'arrêterait entre deux promettrait un
+                   état qui n'existe pas. */
+                const gl = document.getElementById('gmRjGlisse');
+                if (gl && !gl.dataset.branche) {
+                    gl.dataset.branche = '1';
+                    const conduire = (ev) => {
+                        const r = gl.getBoundingClientRect();
+                        if (!(r.width > 0)) return;
+                        const f = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+                        const bs = this.bornesEtapes();
+                        const m = Math.max(1, bs.length - 1);
+                        const rang = Math.max(0, Math.min(m, Math.round(f * m)));
+                        this.poserLectureTableau(bs[rang]);
+                    };
+                    gl.addEventListener('pointerdown', (ev) => {
+                        try { gl.setPointerCapture(ev.pointerId); } catch (e) { void e; }
+                        conduire(ev);
+                        ev.preventDefault();
+                    });
+                    gl.addEventListener('pointermove', (ev) => {
+                        let tenu = false;
+                        try { tenu = gl.hasPointerCapture(ev.pointerId); } catch (e) { void e; }
+                        if (tenu) conduire(ev);
+                    });
+                    gl.addEventListener('pointerup', (ev) => {
+                        try { gl.releasePointerCapture(ev.pointerId); } catch (e) { void e; }
+                    });
+                }
+                const bfin = document.getElementById('gmRjFin');
+                if (bfin && !bfin.dataset.branche) {
+                    bfin.dataset.branche = '1';
+                    bfin.addEventListener('click', () => {
+                        this.poserLectureTableau(this.entities.length);
+                    });
+                }
                 return true;
             }
             /* ==================================================================
@@ -25171,6 +25273,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.fastForward(i);
                 this.majTableau(true);
                 this.render();
+                return i;
+            }
+            /* POSER LA LECTURE À UN ENDROIT. Le glissement sur la piste et le
+               bouton « À la fin » y passent tous les deux : une lecture qu'on
+               déplace éteint l'animation en cours, sans quoi `applyInterpolation`
+               reprendrait la main une image plus tard et remènerait la figure
+               où elle était. */
+            poserLectureTableau(cible) {
+                const n = this.entities.length;
+                const i = Math.max(0, Math.min(n, cible | 0));
+                if (this.isPlaying) this.pauseAnimation();
+                this.isToolAnimating = false;
+                this.waitEndTime = 0;
+                this.replayIndex = i;
+                this.fastForward(i);
+                this.render();
+                this.majTableau(true);
                 return i;
             }
             bornesTableau(debut, fin, tenu) {
@@ -25515,8 +25634,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         const haut = bornes[Math.min(bornes.length - 1, rp + 1)];
                         const frac = (haut > bas)
                             ? (Math.max(bas, Math.min(haut, pos)) - bas) / (haut - bas) : 0;
-                        tete.style.left = pc(Math.min(m, rp + frac)) + '%';
-                        tete.classList.toggle('lit', !!this.isPlaying || pos < n);
+                        const rt = Math.min(m, rp + frac);
+                        tete.style.left = pc(rt) + '%';
+                        /* LA BOULE CACHE LA TÊTE. « Ce qui n'est pas beau, c'est
+                           que la boule du slider ne cache pas le trait rouge sur
+                           les extrémités. » Le disque fait 28 px : la tolérance
+                           est son RAYON, lu sur la piste du moment et converti
+                           en crans — une valeur devinée serait fausse dès que la
+                           fenêtre change ou que le nombre d'étapes change. */
+                        const piste = tete.parentElement;
+                        const larg = piste ? piste.getBoundingClientRect().width : 0;
+                        const tol = (larg > 0) ? (14 / larg) * m : 0;
+                        const sousBoule = Math.abs(rt - ra) <= tol || Math.abs(rt - rb) <= tol;
+                        tete.classList.toggle('lit',
+                            (!!this.isPlaying || pos < n) && !sousBoule);
                     }
                 }
                 const pointille = ((this.globalStyle || {}).dash || []).length > 0;
@@ -52443,7 +52574,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-07 · 12h';
+        window.GM_VERSION = '2026-12-07 · 13h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
@@ -56708,6 +56839,7 @@ var qrcode = function() {
             <div class="gm-rj-zone" id="gmRjZone" aria-hidden="true"></div>
             <div class="gm-rj-crans" id="gmRjCrans" aria-hidden="true"></div>
             <div class="gm-rj-tete" id="gmRjTete" aria-hidden="true"></div>
+            <div class="gm-rj-glisse" id="gmRjGlisse" aria-hidden="true"></div>
             <input type="range" class="gm-rj-curseur" id="gmTbDebut" min="0" max="100" value="0" step="1"
                 aria-label="Début du passage">
             <input type="range" class="gm-rj-curseur" id="gmTbFin" min="0" max="100" value="100" step="1"
@@ -56723,6 +56855,18 @@ var qrcode = function() {
                     <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
                 </svg>
                 En boucle
+            </button>
+            <!-- « Pas la possibilité d'aller à la fin direct (comme un bouton
+                 stop). » Le pas-à-pas y menait en autant d'appuis qu'il y a
+                 d'étapes ; celui-ci montre la figure entière d'un coup. -->
+            <button type="button" id="gmRjFin" aria-label="Arrêter et montrer la figure entière">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="5" y="5" width="11" height="14" rx="1.5" fill="currentColor"
+                        stroke="none"/>
+                    <line x1="19.5" y1="4" x2="19.5" y2="20"/>
+                </svg>
+                À la fin
             </button>
             <div class="gm-rj-vitesses" role="group" aria-label="Vitesse de lecture">
                 <button type="button" class="gm-rj-vitesse" data-vitesse="1000">0,5×</button>

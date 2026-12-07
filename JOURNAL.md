@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent vingt-neuf entrées à ce jour, et presque autant de
+Cent trente entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -5104,3 +5104,78 @@ exige qu'aucune ne dépasse dix — et qu'aucune ne tombe à zéro, un arrondi
 supprimé par accident passant sinon pour un arrondi réduit.
 
 Contre la version d'avant : **trois rouges**, sans planter.
+
+### 130. Conduire la lecture à la main, et dix crayons au lieu de cinq
+
+« Quelque détail : le undo n'est pas centré, on ne peut déplacer le curseur
+rouge, ce qui est pas beau c'est que la boule du slide ne cache pas le trait
+rouge sur les extrémités, et pas la possibilité d'aller à la fin direct (comme
+un bouton stop). » Puis : « Pour le crayon il est aligné vers le haut ;
+resserre les crayons au-dessus et mets 2 rangées de 5 couleurs. »
+
+**Le dessin d'annuler était à 1 px du bord gauche et 19 du droit.** L'entrée
+précédente avait mesuré la TOUCHE — 44×44, carrée comme ses voisines — et pas
+la place du dessin dedans. Un `<button>` centre son texte, pas un bloc : le
+`display: block` que je lui avais donné l'avait collé à gauche. La touche à
+dessin est maintenant une boîte qui centre, et l'encre tombe à 10 px des
+quatre bords.
+
+**Le curseur rouge ne se déplaçait pas.** La tête de lecture disait où l'on en
+est ; elle ne servait à rien d'autre, parce que les deux seules choses qui se
+prenaient au doigt sur cette piste étaient les poignées du passage. Une bande
+transparente couvre maintenant toute la piste, sous les deux poignées : on
+enfonce, la lecture se pose au cran visé, et le doigt l'emmène sans qu'on
+lâche. La sonde ne lit pas `replayIndex`, qui ne prouve rien : elle compte les
+pixels PEINTS de la feuille à cinq positions et exige que l'encre croisse avec
+le rang — 5 128, 5 466, 6 130, 6 775, 7 089. Les bouts sont atteints parce que
+le pointeur est capturé : un appui qui COMMENCE sur une boule, elle, reste à
+la boule, et c'est ce qu'on veut — là où est la boule, c'est la boule qu'on
+tire.
+
+**La boule ne cachait pas le trait rouge.** Aux extrémités, la tête de lecture
+et la poignée se superposaient : deux marques pour une position, dont une qui
+dépasse. La tête s'éteint maintenant quand elle passe sous l'une des deux
+boules — la tolérance est le rayon de 14 px de la boule, converti en crans
+depuis la largeur réelle de la piste, et non un nombre de crans écrit à la
+main qui aurait menti dès que la figure change de longueur.
+
+**Et il n'y avait pas de bouton stop.** Pour revoir la figure entière, il
+fallait tirer une poignée jusqu'au bout, ou attendre la fin de la lecture. Une
+touche « à la fin » fait les deux choses qu'il faut : la figure entière ET la
+lecture arrêtée. Les deux comptent — un bouton qui montrerait la fin pendant
+que la lecture continue rejouerait tout seul une seconde plus tard ; la sonde
+mesure encore l'état une seconde après.
+
+**Les crayons, enfin.** Cinq couleurs dans une boîte de 430 px laissaient
+42 px de vide entre deux touches de 44 — une rangée étalée là où l'on veut une
+grille de couleurs qu'on lit d'un coup d'œil. Ils sont dix, en deux rangées de
+cinq, à 4 px l'un de l'autre, et la boîte se règle sur eux : 278 px au lieu de
+430. Les cinq nouvelles — orange, violet, rose, turquoise, marron — s'ajoutent
+sous les cinq d'avant, qui ne bougent pas de place : une habitude de geste ne
+se déplace pas sans raison.
+
+**Et le crayon de la barre était aligné vers le haut** pour une raison qui
+n'avait rien à voir avec le crayon. La règle générale des icônes de la barre
+porte un identifiant ; elle l'emportait sur les deux classes du crayon et
+mettait les DEUX dessins à 24 px — l'échantillon de trait compris, qui en veut
+6,6. Les deux carrés plus l'écart faisaient 51 px dans une touche de 44, le
+navigateur les écrasait à 19,5 chacun, et l'encre se posait à 5 px du haut
+pour 11 du bas. La touche de la barre montre le même objet que le tiroir :
+elle le montre maintenant de la même taille et à la même place — mine de
+13 px, encre à 11 px du haut et 10 du bas, des deux côtés.
+
+**Deux assertions anciennes sont tombées en même temps.** L'une avait
+raison : le tiroir des crayons en annonçait cinq. L'autre a trouvé un défaut
+que je n'avais pas vu — la modale du rejeu dépassait les 200 px que la sonde
+lui impose depuis qu'on avait écrit « je n'aime pas du tout le play qui prend
+de la place ». Ce n'était pas la touche de plus : **un SVG sans largeur ni
+hauteur mesure 300×150 px**. Le dessin du stop réclamait 300 px, le flex
+écrasait tout le reste, et « À la fin » se coupait en trois lignes pour un
+libellé de huit lettres. Dessin dimensionné comme son voisin, le tiroir
+mesure **174 px** avec sa touche de plus, et la borne de 200 reste.
+
+**La sonde a d'abord planté au lieu de rougir.** Contre la version d'avant,
+elle appelait `poserLectureTableau` qui n'existait pas encore : exception, et
+les mesures suivantes ne tombaient même pas en rouge. Une sonde échoue, elle
+ne plante pas. Corrigée, l'épreuve donne **dix-neuf rouges** contre la version
+d'avant, sans planter ni rester pendue.
