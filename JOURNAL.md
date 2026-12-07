@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent trente-deux entrées à ce jour, et presque autant de
+Cent trente-trois entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -5269,3 +5269,92 @@ sans projection, 3 633 avec. Et qu'au-delà du texte, le modèle et la feuille
 disent maintenant la même chose, à 8 px près, dans les deux modes.
 
 Contre la version d'avant : **quatre rouges**, sans planter.
+
+### 133. Le bilan, et la seule chose qu'il a trouvée
+
+> *« Je voudrais un bilan du logiciel, voir si ça fonctionne bien, s'il n'y a
+> pas de doublons, de bugs, si c'est ergonomique. Si le logiciel est bon, s'il
+> y a des trous. »*
+> *« Donc rien à corriger ? »*
+
+Presque rien, oui — et c'est la mesure qui le dit, pas l'optimisme. Mais trois
+de mes propres chiffres étaient faux, et les corriger valait le bilan entier.
+
+**La couche qui répond est bien plus éprouvée que je ne l'avais annoncé.**
+J'avais compté les fonctions `csl*` **nommées** dans `tests/` : vingt sur
+cent cinquante et une, et j'en avais conclu à un angle mort énorme. Compter des
+noms ne mesure rien. En posant un mouchard sur chacune des 151 et en passant
+les **232 phrases de CONSIGNES.md** dans les deux chemins — sans les
+instruments puis avec —, il en est parcourue **137 sur 151**, avec **zéro
+exception**. Les quatorze restantes sont des auxiliaires conditionnels :
+`cslUneFaute` et `cslMemeCasse` ne servent qu'en cas de faute de frappe,
+`cslFigureCachee` et `cslPorteeLineaire` qu'en cas de figure masquée ou de
+trait hors portée. Le trou que j'annonçais n'existait pas.
+
+**Les quarante et un refus que j'avais relevés venaient de ma feuille vide.**
+Avec A, B, C, D, O, E, F posés comme le fait `audit-constructions.js`, il en
+reste une poignée, et chacun est un refus *juste*, qui nomme ce qui manque :
+*« Quel cercle ? Tracez-le d'abord. »*, *« Impossible : D et C sont déjà posés
+sur la feuille »*, *« Partager un angle quelconque en 3 à la règle et au compas
+est impossible »* — celui-là est un théorème, pas une excuse —, *« Une sphère
+n'a pas de patron : sa surface est courbe. »* Le catalogue ne promet rien qu'il
+ne tienne.
+
+**Et « Calcule la dérivée de x au carré » ne mentait pas.** Je l'avais portée
+au débit du logiciel : *« dit oui sans rien faire »*. La réponse est
+*« Remarque — rien à tracer sur cette ligne »*, et zéro objet est créé. C'est
+la règle écrite pour les énoncés recopiés, où *« Justifie ta réponse »* et
+*« Que remarques-tu ? »* ne doivent pas passer pour des fautes de frappe. Dire
+qu'il n'y a rien à tracer quand il n'y a rien à tracer, c'est le contraire d'un
+mensonge.
+
+**L'ergonomie tient au doigt, et là aussi j'avais mal regardé.** À 390 px,
+**deux** éléments seulement passent sous 32 px, et tous deux sont logés dans
+une rangée plus grande : la case *« Avec les instruments de géométrie »* fait
+20 px mais son étiquette entière **254×32**, et l'autre est une légende de
+218×16. La case de 15 px que j'avais dénoncée n'existe qu'à la souris, où toute
+l'étiquette de 232×21 est cliquable. Aucun débordement horizontal.
+
+**La règle, enfin mesurée.** Avec l'outil segment, le trait tombe entre
+**0,13° et 2,1°** du bord de la règle posée à 20°, et les bouts sont tirés
+dessus. Deux seuils cohabitent dans le code — 16 px pour reconnaître
+l'instrument sous le doigt, 10 px pour y accrocher un point —, ce qui explique
+l'écart qui grandit à mesure qu'on s'éloigne du bord. Le crayon à main levée,
+lui, reste à main levée : la règle n'est pas un pochoir, c'est l'instrument
+d'une démonstration, et les sondes `probe-regle-glisse` et
+`probe-crayon-equerre` disent déjà ce qu'on attend d'elle.
+
+**La seule vraie trouvaille : `cslSansAccent` était déclarée deux fois.**
+Lignes 39568 et 42914, à trois mille trois cents lignes d'écart, avec **deux
+comportements différents** : la première ne retirait que les accents, la
+seconde mettait aussi en bas de casse et dépliait « œ » et « æ ». JavaScript
+garde la dernière sans un mot. Relevé à l'exécution,
+`cslSansAccent('ÉCOLE Œuf')` rend `ecole oeuf` : c'est bien la seconde qui
+travaillait, et le premier corps était **mort** — alors que trois appels
+avaient été écrits pour lui. Pourquoi cela ne cassait rien : ces trois appels
+lui passent déjà du bas de casse, et la casse du mot rendu est restituée plus
+loin par `cslMemeCasse`. Mesuré avant et après la suppression, les deux chemins
+qui s'en servent rendent **exactement la même chose** — correction
+d'orthographe, casse rendue, « cœur » et « coeur » donnant la même figure au
+compas, sept points, deux segments, deux arcs. C'est justement pour cela que ce
+doublon pouvait dormir là des mois : il ne faisait aucun bruit.
+
+Le corps mort est parti, le corps vivant a pris sa place près de son appelant
+principal, et la sonde de l'orthographe **compte désormais les déclarations**.
+C'est le fichier lui-même qu'elle mesure, et c'est assumé : l'invariant « une
+seule déclaration » n'a pas d'autre conséquence observable que lui-même. Les
+deux vérifications qui l'accompagnent, elles, tiennent les conséquences — un
+mot mal tapé portant une **majuscule** doit quand même être retrouvé (ce que
+l'ancien corps ne permettait pas), et la ligature doit traverser jusqu'au
+dessin.
+
+Contre la version d'avant : **un rouge**, sans planter — la déclaration
+comptée deux fois. Les trois autres vérifications passent des deux côtés, et
+c'est normal : cette correction ne change aucun comportement.
+
+**Ce qui reste ouvert, et qui est maintenant écrit.** L'équerre n'a jamais été
+mesurée comme la règle vient de l'être. Dix méthodes sur 845 ne sont jamais
+appelées et une vingtaine d'identifiants `btn*` ne sont cités nulle part.
+Quatorze auxiliaires `csl*` n'ont jamais été parcourus par une phrase du
+catalogue. Rien de cassé là-dedans : des endroits où personne n'est encore allé
+voir.

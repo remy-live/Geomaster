@@ -236,6 +236,62 @@ const ck = (nom, ok, detail) => {
     ck('« mileu » passe pour « point » — et c\'est ce qui est ANNONCÉ',
        mileu.ok && /point/i.test(mileu.msg) && !/milieu/i.test(mileu.msg), mileu.msg);
 
+    /* ============================================================
+       6. UNE SEULE DÉCLARATION DE cslSansAccent
+       Elle l'a été DEUX fois, lignes 39568 et 42914, avec deux comportements :
+       l'une retirait les accents, l'autre mettait aussi en bas de casse et
+       dépliait « œ » et « æ ». JavaScript garde la dernière sans un mot, donc
+       le premier corps était mort — et trois appels avaient été écrits pour
+       lui. Rien n'en souffrait : mesuré avant et après la suppression, les deux
+       chemins qui s'en servent rendent exactement la même chose. C'est
+       justement pourquoi cela pouvait dormir là des mois.
+
+       CE QUI SE MESURE ICI EST DONC LE FICHIER LUI-MÊME, et c'est légitime :
+       l'invariant « une seule déclaration » n'a aucune autre conséquence
+       observable que lui-même. Les deux sections suivantes, elles, tiennent les
+       conséquences — la casse rendue et la ligature qui arrive au compas — pour
+       qu'une suppression trop large rougisse ici plutôt qu'en classe.
+       ============================================================ */
+    console.log('\n=== cslSansAccent est déclarée une seule fois ===');
+    const fs = require('fs');
+    const source = fs.readFileSync(path.resolve(__dirname, '..', 'index.html'), 'utf8');
+    const combien = (source.match(/cslSansAccent\s*\(s\)\s*\{/g) || []).length;
+    ck('une déclaration, et une seule', combien === 1, combien + ' déclaration(s)');
+
+    /* LA MISE EN BAS DE CASSE N'EST PAS DÉCORATIVE, et c'est ce qui se mesure
+       ici. Le vocabulaire est tiré du catalogue en bas de casse ; un mot mal
+       tapé qui porte une MAJUSCULE — début de phrase recopiée d'un énoncé — ne
+       se retrouve donc que si l'aplatissement abaisse aussi la casse. C'est
+       exactement ce que l'ancien corps mort ne faisait pas : le jour où une
+       suppression garderait le mauvais des deux, cette ligne rougirait. */
+    const maj = await jouer('Traingle ABC');
+    ck('un mot mal tapé avec une majuscule est quand même retrouvé',
+       !maj.boum && maj.ok && /triangle/i.test(maj.astuce || ''),
+       maj.boum ? 'BOUM ' + maj.boum : (maj.astuce || maj.msg || 'rien').slice(0, 70));
+
+    /* La ligature doit traverser jusqu'au dessin : « cœur » et « coeur » sont
+       la même phrase pour le logiciel, et doivent donner la même figure. */
+    const lig = await page.evaluate(() => {
+        const a = window.app;
+        const essai = (p) => {
+            a.entities = []; a.historyPast = [];
+            if (a.cslOublier) a.cslOublier();
+            let r;
+            try { r = a.executerConsigneAvec(p, false); } catch (e) { return { boum: e.message }; }
+            const t = {};
+            a.entities.forEach(e => { const n = e.constructor.name; t[n] = (t[n] || 0) + 1; });
+            return { ok: !!(r && r.ok), msg: (r && r.message) || '', objets: t };
+        };
+        return { lie: essai('Trace un cœur de 4 cm'), nu: essai('Trace un coeur de 4 cm') };
+    });
+    ck('« cœur » trace quelque chose', !lig.lie.boum && lig.lie.ok
+       && Object.keys(lig.lie.objets).length > 0,
+       lig.lie.boum ? 'BOUM ' + lig.lie.boum : lig.lie.msg + ' ' + JSON.stringify(lig.lie.objets));
+    ck('  et « coeur » donne exactement la même figure',
+       !lig.nu.boum && JSON.stringify(lig.nu.objets) === JSON.stringify(lig.lie.objets)
+       && lig.nu.msg === lig.lie.msg,
+       lig.nu.boum ? 'BOUM ' + lig.nu.boum : JSON.stringify(lig.nu.objets));
+
     ck('aucune erreur JS', erreurs.length === 0, erreurs.slice(0, 2).join(' | '));
 
     await nav.close();

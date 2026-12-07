@@ -39565,8 +39565,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                changées, ajoutées ou retirées ne l'attraperait pas. Or c'est la
                faute de frappe la plus banale qui soit.
                ================================================================ */
+            /* UNE SEULE DÉCLARATION, ET C'EST ICI. Elle l'a été deux fois, à
+               3 300 lignes d'écart et avec DEUX comportements : celle-ci ne
+               faisait que retirer les accents, l'autre mettait aussi en bas de
+               casse et dépliait les ligatures. En JavaScript la seconde écrase
+               la première sans un mot, donc c'est la seconde qui travaillait —
+               y compris pour les trois appels écrits pour celle-ci, qui lui
+               passent déjà du bas de casse et n'y voyaient aucune différence.
+               Le corps mort est parti, le corps vivant a pris sa place près de
+               son appelant principal, et la sonde de l'orthographe compte
+               désormais les déclarations pour que cela ne se reproduise pas.
+
+               « cœur », « écureuil » : les accents et la ligature ne se
+               laissent pas attraper par \b, qui ne connaît que l'alphabet sans
+               accent. On compare donc sur un texte mis à plat. */
             cslSansAccent(s) {
-                return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '');
+                return String(s).toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae')
+                    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
             }
             /* Passe-t-on de a à b en UNE faute ? Une lettre changée, ajoutée,
                retirée — ou deux lettres voisines échangées. */
@@ -42908,13 +42923,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                Un seul bâtisseur pour toute la table : ajouter un animal, c'est
                ajouter une ligne dans GM_DESSINS.
                ============================================================ */
-            /* « cœur », « écureuil » : les accents et la ligature ne se laissent
-               pas attraper par \b, qui ne connaît que l'alphabet sans accent.
-               On compare donc sur un texte mis à plat. */
-            cslSansAccent(s) {
-                return String(s).toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae')
-                    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-            }
             cslDessinAuCompas(brut, t, fait, rate) {
                 const nu = this.cslSansAccent(t);
                 /* Le mot le plus long d'abord : « nounours » avant « ours ». */
@@ -52656,7 +52664,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-07 · 15h';
+        window.GM_VERSION = '2026-12-07 · 16h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
