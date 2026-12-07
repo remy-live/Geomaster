@@ -40099,8 +40099,22 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                             && this.entities.indexOf(h.a) >= 0
                             && this.entities.indexOf(h.b) >= 0);
                         if (!lot.length) {
-                            return rate("Le pied de quoi ? Tracez d'abord une hauteur, "
-                                + "ou écrivez « Place le pied de la hauteur issue de A ».");
+                            /* À DÉFAUT DE HAUTEUR, LA PERPENDICULAIRE QU'ON VIENT
+                               DE TRACER. Même exigence que ci-dessus : ses trois
+                               points doivent être encore sur la feuille, sans quoi
+                               l'on ferait surgir le pied d'une figure morte. */
+                            const o = this._cslObliquePied;
+                            if (o && this.entities.indexOf(o.s) >= 0
+                                && this.entities.indexOf(o.a) >= 0
+                                && this.entities.indexOf(o.b) >= 0) {
+                                const voulu = this.cslNoms(brut).find(x => !this.cslPointNomme(x))
+                                    || this.cslNomLibre([]);
+                                const p = this.cslPoserPied(o.s, o.a, o.b, voulu);
+                                return fait(`${p.label} — pied de la perpendiculaire`);
+                            }
+                            return rate("Le pied de quoi ? Tracez d'abord une hauteur "
+                                + "ou une perpendiculaire, ou écrivez « Place le pied "
+                                + "de la hauteur issue de A ».");
                         }
                         const pluriel = /\bpieds\b|\bleurs?\b/.test(t);
                         const vises = pluriel ? lot : [lot[lot.length - 1]];
@@ -44165,6 +44179,32 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const dejaLa = this.entities.find(e => (e instanceof Line)
                     && ((e.p1 === a && e.p2 === b) || (e.p1 === b && e.p2 === a))) || null;
                 const refVrai = dejaLa || { p1: a, p2: b };
+                /* « PLACE LE PIED DE LA PERPENDICULAIRE » VEUT LE POINT, PAS LA
+                   DROITE. C'est mot pour mot la doctrine écrite vingt lignes plus
+                   haut pour la hauteur — « place » n'est pas « trace » —, et elle
+                   manquait ici. MESURÉ avant : « Place le pied de la
+                   perpendiculaire à (AB) passant par C » retraçait la
+                   perpendiculaire et répondait « Perpendiculaire à (AB) passant
+                   par C ». Les mots « place » et « pied » étaient ignorés tous les
+                   deux, et aucun point nommé n'apparaissait sur la feuille.
+
+                   LE PIED EST POSÉ VIVANT. cslPoserPied lui donne la relation
+                   « pied » — projeté du premier parent sur la droite des deux
+                   autres : un pied calculé puis oublié se retrouve loin du vrai
+                   dès qu'on tire le point ou la droite. C'est la leçon de
+                   l'entrée du journal sur la hauteur, et elle vaut ici.
+
+                   Le nom se lit comme là-haut : la majuscule citée qui n'est pas
+                   déjà un point de la feuille. « Marque le point H pied de la
+                   perpendiculaire à (AB) passant par C » donne H ; sans nom
+                   écrit, le logiciel en choisit un libre plutôt que de poser un
+                   point anonyme et invisible. */
+                if (perp && this.cslVeutPied(t) && !/\btrac|\bconstrui|\bdessin/.test(t)) {
+                    const nomPied = this.cslNoms(brut).find(n => !this.cslPointNomme(n))
+                        || this.cslNomLibre([]);
+                    const pied = this.cslPoserPied(c, a, b, nomPied);
+                    return fait(`${pied.label} — pied de la perpendiculaire`);
+                }
                 let dNeuve = null;
                 if (this.cslDetaille()) {
                     this.cslBatir(null, () => {
@@ -44176,6 +44216,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                                                      : new ParallelLine(c, refVrai));
                     this.addEntity(dNeuve);
                 }
+                /* « TRACE LA PERPENDICULAIRE … ET PLACE SON PIED » doit marcher
+                   comme pour la hauteur. MESURÉ avant : la phrase traçait bien la
+                   droite, puis refusait sa seconde moitié — « son pied » : Le pied
+                   de quoi ? Tracez d'abord une hauteur — alors que la
+                   perpendiculaire venait d'être tracée sous nos yeux. La règle qui
+                   répond à « son pied » ne se souvenait que des HAUTEURS. On
+                   retient donc aussi celle-ci, dans la même forme, et au singulier
+                   : « son pied » ne désigne qu'un pied. */
+                if (perp) this._cslObliquePied = { s: c, a: a, b: b };
+
                 /* ET ELLE GARDE SON NOM. « Tracer la droite (d) parallèle à (AB)
                    passant par H » traçait bien la parallèle, mais le (d) tombait :
                    la droite naissait anonyme, et la réponse n'en disait rien. Deux
@@ -45515,6 +45565,38 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             }
             /* L'objet dont parle un bout de phrase : un cercle nommé, un cercle
                de centre connu, une notation [AB] (AB) [AB), ou un pronom. */
+            /* « LA PERPENDICULAIRE À (AB) » EST LA PERPENDICULAIRE, PAS (AB).
+               MESURÉ : « La perpendiculaire à (AB) passant par C coupe (AB) en H »
+               répondait « Un objet ne se coupe pas lui-même » — alors qu'une
+               perpendiculaire rencontre TOUJOURS sa droite, au pied. Trois
+               formulations sur huit étaient touchées, dont la plus naturelle. La
+               cause : le résolveur général cherche la droite CITÉE dans le texte,
+               et « (AB) » est citée des deux côtés de « coupe ».
+
+               On cherche donc ici la perpendiculaire (ou la parallèle) DÉJÀ POSÉE
+               qui a cette droite pour référence, et, si la phrase le précise, qui
+               passe par ce point-là. On ne touche pas au résolveur général : il
+               sert aussi à TRACER (« trace la perpendiculaire à (AB) passant par
+               D »), et lui faire préférer une perpendiculaire existante ferait
+               tracer des perpendiculaires à des perpendiculaires. */
+            cslObliqueCitee(txt) {
+                const m = String(txt || '').match(/\b(perpendiculaire|parall[èe]le)\s+(?:à|a|au)\s+(.+)$/i);
+                if (!m) return null;
+                const classe = /perp/i.test(m[1]) ? PerpendicularLine : ParallelLine;
+                let reste = m[2];
+                const par = reste.match(/\s+passant\s+par\s+([A-Z]'{0,2})\s*$/);
+                if (par) reste = reste.slice(0, par.index);
+                /* Pas de rappel du résolveur si le reste nomme encore une oblique :
+                   on ne veut pas d'une récursion sur une phrase tordue. */
+                const ref = /\b(?:perpendiculaire|parall[èe]le)\b/i.test(reste)
+                    ? null : (this.cslDroiteCitee(reste) || this.cslObjetDe(reste));
+                const pt = par ? this.cslPointNomme(par[1]) : null;
+                if (!ref && !pt) return null;
+                const trouves = this.entities.filter(e => e instanceof classe
+                    && (!ref || e.refLine === ref)
+                    && (!pt || e.p1 === pt));
+                return trouves.length ? trouves[trouves.length - 1] : null;
+            }
             cslObjetDe(txt) {
                 const mem = this.cslMemoire();
                 if (!txt) return null;
@@ -45721,11 +45803,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     .map(c => ({ cible: c[1].trim(), nom: c[2] }))
                     .filter(c => c.cible && !/\bcoupe|\brencontre/i.test(c.cible));
                 if (morceaux.length > 1 && !/tel(?:le)?\s+que/i.test(reste)) {
-                    const quiCoupe = this.cslObjetDe(gauche) || this.cslMemoire().dernier;
+                    const quiCoupe = this.cslObliqueCitee(gauche) || this.cslObjetDe(gauche) || this.cslMemoire().dernier;
                     if (!quiCoupe) return rate("Je ne sais pas de quel objet vous parlez : tracez-le d'abord.");
                     const poses = [], manques = [];
                     for (const c of morceaux) {
-                        const cible2 = this.cslObjetDe(c.cible);
+                        const cible2 = this.cslObliqueCitee(c.cible) || this.cslObjetDe(c.cible);
                         if (!cible2) { manques.push(`« ${c.cible} » reste introuvable`); continue; }
                         if (cible2 === quiCoupe) { manques.push(`${c.nom} : un objet ne se coupe pas lui-même`); continue; }
                         const croix = this.cslCroisements(quiCoupe, cible2);
@@ -45745,8 +45827,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const coupeEn = reste.split(/\ben\s+/i);
                 const cible = coupeEn[0];
                 const suite = coupeEn.slice(1).join(' en ');
-                const A = this.cslObjetDe(gauche) || this.cslMemoire().dernier;
-                const B = this.cslObjetDe(cible);
+                const A = this.cslObliqueCitee(gauche) || this.cslObjetDe(gauche) || this.cslMemoire().dernier;
+                const B = this.cslObliqueCitee(cible) || this.cslObjetDe(cible);
                 if (!A) return rate("Je ne sais pas de quel objet vous parlez : tracez-le d'abord.");
                 if (!B) return rate(`Je ne trouve pas « ${cible.trim()} ».`);
                 if (A === B) return rate("Un objet ne se coupe pas lui-même.");
@@ -52754,7 +52836,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-07 · 17h';
+        window.GM_VERSION = '2026-12-07 · 18h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

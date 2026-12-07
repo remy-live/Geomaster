@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent trente-quatre entrées à ce jour, et presque autant de
+Cent trente-cinq entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -5438,5 +5438,73 @@ joue l'animation du crayon, et le `Segment` ne naît qu'à la fin : un délai fi
 de 170 ms suffisait pour les deux côtés de l'angle droit et pas pour
 l'hypoténuse, ce qui faisait rougir une correction qui marchait. La sonde attend
 l'objet lui-même, avec une sortie de secours pour échouer au lieu de pendre.
+
+Contre la version d'avant : **dix rouges**, sans planter.
+
+### 135. La perpendiculaire rencontre toujours sa droite
+
+> *« Mesure tout ce qui doit l'être. »*
+
+Trois défauts de la même famille, trouvés en poussant les phrases que le
+catalogue n'illustre pas. Aucun ne plantait, aucun ne mentait vraiment — et
+tous les trois rendaient impossible une chose que le logiciel savait faire.
+
+**Un refus faux sur la formulation la plus naturelle.** *« La perpendiculaire à
+(AB) passant par C coupe (AB) en H »* répondait **« Un objet ne se coupe pas
+lui-même »**. Or une perpendiculaire rencontre toujours sa droite : au pied.
+Trois formulations sur huit étaient touchées, dont celle que n'importe qui
+écrirait. Ce qui l'a démasqué, c'est la voisine : en retirant « à (AB) », la
+phrase marchait déjà et posait H à **0,00 px** de (AB). Le calcul n'était donc
+pas en cause — seulement la lecture. La cause exacte : le résolveur d'objets
+cherche la droite **citée** dans le texte, et « (AB) » est citée des deux côtés
+de « coupe ».
+
+La correction ne touche pas au résolveur général, et c'est le point important.
+Il sert aussi à **tracer** — *« trace la perpendiculaire à (AB) passant par
+D »* —, et lui faire préférer une perpendiculaire existante ferait tracer des
+perpendiculaires à des perpendiculaires. On cherche donc, **dans la règle de
+« coupe » seulement**, l'oblique déjà posée qui a cette droite pour référence et
+qui passe par ce point-là. Les deux côtés de « coupe » en bénéficient : l'ordre
+inverse, *« (AB) coupe la perpendiculaire à (AB) passant par C en H »*, marche
+aussi.
+
+**« Place le pied de la perpendiculaire » ne posait aucun point.** La phrase
+retraçait la perpendiculaire et répondait *« Perpendiculaire à (AB) passant par
+C »* : les mots « place » et « pied » étaient ignorés tous les deux. Le pied
+existait bien — le geste à l'équerre le calcule — mais sans nom et invisible.
+La doctrine manquante était déjà écrite vingt lignes plus haut, pour la
+hauteur : **« place » n'est pas « trace »**. Personne ne l'avait portée jusqu'à
+la perpendiculaire. Et le nom se lit comme là-haut : la majuscule citée qui
+n'est pas déjà un point de la feuille, donc *« Marque le point H pied de la
+perpendiculaire à (AB) passant par C »* donne bien H.
+
+**« … et place son pied » était refusé après avoir tracé.** La seconde moitié de
+la phrase répondait *« Le pied de quoi ? Tracez d'abord une hauteur »* alors que
+la perpendiculaire venait d'être tracée sous nos yeux : la règle qui répond à
+« son pied » ne se souvenait que des hauteurs. Elle retient maintenant aussi la
+perpendiculaire, dans la même forme et avec la même exigence — ses trois points
+doivent être encore sur la feuille, sans quoi l'on ferait surgir le pied d'une
+figure morte.
+
+**LE PIED EST VIVANT, et c'est ce qui se mesure.** Un point nommé H annoncé
+« pied » mais posé à 14 px de la droite passerait n'importe quelle vérification
+de texte ; et un pied calculé puis oublié se retrouve loin du vrai dès qu'on
+tire le sommet. La sonde relève donc la distance à (AB) et l'angle de (CH) avec
+elle, **avant et après avoir tiré C de 200 px** :
+
+    pied posé           → 0,000 px de (AB), angle 90,000°
+    C tiré de 200 px    → le pied se déplace de 18,7 px
+                          et reste à 0,000 px, angle 90,000°
+
+Trois parents, relation « pied » : c'est la même mécanique que celle de
+l'entrée 95 pour la hauteur, et elle valait ici mot pour mot.
+
+**Les deux gardes comptent autant que les trois corrections.** *« Trace la
+perpendiculaire à (AB) passant par C »* doit continuer de tracer **sans** poser
+de point nommé — sinon la correction ajouterait partout un point que personne
+n'a demandé —, et *« place son pied »* sans rien sur la feuille doit rester
+refusé en disant ce qui manque. Ces deux sections passent des deux côtés, et
+c'est voulu : elles ne témoignent d'aucun défaut, elles empêchent le remède de
+déborder.
 
 Contre la version d'avant : **dix rouges**, sans planter.
