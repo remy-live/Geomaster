@@ -35612,17 +35612,46 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const allCreationTools = ['point', 'segment', 'line', 'ray', 'circle', 'polygon', 'line_clean', 'perpendicular', 'parallel', 'midpoint', 'angle', 'sym_central', 'sym_axial'];
                 if (allCreationTools.includes(this.currentTool) && !closestPoint) {
                     let toolSnap = null;
+                    /* LE BORD OÙ LE TRAIT COMMENCE EST RETENU, et le second bout y
+                       sera ramené (voir handlePointerMove). MESURÉ, équerre couchée
+                       à 20° et main tremblant de ±4 px, outil segment :
+
+                           mine à 2, 4, 6 px du bord   →  écart 0,00°
+                           mine à 8 px                 →  écart 2,25° (grand côté)
+                                                          écart 3,84° (petit côté)
+                           mine à 12, 20 px            →  plus d'accroche du tout
+
+                       Le seuil valant 10 px, une main qui tremble le franchit EN
+                       COURS DE GESTE : un bout s'accrochait au bord, l'autre non,
+                       et le trait sortait de deux à quatre degrés de travers EN
+                       AYANT L'AIR tracé à l'instrument. Un presque-juste est pire
+                       qu'un faux — l'élève croit sa perpendiculaire perpendiculaire,
+                       et rien ne le détrompe. Sur une feuille, le crayon pressé
+                       contre la règle NE PEUT PAS la quitter : le trait EST le bord.
+                       C'est cette règle-là qui est écrite ici. Pour tracer en
+                       s'éloignant de l'instrument, on commence le trait ailleurs
+                       que sur son bord. */
+                    let bordTrace = null;
                     const snapDist = 10;
                     if (this.activeWidgets.setsquare && this.setSquareWidget) {
                         const w = this.setSquareWidget; const l = w.toLocal(mousePos.x, mousePos.y);
                         if (Math.abs(l.x) < snapDist && Math.abs(l.y) < snapDist) toolSnap = w.toGlobal(0, 0);
-                        else if (l.x > 0 && l.x < w.width && Math.abs(l.y) < snapDist) toolSnap = w.toGlobal(l.x, 0);
-                        else if (l.y > 0 && l.y < w.height && Math.abs(l.x) < snapDist) toolSnap = w.toGlobal(0, l.y);
+                        else if (l.x > 0 && l.x < w.width && Math.abs(l.y) < snapDist) {
+                            toolSnap = w.toGlobal(l.x, 0);
+                            bordTrace = [w.toGlobal(0, 0), w.toGlobal(w.width, 0), 'setsquare'];
+                        }
+                        else if (l.y > 0 && l.y < w.height && Math.abs(l.x) < snapDist) {
+                            toolSnap = w.toGlobal(0, l.y);
+                            bordTrace = [w.toGlobal(0, 0), w.toGlobal(0, w.height), 'setsquare'];
+                        }
                     }
                     if (!toolSnap && this.activeWidgets.ruler && this.rulerWidget) {
                         const w = this.rulerWidget; const l = w.toLocal(mousePos.x, mousePos.y);
                         if (Math.abs(l.x) < snapDist && Math.abs(l.y) < snapDist) toolSnap = w.toGlobal(0, 0);
-                        else if (Math.abs(l.y) < snapDist && l.x > -50) toolSnap = w.toGlobal(l.x, 0);
+                        else if (Math.abs(l.y) < snapDist && l.x > -50) {
+                            toolSnap = w.toGlobal(l.x, 0);
+                            bordTrace = [w.toGlobal(0, 0), w.toGlobal(w.width, 0), 'ruler'];
+                        }
                     }
                     if (!toolSnap && this.activeWidgets.protractor && this.protractorWidget) {
                         const w = this.protractorWidget; const l = w.toLocal(mousePos.x, mousePos.y);
@@ -35633,6 +35662,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         if (Math.abs(l.x) < 5 && Math.abs(l.y) < 5) toolSnap = w.toGlobal(0, 0);
                     }
                     if (toolSnap) { finalX = toolSnap.x; finalY = toolSnap.y; }
+                    this._gmBordTrace = toolSnap ? bordTrace : null;
                 }
                 /* L'aimant coupé coupe aussi les points CALCULÉS. Le déplacement
                    respectait déjà le bouton, l'appui non : intersections et milieux
@@ -36376,13 +36406,73 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     let toolSnap = null;
                     let snapWidget = null;
                     const snapDist = 10;
-                    if (this.activeWidgets.setsquare && this.setSquareWidget) {
+                    /* LE TRAIT NE QUITTE PAS LE BORD OÙ IL A COMMENCÉ. Le bord a
+                       été retenu à l'appui ; le second bout y est RAMENÉ PAR
+                       PROJECTION, aussi loin que la main s'en écarte. C'est ce qui
+                       supprime le presque-juste de la bande des 8 px : il n'y a
+                       plus de seuil à franchir en cours de geste.
+
+                       L'HYPOTÉNUSE RESTE DEHORS, ET CE N'EST PAS UN OUBLI. Une
+                       équerre a trois bords et l'on trace le long des trois ;
+                       mesuré, le troisième ne guide rien (0,63° à toute distance,
+                       soit le tremblement de la main seul). Mais l'accrocher ne
+                       suffit pas : l'animation du crayon calcule son abscisse le
+                       long de l'instrument avec la portée du GRAND côté (width)
+                       ou du PETIT (height) — l'hypoténuse n'a ni l'une ni
+                       l'autre. Essayé et mesuré : le crayon part dans le vide et
+                       le Segment ne naît JAMAIS, la feuille ne garde qu'un point.
+                       Un bord qui avale le trait est pire que pas de bord. Il
+                       faut d'abord donner sa portée au troisième côté.
+
+                       e.buttons dit si le doigt appuie encore. Sans cette garde,
+                       le simple survol d'après le tracé resterait collé au bord et
+                       l'aperçu du trait suivant naîtrait faux. */
+                    if (this._gmBordTrace && e && e.buttons) {
+                        /* UN POINT DÉJÀ POSÉ PASSE AVANT LE BORD. « Trace [AB] »
+                           avec A sur la règle et B ailleurs sur la feuille est un
+                           geste courant, et la projection sur le bord l'aurait
+                           rendu impossible : plus bas, l'accroche à l'instrument
+                           prend la place de la recherche de point, pas sa suite.
+                           On cherche donc le point ici, avec la MÊME tolérance que
+                           partout ailleurs, et on ne projette qu'à défaut. */
+                        let proche = null, dmin = hitTolerance;
+                        this.entities.forEach(ent => {
+                            if (ent instanceof Point && ent.visible !== false && ent !== this.draggedPoint) {
+                                const d = MathUtils.dist(smartPos.x, smartPos.y, ent.x, ent.y);
+                                if (d < dmin) { dmin = d; proche = ent; }
+                            }
+                        });
+                        if (!proche) {
+                            const [P, Q, outil] = this._gmBordTrace;
+                            const ux = Q.x - P.x, uy = Q.y - P.y, L2 = ux * ux + uy * uy;
+                            if (L2 > 1e-9) {
+                                const k = ((smartPos.x - P.x) * ux + (smartPos.y - P.y) * uy) / L2;
+                                toolSnap = { x: P.x + ux * k, y: P.y + uy * k };
+                                snapWidget = outil;
+                            }
+                        }
+                    }
+                    /* ET PAS DE DEMI-ACCROCHE DANS L'AUTRE SENS. Le geste qui
+                       COMMENCE hors de la bande et y ENTRE est le cas symétrique :
+                       son dernier bout s'accrochait au bord, le premier non, et le
+                       trait sortait de 3,84° sur le petit côté en ayant l'air
+                       tracé à l'équerre. Déplacer le bout déjà posé serait pire —
+                       on ne touche pas à ce que la maîtresse a placé. Alors
+                       l'instrument n'accroche PAS ce trait-là : il reste à main
+                       levée, et il en a l'air. L'instrument guide ce qui commence
+                       sur lui, un point c'est tout.
+
+                       La garde ne vaut que pendant le geste : au survol
+                       (e.buttons nul) l'accroche doit continuer de montrer où le
+                       trait naîtrait. */
+                    const gesteHorsBord = !this._gmBordTrace && e && e.buttons;
+                    if (!toolSnap && !gesteHorsBord && this.activeWidgets.setsquare && this.setSquareWidget) {
                         const w = this.setSquareWidget; const l = w.toLocal(smartPos.x, smartPos.y);
                         if (Math.abs(l.x) < snapDist && Math.abs(l.y) < snapDist) { toolSnap = w.toGlobal(0, 0); snapWidget = 'setsquare'; }
                         else if (l.x > 0 && l.x < w.width && Math.abs(l.y) < snapDist) { toolSnap = w.toGlobal(l.x, 0); snapWidget = 'setsquare'; }
                         else if (l.y > 0 && l.y < w.height && Math.abs(l.x) < snapDist) { toolSnap = w.toGlobal(0, l.y); snapWidget = 'setsquare'; }
                     }
-                    if (!toolSnap && this.activeWidgets.ruler && this.rulerWidget) {
+                    if (!toolSnap && !gesteHorsBord && this.activeWidgets.ruler && this.rulerWidget) {
                         const w = this.rulerWidget; const l = w.toLocal(smartPos.x, smartPos.y);
                         if (Math.abs(l.x) < snapDist && Math.abs(l.y) < snapDist) { toolSnap = w.toGlobal(0, 0); snapWidget = 'ruler'; }
                         else if (Math.abs(l.y) < snapDist && l.x > -50) { toolSnap = w.toGlobal(l.x, 0); snapWidget = 'ruler'; }
@@ -52664,7 +52754,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-07 · 16h';
+        window.GM_VERSION = '2026-12-07 · 17h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

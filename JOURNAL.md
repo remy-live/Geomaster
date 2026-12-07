@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent trente-trois entrées à ce jour, et presque autant de
+Cent trente-quatre entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -5358,3 +5358,85 @@ appelées et une vingtaine d'identifiants `btn*` ne sont cités nulle part.
 Quatorze auxiliaires `csl*` n'ont jamais été parcourus par une phrase du
 catalogue. Rien de cassé là-dedans : des endroits où personne n'est encore allé
 voir.
+
+### 134. Le trait ne quitte pas le bord où il a commencé
+
+> *« Mesure tout ce qui doit l'être. »*
+
+L'équerre n'avait jamais été mesurée comme la règle, et la mesurer a montré un
+défaut que les deux instruments partagent. Relevé avant, équerre couchée à 20°,
+outil segment, écart entre le trait obtenu et le bord longé :
+
+|                       | 0–6 px du bord | 8 px  | 12–20 px |
+|-----------------------|---------------|-------|----------|
+| grand côté            | **0,00°**     | 2,25° | 0,59°    |
+| petit côté            | **0,00°**     | 3,84° | 0,99°    |
+| hypoténuse            | 0,63°         | 0,63° | 0,63°    |
+| règle (bord gradué)   | **0,00°**     | 2,25° | 0,59°    |
+
+**D'abord j'ai mesuré mon propre décalage.** Mes premiers chiffres disaient que
+rien n'accrochait jamais : le canevas est décalé de 107 px à gauche et 51 en
+haut par la barre d'outils, et un clic Playwright se donne en coordonnées de
+fenêtre. Je cliquais à 118 px de là où je croyais. C'est écrit dans la sonde,
+parce que la prochaine mesure d'instrument tombera dans le même trou.
+
+**Là où l'instrument accroche, il est exact.** Les deux bouts sont tirés sur le
+bord et les deux traits de l'équerre se coupent à **89,985°**. Ce n'était pas
+le problème.
+
+**Le problème est la bande des 8 px.** Le seuil d'accroche vaut 10 px. Une main
+qui tremble le franchit EN COURS DE GESTE : un bout s'accrochait au bord,
+l'autre non, et le trait sortait de deux à quatre degrés de travers **en ayant
+l'air tracé à l'instrument**. Un presque-juste est pire qu'un faux — l'élève
+croit sa perpendiculaire perpendiculaire, et rien ne le détrompe.
+
+**Et c'est bien pire avec une main qui DÉRIVE.** Un tremblement autour du bord
+repasse par hasard dans la bande au dernier point, et les deux bouts
+s'accrochent quand même : une sonde bâtie là-dessus passait DÉJÀ sur la version
+d'avant, elle ne mesurait rien. Ce qui distingue, c'est la main qui commence sur
+le bord et s'en éloigne régulièrement. Mesuré ainsi, sur la version d'avant,
+l'angle droit de l'équerre sortait à **78,286°** — onze degrés et sept
+dixièmes de travers. C'est une figure qu'on rend au professeur.
+
+**La règle écrite.** Sur une feuille, le crayon pressé contre la règle ne peut
+pas la quitter : le trait EST le bord. Le bord est donc retenu à l'appui, et le
+second bout y est ramené par projection, aussi loin que la main s'en écarte. Il
+n'y a plus de seuil à franchir en cours de route. Pour tracer en s'éloignant de
+l'instrument, on commence le trait ailleurs que sur son bord — comme on lève la
+règle avant de dessiner à côté.
+
+**Les deux gardes comptent autant que la règle.** Sans elles la correction
+casse un geste courant et en laisse un faux.
+
+- **Un point déjà posé passe avant le bord.** Plus bas dans le code, l'accroche
+  à l'instrument prend la PLACE de la recherche de point, pas sa suite : sans
+  garde, « trace [AB] » avec A sur la règle et B ailleurs sur la feuille
+  devenait impossible, le second bout filant sur le bord prolongé. Le point est
+  donc cherché d'abord, avec la même tolérance que partout, et l'on ne projette
+  qu'à défaut. Mesuré : départ à 0,00 px du bord, arrivée à 0,00 px de B.
+- **Le geste qui commence hors de la bande n'accroche pas.** C'est le cas
+  symétrique : il entrait dans la bande en route, son dernier bout s'accrochait
+  et le premier non. Déplacer le bout déjà posé serait pire — on ne touche pas à
+  ce que la maîtresse a placé. Alors l'instrument ne guide pas ce trait : il
+  reste à main levée, et il en a l'air. L'instrument guide ce qui commence sur
+  lui, un point c'est tout.
+
+**L'hypoténuse reste dehors, et ce n'est pas un oubli.** Une équerre a trois
+bords et l'on trace le long des trois ; le code n'en connaît que deux, et les
+0,63° identiques à toute distance du troisième sont le tremblement de la main
+seul. L'accrocher a été écrit, puis **mesuré, puis retiré** : cela ne suffit
+pas. L'animation du crayon calcule son abscisse le long de l'instrument avec la
+portée du grand côté (`width`) ou du petit (`height`) — l'hypoténuse n'a ni
+l'une ni l'autre. Le crayon part dans le vide et le `Segment` ne naît **jamais**
+: la feuille ne garde qu'un point. Un bord qui avale le trait est pire que pas
+de bord. Il faut d'abord donner sa portée au troisième côté, et c'est l'entrée
+130 du journal qui dit pourquoi cette portée existe. Le code le dit à l'endroit
+où quelqu'un le cherchera, et la sonde ne mesure donc pas ce bord-là.
+
+**Une sonde qui attend la chose, pas une durée.** Tracer le long d'un instrument
+joue l'animation du crayon, et le `Segment` ne naît qu'à la fin : un délai fixe
+de 170 ms suffisait pour les deux côtés de l'angle droit et pas pour
+l'hypoténuse, ce qui faisait rougir une correction qui marchait. La sonde attend
+l'objet lui-même, avec une sortie de secours pour échouer au lieu de pendre.
+
+Contre la version d'avant : **dix rouges**, sans planter.
