@@ -2552,6 +2552,130 @@ const ck = (nom, ok, detail) => {
     await page.keyboard.press('Escape');
     await page.waitForTimeout(250);
 
+    /* ======================================================================
+       27. LES BOULES TOMBENT SUR LEURS CRANS. « Le diamètre vertical des
+       bulles du slide doit être aligné avec le trait du dessous. »
+
+       ON MESURE LA PEINTURE, PAS LE STYLE. Le pouce d'un curseur natif n'est
+       pas dans le DOM : on ne peut pas lire sa place, on peut seulement la
+       VOIR. La sonde photographie donc la piste, relit l'image pixel par
+       pixel, et cherche les colonnes bleues du disque. Les crans, eux, sont
+       de vrais éléments : on compare leurs boîtes à l'image pour les crans
+       visibles — c'est ce qui autorise à se servir de leur boîte pour les
+       deux que la boule recouvre.
+       ====================================================================== */
+    console.log('\n=== 27. les boules tombent sur leurs crans ===');
+    await page.evaluate(() => {
+        const a = window.app;
+        a.fermerReglagesTableau();
+        if (!a.modeTableau) a.entrerTableau();
+        a.entities = [];
+        for (let i = 0; i < 8; i++) a.createPointAt(320 + i * 60, 330);
+        a.stepInstructions = {};
+        a.loopStartIndex = 0;
+        a.loopEndIndex = a.entities.length;
+        a.replayIndex = null;
+        a.passageChoisiTableau = false;
+        a.render();
+        a.ouvrirModaleRejeu();
+        a.majTableau(true);
+    });
+    await page.waitForTimeout(400);
+    const dom27 = await page.evaluate(() => {
+        const pi = document.querySelector('.gm-rj-piste');
+        if (!pi) return null;
+        const r = pi.getBoundingClientRect();
+        return {
+            largeur: Math.round(r.width),
+            crans: [...document.querySelectorAll('.gm-rj-cran')].map((c) => {
+                const b = c.getBoundingClientRect();
+                return Math.round((b.left + b.width / 2 - r.left) * 10) / 10;
+            })
+        };
+    });
+    let img27 = null;
+    const elPiste = await page.$('.gm-rj-piste');
+    if (elPiste) {
+        const png = await elPiste.screenshot();
+        const vue = await nav.newPage();
+        await vue.goto('about:blank');
+        img27 = await vue.evaluate(async (b64) => {
+            const im = new Image();
+            await new Promise((ok) => { im.onload = ok; im.src = 'data:image/png;base64,' + b64; });
+            const c = document.createElement('canvas');
+            c.width = im.width; c.height = im.height;
+            const x = c.getContext('2d');
+            x.drawImage(im, 0, 0);
+            const d = x.getImageData(0, 0, im.width, im.height).data;
+            const colonnes = (y, test) => {
+                const out = [];
+                for (let i = 0; i < im.width; i++) {
+                    const k = (y * im.width + i) * 4;
+                    if (test(d[k], d[k + 1], d[k + 2])) out.push(i);
+                }
+                return out;
+            };
+            const paquets = (cols, trou) => {
+                const g = [];
+                let cur = null;
+                cols.forEach((i) => {
+                    if (cur && i - cur[cur.length - 1] <= trou) cur.push(i);
+                    else { cur = [i]; g.push(cur); }
+                });
+                return g.map((s) => Math.round(((s[0] + s[s.length - 1]) / 2) * 10) / 10);
+            };
+            /* LE DISQUE DU DÉBUT EST CREUX : un anneau bleu autour de blanc.
+               Sur la ligne qui passe par son centre, à 17 px du haut, il
+               laisse donc DEUX traces, une par bord — on les recolle (le
+               disque fait 28 px) avant de prendre le milieu, sans quoi la
+               sonde lirait le bord gauche pour un centre. */
+            const bleu = paquets(colonnes(17, (r, v, b) => b > 130 && r < 70 && v > 80 && v < 130), 30);
+            /* Les crans sont à 29 px, gris ou noirs selon qu'ils sont dans le
+               passage retenu. */
+            const marques = paquets(colonnes(29, (r, v, b) => (r < 60 && v < 60 && b < 80)
+                || (r > 130 && r < 190 && b > 160 && b < 200)), 3);
+            return { largeur: im.width, boules: bleu, marques };
+        }, png.toString('base64'));
+        await vue.close();
+    }
+    ck('la piste se laisse photographier, et montre ses deux boules',
+       !!dom27 && !!img27 && img27.boules.length >= 2
+       && img27.largeur === dom27.largeur,
+       img27 ? `${img27.largeur} px, boules vues à ${img27.boules.join(' / ')}`
+           : 'aucune image');
+    /* On ferme la boucle : pour tous les crans que la boule NE couvre pas,
+       la boîte de l'élément et la peinture disent la même chose. */
+    const visibles27 = (dom27 && img27)
+        ? dom27.crans.filter((x) => x > 28 && x < dom27.largeur - 28) : [];
+    ck('chaque cran découvert est peint là où sa boîte l\'annonce',
+       visibles27.length >= 3 && !!img27
+       && visibles27.every((x) => img27.marques.some((p) => Math.abs(p - x) <= 1.5)),
+       visibles27.length ? `${visibles27.length} cran(s) : `
+           + visibles27.map((x) => x + '→' + (img27.marques.find((p) => Math.abs(p - x) <= 1.5)
+               || 'rien')).join(' ') : 'aucun cran découvert');
+    /* ET LA MESURE DEMANDÉE : le centre de chaque boule tombe sur un cran. */
+    const bg27 = (img27 && img27.boules.length) ? img27.boules[0] : null;
+    const bd27 = (img27 && img27.boules.length) ? img27.boules[img27.boules.length - 1] : null;
+    const cr0 = (dom27 && dom27.crans.length) ? dom27.crans[0] : null;
+    const crN = (dom27 && dom27.crans.length) ? dom27.crans[dom27.crans.length - 1] : null;
+    ck('la boule du début est à l\'aplomb du premier cran',
+       bg27 !== null && cr0 !== null && Math.abs(bg27 - cr0) <= 1.5,
+       (bg27 === null) ? 'aucune boule' : `boule à ${bg27}, cran à ${cr0}`
+           + ` (${Math.round(Math.abs(bg27 - cr0) * 10) / 10} px d'écart)`);
+    ck('et la boule de la fin à l\'aplomb du dernier',
+       bd27 !== null && crN !== null && Math.abs(bd27 - crN) <= 1.5,
+       (bd27 === null) ? 'aucune boule' : `boule à ${bd27}, cran à ${crN}`
+           + ` (${Math.round(Math.abs(bd27 - crN) * 10) / 10} px d'écart)`);
+    /* LES DEUX MOITIÉS : aligner les crans sur les boules ne doit pas sortir
+       la piste de ses bords — un cran posé hors de la piste serait pire. */
+    ck('et les crans restent dans la piste',
+       !!dom27 && dom27.crans.length > 0
+       && dom27.crans.every((x) => x >= 0 && x <= dom27.largeur),
+       dom27 ? `de ${dom27.crans[0]} à ${dom27.crans[dom27.crans.length - 1]}`
+           + ` pour ${dom27.largeur} px` : 'aucune mesure');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+
     ck('aucune erreur de page', erreurs.length === 0, erreurs.join(' | ') || 'rien');
 
     await nav.close();

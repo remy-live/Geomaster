@@ -24971,8 +24971,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     gl.dataset.branche = '1';
                     const conduire = (ev) => {
                         const r = gl.getBoundingClientRect();
-                        if (!(r.width > 0)) return;
-                        const f = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+                        /* MÊME REPÈRE QUE LES BOULES : le doigt posé à l'aplomb
+                           d'un cran doit viser CE cran, et les crans vivent
+                           entre les deux demi-disques des poignées. */
+                        const course = r.width - 28;
+                        if (!(course > 0)) return;
+                        const f = Math.max(0, Math.min(1, (ev.clientX - r.left - 14) / course));
                         const bs = this.bornesEtapes();
                         const m = Math.max(1, bs.length - 1);
                         const rang = Math.max(0, Math.min(m, Math.round(f * m)));
@@ -25597,15 +25601,27 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     const fv = document.getElementById('gmRjFinVal');
                     if (dv) dv.textContent = String(ra);
                     if (fv) fv.textContent = (b0 >= n) ? 'la fin' : String(rb);
-                    /* La zone retenue, les crans et la tête de lecture se
-                       dessinent EN POURCENTAGE de la piste, dans le repère des
-                       crans : c'est la seule façon qu'ils restent sur les
-                       poignées quand la fenêtre change. */
-                    const pc = (r) => (m > 0 ? (r / m) * 100 : 0);
+                    /* LE REPÈRE EST CELUI DES BOULES, ET NON CELUI DE LA PISTE.
+                       « Le diamètre vertical des bulles du slide doit être
+                       aligné avec le trait du dessous. » Mesuré au pixel sur
+                       une piste de 466 px : la boule du début se centre à
+                       13,5 px et celle de la fin à 451,5, parce qu'un pouce de
+                       curseur natif ne sort jamais de sa piste — il voyage
+                       entre deux demi-disques. Les crans, eux, allaient de 0 à
+                       466 : aux extrémités, le cran tombait un demi-disque à
+                       côté du centre de la boule, et l'erreur ne s'annulait
+                       qu'au milieu. Tout ce qui doit tomber SOUS une boule se
+                       place donc dans son repère : 14 px de marge à chaque
+                       bout, en `calc` pour que cela tienne à toute largeur. */
+                    const RB = 14;
+                    const frc = (r) => (m > 0 ? (r / m) : 0);
+                    const ou = (r) => 'calc(' + RB + 'px + (100% - ' + (2 * RB) + 'px) * '
+                        + frc(r) + ')';
                     const zone = document.getElementById('gmRjZone');
                     if (zone) {
-                        zone.style.left = pc(ra) + '%';
-                        zone.style.width = Math.max(0, pc(rb) - pc(ra)) + '%';
+                        zone.style.left = ou(ra);
+                        zone.style.width = 'calc((100% - ' + (2 * RB) + 'px) * '
+                            + Math.max(0, frc(rb) - frc(ra)) + ')';
                     }
                     const crans = document.getElementById('gmRjCrans');
                     if (crans) {
@@ -25616,7 +25632,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                             for (let i = 0; i < voulu; i++) {
                                 const c = document.createElement('div');
                                 c.className = 'gm-rj-cran';
-                                c.style.left = pc(i) + '%';
+                                c.style.left = ou(i);
                                 crans.appendChild(c);
                             }
                         }
@@ -25635,7 +25651,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         const frac = (haut > bas)
                             ? (Math.max(bas, Math.min(haut, pos)) - bas) / (haut - bas) : 0;
                         const rt = Math.min(m, rp + frac);
-                        tete.style.left = pc(rt) + '%';
+                        tete.style.left = ou(rt);
                         /* LA BOULE CACHE LA TÊTE. « Ce qui n'est pas beau, c'est
                            que la boule du slider ne cache pas le trait rouge sur
                            les extrémités. » Le disque fait 28 px : la tolérance
@@ -25644,7 +25660,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                            fenêtre change ou que le nombre d'étapes change. */
                         const piste = tete.parentElement;
                         const larg = piste ? piste.getBoundingClientRect().width : 0;
-                        const tol = (larg > 0) ? (14 / larg) * m : 0;
+                        const course = larg - 2 * RB;
+                        const tol = (course > 0) ? (RB / course) * m : 0;
                         const sousBoule = Math.abs(rt - ra) <= tol || Math.abs(rt - rb) <= tol;
                         tete.classList.toggle('lit',
                             (!!this.isPlaying || pos < n) && !sousBoule);
@@ -52574,7 +52591,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-07 · 13h';
+        window.GM_VERSION = '2026-12-07 · 14h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

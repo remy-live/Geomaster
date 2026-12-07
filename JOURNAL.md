@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent trente entrées à ce jour, et presque autant de
+Cent trente et une entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -5179,3 +5179,46 @@ elle appelait `poserLectureTableau` qui n'existait pas encore : exception, et
 les mesures suivantes ne tombaient même pas en rouge. Une sonde échoue, elle
 ne plante pas. Corrigée, l'épreuve donne **dix-neuf rouges** contre la version
 d'avant, sans planter ni rester pendue.
+
+### 131. Le pouce ne sort jamais de sa piste
+
+« En fait le diamètre vertical des bulles du slide doit être aligné avec le
+trait du dessous. »
+
+**Mesuré au pixel, et non lu dans le style.** Le pouce d'un curseur natif n'est
+pas dans le DOM : on ne peut pas lire sa place, on peut seulement la voir. J'ai
+donc photographié la piste et relu l'image colonne par colonne. Sur une piste
+de 466 px, la boule du début se centre à **13,5 px** et celle de la fin à
+**451,5** — jamais à 0 ni à 466. C'est la règle de tous les curseurs natifs :
+le pouce voyage entre deux demi-disques, sans quoi il déborderait de sa piste.
+
+**Les crans, eux, allaient de 0 à 466.** Aux extrémités, le cran tombait un
+demi-disque à côté du centre de la boule ; au milieu, les deux repères
+coïncidaient et l'erreur disparaissait. C'est pour cela que ça se voyait
+seulement aux bouts — et c'est aussi pour cela que la tête de lecture avait
+besoin d'une tolérance pour se cacher sous la boule : les deux ne parlaient pas
+du même repère.
+
+**Tout ce qui doit tomber sous une boule vit maintenant dans son repère** : la
+zone retenue, les crans, la tête de lecture et la bande qui conduit la lecture
+au doigt, tous posés en `calc(14px + (100% − 28px) × fraction)` — en `calc`
+pour que l'alignement tienne à toute largeur de fenêtre, et non à 466 px. Les
+crans tombent à 14 et 452 pour des boules à 13,5 et 451,5 : **un demi-pixel**
+d'écart, contre treize et quatorze avant.
+
+**La sonde ferme la boucle.** Les deux crans des extrémités sont cachés par les
+boules — c'est le but — et ne peuvent donc pas être lus dans l'image. Elle
+vérifie d'abord que, pour les **sept crans découverts**, la boîte de l'élément
+et la peinture disent la même chose à moins de 1,5 px : c'est ce qui autorise à
+se servir de la boîte pour les deux que la boule recouvre. Et elle exige la
+seconde moitié, qu'on oublie facilement : aligner les crans sur les boules ne
+doit pas les faire sortir de la piste.
+
+Elle s'est aussi trompée une fois, et la mesure l'a dit : **le disque du début
+est creux**, un anneau bleu autour de blanc. Sur la ligne qui passe par son
+centre, il laisse deux traces, une par bord — la sonde lisait le bord gauche
+(1 px) pour un centre et annonçait 13 px d'écart là où il n'y en avait qu'un
+demi. On recolle les traces distantes de moins de 30 px, le disque en faisant
+28.
+
+Contre la version d'avant : **deux rouges**, sans planter.
