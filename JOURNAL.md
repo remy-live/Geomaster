@@ -4966,3 +4966,49 @@ suit vire au rouge, ce qui est exactement ce qu'on voulait savoir. Une sonde
 échoue, elle ne reste pas pendue.
 
 Contre la version d'avant : **vingt et un rouges**, sans planter.
+
+---
+
+### 127. La fenêtre se referme, et le point tombe quand même
+
+Elle a joint une capture : le tableau, le tiroir des noms ouvert au-dessus de
+la barre. « Quand une fenêtre est ouverte, pour moi si on clique sur le canvas,
+ça ferme juste la fenêtre, ça ne met pas de point. »
+
+**C'était vrai des cinq tiroirs à la fois.** Mesuré sur la version d'avant :
+un tiroir ouvert, un appui sur la feuille — la boîte se range, **et un objet
+naît**. Celui des noms, celui du trait, celui des crayons, celui de l'aimant :
+les quatre. On vient de choisir « Épais », on regarde la figure, on tape à
+côté pour ranger le panneau, et l'on a posé un point dont on ne voulait pas,
+souvent sous le panneau qu'on vient de fermer, là où on ne le voit pas.
+
+**Un geste de rangement n'est pas un geste de tracé.** La sonde le mesure des
+deux côtés, parce qu'une règle qui avale tout serait pire que le défaut :
+tiroir ouvert, l'appui range la boîte et la feuille garde **0 objet** ; le
+geste SUIVANT, lui, pose bien son point — **1 objet**. Sans cette seconde
+moitié, « ne pose rien » se satisferait d'un mode tableau qui ne construit
+plus.
+
+**Mais une main qui part tracer doit tracer.** Le premier correctif avalait le
+geste entier, et il a fait rougir une mesure qui n'avait rien à voir : « Épais
+épaissit le trait que l'on pose ». Le tiroir du trait **reste ouvert** quand
+on y choisit — c'est voulu, on règle plusieurs choses de suite — si bien que
+le tracé d'après commençait sur un tiroir ouvert et mourait. L'appui est donc
+**mis en attente** plutôt qu'annulé : au-delà de dix pixels de déplacement, il
+est rejoué tel quel. Mesuré : le glissement range la boîte **et** trace, et le
+trait part d'où la main est partie — départ de la main (300 ; 650), départ du
+trait (300 ; 650). Un clic range ; un geste trace.
+
+**Le premier correctif n'avait rien changé du tout, d'ailleurs.** Fermer les
+réglages au début de `handlePointerDown` rendait « rien n'était ouvert » —
+parce qu'un écouteur en capture, posé sur le document, les avait déjà fermés
+une fraction de milliseconde plus tôt. C'est lui qui pose maintenant la
+marque : le geste qui a rangé un réglage est signalé, et `handlePointerDown`
+la lit au lieu de redemander ce qui est déjà fait. Mesuré, pas raisonné : la
+première version passait toutes les sondes et ne corrigeait rien.
+
+**Et la barre reste prenable.** Un outil, lui, n'est pas une feuille : la
+règle se prend du **premier coup** par-dessus un tiroir ouvert et suit la main
+de 400 à 490 px. Le tiroir se ferme, l'outil part, le geste n'est pas perdu.
+
+Contre la version d'avant : **cinq rouges**, sans planter.

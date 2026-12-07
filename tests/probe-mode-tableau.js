@@ -2011,6 +2011,111 @@ const ck = (nom, ok, detail) => {
         if (window.app.currentTool === 'delete') window.app.setTool('segment');
     });
 
+    /* ====================================================================
+       23. LE GESTE QUI RANGE UN RÉGLAGE NE FAIT QUE LE RANGER
+       « Quand une fenêtre est ouverte, pour moi si on clique sur le canvas,
+         ça ferme juste la fenêtre, ça ne met pas de point. »
+       Mesuré avant : les QUATRE tiroirs se fermaient en posant un point.
+       Les deux moitiés comptent : ce geste-là ne crée rien, et le geste
+       SUIVANT construit comme toujours — sans quoi on aurait réparé la
+       fenêtre en cassant la feuille.
+       ==================================================================== */
+    console.log('\n=== 23. ranger un réglage ne pose pas de point ===');
+    const compte = () => page.evaluate(() => ({
+        n: window.app.entities.length,
+        tiroirs: ['Trait', 'Noms', 'Rejeu', 'Crayons', 'Aimant']
+            .filter((x) => window.app['modale' + x + 'Ouverte']()).join(',') || 'aucun',
+    }));
+    const videLaFeuille = () => page.evaluate(() => {
+        const a = window.app;
+        a.entities = []; a.selectedEntities = []; a.creationStartPoint = null;
+        a.historyPast = []; a.historyFuture = [];
+        a.setTool('point'); a.render();
+    });
+    for (const [nom, touche] of [['les noms des points', '#gmTbNoms'],
+                                 ['le trait', '#gmTbPointilles'],
+                                 ['les crayons', '#gmTbCrayon'],
+                                 ['l\'aimant', '#gmTbAimant']]) {
+        await videLaFeuille();
+        await clicTb(touche);
+        const avant = await compte();
+        await page.mouse.click(300, 300);
+        await page.waitForTimeout(220);
+        const apres = await compte();
+        ck(`${nom} : l'appui range la boîte et ne pose RIEN`,
+           avant.tiroirs !== 'aucun' && apres.tiroirs === 'aucun' && apres.n === 0,
+           `ouvert : ${avant.tiroirs} · après : ${apres.tiroirs}, ${apres.n} objet(s)`);
+    }
+    /* ET LE GESTE SUIVANT CONSTRUIT. On n'a pas éteint la feuille. */
+    await page.mouse.click(360, 300);
+    await page.waitForTimeout(220);
+    const suite23 = await compte();
+    ck('et le geste suivant pose son point, comme toujours', suite23.n === 1,
+       `${suite23.n} objet(s)`);
+    /* MAIS UN GLISSEMENT TRACE. La sonde l'a montré du premier coup : on
+       choisit « Épais » dans le tiroir du trait, qui reste ouvert, et le
+       trait épais qu'on tire aussitôt était avalé. L'appui est mis en
+       attente, et s'il part en glissement il est REJOUÉ depuis son point de
+       départ — le trait part d'où la main est partie, pas d'où elle en est. */
+    await videLaFeuille();
+    await page.evaluate(() => window.app.setTool('segment'));
+    await clicTb('#gmTbNoms');
+    const depart23 = await page.evaluate(() => {
+        const a = window.app, r = a.canvas.getBoundingClientRect(), v = a.view;
+        return { x: Math.round((300 - r.left - v.x) / v.zoom),
+                 y: Math.round((650 - r.top - v.y) / v.zoom) };
+    });
+    await tirer(300, 650, 200, 50);
+    const glisse23 = await compte();
+    const trait23 = await page.evaluate(() => {
+        const sg = window.app.entities.filter((e) => e instanceof Segment).pop();
+        return sg ? { x: Math.round(sg.p1.x), y: Math.round(sg.p1.y) } : null;
+    });
+    ck('un glissement, lui, range la boîte ET trace — on voulait tracer',
+       glisse23.n > 0 && glisse23.tiroirs === 'aucun', JSON.stringify(glisse23));
+    ck('et le trait part d\'où la main est partie, pas d\'où elle en est',
+       !!trait23 && Math.abs(trait23.x - depart23.x) <= 2
+       && Math.abs(trait23.y - depart23.y) <= 2,
+       `départ de la main (${depart23.x} ; ${depart23.y}), départ du trait `
+       + `${trait23 ? `(${trait23.x} ; ${trait23.y})` : 'aucun trait'}`);
+    /* PRENDRE UN INSTRUMENT PAR-DESSUS UN RÉGLAGE OUVERT LE PREND QUAND MÊME.
+       Le verrou est posé APRÈS la saisie des instruments : la règle se prend
+       du premier coup, réglage ouvert ou non. */
+    await page.evaluate(() => {
+        const a = window.app;
+        a.entities = []; a.historyPast = []; a.historyFuture = [];
+        if (!a.activeWidgets.ruler) a.toggleWidget('ruler');
+        a.setTool('segment'); a.render();
+    });
+    await page.waitForTimeout(200);
+    const r23a = await page.evaluate(() => Math.round(window.app.rulerWidget.x));
+    await clicTb('#gmTbNoms');
+    const prise23 = await page.evaluate(() => {
+        const a = window.app, w = a.rulerWidget;
+        const r = a.canvas.getBoundingClientRect(), v = a.view;
+        const g = w.toGlobal(200, 25);
+        return { x: r.left + v.x + g.x * v.zoom, y: r.top + v.y + g.y * v.zoom };
+    });
+    await page.mouse.move(prise23.x, prise23.y);
+    await page.mouse.down();
+    await page.mouse.move(prise23.x + 90, prise23.y, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(220);
+    const r23b = await page.evaluate(() => ({
+        x: Math.round(window.app.rulerWidget.x),
+        tiroir: window.app.modaleNomsOuverte(),
+    }));
+    ck('la règle se prend du premier coup, même par-dessus un réglage ouvert',
+       r23b.x === r23a + 90 && r23b.tiroir === false,
+       `${r23a} → ${r23b.x} px (il fallait ${r23a + 90}), tiroir ouvert : ${r23b.tiroir}`);
+    await page.evaluate(() => {
+        const a = window.app;
+        if (a.activeWidgets.ruler) a.toggleWidget('ruler');
+        a.entities = []; a.historyPast = []; a.historyFuture = [];
+        a.setTool('segment'); a.render();
+    });
+    await page.waitForTimeout(150);
+
     /* On rend le tableau tel qu'on l'a trouvé : la section suivante y ENTRE,
        et son bouton n'est pas visible quand on y est déjà. Une sonde qui laisse
        traîner son état fait échouer la suivante pour une raison qui n'a rien à

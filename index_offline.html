@@ -24561,7 +24561,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         const f = this['fermerModale' + r[0]];
                         if (typeof f === 'function') ferme = f.call(this) || ferme;
                     });
-                    if (ferme) this.majTableau(true);
+                    if (!ferme) return;
+                    this.majTableau(true);
+                    /* ET C'EST ICI QUE LE GESTE EST MARQUÉ. Cet écouteur est en
+                       CAPTURE sur le document : il passe avant celui de la
+                       feuille, si bien que la feuille trouvait les tiroirs déjà
+                       rangés et croyait à un appui ordinaire. Elle posait donc
+                       son point. On lui laisse un mot — « ce geste-là ne fait
+                       que ranger » — qu'elle lit et efface. */
+                    if (t === this.canvas) this.gesteRangeReglage = true;
                 }, true);
                 return true;
             }
@@ -35611,10 +35619,45 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    flèche : les instruments se prennent et se tournent comme
                    toujours — leur saisie a rendu la main bien plus haut — et
                    tous les outils de tracé créent comme toujours. */
-                /* Un réglage qu'on oublie de fermer finit par couvrir la
-                   figure : la modale du rejeu se referme dès que la main
-                   retourne à la feuille. */
-                if (this.modeTableau) this.fermerReglagesTableau();
+                /* ====================================================================
+                   LE GESTE QUI RANGE UN RÉGLAGE NE FAIT QUE LE RANGER.
+                   « Quand une fenêtre est ouverte, pour moi si on clique sur le
+                     canvas, ça ferme juste la fenêtre, ça ne met pas de point. »
+                   Mesuré avant : réglage ouvert, un appui sur la feuille le
+                   fermait ET posait un point — pour les quatre tiroirs, à chaque
+                   fois. On ouvrait les noms des points pour masquer les lettres,
+                   on tapait à côté pour ranger la boîte, et il restait un point
+                   de plus sur la figure qu'on venait de démontrer.
+                   UN GESTE, UN EFFET. Celui-ci range la boîte, et rien d'autre
+                   — ni appui, ni glissement : un glissement qu'on laisserait
+                   passer tracerait un trait que personne n'a demandé, et sans
+                   aperçu puisque le geste n'a jamais commencé. Le geste suivant
+                   construit comme toujours.
+                   Ce verrou est posé APRÈS la saisie des instruments, qui rend
+                   la main bien plus haut : prendre la règle par-dessus un
+                   réglage ouvert la prend quand même, du premier coup.
+                   ==================================================================== */
+                if (this.modeTableau && (this.gesteRangeReglage
+                        || this.fermerReglagesTableau())) {
+                    this.gesteRangeReglage = false;
+                    /* ON NE RANGE PAS EN TRAÇANT, ET ON NE TRACE PAS EN
+                       RANGEANT. L'APPUI est mis en attente : s'il se relève
+                       sur place, il n'aura fait que ranger la boîte. S'il
+                       PART EN GLISSEMENT, c'est qu'on voulait tracer — la
+                       sonde l'a montré du premier coup : on choisit « Épais »
+                       dans le tiroir du trait, qui reste ouvert, et le trait
+                       épais qu'on tire aussitôt était avalé. Le geste est
+                       alors REJOUÉ depuis son point de départ, et le trait
+                       part d'où la main est partie, pas d'où elle en est. */
+                    this.appuiEnAttente = { e: e, x: x, y: y };
+                    this.ghostCursor = null;
+                    this.cibleSurvol = null;
+                    this.majTableau(true);
+                    this.render();
+                    return;
+                }
+                this.gesteRangeReglage = false;
+                this.appuiEnAttente = null;
                 /* Chaque appui ouvre un nouveau geste : les points nés du
                    précédent ne lui appartiennent plus. C'est ce qui distingue
                    le point qu'on A POSÉ de celui qu'un trait vient d'ajouter. */
@@ -35921,6 +35964,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (this.isLocked) {
                     this.canvas.style.cursor = 'not-allowed';
                     return;
+                }
+                /* L'APPUI MIS EN ATTENTE PART EN GLISSEMENT : on le rejoue.
+                   Avant la cible fantôme, et avant tout le reste, pour que la
+                   suite de ce mouvement trouve un geste déjà commencé. */
+                if (this.appuiEnAttente) {
+                    const dep = this.appuiEnAttente;
+                    const ici = this.getMousePos(e);
+                    if (Math.hypot(ici.x - dep.x, ici.y - dep.y) > GM_SEUIL_TRACE) {
+                        this.appuiEnAttente = null;
+                        this.handlePointerDown(dep.e);
+                    }
                 }
                 /* La cible fantôme se calcule AVANT tout le reste : elle doit
                    dire la vérité même quand rien d'autre ne se passe, et surtout
@@ -36980,6 +37034,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
             }
             terminerPointeur(e) {
+                /* L'appui en attente s'est relevé sur place : il n'aura fait
+                   que ranger la boîte. On l'oublie ici, et non à l'appui
+                   suivant — un mot laissé traîner finirait par avaler un
+                   geste qui n'avait rien à voir. */
+                this.appuiEnAttente = null;
                 if (this.isLocked) return;
                 this.desarmerCouronneLettres();
                 this.activePointers.delete(e.pointerId);
@@ -52325,7 +52384,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-07 · 7h';
+        window.GM_VERSION = '2026-12-07 · 9h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
