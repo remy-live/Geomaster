@@ -1404,6 +1404,43 @@ const ck = (nom, ok, detail) => {
        rangeesA.filter((r) => r.largeur >= 1280).map((r) => r.largeur + ':' + r.portee).join(' '));
     await page.setViewportSize({ width: 1400, height: 950 });
     await page.waitForTimeout(220);
+    /* LE DESSIN DES TOUCHES. « L'icône undo n'est pas jolie, arrondi moins le
+       tour des icônes. » Le ↶ des polices est un crochet fin, plus maigre que
+       tout ce qui l'entoure et posé trop haut dans sa touche ; et 16 px
+       d'arrondi sur une touche de 44, c'est un galet. */
+    const dessin17 = await page.evaluate(() => {
+        const bar = document.getElementById('gmTableauBarre');
+        const u = document.getElementById('gmTbUndo');
+        const ru = u ? u.getBoundingClientRect() : null;
+        const bt = Array.from(bar.querySelectorAll('button'));
+        const rayons = bt.map((k) => parseFloat(getComputedStyle(k).borderTopLeftRadius) || 0);
+        const svgs = bt.filter((k) => k.querySelector('svg')).length;
+        return {
+            undoDessine: !!(u && u.querySelector('svg')),
+            undoGlyphe: u ? (u.textContent || '').trim() : 'pas de touche',
+            undoL: ru ? Math.round(ru.width) : 0,
+            undoH: ru ? Math.round(ru.height) : 0,
+            undoIcone: u && u.querySelector('svg')
+                ? Math.round(u.querySelector('svg').getBoundingClientRect().width) : 0,
+            rayonMax: Math.max.apply(null, rayons),
+            rayonMin: Math.min.apply(null, rayons),
+            touches: bt.length, avecDessin: svgs,
+        };
+    });
+    ck('la touche d\'annuler porte un dessin, et plus un glyphe de police',
+       dessin17.undoDessine === true && dessin17.undoGlyphe === '',
+       `dessin : ${dessin17.undoDessine}, texte restant : « ${dessin17.undoGlyphe} »`);
+    /* ET ELLE RESTE CARRÉE. Avec le remplissage des touches à glyphe, le
+       dessin la faisait 46 px pour 44 : une touche plus large que ses
+       voisines dans une rangée de seize. */
+    ck('et elle est carrée comme ses voisines, le dessin à la taille des autres',
+       dessin17.undoL === dessin17.undoH && dessin17.undoL === 44
+       && dessin17.undoIcone === 24,
+       `${dessin17.undoL}×${dessin17.undoH} px, dessin de ${dessin17.undoIcone} px`);
+    ck('les touches sont moins arrondies : 10 px et non 16',
+       dessin17.rayonMax <= 10 && dessin17.rayonMin > 0,
+       `arrondi de ${dessin17.rayonMin} à ${dessin17.rayonMax} px sur ${dessin17.touches} touches, `
+       + `dont ${dessin17.avecDessin} dessinées`);
 
     /* ==================================================================
        18. LE CURSEUR DU REJEU COMPTE LES ÉTAPES, PAS LES OBJETS.

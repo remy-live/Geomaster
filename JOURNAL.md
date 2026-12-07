@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent vingt-huit entrées à ce jour, et presque autant de
+Cent vingt-neuf entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -5072,3 +5072,35 @@ doit d'abord exiger que la liste existe. Corrigées, l'épreuve passe de douze
 rouges à **quinze**.
 
 Contre la version d'avant : **quinze rouges**, sans planter.
+
+---
+
+### 129. Un crochet de police au milieu de dessins
+
+« L'icône undo n'est pas jolie, arrondi moins le tour des icônes. » Deux
+remarques de finition, et l'une des deux cachait une incohérence de fond.
+
+**Le ↶ n'était pas une icône, c'était un caractère.** Onze touches de la barre
+portent un dessin fait à la main, au même trait : la règle, l'équerre, le
+rapporteur, le compas, le crayon, la gomme, le trait, le tracé libre, l'aimant,
+le fond, les noms. La douzième portait `U+21B6`, pris dans la police du
+système — un crochet fin, plus maigre que tout ce qui l'entoure, posé trop haut
+dans sa touche parce qu'il suit la ligne de base du texte et non le centre du
+carré. Il est maintenant dessiné : une flèche qui revient sur ses pas, trait de
+2 px comme ses voisines, 24 px comme elles.
+
+**Et une touche qui porte un dessin doit rester carrée.** Mesuré au premier
+essai : 46 px pour 44. Les touches à glyphe ont un remplissage latéral de
+10 px, qui convenait à un caractère et pas à un carré de 24 px — la touche
+d'annuler devenait deux pixels plus large que ses voisines au milieu d'une
+rangée de dix-sept. Elle a sa propre règle, et la sonde mesure les deux
+dimensions plutôt que de supposer.
+
+**Seize pixels d'arrondi sur une touche de quarante-quatre, c'est un galet.**
+L'arrondi passe à dix. Ce n'est pas un détail de goût : à 16 px, le coin mange
+36 % du côté, et les touches se lisent comme des pastilles détachées plutôt
+que comme une rangée. La sonde lit l'arrondi CALCULÉ des dix-sept touches, et
+exige qu'aucune ne dépasse dix — et qu'aucune ne tombe à zéro, un arrondi
+supprimé par accident passant sinon pour un arrondi réduit.
+
+Contre la version d'avant : **trois rouges**, sans planter.

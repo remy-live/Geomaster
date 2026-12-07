@@ -8911,7 +8911,7 @@
             color: #0f172a;
             background: #fff;
             border: 1px solid #cbd5e1;
-            border-radius: 16px;
+            border-radius: 10px;
             cursor: pointer;
         }
 
@@ -8940,13 +8940,22 @@
             color: #0f172a;
             background: #fff;
             border: 1px solid #cbd5e1;
-            border-radius: 16px;
+            border-radius: 10px;
             cursor: pointer;
         }
 
-        body.gm-tableau #gmTableauBarre .gm-tb-outil svg {
+        /* Une touche qui porte un dessin est carrée comme les autres : avec
+           le remplissage des touches à glyphe elle faisait 46 px pour 44. */
+        body.gm-tableau #gmTableauBarre button.gm-tb-icone {
+            width: var(--tb-touche, 54px);
+            padding: 0;
+        }
+
+        body.gm-tableau #gmTableauBarre .gm-tb-outil svg,
+        body.gm-tableau #gmTableauBarre button > svg {
             width: var(--tb-icone, 30px);
             height: var(--tb-icone, 30px);
+            display: block;
         }
 
         body.gm-tableau .gm-crayon-mine {
@@ -52434,7 +52443,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-07 · 11h';
+        window.GM_VERSION = '2026-12-07 · 12h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
@@ -56549,7 +56558,14 @@ var qrcode = function() {
                 <div class="gm-tb-groupe" id="gmTbCrayons"></div>
             </div>
             <div class="gm-tb-cote" id="gmTbLecteur">
-            <button type="button" id="gmTbUndo" onclick="app.undo()" aria-label="Annuler">↶</button>
+            <!-- Le ↶ des polices est un crochet fin, plus maigre que tout ce
+                 qui l'entoure, et posé trop haut dans sa touche : « l'icône undo
+                 n'est pas jolie ». On le dessine, au trait des autres. -->
+            <button type="button" class="gm-tb-icone" id="gmTbUndo" onclick="app.undo()"
+                aria-label="Annuler"><svg
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round"><path
+                        d="M4 9h10.5a5.5 5.5 0 0 1 0 11H9"/><path d="M8.5 4.5L4 9l4.5 4.5"/></svg></button>
             <button type="button" id="gmTbPrev" onclick="app.allerEtape(-1)" aria-label="Étape précédente">⏴</button>
             <span id="gmTableauRang"></span>
             <button type="button" id="gmTbNext" onclick="app.allerEtape(1)" aria-label="Étape suivante">⏵</button>
