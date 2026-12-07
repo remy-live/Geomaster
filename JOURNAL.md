@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent trente et une entrées à ce jour, et presque autant de
+Cent trente-deux entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -5222,3 +5222,50 @@ demi. On recolle les traces distantes de moins de 30 px, le disque en faisant
 28.
 
 Contre la version d'avant : **deux rouges**, sans planter.
+
+### 132. Ce qu'on tape est ce qu'on obtient
+
+« Bug entre la saisie et la validation, et quand on tape avec le mode
+vidéoprojecteur ça ne donne pas la même chose ; je pense qu'en mode
+vidéoprojection il ne faut rien changer pour l'écriture du texte. »
+
+Deux écarts entre le champ de saisie et la feuille, et aucun des deux ne se
+voyait dans le modèle : il fallait regarder l'encre.
+
+**Le retour à la ligne perdu.** Le champ de saisie a `white-space: pre` : un
+« \n » y coupe la ligne sous l'œil, et la capture le montrait bien sur deux
+lignes. Mais `fillText` ne coupe rien — il dessine le saut comme un blanc. La
+ligne suivante venait donc se recoller à la précédente, avec un trou au milieu
+là où l'indentation avait été tapée : exactement l'image envoyée. Mesuré sur la
+version d'avant : trois lignes dans le champ, **15 px d'encre** sur la feuille
+au lieu de 44.
+
+**Pourquoi un retour se perd et pas les autres.** Le navigateur fabrique le
+balisage du champ au fil de la frappe : tantôt un `<div>`, tantôt un `<br>`, et
+parfois rien du tout — un simple caractère dans le texte, ce qui est légitime
+dans un champ `pre`. Cela dépend du navigateur, et du geste : frappe, collage,
+dictée. La relecture ne traitait que les balises. On ne peut pas se fier à la
+seule balise ; on coupe maintenant sur le caractère aussi, **à la lecture comme
+à l'écriture**. À la lecture, c'est-à-dire au point de passage unique par où
+le dessin, la mesure et les exports passent tous : les figures déjà
+enregistrées avec un « \n » coincé dans un passage se réparent donc en se
+rouvrant, sans qu'on ait à les retaper.
+
+**La loupe de projection grossissait aussi le texte.** Elle intercepte
+`ctx.font` et multiplie le nombre de pixels : c'est ainsi que les traits, les
+noms de points et les longueurs deviennent lisibles du fond de la classe. Mais
+la taille d'un texte, c'est la maîtresse qui la choisit, dans la barre de
+saisie. Mesuré à 2,2 : un texte tapé sous les yeux en **278×13 px d'encre**
+s'écrivait en **612×30** dès qu'on le validait. Pire, le modèle, lui,
+continuait de le croire large de 280 : l'encadré, la zone qu'on attrape et le
+déplacement tombaient tous à côté de ce qu'on voyait. Le texte garde désormais
+sa taille, projection ou non — c'est le seul objet dont la taille se règle à la
+main, et ce qu'on tape doit être ce qu'on obtient.
+
+**Les deux moitiés comptent.** Une correction qui aurait éteint la loupe pour
+tout le monde aurait rendu la figure illisible au fond de la classe : la sonde
+mesure donc aussi que le trait, lui, épaissit toujours — 1 835 pixels d'encre
+sans projection, 3 633 avec. Et qu'au-delà du texte, le modèle et la feuille
+disent maintenant la même chose, à 8 px près, dans les deux modes.
+
+Contre la version d'avant : **quatre rouges**, sans planter.

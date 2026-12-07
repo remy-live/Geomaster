@@ -15635,10 +15635,37 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                dont il a été enregistré. Point de passage unique : le dessin, la
                mesure et les exports lisent tous ceci, jamais les drapeaux bruts. */
             lignesRiches() {
-                if (this.morceaux && this.morceaux.length) return this.morceaux;
-                return String(this.text || '').split('\n').map(l => [{
-                    t: l, g: !!this.gras, i: !!this.italique, s: !!this.souligne,
-                }]);
+                const brutes = (this.morceaux && this.morceaux.length)
+                    ? this.morceaux
+                    : String(this.text || '').split('\n').map(l => [{
+                        t: l, g: !!this.gras, i: !!this.italique, s: !!this.souligne,
+                    }]);
+                /* UN « \n » RESTÉ DANS UN PASSAGE EST UN RETOUR À LA LIGNE, pas un
+                   caractère. `fillText` ne coupe rien : il dessine le saut comme un
+                   blanc, et la ligne suivante venait se coller à la précédente avec
+                   un trou au milieu — « bug entre la saisie et la validation ».
+                   Le champ de saisie, lui, le montrait bien sur deux lignes. Selon
+                   le navigateur et selon le geste (frappe, collage, dictée), un
+                   retour arrive tantôt en balise, tantôt en caractère ; on ne peut
+                   donc pas se fier à la seule balise. On coupe ici, au point de
+                   lecture unique : le dessin, la mesure et les exports passent tous
+                   par là, et les figures déjà enregistrées se réparent en se
+                   rouvrant. */
+                if (!brutes.some((mos) => mos.some((m) => String(m.t || '').indexOf('\n') >= 0))) {
+                    return brutes;
+                }
+                const sorties = [];
+                brutes.forEach((mos) => {
+                    let cour = [];
+                    mos.forEach((m) => {
+                        String(m.t || '').split('\n').forEach((bout, i) => {
+                            if (i > 0) { sorties.push(cour); cour = []; }
+                            if (bout) cour.push({ t: bout, g: m.g, i: m.i, s: m.s });
+                        });
+                    });
+                    sorties.push(cour);
+                });
+                return sorties.map(l => l.length ? l : [{ t: '', g: false, i: false, s: false }]);
             }
             static texteNu(lignes) {
                 return lignes.map(l => l.map(m => m.t).join('')).join('\n');
@@ -15683,6 +15710,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const riches = this.lignesRiches();
                 const inter = this.fontSize * 1.2;
                 let large = 0, haut = 0;
+                /* ON MESURE CE QU'ON ÉCRIRA, loupe de projection comprise : si la
+                   mesure et le dessin ne vivaient pas sous la même règle, le cadre
+                   et la zone qu'on attrape tomberaient à côté du texte. */
+                const loupe = ctx.gmSansLoupe;
+                ctx.gmSansLoupe = true;
+                try {
                 riches.forEach((mos) => {
                     const brut = mos.map(m => m.t).join('');
                     if (GmFormule.contientFormule(brut)) {
@@ -15706,6 +15739,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         haut += inter;
                     }
                 });
+                } finally { ctx.gmSansLoupe = loupe; }
                 return { largeur: large, hauteur: haut, interligne: inter, lignes: riches.map(mos => mos.map(m => m.t).join('')) };
             }
             isNear(mx, my) {
@@ -15732,6 +15766,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const couleur = opts.isHovered ? "#2980b9" : (opts.isSelected ? "#e67e22" : (this.color || "black"));
                 const riches = this.lignesRiches();
                 const inter = this.fontSize * 1.2;
+                /* LA TAILLE DU TEXTE EST CELLE QU'ON A CHOISIE, projection ou non :
+                   c'est le seul objet dont la taille se règle à la main, dans la
+                   barre de saisie, et ce qu'on tape doit être ce qu'on obtient. */
+                const loupe = ctx.gmSansLoupe;
+                ctx.gmSansLoupe = true;
+                try {
 
                 /* L'encadré se dessine AVANT le texte, sinon son fond le recouvrirait.
                    Il se cale sur l'emprise réelle, formules comprises. */
@@ -15790,6 +15830,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         y += inter;
                     }
                 });
+                } finally { ctx.gmSansLoupe = loupe; }
             }
             /* Lit un champ « contenteditable » et en tire des lignes de passages.
                C'est le navigateur qui produit ce balisage, au fil de execCommand :
@@ -15800,14 +15841,25 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             static depuisHTML(racine) {
                 const lignes = [[]];
                 const derniere = () => lignes[lignes.length - 1];
-                const ajouter = (txt, st) => {
-                    if (!txt) return;
+                const poser = (txt, st) => {
                     const d = derniere();
                     const p = d[d.length - 1];
                     // on fusionne avec le passage précédent s'il a le même style :
                     // le navigateur découpe volontiers là où l'on ne voit rien
                     if (p && p.g === st.g && p.i === st.i && p.s === st.s) p.t += txt;
                     else d.push({ t: txt, g: st.g, i: st.i, s: st.s });
+                };
+                /* UN RETOUR À LA LIGNE ARRIVE AUSSI EN CARACTÈRE. Le champ a
+                   `white-space: pre` : un « \n » y coupe bel et bien la ligne sous
+                   l'œil, et selon le navigateur et le geste — frappe, collage,
+                   dictée — le texte qu'on relit en porte un au lieu d'un <br> ou
+                   d'un <div>. On le traite donc comme ce qu'il est. */
+                const ajouter = (txt, st) => {
+                    if (!txt) return;
+                    String(txt).split('\n').forEach((bout, i) => {
+                        if (i > 0) lignes.push([]);
+                        if (bout) poser(bout, st);
+                    });
                 };
                 const marcher = (n, st) => {
                     n.childNodes.forEach((e) => {
@@ -26071,10 +26123,22 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const dF = Object.getOwnPropertyDescriptor(proto, 'font');
                 if (!dL || !dF) return false;
                 let brutL = ctx.lineWidth, brutF = ctx.font;
+                /* UN TEXTE ÉCRIT À LA MAIN GARDE SA TAILLE. « Quand on tape avec
+                   le mode vidéoprojecteur ça ne donne pas la même chose ; je pense
+                   qu'en mode vidéoprojection il ne faut rien changer pour
+                   l'écriture du texte. » La loupe grossit ce que le logiciel
+                   dimensionne tout seul — traits, noms de points, longueurs — pour
+                   qu'on le lise du fond de la classe. Mais la taille d'un texte,
+                   c'est la maîtresse qui la choisit, dans la barre de saisie :
+                   mesuré à 2,2, un texte tapé sous les yeux en 265 px d'encre
+                   s'écrivait en 584 dès qu'on le validait. Pire, le modèle, lui,
+                   continuait de le croire large de 265 : le cadre, la zone qu'on
+                   attrape et l'encadré tombaient tous à côté. Le drapeau dit
+                   « celui-ci, non », et seul le texte l'allume. */
                 Object.defineProperty(ctx, 'lineWidth', {
                     configurable: true,
                     get() { return brutL; },
-                    set(v) { brutL = v; dL.set.call(this, v * f); },
+                    set(v) { brutL = v; dL.set.call(this, this.gmSansLoupe ? v : v * f); },
                 });
                 Object.defineProperty(ctx, 'font', {
                     configurable: true,
@@ -26082,8 +26146,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     // une police s'écrit « bold 14px Machin » : seul le nombre grossit
                     set(v) {
                         brutF = v;
+                        const k = this.gmSansLoupe ? 1 : f;
                         dF.set.call(this, String(v).replace(/(\d*\.?\d+)px/,
-                            (m, n) => (parseFloat(n) * f).toFixed(1) + 'px'));
+                            (m, n) => (parseFloat(n) * k).toFixed(1) + 'px'));
                     },
                 });
                 return true;
@@ -52591,7 +52656,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-07 · 14h';
+        window.GM_VERSION = '2026-12-07 · 15h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
