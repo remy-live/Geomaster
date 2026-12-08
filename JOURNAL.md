@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quarante-cinq entrées à ce jour, et presque autant de
+Cent quarante-six entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -6422,3 +6422,74 @@ famille qui cherche le milieu d'un segment. La page n'est pas un segment.
 **Aucune version n'est touchée par cette entrée : rien n'a changé dans le
 logiciel, la sonde seule est nouvelle. La suite complète compte désormais 171
 sondes.**
+
+### 146. Une place n'est pas un objet
+
+Premier défaut de la feuille du panda, et le plus bête : « Tracer au milieu
+de la page un point Q » ne traçait rien.
+
+Mon diagnostic était faux. Je croyais que le logiciel ne savait pas où poser
+un point quand on lui dit l'endroit. Une mesure de trois phrases a suffi :
+« Tracer au centre de la feuille un point Q » **marche**. « Tracer au milieu
+de la page un point Q » ne marche pas. Ce n'est pas la place qui gêne, c'est
+le mot *milieu* : un `/milieu/` nu, à l'aiguillage, happe la phrase et la
+donne à la famille qui cherche le milieu d'un segment. La page n'est pas un
+segment.
+
+La réparation bon marché était d'exclure « milieu de la page » de cette seule
+ligne. Elle marchait — c'est même avec elle que j'ai saboté la toise à
+l'envers. Mais c'est un trente-deuxième motif, et ce n'est pas ce qu'il a
+demandé. Il a demandé que la grammaire comprenne la feuille.
+
+**Alors la place devient une notion du lecteur.** Une tournure (« au milieu
+de », « en haut de », « en bas à droite de », « dans », « sur »), un
+déterminant, et un **support** : page, feuille, cahier. Il faut **les deux
+moitiés** : « au milieu de la page » est une place, « au milieu de [AB] » est
+un milieu, et c'est le support qui les sépare. Sans cette exigence, le lecteur
+mangerait les vrais milieux et la réparation coûterait plus cher que la panne.
+
+**Et une seule porte, nommée : `cslOterLesPlaces`.** La place est du bruit pour
+les trente et une familles ; on l'ôte une fois, avant l'aiguillage, au lieu de
+l'exclure trente et une fois. La phrase de l'élève, elle, reste entière dans
+le cahier — c'est `phraseEleve` qui devient la consigne de l'étape, place
+comprise. On ne réécrit pas ce qu'il a écrit.
+
+**Mesuré : la toise du panda passe de 4 sur 18 à 6 sur 18.** Les lignes 1 et 2
+rejoignent 3, 4, 6 et 18. Je n'attendais qu'une ligne ; la mesure en a rendu
+deux.
+
+Et la toise a rougi. C'était tout son objet : deux rouges, parce que la
+partition épinglée ne correspondait plus, donc il a fallu déplacer les deux
+lignes d'une liste à l'autre — c'est-à-dire l'écrire. Une réparation qui
+passe en silence ne se verrait jamais.
+
+La sonde de grammaire a rougi aussi, et pour une meilleure raison. Elle
+comptait « le lecteur n'est lu qu'à trois endroits — la porte et ses deux
+gardes », un nombre. Une seconde porte a fait **4**, et le rouge a forcé à
+changer la forme de la règle sans en changer le fond : elle épingle maintenant
+la **liste** des portes nommées, et surtout elle exige qu'aucune lecture du
+lecteur ne traîne hors de ces portes et de leurs gardes — on ôte le corps des
+portes, et ce qui reste ne doit être que des gardes
+`&& window.GM_DESIGNATION)`. C'est une meilleure sonde qu'avant : elle ne
+compte plus, elle vérifie.
+
+**Sabotages mesurés sur la place.** Ôter l'exigence de support, pour que toute
+tournure devienne une place : 1 rouge en section 8 — et `probe-catalogue.js`
+en rend 1 de son côté, deux filets indépendants. Ne plus appeler la porte :
+2 rouges, plus 2 sur la toise du panda. Retirer « feuille » des supports :
+1 rouge.
+
+**Et là où le filet n'est pas** : avec une place gloutonne,
+`probe-codage-milieu.js` reste **verte**. La sonde qui porte le mot « milieu »
+dans son nom ne voit pas qu'on vient de manger les milieux. Je l'écris ici
+plutôt que de la corriger dans le même commit — mais c'est le genre de chose
+qu'on découvre seulement en sabotant, jamais en lisant.
+
+Au passage, le tableau de `tests/README.md` était **rompu depuis la 142** : le
+rang de la grammaire contenait `` `(?:à|a|au)` ``, dont les barres coupaient la
+cellule en quatre. Markdown ne protège pas les barres dans les accents graves.
+Échappées, et toutes les lignes du tableau vérifiées : trois barres non
+échappées chacune, sans exception.
+
+Restent douze lignes du panda. La suivante est le pluriel — « les cercles de
+centres X et Y », qui invente un point, ne trace qu'UN cercle, et se tait.

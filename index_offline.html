@@ -18831,6 +18831,27 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     'longueur', 'largeur', 'perimetre', 'aire', 'circonference',
                     'quarts', 'parts', 'angles'
                 ];
+                /* UNE PLACE N'EST PAS UN OBJET. « au milieu de la page » dit
+                   OÙ l'on trace, pas QUOI : elle ne désigne rien qu'on puisse
+                   tracer. Sans ces trois listes, le seul mot « milieu »
+                   suffisait à faire croire à l'aiguillage qu'on lui demandait
+                   le milieu d'un segment — et la page n'est pas un segment.
+                   Il faut les DEUX moitiés, la tournure ET le support : « au
+                   milieu de la page » est une place, « au milieu de [AB] » est
+                   un milieu, et c'est le support qui les sépare. */
+                this.PLACES = [
+                    'au beau milieu de', 'au milieu de', 'au centre de',
+                    'en haut a droite de', 'en haut a gauche de',
+                    'en bas a droite de', 'en bas a gauche de',
+                    'tout en haut de', 'tout en bas de',
+                    'en haut de', 'en bas de', 'a droite de', 'a gauche de',
+                    'au bord de', 'dans', 'sur'
+                ];
+                this.DETERMINANTS_PLACE = [
+                    'la', 'le', 'ta', 'ton', 'votre', 'ma', 'mon',
+                    'cette', 'ce', 'une', 'un'
+                ];
+                this.SUPPORTS = ['page', 'feuille', 'cahier'];
             }
 
             /* Les accents tombent SANS changer la longueur du texte : les
@@ -19074,6 +19095,45 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             /* LES INTERVALLES CONSOMMÉS, à plat. La sonde s'en sert pour
                exiger qu'ils pavent le groupe sans trou : c'est la seule façon
                de rendre un complément perdu VISIBLE au lieu de muet. */
+            /* Lit UN complément de place et rend la tranche qu'il occupe,
+               ou null. Les positions sont celles du texte d'origine : nu()
+               ne change pas les longueurs, c'est tout son intérêt. */
+            place(texte, depart) {
+                const brut = String(texte || '');
+                const bas = this.nu(brut.toLowerCase());
+                const i = this.sauterBlancs(bas, depart || 0);
+                let tourne = 0;
+                for (const m of this.PLACES) {
+                    const n = this.motIci(bas, i, m);
+                    if (n) { tourne = n; break; }
+                }
+                if (!tourne) return null;
+                let j = this.sauterBlancs(bas, i + tourne);
+                for (const d of this.DETERMINANTS_PLACE) {
+                    const n = this.motIci(bas, j, d);
+                    if (n) { j = this.sauterBlancs(bas, j + n); break; }
+                }
+                let sup = 0;
+                for (const w of this.SUPPORTS) {
+                    const n = this.motIci(bas, j, w);
+                    if (n) { sup = n; break; }
+                }
+                if (!sup) return null;
+                return { debut: i, fin: j + sup, texte: brut.slice(i, j + sup) };
+            }
+
+            /* Toutes les places de la phrase, de gauche à droite et sans
+               chevauchement : on repart APRÈS celle qu'on vient de lire. */
+            places(texte) {
+                const brut = String(texte || '');
+                const trouvees = [];
+                for (let i = 0; i < brut.length; i++) {
+                    const pl = this.place(brut, i);
+                    if (pl) { trouvees.push(pl); i = pl.fin - 1; }
+                }
+                return trouvees;
+            }
+
             morceaux(d, dans) {
                 dans = dans || [];
                 if (!d) return dans;
@@ -40748,6 +40808,29 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                          dit: `Formulation : trois côtés donnés déterminent un triangle — `
                             + `j'ai lu « triangle ${nom} ».` };
             }
+            /* LA PORTE DE LA PLACE — une seule, et nommée. Un complément
+               de place est du bruit pour les trente et une familles : on
+               l'ôte UNE FOIS, ici, avant l'aiguillage, au lieu de l'exclure
+               trente et une fois. Rend la phrase allégée, ou null si la
+               phrase n'en portait pas : null veut dire « rien à faire »,
+               jamais « erreur ». */
+            cslOterLesPlaces(brut) {
+                try {
+                    const L = window.GM_DESIGNATION;
+                    if (!L || !L.places) return null;
+                    const source = String(brut || '');
+                    const trouvees = L.places(source);
+                    if (!trouvees.length) return null;
+                    let s = source;
+                    for (let k = trouvees.length - 1; k >= 0; k--) {
+                        s = s.slice(0, trouvees[k].debut) + ' ' + s.slice(trouvees[k].fin);
+                    }
+                    s = s.replace(/\s{2,}/g, ' ').trim();
+                    if (!s || s === source.trim()) return null;
+                    return s;
+                } catch (e) { return null; }
+            }
+
             cslLirePhrase(phrase) {
                 const source = this.cslNettoyer(phrase);
                 if (!source) return { ok: false, message: "Écrivez une consigne." };
@@ -40768,7 +40851,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this._cslStyleLigne = lu.style;
                 /* Le drapeau « décor » ne vaut que pour la consigne en cours. */
                 this._cslDecor = false;
-                const brut = lu.dit ? this.cslSansStyle(phraseEleve) : phraseEleve;
+                let brut = lu.dit ? this.cslSansStyle(phraseEleve) : phraseEleve;
+                /* La place s'en va d'ici, mais pas du cahier : c'est
+                   phraseEleve, entière, qui reste la consigne de l'étape. */
+                const sansPlace = this.cslOterLesPlaces(brut);
+                if (sansPlace) brut = sansPlace;
                 const t = brut.toLowerCase();
                 const fait = (quoi) => {
                     // la phrase tapée devient la consigne de l'étape, entière
@@ -54230,7 +54317,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-08 · 21h';
+        window.GM_VERSION = '2026-12-08 · 22h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

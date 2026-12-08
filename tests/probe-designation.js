@@ -228,35 +228,68 @@ for (const [, entrees] of GROUPES)
     ck('et « d\'Euler du triangle ABC » revient entier dans le reste',
         euler && /d'Euler du triangle ABC/.test(String(euler.reste)), euler && JSON.stringify(euler.reste));
 
-    /* 5. BRANCHÉ PAR UNE SEULE PORTE, ET ON LA COMPTE.
+    /* 5. BRANCHÉ PAR DES PORTES NOMMÉES, ET ON LES ÉPINGLE.
        La brique a d'abord été posée branchée NULLE PART — c'était la seule
        façon honnête de la glisser sous 232 réponses qui marchent. Elle sert
-       maintenant UNE famille, perpendiculaire et parallèle, et la règle a
-       changé de forme sans changer de fond : tout passe par une porte unique,
-       « cslLireObliqueAuLecteur », et le lecteur n'est lu NULLE PART ailleurs
-       dans l'application. Une famille de plus devra ouvrir SA porte, nommée,
-       et ce compte-ci deviendra rouge — c'est voulu : on ne branche pas une
-       grammaire par inadvertance. */
-    console.log('\n5. branché par une seule porte');
+       maintenant deux choses : la famille perpendiculaire/parallèle, par
+       « cslLireObliqueAuLecteur », et le complément de PLACE, par
+       « cslOterLesPlaces ».
+
+       LA RÈGLE N'A PAS CHANGÉ DE FOND, SEULEMENT DE FORME. Elle disait
+       « une seule porte » ; elle dit maintenant « une liste de portes
+       nommées, épinglée ici », et surtout : AUCUNE lecture du lecteur hors
+       de ces portes et de leurs gardes. Une famille de plus devra ouvrir SA
+       porte, nommée, l'ajouter à cette liste, et ce compte-ci deviendra rouge
+       en attendant — c'est voulu : on ne branche pas une grammaire par
+       inadvertance. La première fois a servi : ajouter la porte de la place a
+       bien fait rougir cette section, et c'est ce rouge qui a amené à écrire
+       ces lignes. */
+    console.log('\n5. branché par des portes nommées');
     const html = fs.readFileSync(path.resolve(RACINE, 'index.html'), 'utf8');
+    const PORTES = ['cslLireObliqueAuLecteur', 'cslOterLesPlaces'];
     const mentions = (html.match(/GM_DESIGNATION|LecteurDeDesignation/g) || []);
     console.log('       mentions de GM_DESIGNATION : ' + mentions.length);
     /* Le corps du lecteur est mis de côté : on ne juge que ce qui l'appelle. */
     const sansLeLecteur = html.replace(
         /class LecteurDeDesignation[\s\S]*?window\.GM_DESIGNATION = new LecteurDeDesignation\(\);/, '');
     const lectures = (sansLeLecteur.match(/GM_DESIGNATION/g) || []).length;
-    const portes = (sansLeLecteur.match(/cslLireObliqueAuLecteur\s*\(/g) || []).length;
-    console.log('       lectures hors du lecteur : ' + lectures + ' · appels de la porte : ' + portes);
-    ck('le lecteur n\'est lu qu\'à trois endroits — la porte et ses deux gardes',
-        lectures === 3, String(lectures));
-    ck('la porte est déclarée une fois et appelée deux fois', portes === 3, String(portes));
-    /* LA PORTE NE REND QUE DU TEXTE. Si elle rendait des objets, la grammaire
-       se mettrait à décider, et une brique qui décide ne se retire plus. */
-    const corpsPorte = (sansLeLecteur.match(/cslLireObliqueAuLecteur\(brut\)\s*\{[\s\S]*?\n            \}/) || [''])[0];
-    const posePas = !/addEntity|new (?:Point|Line|Segment|Parallel|Perpendicular)/.test(corpsPorte);
-    ck('la porte existe et ne pose aucun objet', corpsPorte.length > 0 && posePas,
-        !corpsPorte.length ? 'corps introuvable' : (posePas ? '' : 'elle pose un objet'));
-    ck('et la médiatrice ne passe pas par elle',
+    console.log('       lectures hors du lecteur : ' + lectures);
+
+    /* Chaque porte : déclarée une fois, appelée au moins une fois. */
+    let portesMalFaites = [];
+    const corps = {};
+    for (const nom of PORTES) {
+        const decl = (sansLeLecteur.match(new RegExp('\\n *' + nom + '\\(', 'g')) || []).length;
+        const appels = (sansLeLecteur.match(new RegExp('this\\.' + nom + '\\s*\\(', 'g')) || []).length;
+        console.log('       ' + nom + ' : ' + decl + ' déclaration(s), ' + appels + ' appel(s)');
+        if (decl !== 1 || appels < 1) portesMalFaites.push(nom + ' (' + decl + '/' + appels + ')');
+        const m = sansLeLecteur.match(new RegExp(nom + '\\(brut\\)\\s*\\{[\\s\\S]*?\\n            \\}'));
+        corps[nom] = m ? m[0] : '';
+    }
+    ck('chaque porte est déclarée une fois et appelée au moins une fois',
+        portesMalFaites.length === 0, portesMalFaites.join(' | ') || '');
+
+    /* AUCUNE LECTURE SAUVAGE. On ôte le corps des portes, et ce qui reste ne
+       doit être que des gardes de la forme « && window.GM_DESIGNATION) » :
+       une lecture ailleurs voudrait dire que la grammaire a commencé à
+       essaimer, et c'est précisément ce qu'on refuse. */
+    let reste = sansLeLecteur;
+    for (const nom of PORTES) if (corps[nom]) reste = reste.split(corps[nom]).join('');
+    const sauvages = (reste.match(/.{0,34}GM_DESIGNATION/g) || [])
+        .filter((x) => !/&&\s*window\.GM_DESIGNATION$/.test(x));
+    console.log('       lectures hors des portes : ' + (reste.match(/GM_DESIGNATION/g) || []).length
+        + ' dont sauvages : ' + sauvages.length);
+    ck('aucune lecture du lecteur hors des portes et de leurs gardes',
+        sauvages.length === 0, sauvages.join(' | ').slice(0, 110));
+
+    /* LES PORTES NE RENDENT QUE DU TEXTE. Si l'une rendait des objets, la
+       grammaire se mettrait à décider, et une brique qui décide ne se retire
+       plus. */
+    const posent = PORTES.filter((nom) => !corps[nom]
+        || /addEntity|new (?:Point|Line|Segment|Parallel|Perpendicular)/.test(corps[nom]));
+    ck('les portes existent et ne posent aucun objet', posent.length === 0,
+        posent.join(' | ') || '');
+    ck('et la médiatrice ne passe pas par la porte des obliques',
         /if \(!med && window\.GM_DESIGNATION\)/.test(sansLeLecteur));
 
     /* 6. L'APPLICATION N'A PAS BOUGÉ. Une phrase passe comme avant. */
@@ -336,6 +369,83 @@ for (const [, entrees] of GROUPES)
     const inverse = resultats.find(r => r.ph === 'Trace la parallèle passant par C à (AB)');
     ck('l\'inversion ne trace plus la droite (AB) à la place',
         inverse && !(inverse.nes || []).includes('Line'), inverse && JSON.stringify(inverse.nes));
+
+    /* 8. UNE PLACE N'EST PAS UN OBJET — ET LES DEUX MOITIÉS COMPTENT.
+       « Tracer au milieu de la page un point Q » ne traçait rien : le seul mot
+       « milieu », à l'aiguillage, envoyait la phrase à la famille qui cherche
+       le milieu d'un segment, et la page n'est pas un segment. Mesuré avant la
+       réparation : « au CENTRE de la FEUILLE » marchait, « au MILIEU de la
+       PAGE » ne marchait pas — ce n'était donc pas la place qui gênait, c'était
+       le mot.
+
+       LA MOITIÉ QUI COMPTE EST LA SECONDE. Un lecteur qui prendrait « au
+       milieu de » pour une place partout mangerait « le milieu de [AB] », et
+       la réparation coûterait plus cher que la panne. Il faut donc LES DEUX :
+       la tournure ET le support — page, feuille, cahier. On mesure les deux
+       listes, et une sonde qui n'exigerait que la première resterait verte en
+       cassant les milieux. */
+    console.log('\n8. la place, et ce qui n\'en est pas une');
+    const PLACES_OUI = [
+        'Tracer au milieu de la page un point Q',
+        'Placer au centre de la feuille un point A',
+        'Tracer en haut de la page un point B',
+        'Trace en bas à droite de la feuille un point C',
+        'Place un point M dans la page',
+        'Trace un point N sur la feuille',
+        'Tracer au milieu de ta feuille un point Q'
+    ];
+    const PLACES_NON = [
+        'Tracer le milieu de [AB]',
+        'Place le milieu M du segment [AB]',
+        'Trace le cercle de centre A et de rayon 3 cm',
+        'Place un point M sur le cercle',
+        'Trace la perpendiculaire à (AB) passant par C',
+        'Place un point dans le triangle ABC',
+        'Marque le milieu de chaque côté',
+        'Trace la droite des milieux',
+        'Place un point au centre du cercle',
+        'Nommer A et B les points d\'intersection de C1 et C2'
+    ];
+    const vu = await p.evaluate((paires) => {
+        const rep = { oui: [], non: [], erreur: null };
+        try {
+            const L = window.GM_DESIGNATION;
+            if (!L || !L.places) return { erreur: 'le lecteur ne sait pas lire de place' };
+            for (const ph of paires.oui) rep.oui.push([ph, L.places(ph).map((x) => x.texte)]);
+            for (const ph of paires.non) rep.non.push([ph, L.places(ph).map((x) => x.texte)]);
+        } catch (e) { rep.erreur = String(e).slice(0, 90); }
+        return rep;
+    }, { oui: PLACES_OUI, non: PLACES_NON });
+    ck('le lecteur sait lire un complément de place', !vu.erreur, vu.erreur || '');
+    if (!vu.erreur) {
+        const manquees = (vu.oui || []).filter((x) => x[1].length !== 1).map((x) => x[0]);
+        ck('les sept tournures de place sont lues, une par phrase',
+            manquees.length === 0, manquees.join(' | ').slice(0, 110));
+        const happees = (vu.non || []).filter((x) => x[1].length > 0)
+            .map((x) => x[0] + ' → ' + x[1].join(','));
+        ck('et les dix phrases sans place n\'en portent aucune',
+            happees.length === 0, happees.join(' | ').slice(0, 130));
+    }
+    /* LA PORTE ÔTE LA PLACE, ET LA PHRASE DE L'ÉLÈVE RESTE ENTIÈRE. On vérifie
+       sur le logiciel, pas sur le lecteur : la ligne 1 du panda doit tracer. */
+    const place = await p.evaluate(async () => {
+        try {
+            app.entities = [];
+            if (app.cslOublier) app.cslOublier();
+            app.executerConsigneAvec('Tracer au milieu de la page un point Q', undefined);
+            await new Promise((r) => setTimeout(r, 170));
+            const pts = (app.entities || []).filter((x) => x.constructor.name === 'Point')
+                .map((x) => x.label);
+            const garde = app.stepInstructions
+                ? Object.values(app.stepInstructions).join(' ') : '';
+            return { pts, garde };
+        } catch (e) { return { erreur: String(e).slice(0, 90) }; }
+    });
+    ck('« Tracer au milieu de la page un point Q » trace enfin Q',
+        !place.erreur && (place.pts || []).indexOf('Q') >= 0,
+        place.erreur || JSON.stringify(place.pts));
+    ck('et la consigne gardée dans le cahier porte encore la place',
+        /milieu de la page/.test(place.garde || ''), (place.garde || '').slice(0, 70));
 
     console.log('\n' + (fail ? fail + ' RATÉ(S)' : 'tout passe'));
     await navigateur.close();

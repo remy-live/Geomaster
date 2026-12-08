@@ -147,7 +147,13 @@ const PROMESSES = [
     (e) => cercle(e, 'T', 3.2) ? '' : 'pas de cercle de centre T et de rayon 3,2 cm',
 ];
 
-/* LA PARTITION MESURÉE AUJOURD'HUI — QUATRE SUR DIX-HUIT.
+/* LA PARTITION MESURÉE AUJOURD'HUI — SIX SUR DIX-HUIT.
+   Elle était de quatre au premier passage : 3, 4, 6 et 18. Les lignes 1 et 2
+   l'ont rejointe quand la PLACE est devenue une notion de la grammaire —
+   « au milieu de la page » dit où l'on trace, pas quoi, et le seul mot
+   « milieu » suffisait à envoyer la phrase à la famille du milieu d'un
+   segment. Ce déplacement a fait rougir la toise, et c'est pour ça qu'il est
+   écrit ici : une réparation qui passerait en silence ne se verrait jamais.
    J'avais d'abord épinglé six lignes, d'après un premier passage qui
    demandait seulement « est-ce qu'il se passe quelque chose ». La toise, elle,
    demande « est-ce que la ligne tient sa promesse », et la réponse est quatre.
@@ -160,8 +166,8 @@ const PROMESSES = [
    celles d'avant — sans quoi une seule panne en haut rendrait tout le reste
    illisible — mais il faut savoir que 18 tombera avec 17 le jour où 17 sera
    réparée, et que ce jour-là la toise rougira deux fois. */
-const MARCHENT = [3, 4, 6, 18];
-const NE_MARCHENT_PAS = [1, 2, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
+const MARCHENT = [1, 2, 3, 4, 6, 18];
+const NE_MARCHENT_PAS = [5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
 
 (async () => {
     const navigateur = await chromium.launch({ executablePath: process.env.GM_CHROME || undefined, args: ['--no-sandbox'] });
