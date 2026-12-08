@@ -250,7 +250,7 @@ for (const [, entrees] of GROUPES)
     console.log('\n5. branché par des portes nommées');
     const html = fs.readFileSync(path.resolve(RACINE, 'index.html'), 'utf8');
     const PORTES = ['cslLireObliqueAuLecteur', 'cslOterLesPlaces',
-        'cslLireCerclesAuPluriel'];
+        'cslLireCerclesAuPluriel', 'cslLireCroisesAuLecteur'];
     const mentions = (html.match(/GM_DESIGNATION|LecteurDeDesignation/g) || []);
     console.log('       mentions de GM_DESIGNATION : ' + mentions.length);
     /* Le corps du lecteur est mis de côté : on ne juge que ce qui l'appelle. */
@@ -526,6 +526,114 @@ for (const [, entrees] of GROUPES)
         ck('et le singulier n\'a pas bougé : un seul cercle, 6 cm',
             plu.un.cercles.length === 1 && Math.abs(plu.un.cercles[0].r - 6) < 0.06,
             JSON.stringify(plu.un.cercles));
+    }
+
+    /* 10. LE CERCLE SE DÉSIGNE AUSSI PAR SON NOM, ET DEUX NOMS POSENT DEUX
+       POINTS. Mesuré avant : « Nommer A et B les points d'intersection de C1
+       et C2 » refusait — « De quoi et de quoi ? » — alors que C1 et C2 étaient
+       sur la feuille et leurs noms retenus. SIX tournures de la même phrase
+       refusaient, et le SINGULIER aussi : ce n'était donc pas le double nom qui
+       bloquait, comme je l'avais écrit, mais la désignation par nom.
+
+       DEUX MANQUES DANS LA GRAMMAIRE, mesurés : « d'intersection de » n'était
+       pas une préposition (la liste ne portait que « intersection de », sans
+       l'élision), si bien que la tête « les points » était lue et toute la fin
+       laissée dehors ; et un nom à chiffre était TRONQUÉ — « le cercle C1 »
+       se lisait « le cercle C » en laissant « 1 » derrière.
+
+       ET LE POINT-VIRGULE. Le découpeur de consignes connaissait la virgule et
+       le point devant « il coupe », pas le point-virgule — que les énoncés de
+       collège emploient plus que la virgule. Mesuré avant : la phrase perdait
+       une moitié EN SILENCE, et pas toujours la même — le cercle sur l'une, le
+       point sur l'autre. On vérifie les DEUX moitiés, sans quoi une sonde
+       resterait verte en n'en gardant qu'une. */
+    console.log('\n10. le nom du cercle, les deux noms, et le point-virgule');
+    const nom = await p.evaluate(async () => {
+        const U = 50 / (app.cmScale || 1);
+        const essai = async (phrases) => {
+            app.entities = [];
+            if (app.cslOublier) app.cslOublier();
+            let rep = null;
+            for (const ph of phrases) {
+                try { rep = app.executerConsigneAvec(ph, undefined); } catch (e) { rep = { ok: false, message: 'LEVÉE ' + e.message }; }
+                await new Promise((r) => setTimeout(r, 180));
+            }
+            const pt = {};
+            (app.entities || []).forEach((x) => {
+                if (x.constructor.name === 'Point' && x.label) pt[x.label] = { x: x.x / U, y: x.y / U };
+            });
+            return {
+                rep: rep && typeof rep === 'object' ? { ok: !!rep.ok, message: String(rep.message || '') }
+                                                    : { ok: false, message: String(rep) },
+                pt,
+                segs: (app.entities || []).filter((x) => x.constructor.name === 'Segment')
+                    .map((x) => ((x.p1 || {}).label || '?') + ((x.p2 || {}).label || '?')),
+                cercles: (app.entities || []).filter((x) => x.constructor.name === 'Circle').map((x) => ({
+                    centre: (x.p1 && x.p1.label) || null,
+                    r: +(((x.p2 ? Math.hypot(x.p2.x - x.p1.x, x.p2.y - x.p1.y) : 0) / U).toFixed(2))
+                }))
+            };
+        };
+        const socle = ['Tracer un segment [OQ] vertical de 6 cm de long.',
+                       'Tracer le cercle C1 de centre O et de rayon 6 cm.',
+                       'Tracer le cercle C2 de centre Q et de rayon 7 cm.'];
+        try {
+            return {
+                nomme: await essai(socle.concat(["Nommer A et B les points d'intersection de C1 et C2."])),
+                nommePluriel: await essai(socle.concat(["Nommer A et B les points d'intersection des cercles C1 et C2."])),
+                unSeul: await essai(socle.concat(["Nommer A le point d'intersection de C1 et C2."])),
+                inconnu: await essai(socle.concat(["Nommer A et B les points d'intersection de C7 et C8."])),
+                pv: await essai(['Tracer un segment [QA] de 5 cm.',
+                                 'Tracer le segment [QA] ; placer dessus le point G tel que QG = 3 cm.'])
+            };
+        } catch (e) { return { erreur: String(e).slice(0, 90) }; }
+    });
+    ck('le nom du cercle se mesure sans que la page l\'empêche', !nom.erreur, nom.erreur || '');
+    if (!nom.erreur) {
+        const croise = (e) => !!(e.pt.A && e.pt.B);
+        ck('« les points d\'intersection de C1 et C2 » pose A ET B',
+            croise(nom.nomme), JSON.stringify(Object.keys(nom.nomme.pt)));
+        /* LES DEUX POINTS SONT LES VRAIES CROISÉES, pas deux points quelconques
+           portant les bons noms : on recalcule à part, sans rien demander au
+           logiciel, et on exige qu'ils soient à 6 et 7 cm de O et de Q. */
+        const bon = (e) => ['A', 'B'].every((n) => e.pt[n]
+            && Math.abs(Math.hypot(e.pt[n].x - e.pt.O.x, e.pt[n].y - e.pt.O.y) - 6) < 0.12
+            && Math.abs(Math.hypot(e.pt[n].x - e.pt.Q.x, e.pt[n].y - e.pt.Q.y) - 7) < 0.12);
+        ck('et ils sont bien sur les deux cercles, à 6 cm de O et 7 cm de Q',
+            bon(nom.nomme), JSON.stringify(nom.nomme.pt));
+        ck('A et B sont deux points DISTINCTS',
+            croise(nom.nomme) && Math.hypot(nom.nomme.pt.A.x - nom.nomme.pt.B.x,
+                nom.nomme.pt.A.y - nom.nomme.pt.B.y) > 0.5,
+            croise(nom.nomme) ? 'distance ' + Math.hypot(nom.nomme.pt.A.x - nom.nomme.pt.B.x,
+                nom.nomme.pt.A.y - nom.nomme.pt.B.y).toFixed(2) : 'il en manque un');
+        ck('« des cercles C1 et C2 » marche aussi', croise(nom.nommePluriel),
+            JSON.stringify(Object.keys(nom.nommePluriel.pt)));
+        /* UN SEUL NOM N'EN POSE QU'UN : la réparation ne doit pas se mettre à
+           poser deux points partout où il y a deux solutions. */
+        ck('« Nommer A le point d\'intersection » n\'en pose qu\'UN',
+            !!nom.unSeul.pt.A && !nom.unSeul.pt.B, JSON.stringify(Object.keys(nom.unSeul.pt)));
+        /* UN DÉFAUT ÉPINGLÉ, PAS UN DÉFAUT IGNORÉ. Cette phrase pose aussi un
+           point parasite nommé C — le « C » a été pris dans « C1 », où il ne
+           nomme pas un point mais un cercle. C'est la même famille de défaut
+           que le faux Q de la feuille du panda : un nom lu là où il n'y a pas
+           de nom à poser. Je l'épingle au lieu de laisser la sonde verte sur un
+           objet parasite : le jour où l'on réparera, CETTE assertion rougira,
+           et il faudra la réécrire — c'est exactement ce qu'on veut. */
+        ck('défaut épinglé : un C parasite naît du nom du cercle C1',
+            Object.keys(nom.unSeul.pt).sort().join('') === 'ACOQ',
+            JSON.stringify(Object.keys(nom.unSeul.pt).sort()));
+        ck('et des cercles qui n\'existent pas se refusent au lieu de s\'inventer',
+            !nom.inconnu.pt.A && !nom.inconnu.pt.B && nom.inconnu.rep.ok === false,
+            nom.inconnu.rep.message.slice(0, 70) + ' · ' + JSON.stringify(Object.keys(nom.inconnu.pt)));
+        /* LE POINT-VIRGULE : LES DEUX MOITIÉS. */
+        ck('le point-virgule garde la première moitié — le segment [QA]',
+            nom.pv.segs.filter((x) => x === 'QA' || x === 'AQ').length >= 1,
+            JSON.stringify(nom.pv.segs));
+        ck('et la seconde — le point G, à 3 cm de Q',
+            !!nom.pv.pt.G && Math.abs(Math.hypot(nom.pv.pt.G.x - nom.pv.pt.Q.x,
+                nom.pv.pt.G.y - nom.pv.pt.Q.y) - 3) < 0.15,
+            nom.pv.pt.G ? 'QG = ' + Math.hypot(nom.pv.pt.G.x - nom.pv.pt.Q.x,
+                nom.pv.pt.G.y - nom.pv.pt.Q.y).toFixed(2) : 'manque G');
     }
 
     console.log('\n' + (fail ? fail + ' RATÉ(S)' : 'tout passe'));

@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quarante-sept entrées à ce jour, et presque autant de
+Cent quarante-huit entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -6553,3 +6553,69 @@ Restent onze lignes. La suivante est la clause après le point-virgule — « il
 coupe le cercle C2 en deux points dont le plus près de Q est appelé C » — qui
 bloque à elle seule les lignes 7, 8, 9, 10, 12, 13, et derrière elles 14, 15
 et 17.
+
+### 148. Sept lignes d'un coup, et une qui redescend
+
+Deux réparations, et la toise du panda passe de 4 à 11 lignes sur 18. Ce
+n'est pas la mesure qui m'intéresse le plus dans cette entrée.
+
+**LE CERCLE SE DÉSIGNE AUSSI PAR SON NOM.** « Nommer A et B les points
+d'intersection de C1 et C2 » refusait — « De quoi et de quoi ? » — alors que
+C1 et C2 étaient sur la feuille et que leurs noms étaient retenus. **Et ma
+cause était fausse** : j'avais écrit que c'était le double nom qui bloquait.
+Six tournures de la même phrase refusent, et le singulier aussi : ce n'est donc
+pas le double nom, c'est la désignation par nom.
+
+Deux manques dans la grammaire, tous deux mesurés avant d'être réparés :
+« d'intersection de » n'était pas une préposition — la liste ne portait que
+« intersection de », sans l'élision — si bien que la tête « les points »
+était lue et toute la fin laissée dehors ; et un nom à chiffre était
+**tronqué** : « le cercle C1 » se lisait « le cercle C » en laissant « 1 »
+derrière. Une quatrième porte, `cslLireCroisesAuLecteur`, rend les deux
+désignations en texte ; l'application va voir ensuite si elles désignent
+quelque chose.
+
+**DEUX NOMS POSENT DEUX POINTS.** La famille de l'intersection posait le point
+du haut et annonçait « celui du haut est pris » : B était perdu, et la figure
+se bâtissait sur un B inventé ailleurs.
+
+**LE POINT-VIRGULE SÉPARE COMME LA VIRGULE.** Le découpeur connaissait la
+virgule et le point devant « il coupe », pas le point-virgule — que les
+énoncés de collège emploient plus que la virgule. Mesuré avant : la phrase
+perdait une moitié **en silence**, et pas toujours la même — le cercle sur la
+ligne 7, le segment sur la 9, le point G sur la 12.
+
+**ET LA LIGNE 11 EST REDESCENDUE.** Elle était tenue pour rien : E et F
+existaient par accident, posés par les lignes 9 et 10 qui perdaient leur
+segment en silence. Le point-virgule a supprimé l'accident, donc la 11 échoue
+maintenant pour la bonne raison. **Une toise qui ne monte que ne mesure rien** :
+celle-ci descend quand une réussite était fausse, et c'est la première fois
+qu'elle me le montre.
+
+**LE DÉFAUT QUE LA MESURE A TROUVÉ EN CHEMIN, ET QUI VAUT PLUS QUE LA FEUILLE.**
+Les lignes 7 et 8 tracent bien le cercle et calculent bien les deux croisées :
+elles prennent **la mauvaise des deux**. « dont le plus près de Q » n'est pas
+lu, et le logiciel prend celui du haut. En cherchant pourquoi la ligne 9
+échouait ensuite, j'ai trouvé bien pire : la réponse de la ligne 7 est
+« **Q** et C — croisement ». Le mot Q, lu dans « le plus près de Q », est
+pris pour un nom À POSER, et un SECOND point nommé Q naît sur une croisée.
+Tout ce qui s'appuie sur Q suit : mesuré, le cercle C3 — de centre Q et de
+rayon 4 cm — se retrouve avec un rayon de **7,87 cm** sur le logiciel d'avant
+ce travail, et de **11,27 cm** après, parce qu'on y pose désormais les deux
+croisées et que le faux Q tombe ailleurs. **Le défaut n'est pas de moi, son
+ampleur l'est** — je l'écris plutôt que de m'en arranger. La même chose se voit
+en petit dans la sonde : « Nommer A le point d'intersection de C1 et C2 » pose
+un point parasite nommé **C**, pris dans « C1 » où il ne nomme pas un point
+mais un cercle. Je l'ai épinglé dans la sonde au lieu de la laisser verte sur
+un objet parasite : le jour où l'on réparera, cette assertion rougira.
+
+**Sabotages mesurés**, cinq, tous mordants : ôter le chiffre de la lecture des
+noms, 6 rouges en grammaire et 2 sur la toise ; ôter « d'intersection de » des
+prépositions, 6 et 2 ; ne plus consulter la porte des croisés, 7 et 2 ; ne
+poser que le premier des deux noms, 5 et 2 ; ôter le point-virgule des
+séparateurs, 1 et 2.
+
+Restent sept lignes : 7, 8, 9, 10, 11, 16, 17. La prochaine réparation est
+celle du nom reposé, et après elle le choix entre deux croisées — « le plus
+près de Q », « qui n'appartient pas au segment [OQ] ». Ce sont deux notions de
+grammaire, pas deux motifs.

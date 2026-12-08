@@ -18832,6 +18832,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     ['a partir de', 'aPartirDe'], ['de rapport', 'rapport'],
                     ['de sens', 'sens'], ['d\'angle', 'angleDe'],
                     ['de hauteur', 'hauteurDe'], ['de vecteur', 'vecteur'], ['de longueur', 'longueur'],
+                    /* « LES POINTS D'INTERSECTION DE » — avec l'élision. La liste
+                       ne portait que « intersection de », si bien que la tournure
+                       la plus courante d'un énoncé de collège laissait toute la
+                       fin de phrase non lue : la tête « les points » était prise,
+                       et « d'intersection de C1 et C2 » restait dehors. */
+                    ["d'intersection des", 'intersection'], ["d'intersection de", 'intersection'],
+                    ["d'intersection du", 'intersection'],
+                    ['intersection des', 'intersection'],
                     ['intersection de', 'intersection'], ['intersection du', 'intersection'],
                     ['par la', 'par'], ['par le', 'par'], ['par l\'', 'par'], ['par', 'par'],
                     ['dans le', 'dans'], ['dans la', 'dans'], ['dans un', 'dans'], ['dans', 'dans'],
@@ -18904,7 +18912,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
             /* Les lettres d'un objet : [AB], (AB), (d), [AB), A, A', ABCD. */
             lireLettres(texte, i) {
-                const m = /^(?:\[[A-Z]{2}[\])]|\([A-Z]{2}\)|\([a-z][0-9']?\)|[A-Z]['′]?(?:[A-Z]['′]?){0,7})/.exec(texte.slice(i));
+                /* UN NOM PEUT PORTER UN CHIFFRE. « le cercle C1 » se lisait
+                   « le cercle C » en laissant « 1 » derrière : le nom écrit dans
+                   l'énoncé était tronqué, et les lignes suivantes qui parlent de
+                   C1 ne trouvaient plus rien. C'est la notation du collège pour
+                   une famille de cercles ou de droites, et la feuille
+                   d'exercice en met trois. L'alternative passe AVANT les
+                   lettres seules, sinon celles-ci mordent sur le C et rendent
+                   le chiffre. */
+                const m = /^(?:\[[A-Z]{2}[\])]|\([A-Z]{2}\)|\([a-z][0-9']?\)|[A-Z][0-9]{1,2}|[A-Z]['′]?(?:[A-Z]['′]?){0,7})/.exec(texte.slice(i));
                 if (!m) return null;
                 const s = m[0];
                 /* UNE MAJUSCULE SUIVIE DE MINUSCULES EST UN MOT, PAS UN POINT.
@@ -40289,7 +40305,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
                    Le nombre, lui, ne sépare toujours rien : « 6,5 cm » et
                    « A, B, C » n'ont pas d'article devant une figure. */
-                const reVirgule = new RegExp('\\s*[,.]\\s+(?=(?:il|elle|celui-ci|celle-ci)\\s+'
+                /* LE POINT-VIRGULE SÉPARE COMME LA VIRGULE, et les énoncés de
+                   collège s'en servent plus qu'elle : « Tracer le segment [QA] ;
+                   placer dessus le point G ». Il manquait à cette liste, et
+                   mesuré avant, la phrase entière perdait une moitié EN SILENCE
+                   — et pas toujours la même : sur « Tracer le cercle de centre
+                   A ; il coupe C2 » c'est le cercle qui disparaissait, sur
+                   « Tracer le segment [QA] ; placer dessus G » c'est le point G.
+                   Une feuille d'exercice sur deux est écrite comme ça. */
+                const reVirgule = new RegExp('\\s*[,.;]\\s+(?=(?:il|elle|celui-ci|celle-ci)\\s+'
                     + '(?:coupe|recoupe|rencontre)|place|placer|pose|trace|tracer|construis|construire'
                     + '|marque|appelle|nomme|note|prends|soit|' + DEBUT + ')\\b', 'i');
                 const bouts = brut.split(re).map(x => x.trim()).filter(Boolean)
@@ -40875,6 +40899,31 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     centres = centres.filter((n) => /^[A-Z]'{0,2}$/.test(n));
                     if (centres.length < 2 || !rayon) return null;
                     return { centres, rayon };
+                } catch (e) { return null; }
+            }
+
+            /* LA PORTE DES CROISÉS — la quatrième, nommée comme les autres.
+               Elle rend les DESIGNATIONS des deux objets qui se coupent, en
+               texte, telles qu'elles sont écrites : « C1 », « (AB) »,
+               « cercles C1 ». C'est l'application qui va voir ensuite si ces
+               noms désignent quelque chose : une porte qui résoudrait les
+               objets ferait de la grammaire un juge. */
+            cslLireCroisesAuLecteur(brut) {
+                try {
+                    const L = window.GM_DESIGNATION;
+                    if (!L || !L.lire) return null;
+                    const s = String(brut || '');
+                    for (let i = 0; i < s.length; i++) {
+                        const d = L.lire(s, i);
+                        if (!d) continue;
+                        for (const c of d.complements || []) {
+                            if (c.prep !== 'intersection') continue;
+                            const vus = (c.valeurs || []).map((v) => String(v.texte || '').trim())
+                                .filter(Boolean);
+                            if (vus.length >= 2) return vus.slice(0, 2);
+                        }
+                    }
+                    return null;
                 } catch (e) { return null; }
             }
 
@@ -42257,7 +42306,43 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                construction écrit pour une rosace — recevait « De quoi et de
                quoi ? ». L'énoncé relu sur la figure ne se rejouait donc pas, et
                tout ce qui suivait tombait à côté. */
+            /* D'UN OBJET DÉJÀ SUR LA FEUILLE À LA FORME QUE L'INTERSECTION
+               ATTEND. Le calcul veut un centre et un rayon, ou deux points :
+               c'est tout ce que cette fonction fabrique, et elle ne crée
+               rien. */
+            cslCroiseDeLObjet(o) {
+                if (!o) return null;
+                if (o instanceof Circle) {
+                    if (!o.p1 || !o.p2) return null;
+                    return { t: 'cercle', c: o.p1,
+                        r: MathUtils.dist(o.p1.x, o.p1.y, o.p2.x, o.p2.y) };
+                }
+                if (o && o.p1 && o.p2) return { t: 'droite', a: o.p1, b: o.p2 };
+                return null;
+            }
+
             cslObjetsCroises(brut) {
+                /* UN CERCLE SE DÉSIGNE AUSSI PAR SON NOM. Mesuré avant :
+                   « Nommer A et B les points d'intersection de C1 et C2 »
+                   refusait — « De quoi et de quoi ? » — alors que C1 et C2
+                   étaient tous deux sur la feuille et leurs noms retenus. Le
+                   motif d'ici ne connaissait que « cercle de centre X » et
+                   « (XY) ». Six tournures de la même phrase refusaient, et le
+                   singulier aussi : ce n'était donc pas le double nom qui
+                   bloquait, comme je l'avais cru, mais la désignation par nom. */
+                const dits = this.cslLireCroisesAuLecteur(brut);
+                if (dits) {
+                    const mem = this.cslMemoire();
+                    const resolus = [];
+                    for (const dit of dits) {
+                        const nom = (String(dit).match(/\b([A-Z][0-9]{1,2})\b/) || [])[1];
+                        let o = (nom && mem.cercles && mem.cercles[nom]) ? mem.cercles[nom] : null;
+                        if (!o) o = this.cslObjetDe(dit);
+                        const forme = this.cslCroiseDeLObjet(o);
+                        if (forme) resolus.push(forme);
+                    }
+                    if (resolus.length >= 2) return resolus.slice(0, 2);
+                }
                 const objets = [];
                 const re = /cercle\s+de\s+centre\s+([A-Z]'{0,2})(?:\s+et\s+de\s+rayon\s+(\d+(?:[.,]\d+)?)\s*(mm|cm|dm|m))?|[\[\(]([A-Z]'{0,2})([A-Z]'{0,2})[\]\)]/g;
                 let m;
@@ -42349,14 +42434,29 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const cites = [];
                 objets.forEach(o => o.t === 'cercle' ? cites.push(o.c.label)
                                                     : cites.push(o.a.label, o.b.label));
-                const nom = this.cslNoms(brut).filter(x => !cites.includes(x)
-                    && !this.cslPointNomme(x))[0] || this.cslNomLibre([]);
-                this.addEntity(new Point(sols[0].x, sols[0].y, nom));
-                if (sols.length > 1 && MathUtils.dist(sols[0].x, sols[0].y, sols[1].x, sols[1].y) > 2) {
-                    this.cslDire('Il y a deux points d\'intersection : celui du haut est pris.');
-                }
+                const libres = this.cslNoms(brut).filter(x => !cites.includes(x)
+                    && !this.cslPointNomme(x));
                 const dire = (o) => o.t === 'cercle' ? `du cercle de centre ${o.c.label}`
                                                     : `de (${o.a.label}${o.b.label})`;
+                /* DEUX POINTS NOMMÉS, DEUX POINTS POSÉS. « Nommer A et B les
+                   points d'intersection de C1 et C2 » ne posait que A et
+                   annonçait « celui du haut est pris » : B était perdu sans un
+                   mot, et toute la figure bâtie ensuite sur un B inventé
+                   ailleurs. Deux solutions distinctes et deux noms écrits : on
+                   pose les deux, le haut d'abord, et on les dit tous les deux. */
+                const deux = sols.length > 1
+                    && MathUtils.dist(sols[0].x, sols[0].y, sols[1].x, sols[1].y) > 2;
+                if (deux && libres.length >= 2) {
+                    const [n1, n2] = libres;
+                    this.addEntity(new Point(sols[0].x, sols[0].y, n1));
+                    this.addEntity(new Point(sols[1].x, sols[1].y, n2));
+                    return fait(`${n1} et ${n2} — les deux intersections ${dire(o1)} et ${dire(o2)}`);
+                }
+                const nom = libres[0] || this.cslNomLibre([]);
+                this.addEntity(new Point(sols[0].x, sols[0].y, nom));
+                if (deux) {
+                    this.cslDire('Il y a deux points d\'intersection : celui du haut est pris.');
+                }
                 return fait(`${nom} — intersection ${dire(o1)} et ${dire(o2)}`);
             }
             /* Un point posé SUR un objet : il y reste, parce qu'il en dépend. */
@@ -54391,7 +54491,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-08 · 23h';
+        window.GM_VERSION = '2026-12-09 · 00h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

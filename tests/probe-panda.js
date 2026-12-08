@@ -161,6 +161,28 @@ const PROMESSES = [
    lignes 12 et 13 ne savent pas encore placer, et chaque ligne est jugée sur
    SA promesse. Le pluriel achète donc une ligne aujourd'hui et en débloquera
    trois le jour où la clause après le point-virgule sera lue.
+
+   PUIS SEPT LIGNES D'UN COUP, 4 → 11, par deux réparations : le cercle
+   désigné PAR SON NOM (« de C1 et C2 ») et le POINT-VIRGULE séparateur. Et
+   la 11 est redescendue — elle était tenue POUR RIEN : E et F existaient par
+   accident, posés par les lignes 9 et 10 qui perdaient leur segment en
+   silence. Le point-virgule a supprimé l'accident, donc la 11 échoue
+   désormais pour la bonne raison. Une toise qui monte toujours ne mesure
+   rien : celle-ci descend quand une réussite était fausse.
+
+   CE QUI RESTE, ET QU'ON A MESURÉ PLUTÔT QUE SUPPOSÉ. Les lignes 7 et 8
+   tracent bien le cercle et calculent bien les deux croisées : elles
+   prennent la MAUVAISE des deux. « dont le plus près de Q » n'est pas lu, et
+   le logiciel prend « celui du haut ». Pire, et c'est un défaut ANTÉRIEUR à
+   ce travail : la réponse de la ligne 7 est « Q et C — croisement ». Le mot
+   Q, lu dans « le plus près de Q », est pris pour un nom À POSER, si bien
+   qu'un SECOND point nommé Q naît sur une croisée. Tout ce qui s'appuie sur
+   Q suit : mesuré, le cercle C3 — de centre Q et de rayon 4 cm — se
+   retrouve avec un rayon de 7,87 cm sur le logiciel d'avant ce travail, et
+   de 11,27 cm après, parce qu'on y pose maintenant les DEUX croisées et que
+   le faux Q tombe ailleurs. Le défaut n'est pas nouveau, son ampleur l'est.
+   C'est la prochaine réparation, et elle vaut plus que les lignes de cette
+   feuille : un nom déjà pris ne doit JAMAIS être reposé.
    J'avais d'abord épinglé six lignes, d'après un premier passage qui
    demandait seulement « est-ce qu'il se passe quelque chose ». La toise, elle,
    demande « est-ce que la ligne tient sa promesse », et la réponse est quatre.
@@ -173,8 +195,8 @@ const PROMESSES = [
    celles d'avant — sans quoi une seule panne en haut rendrait tout le reste
    illisible — mais il faut savoir que 18 tombera avec 17 le jour où 17 sera
    réparée, et que ce jour-là la toise rougira deux fois. */
-const MARCHENT = [1, 2, 3, 4, 6, 11, 18];
-const NE_MARCHENT_PAS = [5, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17];
+const MARCHENT = [1, 2, 3, 4, 5, 6, 12, 13, 14, 15, 18];
+const NE_MARCHENT_PAS = [7, 8, 9, 10, 11, 16, 17];
 
 (async () => {
     const navigateur = await chromium.launch({ executablePath: process.env.GM_CHROME || undefined, args: ['--no-sandbox'] });
