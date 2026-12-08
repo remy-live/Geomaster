@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent cinquante entrées à ce jour, et presque autant de
+Cent cinquante et une entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -6727,3 +6727,38 @@ singulier, 1 — T naît quand même, à **2,10 cm** du segment. Ce dernier chif
 est le plus instructif de la journée : **un point posé n'importe où est plus
 trompeur qu'un point absent**, et c'est exactement ce que la distance seule
 laissait passer.
+
+### 151. Une correction non mesurée est un mensonge de plus
+
+On m'a demandé d'expliquer la grammaire. En rassemblant les chiffres pour
+répondre, j'ai trouvé une phrase à moi, écrite dans `tests/README.md` et
+restée là plusieurs jours : « `cslLirePhrase` ne fait que **39 lignes** et ne
+porte **aucune** expression régulière, elle ne fait qu'aiguiller ». Elle
+était présentée comme la **correction** d'un chiffre antérieur — « 113 motifs
+dans `cslLirePhrase` » — que je déclarais « deux fois faux ».
+
+**Remesuré : 608 lignes, 113 motifs littéraux, 42 branches d'aiguillage.** Et
+`git` tranche sur l'autre moitié : la même méthode faisait **563 lignes** vingt
+commits plus tôt, sans interruption. Elle n'a jamais fait 39 lignes.
+
+Donc **le chiffre d'origine était juste, au motif près, et c'est ma correction
+qui était inventée.** Je ne sais pas ce que j'avais compté ce jour-là —
+`executerConsigneSimple`, juste au-dessus, fait 33 lignes et pourrait être la
+méprise — mais peu importe : je n'avais rien mesuré, j'avais raisonné sur une
+idée de l'architecture (« un aiguilleur n'aiguille que ») et écrit le résultat
+comme un fait.
+
+C'est le même défaut que celui de la toise d'hier, retourné : la toise disait
+18 sur 18 parce que je ne lui avais demandé qu'une distance ; le README disait
+39 lignes parce que je n'avais demandé à personne. **Une correction est une
+affirmation comme une autre, et elle se mesure comme une autre** — se corriger
+sans mesurer ajoute un mensonge, il n'en retire pas.
+
+Le vrai partage, mesuré : **163 méthodes `csl*` sur 10 085 lignes, 319 `.test`,
+769 motifs**, dont **608 lignes et 113 motifs dans l'aiguilleur lui-même**, qui
+aiguille **et** lit. Le lecteur de désignation, lui, fait 447 lignes, 13 motifs
+et 12 méthodes, et **une seule** des 42 branches passe par lui : la grammaire
+propre est encore une tête d'épingle dans un sous-système à motifs.
+
+Commit de documentation seule : ni version, ni suite — `index.html` n'est pas
+touché.
