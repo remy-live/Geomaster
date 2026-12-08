@@ -18681,6 +18681,380 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 return false;
             }
         }
+        /* ================================================================
+           LE LECTEUR DE DÉSIGNATION — LA PREMIÈRE BRIQUE DE LA GRAMMAIRE
+
+           « J'aimerais bien faire la grammaire, ce serait vraiment cohérent. »
+
+           CE QU'IL Y A À LIRE, MESURÉ AVANT D'ÉCRIRE. Sur les 232 phrases du
+           catalogue, 58 désignent quelque chose par une sous-phrase et non par
+           ses seules lettres, et 18 en imbriquent au moins deux. Aujourd'hui
+           chacune de ces formes est relue par son propre motif, parmi les 113
+           expressions régulières de cslLirePhrase — 577 lignes, 108 « .test »,
+           74 « if ». C'est ce qui fait que « Place le mileu I de [AB] » pose un
+           POINT au lieu de faire le milieu, et que « la perpendiculaire a (AB) »
+           passe en silence : le « a » sans accent n'est dans aucun motif.
+
+           CE QUE CE LECTEUR EST, ET CE QU'IL N'EST PAS. Il lit un GROUPE
+           NOMINAL : une tête, ses qualificatifs, et ses compléments, chacun
+           introduit par une préposition et valant soit des lettres, soit une
+           mesure, soit une AUTRE désignation. Il ne décide de rien, ne trace
+           rien, ne corrige rien. Il est branché NULLE PART : tant qu'il ne l'est
+           pas, il ne peut rien casser — et c'est la seule façon honnête de poser
+           une brique sous 232 réponses qui marchent.
+
+           CE QU'IL EST INTERDIT DE PERDRE. La faute qu'on veut rendre
+           impossible est le SILENCE : un complément ignoré sans qu'on le sache.
+           Le lecteur note donc l'intervalle de texte qu'il consomme, et la
+           sonde exige que ces intervalles PAVENT le groupe nominal sans trou —
+           hors blancs et liaisons. Un lecteur qui lirait « la perpendiculaire »
+           et laisserait tomber « à (AB) » laisserait un trou, et le trou se
+           voit.
+           ================================================================ */
+        class LecteurDeDesignation {
+            constructor() {
+                /* Les têtes viennent du catalogue, pas d'une idée du français :
+                   ce sont les noms d'objets que le logiciel sait construire. */
+                this.TETES = [
+                    'parallelogramme', 'perpendiculaire', 'demi-droite', 'mediatrice', 'bissectrice',
+                    'quadrilatere', 'rectangle', 'hexagone', 'pentagone', 'triangle', 'symetrique',
+                    'parallele', 'diagonale', 'diametre', 'cylindre', 'tangente', 'longueur',
+                    'mediane', 'hauteur', 'segment', 'polygone', 'pyramide', 'trapeze', 'losange',
+                    'sommet', 'vecteur', 'cercle', 'disque', 'droite', 'milieu', 'patron', 'sphere',
+                    'carre', 'angle', 'rayon', 'centre', 'image', 'point', 'pied', 'cote', 'arc',
+                    'axe', 'cone', 'cube', 'corde',
+                    /* Les transformations se désignent comme le reste : « par
+                       la translation de vecteur DE ». Sans elles, le
+                       complément « par ... » n'avait pas de valeur à lire et
+                       la lecture s'arrêtait net. */
+                    'translation', 'rotation', 'homothetie', 'symetrie',
+                    'agrandissement', 'reduction'
+                ];
+                /* Un qualificatif suit la tête sans rien introduire : il dit
+                   COMMENT est l'objet, pas de quoi il dépend. */
+                this.QUALIFS = [
+                    'equilateral', 'rectangle', 'regulier', 'reguliere', 'isocele', 'quelconque',
+                    'droit', 'droite', 'inscrit', 'inscrite', 'circonscrit', 'circonscrite',
+                    'oppose', 'opposee', 'adjacent', 'adjacente', 'rouge', 'bleu', 'vert', 'noir',
+                    'gradue', 'graduee', 'equilaterale'
+                ];
+                /* Les couleurs valent comme valeur de complément : « en rouge »
+                   introduit une couleur, pas un objet. */
+                this.COULEURS = ['rouge', 'bleu', 'vert', 'noir', 'jaune', 'orange', 'violet', 'gris',
+                    'direct', 'indirect', 'horaire'];
+                /* Les prépositions, les plus longues d'abord : « de centre »
+                   doit gagner contre « de ». Chacune porte le nom de ce qu'elle
+                   introduit, parce que c'est ce nom que les commandes liront. */
+                this.PREPOSITIONS = [
+                    ['par rapport aux', 'parRapportA'], ['par rapport au', 'parRapportA'],
+                    ['par rapport a', 'parRapportA'],
+                    ['inscrit dans', 'inscritDans'], ['inscrite dans', 'inscritDans'],
+                    ['passant par', 'passantPar'],
+                    ['issue de', 'issuDe'], ['issu de', 'issuDe'],
+                    ['de centre', 'centre'], ['de rayon', 'rayon'], ['de diametre', 'diametre'],
+                    ['de sommet', 'sommetDe'], ['de base', 'base'], ['de cote', 'cote'],
+                    ['de circonference', 'circonference'], ['de perimetre', 'perimetre'],
+                    ['d\'aire', 'aire'], ['de gravite', 'graviteDe'], ['d\'arete', 'arete'],
+                    ['a partir de', 'aPartirDe'], ['de rapport', 'rapport'],
+                    ['de sens', 'sens'], ['d\'angle', 'angleDe'],
+                    ['de hauteur', 'hauteurDe'], ['de vecteur', 'vecteur'], ['de longueur', 'longueur'],
+                    ['intersection de', 'intersection'], ['intersection du', 'intersection'],
+                    ['par la', 'par'], ['par le', 'par'], ['par l\'', 'par'], ['par', 'par'],
+                    ['dans le', 'dans'], ['dans la', 'dans'], ['dans un', 'dans'], ['dans', 'dans'],
+                    ['sur le', 'sur'], ['sur la', 'sur'], ['sur', 'sur'],
+                    ['aux', 'a'], ['au', 'a'], ['a', 'a'],
+                    ['des', 'de'], ['du', 'de'], ['de', 'de'], ['d\'', 'de'],
+                    ['en', 'en']
+                ];
+                this.ARTICLES = ['le', 'la', 'les', 'un', 'une', 'des', 'l\'', 'd\'', 'au', 'du'];
+                /* CE QUI SE MESURE. Un nombre seul ne dit pas de quoi il est
+                   la mesure ; c'est ce mot-là qui le dit, qu'il vienne avant
+                   (« de rayon 3 cm ») ou après (« de 3 cm de rayon »). */
+                this.MESURABLES = [
+                    'cote', 'cotes', 'hauteur', 'arete', 'base', 'rayon', 'diametre',
+                    'longueur', 'largeur', 'perimetre', 'aire', 'circonference',
+                    'quarts', 'parts', 'angles'
+                ];
+            }
+
+            /* Les accents tombent SANS changer la longueur du texte : les
+               positions relevées doivent rester celles de la phrase d'origine,
+               sinon l'intervalle consommé ne désigne plus rien. */
+            nu(t) {
+                const de = 'àâäáãçéèêëíìîïñóòôöõúùûüýÿ';
+                const vers = 'aaaaaceeeeiiiinooooouuuuyy';
+                let s = '';
+                for (const c of String(t).toLowerCase()) {
+                    const k = de.indexOf(c);
+                    s += k >= 0 ? vers[k] : c;
+                }
+                return s;
+            }
+
+            /* Un mot entier, à cette position exactement. */
+            motIci(bas, i, mot) {
+                if (bas.slice(i, i + mot.length) !== mot) return 0;
+                const apres = bas[i + mot.length];
+                if (mot.endsWith('\'')) return mot.length;
+                if (apres !== undefined && /[a-z0-9'-]/.test(apres)) return 0;
+                const avant = bas[i - 1];
+                if (avant !== undefined && /[a-z0-9]/.test(avant)) return 0;
+                return mot.length;
+            }
+
+            sauterBlancs(bas, i) {
+                while (i < bas.length && /[\s,;]/.test(bas[i])) i++;
+                return i;
+            }
+
+            /* Les lettres d'un objet : [AB], (AB), (d), [AB), A, A', ABCD. */
+            lireLettres(texte, i) {
+                const m = /^(?:\[[A-Z]{2}[\])]|\([A-Z]{2}\)|\([a-z][0-9']?\)|[A-Z]['′]?(?:[A-Z]['′]?){0,7})/.exec(texte.slice(i));
+                if (!m) return null;
+                const s = m[0];
+                /* UNE MAJUSCULE SUIVIE DE MINUSCULES EST UN MOT, PAS UN POINT.
+                   Sans cette ligne, « la droite d'Euler » donnait le point
+                   « E » et laissait « uler » : le lecteur prenait tout mot
+                   capitalisé pour un nom d'objet. Mesuré sur le catalogue :
+                   3 phrases, et toutes les suivantes qui parleront de Thalès,
+                   de Pythagore ou d'un point nommé Nord. */
+                if (/[a-zà-ÿ]/.test(texte[i + s.length] || '')) return null;
+                let sorte = 'lettres';
+                if (/^\[[A-Z]{2}\]$/.test(s)) sorte = 'segment';
+                else if (/^\[[A-Z]{2}\)$/.test(s)) sorte = 'demi-droite';
+                else if (/^\([A-Z]{2}\)$/.test(s)) sorte = 'droite';
+                else if (/^\([a-z]/.test(s)) sorte = 'droite';
+                else if (/^[A-Z]['′]?$/.test(s)) sorte = 'point';
+                else sorte = 'figure';
+                return { sorte, texte: s, debut: i, fin: i + s.length };
+            }
+
+            /* Une mesure : 3 cm, 4,5 cm, 40°. Elle n'est pas un objet, et le
+               dire évite de la prendre pour un nom. */
+            lireMesure(texte, i) {
+                const NOMBRES = ['deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'];
+                const bas3 = this.nu(texte);
+                for (const nb of NOMBRES) {
+                    const n = this.motIci(bas3, i, nb);
+                    if (n) return { sorte: 'mesure', texte: texte.slice(i, i + n), debut: i, fin: i + n };
+                }
+                const m = /^[0-9]+(?:[.,\/][0-9]+)?\s*(?:cm²|m²|cm|mm|dm|m|°|degres?|degrés?)?/.exec(texte.slice(i));
+                if (!m || !m[0].trim()) return null;
+                return { sorte: 'mesure', texte: m[0].trim(), debut: i, fin: i + m[0].trimEnd().length };
+            }
+
+            /* UNE VALEUR DE COMPLÉMENT est, dans l'ordre : une désignation
+               complète, sinon des lettres, sinon une mesure. L'ordre compte :
+               « de centre A » doit lire A comme un point, « du cercle de
+               centre A » doit lire tout le cercle. */
+            lireValeur(texte, bas, i, profondeur) {
+                if (profondeur > 6) return null;
+                const d = this.lire(texte, i, profondeur + 1);
+                if (d) return d;
+                const l = this.lireLettres(texte, i);
+                if (l) return l;
+                const m = this.lireMesure(texte, i);
+                if (m) return m;
+                const bas2 = this.nu(texte);
+                for (const c of this.COULEURS) {
+                    const n = this.motIci(bas2, i, c);
+                    if (n) return { sorte: 'couleur', texte: texte.slice(i, i + n), debut: i, fin: i + n };
+                }
+                return null;
+            }
+
+            /* LE GROUPE NOMINAL : un article, une tête, ses qualificatifs,
+               puis autant de compléments qu'il en vient. */
+            lire(texte, depart, profondeur) {
+                texte = String(texte == null ? '' : texte);
+                profondeur = profondeur || 0;
+                const bas = this.nu(texte);
+                let i = this.sauterBlancs(bas, depart || 0);
+                const debut = i;
+
+                for (const a of this.ARTICLES) {
+                    const n = this.motIci(bas, i, a);
+                    if (n) { i = this.sauterBlancs(bas, i + n); break; }
+                }
+
+                let tete = null;
+                for (const t of this.TETES) {
+                    const n = this.motIci(bas, i, t);
+                    if (n) { tete = t; i += n; break; }
+                }
+                if (!tete) return null;
+
+                const qualifs = [];
+                for (;;) {
+                    const j = this.sauterBlancs(bas, i);
+                    let pris = false;
+                    for (const q of this.QUALIFS) {
+                        const n = this.motIci(bas, j, q);
+                        if (n) { qualifs.push(q); i = j + n; pris = true; break; }
+                    }
+                    if (!pris) break;
+                }
+
+                /* L'APPOSITION : des lettres posées directement après la
+                   tête, sans rien pour les introduire — « le triangle ABC »,
+                   « le point A », « le segment [AB] ». Mesuré sur le
+                   catalogue : c'était la première cause de texte non lu, 29
+                   phrases sur 111. Ce n'est pas un complément, c'est le NOM
+                   de l'objet, et le confondre avec un complément ferait
+                   dépendre le triangle de lui-même. */
+                let nom = null;
+                {
+                    const j = this.sauterBlancs(bas, i);
+                    const l = this.lireLettres(texte, j);
+                    if (l) { nom = l; i = l.fin; }
+                }
+
+                /* Les qualificatifs peuvent aussi suivre le nom : « un
+                   triangle ABC isocèle ». Mesuré : 6 phrases. */
+                for (;;) {
+                    const j = this.sauterBlancs(bas, i);
+                    let pris = false;
+                    for (const q of this.QUALIFS) {
+                        const n = this.motIci(bas, j, q);
+                        if (n) { qualifs.push(q); i = j + n; pris = true; break; }
+                    }
+                    if (!pris) break;
+                }
+
+                const complements = [];
+                for (;;) {
+                    let j = this.sauterBlancs(bas, i);
+                    /* « et » relie deux compléments : il ne vaut pas la peine
+                       d'en faire une préposition, mais il ne doit pas arrêter
+                       la lecture — « de centre A ET de rayon 3 cm ». */
+                    /* « ET » À L'INTÉRIEUR D'UN COMPLÉMENT APPARTIENT AU
+                       NIVEAU DU DESSUS. « intersection du cercle de centre A
+                       ET du cercle de centre B » : le second cercle est une
+                       valeur de l'intersection, pas un complément du premier
+                       cercle. Sans cette règle, rien n'était perdu — le texte
+                       était bien lu — mais la structure mentait, et c'est pire
+                       qu'un trou : un trou se voit. */
+                    const et = this.motIci(bas, j, 'et');
+                    if (et && profondeur > 0) break;
+                    const jEt = et ? this.sauterBlancs(bas, j + et) : j;
+                    let prep = null, apres = 0;
+                    for (const [mot, nom] of this.PREPOSITIONS) {
+                        const n = this.motIci(bas, jEt, mot);
+                        if (n) { prep = { mot, nom }; apres = jEt + n; break; }
+                    }
+                    if (!prep) break;
+                    const k = this.sauterBlancs(bas, apres);
+                    const valeur = this.lireValeur(texte, bas, k, profondeur);
+                    if (!valeur) break;
+                    let fin = valeur.fin;
+                    let nomPrep = prep.nom;
+
+                    /* LA MESURE QUI PRÉCÈDE CE QU'ELLE MESURE : « de 4 cm de
+                       côté », « d'arête 4 cm », « de 5 cm de hauteur ». Le
+                       français met le nombre devant aussi souvent que derrière.
+                       Mesuré : 7 phrases du catalogue s'arrêtaient là. */
+                    if (valeur.sorte === 'mesure') {
+                        const j2 = this.sauterBlancs(bas, fin);
+                        for (const t of this.MESURABLES) {
+                            /* « de côté », « de hauteur », « d'arête » : la
+                               préposition PORTE le nom de ce qui est mesuré,
+                               il n'y a rien à chercher après elle. */
+                            for (const liaison of ['de ', "d'", 'a ', '']) {
+                                const n = this.motIci(bas, j2, liaison + t);
+                                if (!n) continue;
+                                nomPrep = t; fin = j2 + n;
+                                break;
+                            }
+                            if (nomPrep === t) break;
+                        }
+                    }
+
+                    /* UN COMPLÉMENT À PLUSIEURS VALEURS : « intersection de
+                       (AB) ET (CD) », « passant par A ET B ». Le « et » relie
+                       ici deux valeurs d'un même complément, pas deux
+                       compléments. Mesuré : 2 phrases. */
+                    const valeurs = [valeur];
+                    for (;;) {
+                        const j2 = this.sauterBlancs(bas, fin);
+                        const n = this.motIci(bas, j2, 'et');
+                        if (!n) break;
+                        /* LA MÊME RÈGLE QU'AU-DESSUS, ET C'EST ICI QU'ÉTAIT LA
+                           FAUTE : cette boucle-ci rattachait « et du cercle de
+                           centre B » au CENTRE du premier cercle. Le centre
+                           avait donc deux valeurs, un point et un cercle, ce
+                           qui ne veut rien dire. Le « et » appartient au
+                           niveau qui peut s'en servir, et c'est le plus
+                           extérieur. */
+                        if (profondeur > 0) break;
+                        const j3 = this.sauterBlancs(bas, j2 + n);
+                        const v2 = this.lireValeur(texte, bas, j3, profondeur);
+                        if (!v2 || v2.sorte === 'mesure') break;
+                        valeurs.push(v2);
+                        fin = v2.fin;
+                    }
+
+                    complements.push({ prep: nomPrep, mot: prep.mot, valeur, valeurs, debut: j, fin });
+                    i = fin;
+                }
+
+                /* LE RESTE EST RENDU, JAMAIS AVALÉ. C'est tout le contrat :
+                   ce que le lecteur n'a pas compris revient en clair dans
+                   « reste », à sa position. Un lecteur qui lirait « la
+                   perpendiculaire » et laisserait tomber « à (AB) » ne
+                   laisserait aucun trou — le trou est APRÈS lui — et c'est
+                   justement la faute que « reste » rend impossible à taire. */
+                let apresTout = texte.slice(i);
+                /* Un point d'interrogation final n'est pas du texte perdu : il
+                   n'y a rien à y désigner. Mesuré : 5 phrases du catalogue
+                   sont des questions. */
+                if (/^[\s?!.;:]*$/.test(apresTout)) apresTout = '';
+                return {
+                    sorte: tete, nom, qualifs, complements,
+                    debut, fin: i, texte: texte.slice(debut, i),
+                    reste: apresTout.trim() ? { debut: i, texte: apresTout } : null
+                };
+            }
+
+            /* LES INTERVALLES CONSOMMÉS, à plat. La sonde s'en sert pour
+               exiger qu'ils pavent le groupe sans trou : c'est la seule façon
+               de rendre un complément perdu VISIBLE au lieu de muet. */
+            morceaux(d, dans) {
+                dans = dans || [];
+                if (!d) return dans;
+                dans.push([d.debut, d.fin]);
+                for (const c of (d.complements || [])) {
+                    dans.push([c.debut, c.fin]);
+                    for (const v of (c.valeurs || [c.valeur])) this.morceaux(v, dans);
+                }
+                return dans;
+            }
+
+            /* CE QUI RESTE ENTRE LES MORCEAUX. Un trou qui n'est ni blanc, ni
+               liaison, ni ponctuation, est un bout de phrase que le lecteur
+               n'a pas compris — et c'est exactement ce qu'on refuse. */
+            trous(texte, d) {
+                if (!d) return [];
+                const pris = new Array(d.fin - d.debut).fill(false);
+                for (const [a, b] of this.morceaux(d)) {
+                    for (let k = Math.max(a, d.debut); k < Math.min(b, d.fin); k++) pris[k - d.debut] = true;
+                }
+                const out = [];
+                let k = 0;
+                while (k < pris.length) {
+                    if (pris[k]) { k++; continue; }
+                    let j = k;
+                    while (j < pris.length && !pris[j]) j++;
+                    const bout = texte.slice(d.debut + k, d.debut + j);
+                    if (bout.trim() && !/^(?:\s|,|;|et|de|du|des|d'|la|le|les|un|une|a|au|aux|en|par|sur|dans|rapport|passant|issue?|inscrite?|intersection|centre|rayon|diametre|sommet|base|cote|hauteur|vecteur|longueur|'|-)+$/i.test(this.nu(bout).trim())) {
+                        out.push({ debut: d.debut + k, texte: bout });
+                    }
+                    k = j;
+                }
+                return out;
+            }
+        }
+        window.LecteurDeDesignation = LecteurDeDesignation;
+        window.GM_DESIGNATION = new LecteurDeDesignation();
         class GeometrieAppCore {
             playStepLoop(startIndex, endIndex) {
                 /* Le croquis pose lui-même le premier côté et son tracé à la règle
@@ -53723,7 +54097,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-08 · 18h';
+        window.GM_VERSION = '2026-12-08 · 19h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quarante entrées à ce jour, et presque autant de
+Cent quarante et une entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -6066,3 +6066,94 @@ machinerie qui survit à son bouton, en moins visible.
 **Sabotages mesurés : 2 rouges en retirant la relecture de `geoToolStyle`, 1
 en écrivant une couleur de vignette en dur, 1 en passant les habillages à deux
 colonnes.**
+
+---
+
+### 141. La grammaire, premiere pierre : ce qui n'est pas lu doit etre rendu
+
+> *« J'aimerais bien faire la grammaire, ce serait vraiment cohérent. »*
+
+**CE QUI EST EN PLACE AUJOURD'HUI.** Chaque tournure que le logiciel comprend
+est relue par son propre motif : `cslLirePhrase` compte **113 expressions
+régulières**. Ajouter une tournure, c'est ajouter un motif ; en oublier une,
+c'est un silence. Mesuré : *« Trace la perpendiculaire **a** (AB) »* — le
+« à » sans accent — ne faisait **rien du tout**, et sans message, parce
+qu'aucun des 113 ne prévoyait ce « a » nu.
+
+**CE QUE LA BRIQUE EST.** Un lecteur de **groupe nominal** : une tête, son
+nom, ses qualificatifs, et ses compléments, chacun introduit par une
+préposition et valant des lettres, une mesure, une couleur, ou **une autre
+désignation**. « le cercle de centre A et de rayon 3 cm » donne une tête
+`cercle` et deux compléments nommés. « a (AB) » et « à (AB) » donnent, eux,
+**exactement la même lecture** — c'est tout l'intérêt : une seule règle là où
+il fallait deux motifs.
+
+**CE QU'ELLE N'EST PAS : BRANCHÉE.** Cinq mentions dans `index.html`, les cinq
+siennes. Rien ne l'appelle. C'est la seule façon honnête de poser une pierre
+sous 232 réponses qui marchent déjà, et la sonde l'**exige** : un appel ajouté
+depuis l'application donne 2 rouges.
+
+**CE QU'ELLE EST INTERDITE DE FAIRE : SE TAIRE.** Deux invariants, exigés
+exactement. Aucun **trou** dans le groupe : les intervalles consommés doivent
+le PAVER. Et aucun **silence** à la fin : ce que le lecteur n'a pas compris
+revient dans `reste`, à sa position, et `texte + reste` doit redonner la
+tranche d'origine caractère pour caractère. C'est le second qui compte, et
+c'est celui que j'ai failli oublier : un lecteur qui lirait « la
+perpendiculaire » et laisserait tomber « à (AB) » ne laisserait **aucun
+trou** — le trou serait APRÈS lui.
+
+**J'AVAIS ANNONCÉ 58 PHRASES. IL Y EN A 154.** C'est la première chose que la
+mesure a corrigée, avant la première ligne de code gardée. Sur les 232 phrases
+du catalogue, **154** portent un groupe nominal lisible et **36** en imbriquent
+un autre. Les comptes sont inscrits dans la sonde comme des **planchers** et
+non des égalités : exiger 154 exactement la rendrait rouge le jour où l'on
+ajoute une phrase, et une sonde qu'il faut réparer à chaque ajout finit par
+être désarmée.
+
+**CE QUE LA MESURE A TROUVÉ, ÉTAPE PAR ÉTAPE.** Les queues de phrase non lues
+sont passées de **111 à 48**, et chaque palier était un défaut nommé :
+
+| ce qui manquait | queues restantes |
+|---|---|
+| départ | 111 |
+| le nom posé après la tête — « triangle **ABC** » | 79 |
+| la mesure avant ce qu'elle mesure — « de 4 cm **de côté** » | 74 |
+| les lettres jusqu'à huit (ABCDEF), les prépositions qui manquaient | 58 |
+| les transformations, cm², la ponctuation finale | 48 |
+
+Ce qui reste est **nommé et non caché** : les propositions de contrainte
+(« tel que AB = 5 cm », « dont les angles mesurent… »), la coordination de
+deux groupes (« et ses diagonales »), les objets à nom propre (« la droite
+d'Euler »). Chacune revient entière dans `reste`. Une brique qui rend ce
+qu'elle n'a pas compris peut être posée sans danger ; une brique qui l'avale
+ne peut pas.
+
+**DEUX DÉFAUTS DE STRUCTURE QUE LE TEXTE NE MONTRAIT PAS.** Le pire genre :
+pas un caractère ne manquait, et la lecture était fausse.
+
+Le premier : *« l'intersection du cercle de centre A **et** du cercle de centre
+B »* rattachait le second cercle au **centre** du premier. Le centre avait donc
+deux valeurs, un point et un cercle, ce qui ne veut rien dire. Le « et »
+appartient au niveau qui peut s'en servir, et c'est le plus extérieur. Et quand
+j'ai posé cette règle, je l'ai posée **au mauvais endroit** : la faute était
+dans la boucle des valeurs multiples que je venais d'écrire, pas dans celle que
+je surveillais.
+
+Le second : *« la droite d'Euler »* donnait le point **« E »** et laissait
+« uler ». Le lecteur prenait **tout mot capitalisé** pour un nom d'objet — il
+aurait fait de même avec Thalès, Pythagore, ou un point nommé Nord.
+
+**ET LA SONDE M'A CORRIGÉE DEUX FOIS.** Elle **plantait** au lieu d'échouer,
+en lisant un `app.objects` qui n'existe pas — la collection s'appelle
+`entities` : une sonde doit échouer, pas planter. Et son assertion sur
+« d'Euler » **ne pouvait pas attraper la faute pour laquelle je l'avais
+écrite** : je demandais que le NOM ne soit pas « E », or le « E » tombait dans
+un COMPLÉMENT. Le sabotage l'a montré en ne donnant qu'un rouge, et pas celui
+que j'attendais. Elle ramasse maintenant toutes les lettres lues, nom et
+compléments ensemble, et le même sabotage en donne trois.
+
+**Sabotages mesurés : 3 rouges en mettant `reste` à null, 2 en retirant la
+règle du « et » au-delà de la profondeur 0, 3 en retirant la garde « une
+majuscule suivie de minuscules est un mot », 2 en ajoutant un appel au lecteur
+dans l'application. J'avais annoncé 2 / 1 / 1 / 1 : trois des quatre étaient
+faux.**
