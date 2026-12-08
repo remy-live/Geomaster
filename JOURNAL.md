@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent trente-cinq entrées à ce jour, et presque autant de
+Cent trente-six entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -5508,3 +5508,153 @@ c'est voulu : elles ne témoignent d'aucun défaut, elles empêchent le remède 
 déborder.
 
 Contre la version d'avant : **dix rouges**, sans planter.
+
+### 136. La faute de frappe qui passait en silence — et la réécriture abandonnée
+
+> *« Il faut juste corriger l'élève et marquer l'accent en soulignant son mot
+> erroné, ne pas être bloquant. »*
+
+**UNE CAMPAGNE, PAS UNE IDÉE.** On a glissé une faute de frappe — deux lettres
+voisines échangées — dans le mot le plus long de chacune des 232 phrases du
+catalogue, puis comparé la réponse fautive à la réponse correcte, mesurée juste
+avant sur la même feuille. Sur 205 phrases mutables :
+
+    85 comprises et la faute annoncée
+    55 comprises EN SILENCE
+    61 répondant « oui » EN TRAÇANT AUTRE CHOSE, sans un mot
+     8 refusées proprement
+
+    « Trace la tangnete au cercle en A »           → Cercle de centre E
+    « Trace le cerlce de centre A de rayon [AC] »  → Segment [AC]
+    « Trace une spiarle du carré »                 → Carré ABCD
+    « Trace la bissectricce de l'angle BAC »       → Angle BAC marqué
+
+**ET AUCUNE SONDE NE POUVAIT LES VOIR.** Le catalogue ne contient que des
+phrases JUSTES : 232 phrases rejouées fidèlement, et pas une faute de frappe.
+C'est son angle mort, et il faut le dire franchement — c'est la première fois
+que quelque chose teste ici l'entrée FAUSSE à grande échelle, alors qu'un enfant
+de onze ans tape vite. Le catalogue vérifie que les bonnes phrases donnent les
+bonnes réponses ; il lui manquait de vérifier que les mauvaises ne donnent pas
+de fausses bonnes réponses.
+
+**LA CAUSE ÉTAIT CLAIRE : L'ORTHOGRAPHE N'ÉTAIT QU'UN REPÊCHAGE.** Elle savait
+pourtant lire « cerlce » — mesurée seule, elle donne « cercle » du premier coup.
+Mais `executerConsigneSimple` lisait la phrase et ne la consultait que si la
+lecture avait ÉCHOUÉ. Or une phrase fautive échoue rarement : **elle réussit
+autrement.** Le mot inconnu était jeté, une règle plus générale ramassait les
+miettes — il restait « [AC] », donc un segment, donc « oui ».
+
+**J'AI DONC PORTÉ LA CORRECTION AVANT LA LECTURE. ET J'AI EU TORT.**
+
+C'est la partie de cette entrée qui mérite d'être lue. La correction avant
+lecture marchait, et spectaculairement : 61 dérives → 0, les accents annoncés,
+« Trace un carre de 4 cm » répondant enfin « **Carré** DEFG » au lieu
+d'enseigner « carre » à un élève de sixième, et « une rosace à 8 pétlaes »
+traçant huit pétales au lieu de six. Il a fallu trois passes pour y arriver —
+la correction remontée jusqu'au point d'entrée parce que la demande de méthode
+se lit plus haut, le repli sur la phrase brute retiré parce qu'il rouvrait le
+trou, le seuil du vocabulaire passé de six lettres à cinq parce que ni « carré »
+ni « unité » n'y étaient. Les 232 phrases du catalogue rendaient exactement les
+mêmes réponses qu'avant.
+
+**Puis la suite a rougi quatre fois, et chaque rouge disait la même chose.**
+
+    « Trace les triangles GHI et JHK »   → un seul triangle   (probe-batman)
+    « de diagonale AC = 6 cm »           → la commande des diagonales
+    « Montre moi comment on trace… »     → plus d'instruments (probe-patrons)
+    « Hachure le triangle ABC »          → plus de hachures   (probe-enonce-long)
+
+Quatre mots que le **logiciel** connaît et que le **catalogue** n'emploie pas.
+« triangles » est à une lettre de « triangle », « diagonale » de
+« diagonales », « Montre » de « montrer », « Hachure » de « hachuré » — et
+chaque fois la devinette était fausse.
+
+**LA CAUSE EST STRUCTURELLE, ET C'EST LA LEÇON : LE VOCABULAIRE FAIT 189 MOTS.**
+C'est la liste des mots du catalogue, et je m'en servais comme d'un dictionnaire
+du français. Tout mot que les règles comprennent sans que le catalogue l'écrive
+est une mine. J'ai posé deux garde-fous — un accord n'est pas une faute de
+frappe (quand l'un des mots est le commencement de l'autre, ce qui les sépare
+est une terminaison), et une liste de mots qu'on ne réécrit pas, mesurée sur
+cent mots courants. Les quatre rouges sont passés au vert. Mais le raisonnement
+ne tenait plus : **deviner sur 189 mots, puis AGIR sur la devinette, c'est se
+tromper sur les phrases qui marchaient déjà.** Et un élève à qui l'on casse une
+phrase juste est plus mal servi qu'un élève à qui l'on trace une figure fausse
+en le prévenant.
+
+**J'ai donc tout défait.** `executerConsigneSimple` est revenue, mot pour mot, à
+ce qu'elle était.
+
+**CE QUI EST LIVRÉ : ON DIT, ON NE RÉÉCRIT PAS.** La lecture est inchangée,
+repêchage compris — le seul endroit où réécrire est sans danger, puisque la
+phrase vient d'échouer. Une seule chose est ajoutée : la phrase une fois lue, le
+logiciel nomme ce qu'il n'a pas reconnu.
+
+    « carre »       → « carre » s'écrit « carré »
+    « pétlaes »     → je n'ai pas reconnu « pétlaes » — vouliez-vous dire « pétales » ?
+    « zoubida »     → je n'ai pas reconnu « zoubida »
+
+Le mot proche est **proposé en question, pas appliqué en réponse** : c'est la
+différence entre enseigner et deviner. Et rien ne bloque, jamais — « zoubida »
+trace le segment lisible et nomme le mot perdu.
+
+    dérives MUETTES        61 → 0
+    annonces               85 → 196
+    tolérances muettes     55 → 5
+
+**CE QUE CELA NE FAIT PAS, ET LA SONDE L'ÉCRIT AU LIEU DE LE CACHER.** La rosace
+garde ses six pétales et la réponse porte encore « Carre DEFG ». On prévient, on
+ne répare pas. Réparer demanderait de **connaître** le mot au lieu de le
+deviner : un vocabulaire qui ne vienne plus du seul catalogue. Deux sections de
+`probe-fautes-orthographe.js` tiennent ces deux limites à l'endroit, pour qu'on
+sache ce qu'on gagnera le jour où on les lèvera.
+
+**LE MOT FAUTIF EST SOULIGNÉ — ET LA CORRECTION NON.** Souligner le bon mot
+désignerait la bonne orthographe comme l'erreur, soit exactement le contraire de
+ce qu'on veut apprendre : ne sont pas soulignés les mots qu'introduisent la
+flèche, « s'écrit » ou « vouliez-vous dire ». La vague rouge est le signe que
+tous les enfants connaissent déjà ; on ne leur apprend pas un code de plus. Posé
+dans les **deux** affichages — réponse éclair et bulle d'une consigne faite —,
+parce qu'ils sont écrits à deux endroits et qu'un seul corrigé ne se verrait
+pas. Tout en `textContent` : ce texte contient ce que l'élève a tapé, il n'ira
+jamais dans un `innerHTML`.
+
+**ET LA GARDE COMPTE AUTANT QUE LE REMÈDE.** Les autres astuces citent aussi
+entre guillemets — *« un point se note par une MAJUSCULE — « Place le point
+A » »*. Cette citation est JUSTE, et la souligner ferait d'un modèle une faute.
+
+**NE RIEN REPROCHER À QUI N'A PAS FAUTÉ : TROIS CAMPAGNES, PAS UNE INTUITION.**
+Le vocabulaire ignore le français ordinaire, donc sans garde le logiciel
+accuserait à tort. Mesuré, puis corrigé, puis remesuré :
+
+    40 phrases d'élève avec adverbes   → 5 signalés à tort, 0 après la liste
+    100 mots du français ordinaire     → 4 signalés à tort, 0 après la liste
+    46 impératifs de géométrie         → 6 signalés à tort, 0 après la liste
+
+Les six impératifs méritent une mention : le catalogue ne connaît que le
+participe, si bien que *« Hachure le triangle ABC »* s'entendait répondre
+« « Hachure » s'écrit « Hachuré » » — un reproche faux, sur une phrase juste. Et
+« coupe » est dans une phrase de géométrie sur deux.
+
+**LE SEUIL DU VOCABULAIRE PASSE DE SIX LETTRES À CINQ, SCIEMMENT.** À six, ni
+« unité » ni « carré » n'y étaient, donc ni l'un ni l'autre ne pouvait être
+annoncé. Ce qui protège n'est plus la longueur du mot mais la liste des mots
+qu'on ne touche pas — et elle se mesure, elle ne se devine pas.
+
+**LES DEUX TRIPWIRES DE `probe-orthographe` ONT ÉTÉ TENUS, PAS CONTOURNÉS.** Sa
+limite disait : *« Place le mileu I de [AB] » pose un POINT I, sans faire le
+milieu. La sonde fixe ce comportement pour qu'on sache ce qu'on change le jour
+où on le changera. »* Le comportement n'a pas changé — et c'est maintenant un
+choix, pas un oubli. Ce qui a changé est qu'il parle : *« je n'ai pas reconnu
+“mileu” — vouliez-vous dire “milieu” ? »*. J'avais d'abord récrit cette
+assertion pour qu'elle exige le milieu ; c'était vrai de la version que j'ai
+abandonnée, et il a fallu la remettre à l'endroit. Changer une attente pour
+qu'elle colle au comportement du jour est la façon la plus propre de se mentir
+à soi-même.
+
+Contre la version d'avant : **douze rouges** pour la sonde neuve, **deux** pour
+celle de l'orthographe, sans planter.
+
+**CE QUI RESTE, ET QUI DEMANDE LA GRAMMAIRE.** *« Trace la perpendiculaire a
+(AB) »* passe toujours en silence : « a » fait une lettre, aucun seuil ne
+l'attrape, et distinguer le « a » du verbe avoir du « à » de la préposition
+demande de savoir ce qu'est un complément.

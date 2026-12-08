@@ -19085,7 +19085,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (r.astuce) {
                     const n = document.createElement('span');
                     n.className = 'ce-note';
-                    n.textContent = '✎ ' + r.astuce;
+                    n.append(document.createTextNode('✎ '), this.cslAstuceDecoree(r.astuce));
                     boite.appendChild(n);
                 }
             }
@@ -39558,7 +39558,64 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     .replace(/^prolonger\b/i, 'Prolonge');
                 return reste;
             }
+            /* DIRE LES FAUTES, SANS RÉÉCRIRE LA PHRASE.
+
+               « Il faut juste corriger l'élève et marquer l'accent en soulignant
+               son mot erroné, ne pas être bloquant. »
+
+               CE QUI A DÉCLENCHÉ CECI EST UNE CAMPAGNE. Une faute de frappe —
+               deux lettres voisines échangées — glissée dans le mot le plus long
+               de chacune des 232 phrases du catalogue : 61 fois sur 205, le
+               logiciel répondait « oui » EN TRAÇANT AUTRE CHOSE, et sans un mot.
+               « Trace la tangnete au cercle en A » donnait un cercle, « le
+               cerlce de centre A de rayon [AC] » un segment, « une spiarle du
+               carré » un carré. Le mot inconnu était jeté, une règle plus
+               générale ramassait les miettes, et l'enfant repartait avec une
+               figure qu'il n'avait pas demandée et un « oui » pour la croire.
+
+               J'AI D'ABORD VOULU RÉÉCRIRE LA PHRASE, ET C'ÉTAIT UNE ERREUR. La
+               correction existe et elle est bonne : elle lit « cerlce » →
+               « cercle » du premier coup. La porter AVANT la lecture ramenait
+               bien les 61 dérives à zéro — mais la suite a rougi quatre fois, et
+               chaque rouge disait la même chose. « Trace les triangles GHI et
+               JHK » ne traçait plus qu'UN triangle ; « de diagonale AC = 6 cm »
+               se lisait comme la commande des diagonales ; « Montre moi comment »
+               ne sortait plus les instruments ; « Hachure le triangle ABC » ne
+               hachurait plus. Quatre mots que le LOGICIEL connaît — et que le
+               CATALOGUE n'emploie pas.
+
+               LA CAUSE EST LÀ, ET ELLE EST STRUCTURELLE : le vocabulaire fait
+               189 mots. C'est la liste des mots du catalogue, et je m'en servais
+               comme d'un dictionnaire du français. Tout mot que les règles
+               comprennent sans que le catalogue l'écrive est une mine. Deviner
+               sur une telle base, puis AGIR sur la devinette, c'est se tromper
+               sur les phrases qui marchaient déjà — et un élève à qui l'on casse
+               une phrase juste est plus mal servi qu'un élève à qui l'on trace
+               une figure fausse en le prévenant.
+
+               D'OÙ CETTE FORME. On ne touche pas à la lecture : elle reste
+               exactement ce qu'elle était, repêchage d'orthographe compris, le
+               seul endroit où réécrire est sans danger puisque la phrase vient
+               d'échouer. On AJOUTE une chose, et une seule : la phrase une fois
+               lue, on dit les mots qu'on n'a pas reconnus et les accents qui
+               manquent. Les 61 dérives silencieuses deviennent 61 dérives
+               ANNONCÉES — la figure peut rester fausse, mais plus jamais sans un
+               mot.
+
+               CE QUE CELA NE FAIT PAS, ET IL FAUT L'ÉCRIRE ICI. « Trace une
+               rosace à 8 pétlaes » trace toujours SIX pétales : on prévient, on
+               ne répare pas. Réparer demanderait de CONNAÎTRE le mot au lieu de
+               le deviner — c'est-à-dire un vocabulaire qui ne vienne plus du
+               seul catalogue, et le lecteur de désignations dont il est question
+               ailleurs. C'est le travail d'après, pas celui-ci. */
             executerConsigne(phrase) {
+                /* Une seule annonce, la plus extérieure : les appels récursifs
+                   d'en dessous liraient les mêmes mots deux fois. */
+                if (!this._cslRelecture) {
+                    this._cslRelecture = true;
+                    try { return this.cslDireFautes(this.executerConsigne(phrase), phrase); }
+                    finally { this._cslRelecture = false; }
+                }
                 const methode = this.cslDemandeDeMethode(this.cslNettoyer(phrase));
                 if (methode !== null) {
                     const memo = this._cslDetailleForce;
@@ -39709,7 +39766,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         .split(/[^a-zà-öø-ÿ-]+/)
                         .forEach(m => {
                             const mot = m.replace(/^-+|-+$/g, '');
-                            if (mot.length >= 6) vus.add(mot);
+                            if (mot.length >= 5) vus.add(mot);
                         });
                 });
                 this._cslVoc = [...vus].map(m => ({ mot: m, nu: this.cslSansAccent(m) }));
@@ -39719,29 +39776,131 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                changé si le mot est déjà connu, s'il est tout en majuscules (c'est
                un groupe de points : ABCDEFGHI), ou si PLUSIEURS mots du
                vocabulaire sont à une faute de lui — dans le doute, on se taît. */
+            /* LE MOT DU VOCABULAIRE QUI CORRESPOND — PLURIEL COMPRIS — OU RIEN.
+
+               Attrapé par la suite, et c'est tout l'intérêt du sabotage : «
+               Trace les triangles GHI et JHK » ne traçait plus qu'UN triangle.
+               « triangles » n'est pas dans le vocabulaire — aucune phrase du
+               catalogue ne l'emploie — et il est à une lettre de « triangle » :
+               le pluriel était donc « corrigé » en singulier, et la phrase ne
+               demandait plus qu'une figure. Une sur-correction, exactement le
+               risque que la lecture corrigée sans repli rend sans recours.
+
+               Un pluriel n'est pas une faute de frappe. On reconnaît donc le mot
+               avec son s (ou son x) final, et s'il faut corriger un accent on le
+               corrige EN GARDANT le pluriel : « mediatrices » devient
+               « médiatrices », pas « médiatrice ». */
+            cslMotDuVocabulaire(nu) {
+                const voc = this.cslVocabulaire();
+                const exact = voc.find(v => v.nu === nu);
+                if (exact) return exact.mot;
+                /* Les terminaisons d'accord, retirées une puis deux : « hachurées »
+                   → « hachurée » → « hachuré ». Le mot juste est reconstruit AVEC
+                   son accord, sinon corriger un accent changerait le nombre. */
+                for (const n of [1, 2]) {
+                    if (nu.length <= n + 3) break;
+                    const fin = nu.slice(-n);
+                    if (!/^(?:s|x|e|es)$/.test(fin)) continue;
+                    const base = voc.find(v => v.nu === nu.slice(0, -n));
+                    if (base) return base.mot + fin;
+                }
+                /* ET DANS L'AUTRE SENS : le catalogue dit « diagonales », l'élève
+                   écrit « diagonale ». Le mot juste se reconstruit en retirant du
+                   mot du vocabulaire la terminaison qu'on vient d'ajouter, pour
+                   qu'un accent se corrige sans changer le nombre. */
+                for (const fin of ['s', 'x', 'e', 'es']) {
+                    const plus = voc.find(v => v.nu === nu + fin);
+                    if (plus) return plus.mot.slice(0, plus.mot.length - fin.length);
+                }
+                return null;
+            }
             cslOrthographe(t) {
                 const voc = this.cslVocabulaire();
                 if (!voc.length) return { texte: String(t || ''), fautes: [] };
                 const fautes = [];
-                const texte = String(t || '').replace(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ-]{5,}/g, (mot) => {
+                const texte = String(t || '').replace(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ-]{4,}/g, (mot) => {
                     if (mot === mot.toUpperCase()) return mot;
                     const bas = mot.toLowerCase();
                     const nu = this.cslSansAccent(bas);
-                    const connu = voc.find(v => v.nu === nu);
-                    if (connu) {
+                    const juste = this.cslMotDuVocabulaire(nu);
+                    if (juste) {
                         /* même mot, accent près : « paralléle » se lit comme
                            « parallèle », mais le reste du logiciel ne reconnaît
                            que l'orthographe du catalogue. */
-                        if (connu.mot === bas) return mot;
-                        fautes.push([mot, connu.mot]);
-                        return this.cslMemeCasse(mot, connu.mot);
+                        if (juste === bas) return mot;
+                        fautes.push([mot, juste]);
+                        return this.cslMemeCasse(mot, juste);
                     }
-                    const proches = voc.filter(v => this.cslUneFaute(nu, v.nu));
+                    /* UN MOT ORDINAIRE NE SE CORRIGE PAS EN MOT DE GÉOMÉTRIE.
+                       Sans cette ligne, un adverbe qui passe à une faute d'un
+                       mot du catalogue serait réécrit — et comme la phrase
+                       corrigée fait désormais foi, sans repli, l'erreur serait
+                       sans recours. */
+                    if (window.GM_MOTS_ORDINAIRES && window.GM_MOTS_ORDINAIRES.has(nu)) return mot;
+                    /* UNE DIFFÉRENCE CONFINÉE À LA FIN DU MOT EST UN ACCORD, PAS
+                       UNE FAUTE DE FRAPPE. Une faute de frappe est presque
+                       toujours À L'INTÉRIEUR du mot — deux lettres échangées,
+                       une lettre fausse, une lettre doublée. Quand l'un des deux
+                       mots est le COMMENCEMENT de l'autre, ce qui les sépare est
+                       une terminaison, et une terminaison se conjugue ou
+                       s'accorde. Trois régressions l'ont appris, toutes
+                       attrapées par la suite : « triangles » → « triangle » ne
+                       traçait plus qu'un triangle, « diagonale » → « diagonales »
+                       faisait lire « de diagonale AC = 6 cm » comme la commande
+                       des diagonales, et « Montre » → « montrer » empêchait
+                       « Montre moi comment » de sortir les instruments. */
+                    const proches = voc.filter(v => this.cslUneFaute(nu, v.nu)
+                        && !v.nu.startsWith(nu) && !nu.startsWith(v.nu));
                     if (proches.length !== 1) return mot;
                     fautes.push([mot, proches[0].mot]);
                     return this.cslMemeCasse(mot, proches[0].mot);
                 });
                 return { texte, fautes };
+            }
+            /* DIRE LES FAUTES APRÈS LA LECTURE — JAMAIS BLOQUER, JAMAIS
+               RÉÉCRIRE. Trois choses se disent, et rien d'autre ne se fait :
+
+               · l'accent ou l'accord qui manque, quand le mot juste est connu :
+                 « carre » s'écrit « carré ». Les règles comprenaient déjà
+                 « carre » — elles comparent sans les accents — mais elles
+                 répondaient « Carre DEFG », et un logiciel de géométrie qui
+                 écrit « carre » l'enseigne.
+               · le mot qu'on n'a pas reconnu mais dont UN SEUL mot du
+                 vocabulaire est à une faute près : « tangnete » → « vouliez-vous
+                 dire tangente ? ». C'est la question, pas la réponse : on ne
+                 refait pas la figure sur une devinette.
+               · le mot qu'on n'a pas reconnu du tout : « zoubida ». On le nomme,
+                 et on trace ce qu'on a compris.
+
+               CE QUI A DÉJÀ ÉTÉ DIT NE SE REDIT PAS : quand la phrase avait
+               échoué, le repêchage d'orthographe a déjà annoncé ce qu'il a lu. */
+            cslDireFautes(r, phrase) {
+                const voc = this.cslVocabulaire();
+                if (!r || !voc.length) return r;
+                const deja = /Orthographe\s*:/.test(r.astuce || '');
+                const dits = [];
+                String(phrase || '').replace(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ-]{4,}/g, (mot) => {
+                    if (mot === mot.toUpperCase()) return mot;
+                    const bas = mot.toLowerCase();
+                    const nu = this.cslSansAccent(bas);
+                    if (window.GM_MOTS_ORDINAIRES && window.GM_MOTS_ORDINAIRES.has(nu)) return mot;
+                    if (deja && new RegExp('«\\s*' + mot + '\\s*»').test(r.astuce)) return mot;
+                    const juste = this.cslMotDuVocabulaire(nu);
+                    if (juste) {
+                        if (juste !== bas) dits.push(`« ${mot} » s'écrit « ${this.cslMemeCasse(mot, juste)} »`);
+                        return mot;
+                    }
+                    const proches = voc.filter(v => this.cslUneFaute(nu, v.nu)
+                        && !v.nu.startsWith(nu) && !nu.startsWith(v.nu));
+                    dits.push(proches.length === 1
+                        ? `je n'ai pas reconnu « ${mot} » — vouliez-vous dire « ${proches[0].mot} » ?`
+                        : `je n'ai pas reconnu « ${mot} »`);
+                    return mot;
+                });
+                if (!dits.length) return r;
+                r.astuce = (r.astuce ? r.astuce + ' ' : '')
+                    + 'Orthographe : ' + dits.join(' ; ') + '.';
+                return r;
             }
             cslMemeCasse(ancien, neuf) {
                 return /^[A-ZÀ-Þ]/.test(ancien)
@@ -48383,10 +48542,61 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                chacune ouverte par son mot — « Formulation : », « Notation : »… On
                les remet une par ligne, le mot en gras : c'est ce mot qui dit de
                quoi on parle. */
+            /* SOULIGNER LE MOT FAUTIF, ET LUI SEUL.
+
+               « Il faut juste corriger l'élève et marquer l'accent en soulignant
+               son mot erroné. » L'astuce d'orthographe a toujours la même forme :
+               « fautif » → « correct », ou « je n'ai pas reconnu « fautif » ».
+               On souligne donc ce qui est entre guillemets, SAUF ce qui suit une
+               flèche — c'est la correction, elle est juste, la souligner
+               désignerait le bon mot comme la faute.
+
+               ET SEULEMENT DANS LES ASTUCES D'ORTHOGRAPHE. Les autres citent
+               aussi entre guillemets — « Notation : on écrit « (d) » » — et y
+               souligner la citation ferait passer la bonne écriture pour une
+               erreur. Le découpage par mot d'ouverture sert donc à deux choses.
+
+               Tout est bâti en textContent, jamais en innerHTML : ce texte
+               contient ce que l'élève a tapé. */
+            cslAstuceMots() { return 'Orthographe|Formulation|Notation|Pr[ée]cision|Vocabulaire|Attention|Impossible'; }
+            cslSoulignerFautes(texte) {
+                const f = document.createDocumentFragment();
+                const re = /«\s*([^»]+?)\s*»/g;
+                let i = 0, m;
+                while ((m = re.exec(texte))) {
+                    f.appendChild(document.createTextNode(texte.slice(i, m.index)));
+                    /* LE MOT JUSTE EST CELUI QU'INTRODUIT LA FLÈCHE, « s'écrit »
+                       OU « vouliez-vous dire » — on ne le souligne pas : ce
+                       serait désigner la bonne orthographe comme l'erreur. */
+                    if (/(?:→|s'écrit|dire)\s*$/.test(texte.slice(0, m.index))) {
+                        f.appendChild(document.createTextNode(m[0]));
+                    } else {
+                        const u = document.createElement('u');
+                        u.className = 'csl-faute';
+                        u.textContent = m[1];
+                        f.append(document.createTextNode('« '), u, document.createTextNode(' »'));
+                    }
+                    i = m.index + m[0].length;
+                }
+                f.appendChild(document.createTextNode(texte.slice(i)));
+                return f;
+            }
+            /* Une astuce entière, découpée par mot d'ouverture : les bouts
+               d'orthographe soulignés, les autres en texte nu. */
+            cslAstuceDecoree(astuce) {
+                const f = document.createDocumentFragment();
+                const mots = this.cslAstuceMots();
+                String(astuce).split(new RegExp(`(?=(?:${mots})\\s*:)`)).forEach(bout => {
+                    if (!bout) return;
+                    f.appendChild(/^Orthographe\s*:/.test(bout.trim())
+                        ? this.cslSoulignerFautes(bout) : document.createTextNode(bout));
+                });
+                return f;
+            }
             bulleConsigne(astuce) {
                 const b = document.createElement('div');
                 b.className = 'csl-bulle';
-                const mots = 'Formulation|Notation|Pr[ée]cision|Vocabulaire|Attention|Impossible';
+                const mots = this.cslAstuceMots();
                 const bouts = String(astuce).split(new RegExp(`(?=(?:${mots})\\s*:)`))
                     .map(x => x.trim()).filter(Boolean);
                 for (const bout of bouts) {
@@ -48395,7 +48605,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     if (m) {
                         const g = document.createElement('b');
                         g.textContent = m[1] + ' — ';
-                        p.append(g, document.createTextNode(bout.slice(m[0].length)));
+                        const reste = bout.slice(m[0].length);
+                        p.append(g, /^Orthographe$/.test(m[1])
+                            ? this.cslSoulignerFautes(reste) : document.createTextNode(reste));
                     } else {
                         p.textContent = bout;
                     }
@@ -52836,7 +53048,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-07 · 18h';
+        window.GM_VERSION = '2026-12-08 · 07h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
@@ -53104,6 +53316,46 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 ],
             },
         ];
+
+        /* LES MOTS QU'ON NE RÉÉCRIT PAS ET QU'ON NE SIGNALE PAS.
+
+           Le vocabulaire du logiciel est fait des mots du catalogue : il ignore
+           donc le français de tous les jours. Cette liste sert deux fois.
+
+           D'ABORD POUR NE RIEN REPROCHER À QUI N'A PAS FAUTÉ. Sans elle,
+           « Trace ensuite la médiatrice » s'entendait répondre « je n'ai pas
+           reconnu ensuite ».
+
+           ENSUITE, ET C'EST LE PLUS IMPORTANT, POUR NE PAS RÉÉCRIRE UN MOT
+           JUSTE. Depuis que la phrase corrigée fait foi sans repli, une
+           sur-correction est sans recours. Mesuré sur cent mots du français
+           ordinaire : quatre étaient réécrits — « partie » → « partir »,
+           « crayon » → « rayon », « monter » → « montrer », « petit » →
+           « petits ». Les voilà.
+
+           Tous ne sont pas sans sens géométrique : « crayon » en a un, et le
+           logiciel en compte dix. Il est ici parce que le catalogue ne l'emploie
+           pas, donc que le vocabulaire ne le connaît pas. Le jour où une phrase
+           du catalogue le dira, il sortira d'ici tout seul.
+
+           Dressée en mesurant, pas devinée : les adverbes viennent du relevé des
+           signalements sur quarante phrases d'élève, les quatre autres de la
+           campagne sur cent mots courants. */
+        window.GM_MOTS_ORDINAIRES = new Set([
+            'absolument', 'aimerais', 'certainement', 'correctement', 'directement',
+            'egalement', 'evidemment', 'exactement', 'facilement', 'lequel',
+            'magnifique', 'maintenant', 'normalement', 'plutot', 'pourrais-tu',
+            'precisement', 'probablement', 'proprement', 'rapidement', 'seulement',
+            'soigneusement', 'souhaite', 'tranquillement',
+            'ensuite', 'finalement', 'lentement', 'rigoureusement', 'simplement',
+            'partie', 'parties', 'crayon', 'crayons', 'monter', 'petit', 'petits',
+            /* Les impératifs dont le catalogue ne connaît que le participe :
+               « Hachure le triangle » est juste, et le vocabulaire n'a que
+               « hachuré ». Sans eux, le logiciel reprochait à l'élève une faute
+               qu'il n'avait pas faite — et « coupe » est dans une phrase de
+               géométrie sur deux. Mesuré sur 46 impératifs : six signalés, les
+               voici, et zéro après. */
+            'hachure', 'hachures', 'coupe', 'coupes', 'joint', 'joints']);
 
         /* GM_CATALOGUE:DÉBUT — engendré par tests/catalogue.js */
         /* NE PAS ÉDITER À LA MAIN. Chaque ligne a été exécutée dans un

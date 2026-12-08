@@ -36,16 +36,47 @@
  *    apercevrait. La sonde vérifie que le vocabulaire vient bien de là — qu'il
  *    contient des mots du catalogue et rien qui n'y soit.
  *
- * DEUX LIMITES MESURÉES, ÉCRITES ICI PLUTÔT QUE MASQUÉES.
- *   · Sur 68 mots courants hors catalogue, quatre sont réécrits, dont un à tort :
- *     « partie » → « partir ». Conséquence bornée : la correction n'a lieu
- *     qu'après un refus, et si la phrase corrigée échoue à son tour c'est le
- *     refus D'ORIGINE qui est rendu — aucun mot inventé n'apparaît. La sonde
- *     tient ce dernier point, qui est celui qui protège.
- *   · Une phrase qui réussit n'est pas relue, même si elle réussit de travers :
- *     « Place le mileu I de [AB] » pose un POINT I et l'annonce ainsi
- *     (« Point I placé »), sans mentir, mais sans faire le milieu. La sonde fixe
- *     ce comportement pour qu'on sache ce qu'on change le jour où on le changera.
+ * LES DEUX LIMITES ÉCRITES ICI TIENNENT TOUJOURS — MAIS L'UNE N'EST PLUS MUETTE.
+ *
+ * Elle disait : « Une phrase qui réussit n'est pas relue, même si elle réussit de
+ * travers : “Place le mileu I de [AB]” pose un POINT I et l'annonce ainsi, sans
+ * mentir, mais sans faire le milieu. La sonde fixe ce comportement pour qu'on
+ * sache ce qu'on change le jour où on le changera. » Une campagne a mesuré
+ * l'ampleur : une faute de frappe dans le mot-clé faisait répondre « oui » EN
+ * TRAÇANT AUTRE CHOSE 61 fois sur 205 phrases du catalogue — voir
+ * probe-fautes-orthographe.js, qui tient la mesure.
+ *
+ * ON A ESSAYÉ DE RÉÉCRIRE LA PHRASE AVANT DE LA LIRE, ET ON A RENONCÉ. Les 61
+ * tombaient bien à zéro, mais la suite rougissait quatre fois : « Trace les
+ * triangles GHI et JHK » ne traçait plus qu'UN triangle, « de diagonale AC =
+ * 6 cm » se lisait comme la commande des diagonales, « Montre moi comment » ne
+ * sortait plus les instruments, « Hachure le triangle ABC » ne hachurait plus.
+ * Quatre mots que le LOGICIEL connaît et que le CATALOGUE n'emploie pas — car le
+ * vocabulaire fait 189 mots, et c'est une liste du catalogue, pas un
+ * dictionnaire. Deviner sur une telle base PUIS AGIR sur la devinette casse des
+ * phrases qui marchaient.
+ *
+ * DONC LA LECTURE N'A PAS CHANGÉ, ET « mileu » POSE TOUJOURS UN POINT. Ce qui a
+ * changé est que le logiciel le DIT : « je n'ai pas reconnu “mileu” —
+ * vouliez-vous dire “milieu” ? ». La figure peut rester fausse ; elle n'est plus
+ * silencieuse. C'est cette sonde-ci qui tient le comportement, et celle des
+ * fautes qui tient l'annonce.
+ *
+ * L'AUTRE LIMITE DISAIT : « Sur 68 mots courants hors catalogue, quatre sont
+ * réécrits, dont un à tort : “partie” → “partir”. Conséquence BORNÉE : la
+ * correction n'a lieu qu'après un refus… aucun mot inventé n'apparaît. » Le
+ * confinement est intact. Il est maintenant doublé par window.GM_MOTS_ORDINAIRES,
+ * dressée en mesurant : sur cent mots du français ordinaire, quatre étaient
+ * réécrits — « partie » → « partir », « crayon » → « rayon », « monter » →
+ * « montrer », « petit » → « petits » —, et zéro après la liste. Et un ACCORD
+ * n'est plus jamais pris pour une faute de frappe : quand l'un des deux mots est
+ * le commencement de l'autre, ce qui les sépare est une terminaison.
+ *
+ * ENFIN LE SEUIL DU VOCABULAIRE EST PASSÉ DE SIX LETTRES À CINQ, sciemment. À
+ * six, ni « unité » ni « carré » n'y étaient, donc ni l'un ni l'autre ne pouvait
+ * être ANNONCÉ : « Trace un carre de 4 cm » répondait « Carre DEFG » sans un
+ * mot. Ce qui protège n'est plus la longueur du mot, c'est la liste des mots
+ * qu'on ne réécrit pas, et elle se mesure.
  */
 const { chromium } = require('playwright');
 const path = require('path');
@@ -212,29 +243,42 @@ const ck = (nom, ok, detail) => {
         const texte = (window.GM_CATALOGUE || []).map(l => l[1]).join(' ').toLowerCase();
         return { n: v.length,
                  dehors: v.filter(x => texte.indexOf(x.mot) < 0).map(x => x.mot),
-                 court: v.filter(x => x.mot.length < 6).map(x => x.mot),
+                 court: v.filter(x => x.mot.length < 5).map(x => x.mot),
+                 cinq: v.filter(x => x.mot.length === 5).map(x => x.mot),
                  a: ['triangle', 'parallèle', 'médiatrice', 'hexagone']
                         .filter(m => !v.some(x => x.mot === m)) };
     });
     if (voc.absent) {
         ck('le vocabulaire est tiré du catalogue', false, 'cslVocabulaire n\'existe pas');
-        voc.n = 0; voc.dehors = []; voc.court = []; voc.a = ['(pas de vocabulaire)'];
+        voc.n = 0; voc.dehors = []; voc.court = []; voc.cinq = []; voc.a = ['(pas de vocabulaire)'];
     }
     ck('il y a du vocabulaire', voc.n > 100, voc.n + ' mots');
     ck('  chacun vient du catalogue', voc.dehors.length === 0, voc.dehors.slice(0, 5).join(' '));
-    ck('  aucun mot trop court pour être corrigé sans risque',
+    /* LE SEUIL, TOUJOURS TENU — mais à cinq et non à six, pour que « carré » et
+       « unité » y soient. En dessous de cinq, un mot est trop court pour qu'une
+       lettre de différence veuille encore dire quelque chose. */
+    ck('  aucun mot de moins de cinq lettres dans le vocabulaire',
        voc.court.length === 0, voc.court.join(' '));
+    ck('  et « carré » et « unité » y sont, eux qui manquaient à six',
+       voc.cinq.indexOf('carré') >= 0 && voc.cinq.indexOf('unité') >= 0,
+       voc.cinq.slice(0, 12).join(' '));
     ck('  et les mots qui comptent y sont', voc.a.length === 0,
        voc.a.length ? 'MANQUE ' + voc.a.join(' ') : 'triangle · parallèle · médiatrice · hexagone');
 
     /* ============================================================
-       5. LA LIMITE, FIXÉE POUR QU'ON SACHE CE QU'ON CHANGE
-       Une phrase qui réussit n'est pas relue, même de travers.
+       5. LA LIMITE TIENT, MAIS ELLE N'EST PLUS MUETTE
+       « Place le mileu I de [AB] » pose toujours un POINT I : la lecture n'a pas
+       changé, et c'est voulu — réécrire la phrase avant de la lire cassait quatre
+       phrases justes. Ce qui a changé est que le logiciel DIT le mot qu'il n'a pas
+       reconnu, et propose celui qu'il connaît. La sonde tient les deux moitiés :
+       le comportement ET l'annonce.
        ============================================================ */
-    console.log('\n=== la limite connue : une réussite n\'est pas relue ===');
+    console.log('\n=== la limite tient, mais elle parle ===');
     const mileu = await jouer('Place le mileu I de [AB]', ['Trace le segment [AB]']);
-    ck('« mileu » passe pour « point » — et c\'est ce qui est ANNONCÉ',
+    ck('« mileu » pose toujours un POINT, pas le milieu',
        mileu.ok && /point/i.test(mileu.msg) && !/milieu/i.test(mileu.msg), mileu.msg);
+    ck('  MAIS le logiciel le dit, et propose « milieu »',
+       /mileu/.test(mileu.astuce) && /milieu/.test(mileu.astuce), mileu.astuce || '(rien)');
 
     /* ============================================================
        6. UNE SEULE DÉCLARATION DE cslSansAccent
