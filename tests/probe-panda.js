@@ -183,6 +183,27 @@ const PROMESSES = [
    le faux Q tombe ailleurs. Le défaut n'est pas nouveau, son ampleur l'est.
    C'est la prochaine réparation, et elle vaut plus que les lignes de cette
    feuille : un nom déjà pris ne doit JAMAIS être reposé.
+
+   PUIS CINQ LIGNES D'UN COUP, 11 → 16, avec cette seule réparation. Le filtre
+   qui choisit entre deux croisées existait déjà et savait lire « le plus près
+   de Q » : il n'était jamais alimenté, la condition n'étant cherchée que dans
+   les tournures en « tel que ». Et la clause en « dont » n'étant exclue de
+   rien, le Q qu'elle CITE était pris pour un nom à poser. Les deux défauts
+   avaient la même cause et la même réparation : ôter la condition de la zone
+   des noms, quelle que soit la tournure qui l'introduit. Ce qui reste nomme,
+   le reste cite.
+
+   IL RESTE 16 ET 17. La 16 veut « la droite (OQ) AVEC le cercle C3 » — une
+   autre préposition — et un choix exprimé en négatif, « qui n'appartient pas
+   au segment [OQ] ». La 17 veut S, et un pronom au PLURIEL : « ILS coupent
+   [QS] », là où le séparateur ne connaît que « il » et « elle ».
+
+   ET LA 18 EST TOUJOURS TENUE POUR UNE MAUVAISE RAISON, mais la raison a
+   changé de nom : le cercle de centre T existe parce que le SINGULIER invente
+   un centre inconnu, quand le pluriel, lui, refuse désormais et le dit. Cette
+   invention est voulue sur une feuille vierge — « Trace le cercle de centre A
+   de rayon 3 cm » doit marcher sans A préalable — mais elle fait que la 18 ne
+   mesure rien tant que la 17 ne construit pas T.
    J'avais d'abord épinglé six lignes, d'après un premier passage qui
    demandait seulement « est-ce qu'il se passe quelque chose ». La toise, elle,
    demande « est-ce que la ligne tient sa promesse », et la réponse est quatre.
@@ -195,8 +216,8 @@ const PROMESSES = [
    celles d'avant — sans quoi une seule panne en haut rendrait tout le reste
    illisible — mais il faut savoir que 18 tombera avec 17 le jour où 17 sera
    réparée, et que ce jour-là la toise rougira deux fois. */
-const MARCHENT = [1, 2, 3, 4, 5, 6, 12, 13, 14, 15, 18];
-const NE_MARCHENT_PAS = [7, 8, 9, 10, 11, 16, 17];
+const MARCHENT = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18];
+const NE_MARCHENT_PAS = [16, 17];
 
 (async () => {
     const navigateur = await chromium.launch({ executablePath: process.env.GM_CHROME || undefined, args: ['--no-sandbox'] });

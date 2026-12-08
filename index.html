@@ -47118,8 +47118,29 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (!pts.length) return rate("Ces deux objets ne se coupent pas.");
                 /* Les noms voulus : « en deux points A et B », « en E », « en deux
                    points dont un est appelé C ». */
-                const condition = (suite.match(/tel(?:le)?\s+que\s+(.+)$/i) || [])[1] || '';
-                const zone = condition ? suite.slice(0, suite.toLowerCase().indexOf('tel')) : suite;
+                /* « DONT » DIT LAQUELLE DES DEUX, TOUT COMME « TEL QUE ». Le
+                   filtre qui choisit entre deux croisées existait et savait déjà
+                   lire « le plus près de Q » : il n'était jamais ALIMENTÉ, parce
+                   que la condition n'était cherchée que dans les tournures en
+                   « tel que ». Or un énoncé de collège écrit « il coupe le
+                   cercle C2 en deux points dont le plus près de Q est appelé
+                   C ». Mesuré avant : le logiciel prenait « celui du haut », donc
+                   la mauvaise des deux une fois sur deux. */
+                const condition = (suite.match(/tel(?:le)?\s+que\s+(.+)$/i) || [])[1]
+                    || (suite.match(/\bdont\s+(.+?)\s+(?:est\s+appel|est\s+nomm|s'appelle|sera\s+appel)/i) || [])[1]
+                    || '';
+                /* UN NOM CITÉ N'EST PAS UN NOM À POSER, et c'est le défaut le plus
+                   grave que cette feuille ait fait sortir. La zone des noms
+                   excluait le « tel que » par une découpe à l'index du mot ; la
+                   clause en « dont » n'était exclue de rien. Si bien que le Q de
+                   « le plus près de Q » était pris pour un nom à poser, et comme
+                   le code DEPLACE un point dont le nom est déjà pris, le vrai Q
+                   partait sur une croisée. Mesuré : le cercle C3, de centre Q et
+                   de rayon 4 cm, se retrouvait avec un rayon de 7,87 cm — et
+                   toute la figure bâtie dessus suivait, sans un mot de refus.
+                   On ôte donc la condition de la zone, quelle que soit la
+                   tournure qui l'introduit : ce qui reste nomme, le reste cite. */
+                const zone = condition ? suite.split(condition).join(' ') : suite;
                 let noms = this.cslNoms(zone);
                 pts = this.cslFiltrerCroisements(pts, condition);
                 if (!noms.length) return rate("Comment s'appelle ce point ? Écrivez « … en E ».");
@@ -54491,7 +54512,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-09 · 00h';
+        window.GM_VERSION = '2026-12-09 · 01h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

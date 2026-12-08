@@ -636,6 +636,107 @@ for (const [, entrees] of GROUPES)
                 nom.pv.pt.G.y - nom.pv.pt.Q.y).toFixed(2) : 'manque G');
     }
 
+    /* 11. UN NOM CITÉ N'EST PAS UN NOM À POSER.
+       Le défaut le plus grave que la feuille du panda ait fait sortir, et il
+       était là bien avant elle. « il coupe le cercle C2 en deux points dont le
+       plus près de Q est appelé C » : le Q que la phrase CITE était pris pour
+       un nom à poser, et comme le code déplace un point dont le nom est déjà
+       pris, le vrai Q partait sur une croisée. Mesuré : le cercle C3, de
+       centre Q et de rayon 4 cm, se retrouvait avec un rayon de 7,87 cm, et
+       toute la figure bâtie dessus suivait — sans un mot de refus.
+
+       ET LE CHOIX ENTRE DEUX CROISÉES ÉTAIT DÉJÀ ÉCRIT. Le filtre savait lire
+       « le plus près de » et « le plus loin de » ; il n'était jamais alimenté,
+       la condition n'étant cherchée que dans les tournures en « tel que ».
+       Les deux défauts avaient la même cause.
+
+       ON MESURE LES DEUX SENS, et c'est la seconde moitié qui compte : non
+       seulement le bon des deux points doit être pris, mais le point CITÉ ne
+       doit PAS avoir bougé d'un millimètre. Une sonde qui ne vérifierait que
+       le choix resterait verte alors que la figure se déforme. */
+    console.log('\n11. un nom cité n\'est pas un nom à poser');
+    const cite = await p.evaluate(async () => {
+        const U = 50 / (app.cmScale || 1);
+        const essai = async (phrases) => {
+            app.entities = [];
+            if (app.cslOublier) app.cslOublier();
+            let rep = null;
+            for (const ph of phrases) {
+                try { rep = app.executerConsigneAvec(ph, undefined); } catch (e) { rep = { ok: false, message: 'LEVÉE ' + e.message }; }
+                await new Promise((r) => setTimeout(r, 180));
+            }
+            const pt = {};
+            (app.entities || []).forEach((x) => {
+                if (x.constructor.name === 'Point' && x.label) {
+                    if (pt[x.label]) pt[x.label].combien++;
+                    else pt[x.label] = { x: x.x / U, y: x.y / U, combien: 1 };
+                }
+            });
+            const cercles = {};
+            try {
+                const m = app.cslMemoire().cercles || {};
+                Object.keys(m).forEach((k) => {
+                    const c = m[k];
+                    cercles[k] = (c && c.p1 && c.p2)
+                        ? +(Math.hypot(c.p2.x - c.p1.x, c.p2.y - c.p1.y) / U).toFixed(2) : null;
+                });
+            } catch (e) { /* la mémoire peut être vide : ce n'est pas une panne */ }
+            return { rep: rep && typeof rep === 'object'
+                ? { ok: !!rep.ok, message: String(rep.message || '') } : { ok: false, message: String(rep) },
+                pt, cercles };
+        };
+        /* LA CONSTRUCTION DE LA FEUILLE, ET PAS UNE DE MON INVENTION. Mon
+           premier socle mettait C2 au centre Q : les deux croisées étaient
+           alors à 7 cm de Q TOUTES LES DEUX, si bien que « le plus près » et
+           « le plus loin » donnaient le même point et que la sonde ne pouvait
+           rien mesurer. C'est la sonde elle-même qui l'a dit, en rougissant. */
+        const socle = ['Tracer un segment [OQ] vertical de 6 cm de long.',
+                       'Placer le point P milieu de [OQ], puis le point R milieu de [OP].',
+                       'Tracer le cercle C1 de centre O et de rayon 6 cm.',
+                       'Tracer le cercle C2 de centre R et de rayon 7 cm.',
+                       "Nommer A et B les points d'intersection de C1 et C2.",
+                       'Tracer le cercle C3 de centre Q et de rayon 4 cm.'];
+        try {
+            return {
+                avant: await essai(socle),
+                pres: await essai(socle.concat(['Tracer le cercle de centre A et de rayon 3 cm ; il coupe le cercle C2 en deux points dont le plus près de Q est appelé C.'])),
+                loin: await essai(socle.concat(['Tracer le cercle de centre A et de rayon 3 cm ; il coupe le cercle C2 en deux points dont le plus loin de Q est appelé C.']))
+            };
+        } catch (e) { return { erreur: String(e).slice(0, 90) }; }
+    });
+    ck('le nom cité se mesure sans que la page l\'empêche', !cite.erreur, cite.erreur || '');
+    if (!cite.erreur) {
+        const dQ = (e) => (e.pt.C && e.pt.Q)
+            ? Math.hypot(e.pt.C.x - e.pt.Q.x, e.pt.C.y - e.pt.Q.y) : null;
+        ck('la clause en « dont » pose bien C', !!cite.pres.pt.C,
+            JSON.stringify(Object.keys(cite.pres.pt)));
+        ck('et elle ne pose PAS un second Q',
+            !!cite.pres.pt.Q && cite.pres.pt.Q.combien === 1,
+            cite.pres.pt.Q ? 'Q compte ' + cite.pres.pt.Q.combien : 'Q a disparu');
+        /* LE VRAI Q N'A PAS BOUGÉ : on le compare à sa place d'avant la phrase. */
+        ck('le vrai Q n\'a pas bougé d\'un millimètre',
+            !!cite.pres.pt.Q && !!cite.avant.pt.Q
+            && Math.hypot(cite.pres.pt.Q.x - cite.avant.pt.Q.x,
+                cite.pres.pt.Q.y - cite.avant.pt.Q.y) < 0.02,
+            JSON.stringify([cite.avant.pt.Q, cite.pres.pt.Q]));
+        /* ET LE CERCLE QUI S'APPUIE SUR LUI NON PLUS. C'est par là que le
+           défaut se voyait : C3 passait de 4 cm à 7,87 cm. */
+        ck('le cercle C3 fait toujours 4 cm, et non 7,87',
+            Math.abs((cite.pres.cercles.C3 || 0) - 4) < 0.06,
+            'C3 = ' + cite.pres.cercles.C3);
+        /* LES DEUX SENS DU CHOIX : « le plus près » et « le plus loin » ne
+           doivent pas donner le même point, sinon la condition n'est pas lue. */
+        const dp = dQ(cite.pres), dl = dQ(cite.loin);
+        ck('« le plus près de Q » et « le plus loin de Q » ne donnent pas le même point',
+            dp !== null && dl !== null && dl - dp > 0.5,
+            'près ' + (dp === null ? '?' : dp.toFixed(2)) + ' cm · loin '
+            + (dl === null ? '?' : dl.toFixed(2)) + ' cm');
+        ck('et c\'est bien le PLUS PRÈS qui est pris quand la phrase le dit',
+            dp !== null && dl !== null && dp < dl,
+            'près ' + (dp === null ? '?' : dp.toFixed(2)) + ' · loin '
+            + (dl === null ? '?' : dl.toFixed(2)));
+    }
+
     console.log('\n' + (fail ? fail + ' RATÉ(S)' : 'tout passe'));
     await navigateur.close();
     process.exit(fail ? 1 : 0);

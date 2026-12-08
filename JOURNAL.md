@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quarante-huit entrées à ce jour, et presque autant de
+Cent quarante-neuf entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -6619,3 +6619,64 @@ Restent sept lignes : 7, 8, 9, 10, 11, 16, 17. La prochaine réparation est
 celle du nom reposé, et après elle le choix entre deux croisées — « le plus
 près de Q », « qui n'appartient pas au segment [OQ] ». Ce sont deux notions de
 grammaire, pas deux motifs.
+
+### 149. Un nom cité n'est pas un nom à poser
+
+Cinq lignes de la feuille d'un coup, de 11 à **16 sur 18**, avec une seule
+réparation — et la réparation était plus petite que le défaut.
+
+J'avais annoncé deux chantiers : lire le choix entre deux croisées, et
+empêcher qu'un nom déjà pris soit reposé. **La mesure a montré que c'était un
+seul chantier, et que la moitié du travail était déjà faite.**
+
+Le filtre qui choisit entre deux croisées **existait**, et savait déjà lire
+« le plus près de » comme « le plus loin de ». Il n'était jamais **alimenté** :
+la condition n'était cherchée que dans les tournures en « tel que », et un
+énoncé de collège écrit « en deux points dont le plus près de Q est appelé
+C ». J'aurais pu écrire un lecteur de conditions ; il suffisait de brancher le
+tuyau.
+
+Et la clause en « dont » n'étant exclue de rien, le Q qu'elle **cite** était
+pris pour un nom à poser. Comme le code **déplace** un point dont le nom est
+déjà pris, le vrai Q partait sur une croisée, et le cercle C3 — de centre Q,
+rayon 4 cm — se retrouvait avec 7,87 cm. Tout ce qui s'appuyait dessus suivait,
+sans un mot de refus.
+
+**Les deux défauts avaient la même cause.** La zone où l'on cherche les noms à
+poser excluait le « tel que » par une découpe à l'index du mot ; il suffisait
+d'en ôter la condition quelle que soit la tournure qui l'introduit. Ce qui
+reste nomme, le reste cite. Deux lignes au même endroit, et cinq lignes de la
+feuille.
+
+**C'est la troisième fois de la journée que la mesure rend le travail plus
+petit que l'annonce**, et la troisième fois que l'annonce était de moi. Place,
+pluriel, nom cité : chaque fois j'avais décrit un chantier, et chaque fois la
+machine a montré un branchement manquant.
+
+**La sonde m'a corrigé aussi, et sur sa propre géométrie.** Mon premier socle
+d'essai mettait le cercle coupé au centre Q : les deux croisées étaient alors
+à 7 cm de Q **toutes les deux**, si bien que « le plus près » et « le plus
+loin » donnaient le même point et que la sonde ne mesurait rien. Elle a rougi,
+j'ai repris la construction de la feuille elle-même, et les deux distances
+diffèrent : 9,63 cm et 11,35 cm. Une sonde qui se trompe de figure est une
+sonde qui ne prouve rien, et c'est elle qui l'a dit.
+
+La section 11 mesure **les deux sens** : non seulement le bon des deux points
+est pris, mais le point cité **n'a pas bougé d'un millimètre**, et le cercle
+qui s'appuie sur lui fait toujours 4 cm. Sans cette seconde moitié elle
+resterait verte pendant que la figure se déforme.
+
+**Sabotages mesurés** (grammaire · toise) : ne plus nourrir le filtre avec la
+clause en « dont », 4 · 2 ; laisser la zone des noms reprendre la condition,
+5 · 2 ; faire que le filtre prenne toujours le plus loin, 2 · 2.
+
+Restent **deux** lignes. La 16 veut « la droite (OQ) AVEC le cercle C3 » — une
+autre préposition — et un choix exprimé en négatif, « qui n'appartient pas au
+segment [OQ] ». La 17 veut S, et un pronom au pluriel : « ILS coupent [QS] »,
+là où le séparateur ne connaît que « il » et « elle ».
+
+Et la 18 reste tenue pour une mauvaise raison, mais la raison a changé de nom :
+le cercle de centre T existe parce que le **singulier** invente un centre
+inconnu, là où le pluriel refuse désormais et le dit. L'invention est voulue
+sur une feuille vierge ; elle fait seulement que la 18 ne mesure rien tant que
+la 17 ne construit pas T.
