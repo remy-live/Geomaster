@@ -18779,6 +18779,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     'sommet', 'vecteur', 'cercle', 'disque', 'droite', 'milieu', 'patron', 'sphere',
                     'carre', 'angle', 'rayon', 'centre', 'image', 'point', 'pied', 'cote', 'arc',
                     'axe', 'cone', 'cube', 'corde',
+                    /* LE PLURIEL EST UNE TÊTE À PART ENTIÈRE. « les cercles de
+                       centres E et F » ne traçait pas deux cercles : il en
+                       traçait UN, sur un point A inventé, et répondait
+                       « Cercle de centre A » alors que E et F étaient là. Un
+                       faux objet, pas un silence — et le faux objet est pire.
+                       Sans ces formes-ci le lecteur ne voyait pas le cercle du
+                       tout : il tombait sur le mot « rayon » pris pour une
+                       tête. */
+                    'cercles', 'droites', 'segments', 'points', 'rayons', 'milieux',
                     /* Les transformations se désignent comme le reste : « par
                        la translation de vecteur DE ». Sans elles, le
                        complément « par ... » n'avait pas de valeur à lire et
@@ -18807,7 +18816,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     ['inscrit dans', 'inscritDans'], ['inscrite dans', 'inscritDans'],
                     ['passant par', 'passantPar'],
                     ['issue de', 'issuDe'], ['issu de', 'issuDe'],
-                    ['de centre', 'centre'], ['de rayon', 'rayon'], ['de diametre', 'diametre'],
+                    /* L'ORDRE NE COMPTE PAS ICI, ET JE L'AI CRU À TORT. J'avais
+                       écrit que le pluriel devait passer avant son singulier,
+                       sinon « de centre » mordrait d'abord. Saboté en inversant
+                       les deux : ZERO rouge sur la suite. La raison est dans
+                       motIci, qui exige une frontière de mot — « de centre »
+                       bute sur le « s » de « centres » et rend 0. L'ordre est
+                       gardé parce qu'il se lit mieux, pas parce qu'il protège
+                       de quelque chose. */
+                    ['de centres', 'centre'], ['de centre', 'centre'],
+                    ['de rayons', 'rayon'], ['de rayon', 'rayon'], ['de diametre', 'diametre'],
                     ['de sommet', 'sommetDe'], ['de base', 'base'], ['de cote', 'cote'],
                     ['de circonference', 'circonference'], ['de perimetre', 'perimetre'],
                     ['d\'aire', 'aire'], ['de gravite', 'graviteDe'], ['d\'arete', 'arete'],
@@ -40831,6 +40849,35 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 } catch (e) { return null; }
             }
 
+            /* LA PORTE DU PLURIEL — la troisième, et nommée comme les deux
+               autres. Elle ne rend que du texte : les noms des centres et la
+               mesure du rayon, tels qu'ils sont écrits. C'est la famille des
+               cercles qui décide ensuite s'ils existent et ce qu'on en fait.
+               Une porte qui poserait les objets ferait de la grammaire un
+               juge, et une brique qui juge ne se retire plus. */
+            cslLireCerclesAuPluriel(brut) {
+                try {
+                    const L = window.GM_DESIGNATION;
+                    if (!L || !L.lire) return null;
+                    const s = String(brut || '');
+                    let d = null;
+                    for (let i = 0; i < s.length && !d; i++) {
+                        const x = L.lire(s, i);
+                        if (x && x.sorte === 'cercles') d = x;
+                    }
+                    if (!d) return null;
+                    let centres = [], rayon = null;
+                    for (const c of d.complements || []) {
+                        const vals = (c.valeurs || []).map((v) => v.texte);
+                        if (c.prep === 'centre') centres = vals.slice();
+                        if (c.prep === 'rayon' && vals.length) rayon = vals[0];
+                    }
+                    centres = centres.filter((n) => /^[A-Z]'{0,2}$/.test(n));
+                    if (centres.length < 2 || !rayon) return null;
+                    return { centres, rayon };
+                } catch (e) { return null; }
+            }
+
             cslLirePhrase(phrase) {
                 const source = this.cslNettoyer(phrase);
                 if (!source) return { ok: false, message: "Écrivez une consigne." };
@@ -45545,6 +45592,33 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 return null;
             }
             cslCercle(brut, t, fait, rate) {
+                /* PLUSIEURS CENTRES NOMMÉS, PLUSIEURS CERCLES. Mesuré avant :
+                   « Tracer les cercles de centres E et F et de rayon 2 cm »
+                   traçait UN cercle sur un point A inventé et répondait
+                   « Cercle de centre A de rayon 2 cm », E et F étant déjà sur
+                   la feuille. On ne devine pas un centre quand la phrase en
+                   nomme deux : s'il en manque un, on le DIT au lieu de
+                   l'inventer. */
+                const pluriel = this.cslLireCerclesAuPluriel(brut);
+                if (pluriel) {
+                    const rr = this.cslLongueurPx(pluriel.rayon);
+                    if (rr === null || !(rr > 0)) return rate(`Quel rayon ? Écrivez « de rayon 2 cm ».`);
+                    const centres = [];
+                    for (const nom of pluriel.centres) {
+                        const pt = this.cslPoint(nom, false);
+                        if (!pt) return rate(`Je ne connais pas ${nom}.`);
+                        centres.push(pt);
+                    }
+                    for (const pt of centres) {
+                        const bord = new Point(pt.x + rr, pt.y, '');
+                        bord.visible = false;
+                        this.addEntity(bord);
+                        this.addEntity(this.cslPoserStyle(new Circle(pt, bord)));
+                    }
+                    const noms = pluriel.centres;
+                    const dits = noms.slice(0, -1).join(', ') + ' et ' + noms[noms.length - 1];
+                    return fait(`Cercles de centres ${dits}, de rayon ${String(pluriel.rayon).trim()}`);
+                }
                 /* DEUX CERCLES SÉCANTS N'EN FONT PAS UN. « Trace deux cercles
                    sécants » traçait UN cercle en répondant « Cercle de centre
                    F » : le mot « cercle » suffisait, le mot « deux » n'était lu
@@ -54317,7 +54391,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-08 · 22h';
+        window.GM_VERSION = '2026-12-08 · 23h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

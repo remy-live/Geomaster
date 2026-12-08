@@ -154,6 +154,13 @@ const PROMESSES = [
    « milieu » suffisait à envoyer la phrase à la famille du milieu d'un
    segment. Ce déplacement a fait rougir la toise, et c'est pour ça qu'il est
    écrit ici : une réparation qui passerait en silence ne se verrait jamais.
+
+   Puis la 11 l'a rejointe avec le PLURIEL — « les cercles de centres E et F »
+   traçait UN cercle sur un point A inventé. Elle est la seule des quatre
+   lignes au pluriel à avoir bougé : 14, 15 et 17 demandent G et H, que les
+   lignes 12 et 13 ne savent pas encore placer, et chaque ligne est jugée sur
+   SA promesse. Le pluriel achète donc une ligne aujourd'hui et en débloquera
+   trois le jour où la clause après le point-virgule sera lue.
    J'avais d'abord épinglé six lignes, d'après un premier passage qui
    demandait seulement « est-ce qu'il se passe quelque chose ». La toise, elle,
    demande « est-ce que la ligne tient sa promesse », et la réponse est quatre.
@@ -166,8 +173,8 @@ const PROMESSES = [
    celles d'avant — sans quoi une seule panne en haut rendrait tout le reste
    illisible — mais il faut savoir que 18 tombera avec 17 le jour où 17 sera
    réparée, et que ce jour-là la toise rougira deux fois. */
-const MARCHENT = [1, 2, 3, 4, 6, 18];
-const NE_MARCHENT_PAS = [5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
+const MARCHENT = [1, 2, 3, 4, 6, 11, 18];
+const NE_MARCHENT_PAS = [5, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17];
 
 (async () => {
     const navigateur = await chromium.launch({ executablePath: process.env.GM_CHROME || undefined, args: ['--no-sandbox'] });

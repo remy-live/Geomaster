@@ -243,10 +243,14 @@ for (const [, entrees] of GROUPES)
        en attendant — c'est voulu : on ne branche pas une grammaire par
        inadvertance. La première fois a servi : ajouter la porte de la place a
        bien fait rougir cette section, et c'est ce rouge qui a amené à écrire
-       ces lignes. */
+       ces lignes. La deuxième fois a servi mieux encore : à l'ajout de la
+       porte du pluriel, la règle nouvelle n'a pas dit « 5 au lieu de 4 »,
+       elle a dit OÙ la lecture traînait. C'est la différence entre compter
+       et vérifier. */
     console.log('\n5. branché par des portes nommées');
     const html = fs.readFileSync(path.resolve(RACINE, 'index.html'), 'utf8');
-    const PORTES = ['cslLireObliqueAuLecteur', 'cslOterLesPlaces'];
+    const PORTES = ['cslLireObliqueAuLecteur', 'cslOterLesPlaces',
+        'cslLireCerclesAuPluriel'];
     const mentions = (html.match(/GM_DESIGNATION|LecteurDeDesignation/g) || []);
     console.log('       mentions de GM_DESIGNATION : ' + mentions.length);
     /* Le corps du lecteur est mis de côté : on ne juge que ce qui l'appelle. */
@@ -446,6 +450,83 @@ for (const [, entrees] of GROUPES)
         place.erreur || JSON.stringify(place.pts));
     ck('et la consigne gardée dans le cahier porte encore la place',
         /milieu de la page/.test(place.garde || ''), (place.garde || '').slice(0, 70));
+
+    /* 9. LE PLURIEL — ET LE FAUX OBJET EST PIRE QUE LE SILENCE.
+       MESURÉ AVANT : « Tracer les cercles de centres E et F et de rayon 2 cm »
+       traçait UN cercle, sur un point A INVENTÉ, et répondait « Cercle de
+       centre A de rayon 2 cm » — alors que E et F étaient déjà sur la feuille.
+       Ce n'est donc pas un silence, comme je l'avais écrit : c'est une réponse
+       fausse qui a l'air juste, et c'est bien plus difficile à voir pour un
+       élève.
+
+       LA CAUSE ÉTAIT DANS LA GRAMMAIRE : le lecteur ne voyait pas le cercle du
+       tout dans cette phrase — il tombait sur le mot « rayon » pris pour une
+       tête, parce que « cercles » n'était pas une tête et « de centres » pas
+       une préposition. Deux entrées dans deux listes ont suffi.
+
+       ON MESURE AUSSI LE REFUS. Quand un centre nommé n'existe pas, la bonne
+       réponse n'est pas d'en inventer un : c'est de le dire. Une sonde qui ne
+       vérifierait que le cas qui marche laisserait revenir le point inventé
+       par la porte de service. */
+    console.log('\n9. le pluriel, et le refus qui va avec');
+    const plu = await p.evaluate(async () => {
+        const U = 50 / (app.cmScale || 1);
+        const essai = async (phrases) => {
+            app.entities = [];
+            if (app.cslOublier) app.cslOublier();
+            let rep = null;
+            for (const ph of phrases) {
+                try { rep = app.executerConsigneAvec(ph, undefined); } catch (e) { rep = { ok: false, message: 'LEVÉE ' + e.message }; }
+                await new Promise((r) => setTimeout(r, 180));
+            }
+            return {
+                rep: rep && typeof rep === 'object' ? { ok: !!rep.ok, message: String(rep.message || '') } : { ok: false, message: String(rep) },
+                points: (app.entities || []).filter((x) => x.constructor.name === 'Point' && x.label).map((x) => x.label),
+                cercles: (app.entities || []).filter((x) => x.constructor.name === 'Circle').map((x) => ({
+                    centre: (x.p1 && x.p1.label) || null,
+                    r: +(((x.p2 ? Math.hypot(x.p2.x - x.p1.x, x.p2.y - x.p1.y) : 0) / U).toFixed(2))
+                }))
+            };
+        };
+        try {
+            return {
+                deux: await essai(['Tracer le segment [EF] de 4 cm',
+                                   'Tracer les cercles de centres E et F et de rayon 2 cm.']),
+                mm: await essai(['Tracer le segment [GH] de 4 cm',
+                                 'Tracer les cercles de centres G et H et de rayon 6 mm.']),
+                absent: await essai(['Tracer les cercles de centres Y et Z et de rayon 2 cm.']),
+                un: await essai(['Tracer le cercle de centre O et de rayon 6 cm.'])
+            };
+        } catch (e) { return { erreur: String(e).slice(0, 90) }; }
+    });
+    ck('le pluriel se mesure sans que la page l\'empêche', !plu.erreur, plu.erreur || '');
+    if (!plu.erreur) {
+        const d = plu.deux;
+        ck('« les cercles de centres E et F » trace DEUX cercles',
+            d.cercles.length === 2, JSON.stringify(d.cercles));
+        ck('et ils sont centrés sur E et sur F, pas sur un point inventé',
+            d.cercles.map((c) => c.centre).sort().join('') === 'EF'
+            && d.points.sort().join('') === 'EF',
+            'cercles ' + JSON.stringify(d.cercles.map((c) => c.centre)) + ' · points ' + JSON.stringify(d.points));
+        ck('chacun au rayon demandé, 2 cm',
+            d.cercles.every((c) => Math.abs(c.r - 2) < 0.06), JSON.stringify(d.cercles.map((c) => c.r)));
+        ck('et la réponse nomme les deux centres, pas un seul',
+            /E/.test(d.rep.message) && /F/.test(d.rep.message) && /[Cc]ercles/.test(d.rep.message),
+            d.rep.message);
+        /* LES MILLIMÈTRES COMPTENT : la feuille du panda dit « 6 mm » une
+           ligne après avoir dit « 1 cm », et une lecture qui prendrait 6 pour
+           des centimètres passerait inaperçue à l'œil. */
+        ck('« de rayon 6 mm » vaut 0,6 cm et non 6',
+            plu.mm.cercles.length === 2 && plu.mm.cercles.every((c) => Math.abs(c.r - 0.6) < 0.03),
+            JSON.stringify(plu.mm.cercles.map((c) => c.r)));
+        ck('un centre inconnu se DIT au lieu de s\'inventer',
+            plu.absent.cercles.length === 0 && plu.absent.rep.ok === false
+            && /ne connais pas/.test(plu.absent.rep.message),
+            plu.absent.rep.message + ' · ' + JSON.stringify(plu.absent.cercles));
+        ck('et le singulier n\'a pas bougé : un seul cercle, 6 cm',
+            plu.un.cercles.length === 1 && Math.abs(plu.un.cercles[0].r - 6) < 0.06,
+            JSON.stringify(plu.un.cercles));
+    }
 
     console.log('\n' + (fail ? fail + ' RATÉ(S)' : 'tout passe'));
     await navigateur.close();

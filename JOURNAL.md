@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quarante-six entrées à ce jour, et presque autant de
+Cent quarante-sept entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -6493,3 +6493,63 @@ cellule en quatre. Markdown ne protège pas les barres dans les accents graves.
 
 Restent douze lignes du panda. La suivante est le pluriel — « les cercles de
 centres X et Y », qui invente un point, ne trace qu'UN cercle, et se tait.
+
+### 147. Le pluriel, et le faux objet qui vaut moins que le silence
+
+Deuxième défaut de la feuille du panda : « Tracer les cercles de centres E et
+F et de rayon 2 cm », quatre fois dans la feuille (lignes 11, 14, 15, 17).
+
+**J'avais écrit que cette ligne se taisait. C'est faux, et c'est pire.** Elle
+répond — « Cercle de centre A de rayon 2 cm » — en traçant UN cercle sur un
+point A **inventé**, alors que E et F sont déjà sur la feuille. Un silence,
+l'élève le voit. Une réponse fausse qui a l'air juste, il la recopie.
+
+La cause était dans la grammaire, et nette à la mesure : sur cette phrase le
+lecteur ne voyait pas le cercle **du tout**. Il tombait sur le mot « rayon »
+pris pour une tête, parce que « cercles » n'était pas dans les têtes et
+« de centres » pas dans les prépositions. Le singulier, lui, se lisait
+parfaitement et sans rien laisser. **Deux entrées dans deux listes** ont suffi
+pour que la tournure entière se lise : centre = [E, F], rayon = [2 cm].
+
+Le reste est une porte, la troisième : `cslLireCerclesAuPluriel`, qui ne rend
+que du texte — les noms des centres et la mesure, tels qu'ils sont écrits. La
+famille des cercles décide ensuite. Une porte qui poserait les objets ferait
+de la grammaire un juge, et une brique qui juge ne se retire plus.
+
+**Et le refus compte autant que le tracé.** Quand un centre nommé n'existe
+pas, la bonne réponse n'est pas d'en inventer un : c'est de le dire. « Tracer
+les cercles de centres Y et Z » répond « Je ne connais pas Y. » et ne trace
+rien. La sonde vérifie les deux, sans quoi le point inventé reviendrait par la
+porte de service.
+
+**Mesuré : la toise passe de 6 sur 18 à 7 sur 18.** Une seule ligne des quatre
+au pluriel a bougé, la 11. Les trois autres — 14, 15, 17 — demandent G et H,
+que les lignes 12 et 13 ne savent pas encore placer, et chaque ligne est jugée
+sur SA promesse. Le pluriel achète donc une ligne aujourd'hui et en débloquera
+trois le jour où la clause après le point-virgule sera lue.
+
+**LA SONDE DE GRAMMAIRE A MORDU, ET MIEUX QU'AVANT.** La section 5 avait été
+réécrite à l'entrée précédente : elle ne compte plus les portes, elle exige
+qu'aucune lecture du lecteur ne traîne hors d'elles et de leurs gardes. À
+l'ajout de la troisième porte, elle n'a pas dit « 5 au lieu de 4 », elle a dit
+**où** la lecture traînait. C'est toute la différence entre compter et
+vérifier, et c'est la première fois qu'elle me la montre.
+
+**Sabotages mesurés** : ôter « cercles » des têtes, 5 rouges en grammaire et 2
+sur la toise ; faire qu'un centre inconnu s'invente de nouveau, 1 et 2 ;
+ne tracer que le premier centre, 3 et 2.
+
+**Et un quatrième qui n'a rien donné — donc une de mes phrases était fausse.**
+J'avais écrit, en commentaire dans le code, que le pluriel devait figurer
+AVANT son singulier dans la liste des prépositions, « sinon de centre mordrait
+d'abord ». Saboté en inversant les deux : **zéro rouge**. La raison est dans
+`motIci`, qui exige une frontière de mot — « de centre » bute sur le « s » de
+« centres » et rend 0. L'ordre est gardé parce qu'il se lit mieux, et le
+commentaire dit maintenant ça au lieu d'inventer une protection. C'est la
+deuxième fois cette semaine qu'un sabotage à zéro rouge débusque une
+justification que personne n'avait vérifiée, la mienne comprise.
+
+Restent onze lignes. La suivante est la clause après le point-virgule — « il
+coupe le cercle C2 en deux points dont le plus près de Q est appelé C » — qui
+bloque à elle seule les lignes 7, 8, 9, 10, 12, 13, et derrière elles 14, 15
+et 17.
