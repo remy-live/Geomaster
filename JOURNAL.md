@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent trente-sept entrées à ce jour, et presque autant de
+Cent trente-huit entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -5777,3 +5777,64 @@ savoir du thème — comme dans Autableau, les fonctions sont posées sur `windo
 **Contre la version d'avant : 22 rouges, sans planter** — les fonctions neuves
 y sont déclarées absentes plutôt qu'appelées nues, parce qu'une sonde qui meurt
 sur « n'est pas une fonction » ne dit rien du défaut.
+
+### 138. La calculatrice se fermait très bien — on ne pouvait pas cliquer sa croix
+
+> *« Et la calculatrice ne se ferme pas. »*
+> *« Et aussi la modale doit bien être au-dessus, tout à l'heure elle était
+> sous la modale de style. »*
+
+**DEUX DÉFAUTS EMPILÉS, ET LE PREMIER CACHAIT LE SECOND.**
+
+**(1) LE RECOUVREMENT.** Mesuré, calculatrice ouverte :
+
+    #calcPanel          x 1068 → 1380   y  70 → 618   z-index 5000
+    #stylePalettePanel  x 1328 → 1380   y  60 → 294   z-index 5000
+    la croix est en (1356, 91)
+    elementFromPoint(1356, 91) → puceCouleurRond
+
+Sept fenêtres flottantes, toutes au même rang. À z-index égal, c'est **l'ordre
+dans le document** qui tranche — et la palette, écrite après, recouvrait la
+croix d'une fenêtre ouverte APRÈS elle. C'est le contraire de ce qu'un bureau
+fait depuis quarante ans, et c'est aussi pourquoi la fenêtre des thèmes, posée
+la veille, s'ouvrait DESSOUS.
+
+**(2) LA CAPTURE DU POINTEUR.** Le recouvrement corrigé, le clic atteignait la
+croix — et rien ne se fermait. L'en-tête capture le pointeur pour le
+glisser-déposer : le relâchement lui revient, et le navigateur **ne fabrique
+jamais de « click »** sur le bouton pressé. Mesuré : l'événement était reçu par
+`panel-header`, pas par `close-btn`.
+
+**LE REMÈDE ÉTAIT DÉJÀ ÉCRIT DEUX FOIS DANS CE FICHIER, AVEC SA RAISON.** À la
+poignée du panneau de scénario : *« if (e.target.closest('button')) return; »*.
+À celle de la palette : *« ne fabrique jamais de “click” dessus. C'est le défaut
+qui avait rendu la croix des consignes inopérante. »* Il manquait à deux
+poignées sur quatre. Un correctif qu'on réécrit à la main à chaque poignée est
+un correctif qu'on oubliera — la sonde en fait donc une **règle mesurée** : on
+appuie sur la croix, on tire, et la fenêtre ne doit pas suivre.
+
+**ET MON PREMIER TEST DISAIT « ÇA MARCHE ».** Il appelait `.click()` en
+JavaScript. Cet appel traverse les recouvrements ET ignore la capture du
+pointeur : les deux défauts lui étaient invisibles, et il rendait vert un
+bouton que personne ne pouvait actionner. C'est la vraie souris qui a trouvé —
+Playwright refusant le clic avec, en toutes lettres, le nom de ce qui le
+recouvrait. **Mesurer la méthode au lieu de l'artefact** n'est pas une erreur
+théorique dans ce projet : elle coûte une version.
+
+**LA SONDE A EU RAISON DE MOI, UNE FOIS DE PLUS.** J'avais écrit en section 2
+qu'**aucun** bouton visible ne doit être recouvert. Rouge immédiat, et à juste
+titre : quand deux fenêtres se chevauchent, celle de derrière a forcément des
+boutons sous l'autre — c'est ce que « derrière » veut dire. Mon assertion
+interdisait le chevauchement, pas le défaut. Ce qu'elle exige maintenant est
+que **la fenêtre de devant réponde entièrement**.
+
+**ON NE MONTE PAS LA CALCULATRICE D'UN CRAN.** Ce serait régler ce
+recouvrement-ci et laisser revenir le suivant, ailleurs, sans prévenir. Les
+fenêtres reçoivent un ordre : celle qu'on touche passe devant, celle qui
+s'ouvre aussi. Et cet ordre est posé par un **observateur** plutôt que par une
+ligne dans chacun des sept ouvreurs — les fenêtres s'ouvrent depuis sept
+endroits qui ne se connaissent pas, il en viendra d'autres, et une ligne à
+ajouter partout est une ligne qu'on oublie. L'oubli, surtout, ne se verrait
+pas : la fenêtre s'afficherait quand même, simplement dessous.
+
+**Contre la version d'avant : 5 rouges, sans planter.**

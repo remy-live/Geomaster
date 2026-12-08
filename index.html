@@ -22035,6 +22035,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 let startX, startY, initialLeft, initialTop;
                 header.onpointerdown = (e) => {
                     if (e.target.closest('button')) return;
+                    /* Même garde-fou que pour la calculatrice : un glisser ne
+                       commence pas sur une commande, sinon le clic n'arrive
+                       jamais au bouton sur lequel on a appuyé. */
+                    if (e.target.closest('button, input, select, textarea, a')) return;
                     isDragging = true;
                     startX = e.clientX;
                     startY = e.clientY;
@@ -22605,6 +22609,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 let isDragging = false;
                 let offset = { x: 0, y: 0 };
                 header.onpointerdown = (e) => {
+                    /* UN GLISSER NE COMMENCE PAS SUR UNE COMMANDE. La poignée
+                       capture le pointeur ; si l'appui débute sur un bouton, le
+                       relâchement revient à la POIGNÉE et le navigateur ne
+                       fabrique jamais de « click » sur le bouton. Le remède était
+                       déjà écrit deux fois dans ce fichier — et manquait ici. */
+                    if (e.target.closest('button, input, select, textarea, a')) return;
                     isDragging = true;
                     offset.x = e.clientX - panel.offsetLeft;
                     offset.y = e.clientY - panel.offsetTop;
@@ -53395,12 +53405,91 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
         poserLeThemeDesFenetres();
 
+        /* ================================================================
+           LA FENÊTRE QU'ON TOUCHE PASSE DEVANT
+
+           « La calculatrice ne se ferme pas. » — « Et aussi la modale doit
+           bien être au-dessus, tout à l'heure elle était sous la modale de
+           style. »
+
+           LA CALCULATRICE SE FERMAIT TRÈS BIEN : on ne pouvait pas cliquer sa
+           croix. Mesuré, calculatrice ouverte :
+
+               #calcPanel          x 1068 → 1380   y  70 → 618   z-index 5000
+               #stylePalettePanel  x 1328 → 1380   y  60 → 294   z-index 5000
+               la croix est en (1356, 91)
+               elementFromPoint(1356, 91) → puceCouleurRond
+
+           Sept fenêtres flottantes, toutes à 5000. À z-index égal, c'est
+           l'ORDRE DANS LE DOCUMENT qui tranche, et la palette vient après.
+           Elle recouvrait la croix d'une fenêtre qu'on avait ouverte APRÈS
+           elle — ce qui est le contraire de ce qu'un bureau fait depuis
+           quarante ans.
+
+           ET MON PREMIER TEST DISAIT « ÇA MARCHE ». Il appelait « .click() »
+           en JavaScript, qui traverse les recouvrements. C'est la vraie souris
+           qui a trouvé. Mesurer la méthode au lieu de l'artefact : la sonde
+           ci-dessous clique donc aux COORDONNÉES, jamais par le DOM.
+
+           CE QU'ON NE FAIT PAS : monter la calculatrice d'un cran. Ce serait
+           régler ce recouvrement-ci et laisser revenir le suivant, ailleurs,
+           sans prévenir. Les fenêtres reçoivent un ORDRE : celle qu'on touche
+           passe devant, celle qui s'ouvre aussi.
+
+           POURQUOI UN OBSERVATEUR PLUTÔT QU'UNE LIGNE DANS CHAQUE OUVREUR.
+           Les fenêtres s'ouvrent depuis sept endroits qui ne se connaissent
+           pas, et il en viendra d'autres. Une ligne à ajouter dans chaque
+           ouvreur est une ligne qu'on oubliera — et l'oubli ne se verrait pas,
+           puisque la fenêtre s'afficherait quand même, simplement dessous.
+           ================================================================ */
+        (function () {
+            let plan = 5000;
+            const visible = (f) => getComputedStyle(f).display !== 'none';
+
+            const devant = (f) => {
+                if (!f || !f.classList || !f.classList.contains('floating-window')) return;
+                if (String(f.style.zIndex) === String(plan)) return;
+                f.style.zIndex = String(++plan);
+            };
+            window.GM_FENETRE_DEVANT = devant;
+
+            /* En phase de CAPTURE : la fenêtre doit monter avant que le clic ne
+               soit traité, sinon on monterait une fenêtre déjà refermée. */
+            document.addEventListener('pointerdown', (e) => {
+                const c = e.target && e.target.closest ? e.target.closest('.floating-window') : null;
+                if (c) devant(c);
+            }, true);
+
+            /* Une fenêtre qui s'ouvre passe devant, sans qu'on ait à le dire
+               dans chaque ouvreur. On ne regarde que « style » : poser le
+               drapeau ne se réobserve donc pas, et rien ne boucle. */
+            const suivre = () => {
+                const obs = new MutationObserver((muts) => {
+                    for (const m of muts) {
+                        const f = m.target;
+                        if (!f.classList || !f.classList.contains('floating-window')) continue;
+                        if (visible(f)) {
+                            if (!f.dataset.gmDevant) { f.dataset.gmDevant = '1'; devant(f); }
+                        } else if (f.dataset.gmDevant) {
+                            delete f.dataset.gmDevant;
+                        }
+                    }
+                });
+                document.querySelectorAll('.floating-window').forEach(f => {
+                    obs.observe(f, { attributes: true, attributeFilter: ['style'] });
+                    if (visible(f)) f.dataset.gmDevant = '1';
+                });
+            };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', suivre);
+            else suivre();
+        })();
+
         /* LA VERSION. Un seul fichier HTML se met en cache pour longtemps, et la
            page publiée met un moment à se reconstruire : sans ce repère, on ne
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-08 · 09h';
+        window.GM_VERSION = '2026-12-08 · 10h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
