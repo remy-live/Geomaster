@@ -2052,7 +2052,13 @@ const ck = (nom, ok, detail) => {
        la taille qu'il avait dans la barre. */
     ck('et chaque crayon garde sa cible de 54 px', cr22.cible >= 44,
        `le plus petit : ${cr22.cible} px`);
-    ck('la barre, elle, porte dix-sept touches', cr22.touchesBarre === 17,
+    /* DIX-HUIT DEPUIS LA TOUCHE DU PLEIN ÉCRAN — « rajoute aussi dans le mode
+       nu un bouton plein écran ». Ce compte était épinglé à dix-sept, et c'est
+       cette assertion-ci qui a attrapé l'ajout : elle a rougi avant que je
+       n'aie rien dit. On le relève à dix-huit en le DISANT, et la section 28
+       mesure que la rangée tient toujours — un compte relevé sans mesurer la
+       rangée aurait caché une barre à deux étages. */
+    ck('la barre, elle, porte dix-huit touches', cr22.touchesBarre === 18,
        `${cr22.touchesBarre} touches`);
     await page.click('#gmTbCrayon-2');
     await page.waitForTimeout(200);
@@ -2675,6 +2681,159 @@ const ck = (nom, ok, detail) => {
            + ` pour ${dom27.largeur} px` : 'aucune mesure');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
+
+    /* ======================================================================
+       28. LE PLEIN ÉCRAN, ET LES DIX-HUIT TOUCHES QUI DOIVENT TENIR.
+       « Rajoute aussi dans le mode nu un bouton plein écran (en bas
+       toujours). »
+
+       LE SEUL BOUTON DE PLEIN ÉCRAN DU LOGICIEL VIT DANS LA BARRE DU HAUT, et
+       ce mode la cache : au tableau, là où projeter plein écran sert le plus,
+       il fallait sortir du mode pour y entrer.
+
+       SON DESSIN NE PEUT PAS MENTIR. Les deux icônes sont dans la page et
+       c'est « html:fullscreen » — l'état du NAVIGATEUR — qui choisit laquelle
+       paraît. Aucun drapeau à tenir d'accord, donc aucun à désynchroniser
+       quand on sort par Échap ou par la touche du système. La sonde mesure les
+       DEUX SENS : un drapeau qui n'avance jamais, ou qui n'avance qu'une fois,
+       passerait un contrôle à sens unique.
+
+       ET LA DIX-HUITIÈME TOUCHE DOIT TENIR DANS LA RANGÉE. Mesuré en la
+       posant : à 768 px, la rangée unique se BRISAIT EN DEUX et la barre
+       passait de 61 à 99 px. Trois places ont été trouvées, toutes mesurées :
+       le rang des étapes gardait 48 px et 22 px de police à toutes les
+       largeurs quand tout le reste rétrécit (il suit les paliers : 36 px),
+       le 🔗 était un emoji large de 42 px quand les onze dessins au trait de
+       la même barre en font 36 (il est dessiné), et « Quitter » gardait 10 px
+       de marge au palier le plus serré (4 px, le mot reste). L'écart entre
+       touches passe à 1 px sous 880 px, parce qu'avec les seuls trois leviers
+       la rangée tenait à ZÉRO pixel près — et une largeur qui passe au pixel
+       près ne passe pas.
+
+       SABOTAGE — quatre artefacts cassés, et les comptes sont MESURÉS :
+         · la touche retirée : 3 rouges.
+         · l'écart rendu à 2 px — la rangée tient alors à zéro près :
+           4 rouges, dont la marge de 10 px et la rangée unique à 768.
+         · le rang des étapes rendu à ses 48 px fixes : 1 rouge.
+         · la spécificité du dessin rendue au mode : 2 rouges, les deux
+           icônes paraissant ensemble.
+       ====================================================================== */
+    console.log('\n=== 28. le plein écran, et dix-huit touches dans une rangée ===');
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.evaluate(() => { const a = window.app; if (!a.modeTableau) a.entrerTableau(); });
+    await page.waitForTimeout(350);
+
+    const etat28 = () => page.evaluate(() => {
+        const b = document.getElementById('gmTbPleinEcran');
+        if (!b) return null;
+        const e = b.querySelector('.gm-pe-entrer'), s = b.querySelector('.gm-pe-sortir');
+        const r = b.getBoundingClientRect();
+        return {
+            plein: !!document.fullscreenElement,
+            entrer: e ? getComputedStyle(e).display : 'absent',
+            sortir: s ? getComputedStyle(s).display : 'absent',
+            larg: Math.round(r.width), haut: Math.round(r.height),
+            dansLaBarre: !!b.closest('#gmTableauBarre'),
+            avantQuitter: b.nextElementSibling && b.nextElementSibling.id === 'gmTbQuitter',
+        };
+    });
+    const a28 = await etat28();
+    ck('la touche du plein écran est là', !!a28, a28 ? '' : 'absente');
+    if (a28) {
+        ck('elle est DANS la barre du bas', a28.dansLaBarre);
+        ck('et juste avant « Quitter »', a28.avantQuitter);
+        ck('elle fait 44 px comme ses voisines',
+            a28.larg === 44 && a28.haut === 44, a28.larg + 'x' + a28.haut);
+        ck('au repos, seul le dessin « entrer » paraît',
+            a28.entrer !== 'none' && a28.sortir === 'none',
+            'entrer ' + a28.entrer + ' / sortir ' + a28.sortir);
+        await clicTb('#gmTbPleinEcran');
+        await page.waitForTimeout(600);
+        const b28 = await etat28();
+        ck('le clic met VRAIMENT la page en plein écran', b28.plein, String(b28.plein));
+        ck('et le dessin devient « sortir »',
+            b28.entrer === 'none' && b28.sortir !== 'none',
+            'entrer ' + b28.entrer + ' / sortir ' + b28.sortir);
+        /* LES DEUX MOITIÉS : un bouton qui n'entre que dans un sens enferme. */
+        await clicTb('#gmTbPleinEcran');
+        await page.waitForTimeout(600);
+        const c28 = await etat28();
+        ck('le second clic en SORT', !c28.plein, String(c28.plein));
+        ck('et le dessin redevient « entrer »',
+            c28.entrer !== 'none' && c28.sortir === 'none',
+            'entrer ' + c28.entrer + ' / sortir ' + c28.sortir);
+        /* LA RÈGLE NE TIENT PAS AU MODE. Ma première version accrochait les
+           trois sélecteurs à « body.gm-tableau » : Échap quitte le mode, la
+           classe tombe, et les DEUX dessins paraissaient ensemble. La barre
+           est cachée hors du mode, donc cela ne se voyait pas — on le mesure
+           pour que cela ne revienne pas. */
+        const hors28 = await page.evaluate(() => {
+            const a = window.app;
+            if (a.modeTableau) a.quitterTableau();
+            const b = document.getElementById('gmTbPleinEcran');
+            const e = b.querySelector('.gm-pe-entrer'), s = b.querySelector('.gm-pe-sortir');
+            return { entrer: getComputedStyle(e).display, sortir: getComputedStyle(s).display };
+        });
+        await page.waitForTimeout(250);
+        ck('hors du mode, un seul dessin reste choisi',
+            hors28.sortir === 'none', 'entrer ' + hors28.entrer + ' / sortir ' + hors28.sortir);
+        await page.evaluate(() => { const a = window.app; if (!a.modeTableau) a.entrerTableau(); });
+        await page.waitForTimeout(300);
+    }
+
+    /* LA RANGÉE RESTE UNE, À TOUTES LES LARGEURS — et c'est la promesse que
+       la dix-huitième touche a failli briser. On compte les ORDONNÉES
+       DISTINCTES des touches : une feuille de style ne prouve rien, deux
+       rangées se mesurent. */
+    const rangs28 = [];
+    for (const L of [1920, 1400, 1280, 1100, 1024, 900, 768]) {
+        await page.setViewportSize({ width: L, height: 900 });
+        await page.waitForTimeout(260);
+        rangs28.push(await page.evaluate((L) => {
+            const barre = document.getElementById('gmTableauBarre');
+            if (!barre) return { L, pas: true };
+            const t = [...barre.querySelectorAll('button')]
+                .filter((b) => b.getBoundingClientRect().width > 0);
+            const boites = t.map((b) => b.getBoundingClientRect());
+            const ord = [...new Set(boites.map((r) => Math.round(r.top)))];
+            const min = Math.min(...boites.map((r) => Math.min(r.width, r.height)));
+            const portee = Math.max(...boites.map((r) => r.right)) - Math.min(...boites.map((r) => r.left));
+            const rg = document.querySelector('.gm-tb-rangee');
+            const cotes = [...rg.querySelectorAll('.gm-tb-cote')]
+                .reduce((s, c) => s + c.getBoundingClientRect().width, 0);
+            return {
+                L, n: t.length, rangees: ord.length, min: Math.round(min),
+                portee: Math.round(portee),
+                marge: Math.round(rg.getBoundingClientRect().width - cotes),
+            };
+        }, L));
+    }
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.waitForTimeout(250);
+    console.log('       ' + rangs28.map((r) => r.L + ':' + r.rangees + 'rg/' + r.min + 'px').join(' '));
+    /* UNE ASSERTION SUR UNE LISTE DOIT D'ABORD EXIGER QUE LA LISTE EXISTE :
+       « every » d'une liste vide est vrai, et sept largeurs non mesurées
+       passeraient au vert. */
+    ck('les sept largeurs ont été mesurées',
+        rangs28.length === 7 && rangs28.every((r) => !r.pas), String(rangs28.length));
+    ck('dix-huit touches, et une seule rangée partout',
+        rangs28.length === 7 && rangs28.every((r) => r.n === 18 && r.rangees === 1),
+        rangs28.map((r) => r.L + ':' + r.n + '/' + r.rangees).join(' '));
+    ck('la plus petite touche ne descend jamais sous 36 px',
+        rangs28.length === 7 && rangs28.every((r) => r.min >= 36),
+        rangs28.map((r) => r.L + ':' + r.min).join(' '));
+    ck('44 px tant que la fenêtre fait 1024 px ou plus',
+        rangs28.filter((r) => r.L >= 1024).length === 5
+        && rangs28.filter((r) => r.L >= 1024).every((r) => r.min === 44),
+        rangs28.filter((r) => r.L >= 1024).map((r) => r.L + ':' + r.min).join(' '));
+    ck('la rangée reste bornée à 1100 px sur écran large',
+        rangs28.length === 7 && rangs28.every((r) => r.portee > 0 && r.portee <= 1100),
+        rangs28.map((r) => r.L + ':' + r.portee).join(' '));
+    /* ET IL RESTE DE LA MARGE. Tenir à zéro pixel près n'est pas tenir : une
+       police un peu différente, et la rangée se brise. */
+    ck('la rangée garde au moins 10 px de marge partout',
+        rangs28.length === 7 && rangs28.every((r) => r.marge >= 10),
+        rangs28.map((r) => r.L + ':' + r.marge).join(' '));
 
     ck('aucune erreur de page', erreurs.length === 0, erreurs.join(' | ') || 'rien');
 

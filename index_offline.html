@@ -8417,10 +8417,17 @@
             }
         }
 
+        /* L'ÉCART TOMBE À 1 px AU PALIER LE PLUS SERRÉ. Mesuré en posant la
+           dix-huitième touche : à 768 px, les deux côtés demandaient 740 px
+           pour 740 disponibles — zéro marge, et le flex repliait quand même
+           la rangée au sous-pixel. Les dix-neuf écarts rendent 19 px, et la
+           rangée tient avec de la marge au lieu de tenir tout juste. Une
+           largeur qui passe au pixel près ne passe pas : une police un peu
+           différente, et elle casse. */
         @media (max-width: 880px) {
             body.gm-tableau {
                 --tb-touche: 36px;
-                --tb-ecart: 2px;
+                --tb-ecart: 1px;
                 --tb-icone: 20px;
             }
         }
@@ -9062,11 +9069,53 @@
             box-shadow: inset 0 0 0 2px #b5362a;
         }
 
+        /* LES DEUX DESSINS DU PLEIN ÉCRAN, ET C'EST LE NAVIGATEUR QUI TRANCHE.
+           « html:fullscreen » est vrai exactement quand la page est en plein
+           écran, quelle qu'en soit la cause — notre bouton, la touche F11, le
+           menu du système, Échap pour sortir. Un drapeau tenu à la main dans
+           le logiciel aurait menti au premier de ces chemins-là, et le bouton
+           aurait proposé d'entrer dans un plein écran où l'on est déjà.
+
+           ET LA RÈGLE N'EST PAS ACCROCHÉE AU MODE. Ma première version portait
+           « body.gm-tableau #gmTableauBarre » devant chaque sélecteur. Mesuré :
+           Échap quitte le mode, la classe tombe, et les DEUX dessins
+           paraissaient ensemble. La barre est cachée hors du mode, donc on ne
+           le voyait pas — une faute invisible qui aurait attendu le jour où
+           cette touche sert ailleurs.
+           LA SECONDE VERSION A FAIT L'INVERSE, et la mesure l'a dit aussi :
+           « body.gm-tableau #gmTableauBarre button > svg { display: block } »
+           pèse un identifiant et deux classes, mon « #gmTbPleinEcran .gm-pe-… »
+           un identifiant et une — les deux dessins paraissaient AVANT le plein
+           écran. On prend donc la spécificité sur la CLASSE DU BOUTON lui-même,
+           « #gmTbPleinEcran.gm-tb-icone > svg.gm-pe-… », qui le dépasse sans
+           rien emprunter au mode. La règle reste vraie partout. */
+        #gmTbPleinEcran.gm-tb-icone > svg.gm-pe-sortir {
+            display: none;
+        }
+        html:fullscreen #gmTbPleinEcran.gm-tb-icone > svg.gm-pe-entrer {
+            display: none;
+        }
+        html:fullscreen #gmTbPleinEcran.gm-tb-icone > svg.gm-pe-sortir {
+            display: block;
+        }
+
         body.gm-tableau #gmTableauBarre #gmTbQuitter {
             font-size: calc(var(--tb-icone, 30px) * 0.67);
             color: #fff;
             background: #0f172a;
             border-color: #0f172a;
+        }
+
+        /* LE MOT RESTE, SA MARGE RÉTRÉCIT. « Quitter » est le seul mot de la
+           barre et mesure 65 px quand ses voisines en font 36 : à 768 px, il
+           pèse deux touches. On ne lui retire pas son mot — c'est la sortie du
+           mode, elle se lit — on lui retire la marge que tout le reste a déjà
+           rendue à ce palier-là. Mesuré : 65 px, puis 53. */
+        @media (max-width: 880px) {
+            body.gm-tableau #gmTableauBarre #gmTbQuitter {
+                padding-left: 4px;
+                padding-right: 4px;
+            }
         }
 
         /* Le message passe AU-DESSUS de la barre : posé à 30 px du bas, il
@@ -9091,10 +9140,17 @@
             bottom: calc(var(--gm-barre-h, 100px) + 36px);
         }
 
+        /* LE RANG NE SUIVAIT PAS LES PALIERS. Toutes les touches de la barre
+           rétrécissent avec la fenêtre — 44, 40, 36 px — et ce rang-ci gardait
+           ses 48 px de large et ses 22 px de police à toutes les largeurs : à
+           768 px il était l'élément le PLUS large de la barre, et vide la
+           plupart du temps. Mesuré en ajoutant une dix-huitième touche : la
+           rangée unique se brisait en deux, et ces 48 px y étaient pour
+           douze. */
         #gmTableauRang {
-            min-width: 48px;
+            min-width: var(--tb-touche, 48px);
             text-align: center;
-            font-size: 22px;
+            font-size: calc(var(--tb-icone, 24px) * 0.92);
             font-weight: 600;
             color: #475569;
         }
@@ -54174,7 +54230,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-08 · 20h';
+        window.GM_VERSION = '2026-12-08 · 21h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
@@ -58342,8 +58398,40 @@ var qrcode = function() {
             <button type="button" id="gmTbNext" onclick="app.allerEtape(1)" aria-label="Étape suivante">⏵</button>
             <button type="button" id="gmTbPlay"
                 aria-label="Lire — et ouvrir les réglages du rejeu">▶</button>
-            <button type="button" id="gmTbLien" onclick="app.partagerLienTableau()"
-                aria-label="Copier le lien de la figure pour les élèves">🔗</button>
+            <!-- LE 🔗 ÉTAIT UN EMOJI, et un emoji n'a pas la largeur d'une
+                 icône : mesuré, 42 px contre 36 pour les onze dessins au
+                 trait de la même barre, et un trait qui n'est pas le leur
+                 puisqu'il vient de la police du système. Dessiné, il rentre
+                 dans le rang — et ces 6 px sont une partie de ceux qu'il
+                 fallait trouver pour la touche du plein écran. -->
+            <button type="button" class="gm-tb-icone" id="gmTbLien"
+                onclick="app.partagerLienTableau()"
+                aria-label="Copier le lien de la figure pour les élèves"><svg
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round"><path
+                        d="M10 13a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 4.9"/><path
+                        d="M14 11a5 5 0 0 0-7.1 0L4.5 13.4a5 5 0 0 0 7.1 7.1L13 19.1"/></svg></button>
+            <!-- LE PLEIN ÉCRAN N'ÉTAIT PAS ATTEIGNABLE ICI. Le seul bouton du
+                 logiciel vit dans la barre du HAUT, et ce mode la cache : au
+                 tableau, là où projeter plein écran sert le plus, il fallait
+                 sortir du mode pour y entrer. Il se range du côté du lecteur,
+                 contre « Quitter », parce que c'est un geste d'écran et non un
+                 outil de tracé.
+                 SON DESSIN NE PEUT PAS MENTIR : les deux icônes sont là, et
+                 c'est « html:fullscreen » — l'état du NAVIGATEUR lui-même —
+                 qui choisit laquelle paraît. Aucun drapeau à tenir d'accord,
+                 donc aucun drapeau à désynchroniser le jour où l'on quitte le
+                 plein écran par Échap ou par la touche du système. -->
+            <button type="button" class="gm-tb-icone" id="gmTbPleinEcran"
+                onclick="app.toggleFullscreen()" aria-label="Plein écran"><svg
+                    class="gm-pe-entrer" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path
+                        d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path
+                        d="M20 15v5h-5"/></svg><svg
+                    class="gm-pe-sortir" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path
+                        d="M9 4v5H4"/><path d="M15 4v5h5"/><path d="M9 20v-5H4"/><path
+                        d="M15 20v-5h5"/></svg></button>
             <button type="button" id="gmTbQuitter" onclick="app.quitterTableau()">Quitter</button>
             </div>
         </div>

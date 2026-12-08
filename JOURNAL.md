@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quarante-deux entrées à ce jour, et presque autant de
+Cent quarante-trois entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -6234,3 +6234,74 @@ En la cherchant j'ai d'ailleurs vu que la ligne 45523 portait ce motif élargi
 porte du découpage de tête, 4 en la retirant du chemin du point, 1 en la
 rendant capable de poser un objet. Et 0 pour la ligne morte, ce qui est le
 seul résultat de la journée qui ait changé le code dans l'autre sens.**
+
+---
+
+### 143. Une touche de plus, et la rangee s'est brisee
+
+> *« Rajoute aussi dans le mode nu un bouton plein écran (en bas toujours). »*
+
+**LE MOT « NU » N'EST PAS DANS LE CODE.** Deux modes y répondaient : le mode
+lecture, avec son dock du bas, et le mode tableau, que le README du dépôt
+appelle littéralement *« l'écran nu »*. Les deux ont une barre en bas, aucun
+n'a de bouton plein écran. J'ai demandé, au lieu d'en choisir un à pile ou
+face : **le mode tableau**. Et poser la question coûtait moins cher que de
+construire la mauvaise moitié — c'est la deuxième fois aujourd'hui.
+
+**LE SEUL BOUTON DE PLEIN ÉCRAN DU LOGICIEL VIT DANS LA BARRE DU HAUT**, que ce
+mode cache. Au tableau, là où projeter plein écran sert le plus, il fallait
+donc **sortir du mode** pour y entrer. La touche se range du côté du lecteur,
+contre « Quitter », parce que c'est un geste d'écran et non un outil de tracé.
+
+**SON DESSIN NE PEUT PAS MENTIR.** Les deux icônes sont dans la page, et c'est
+`html:fullscreen` — l'état du **navigateur lui-même** — qui choisit laquelle
+paraît. Aucun drapeau à tenir d'accord, donc aucun à désynchroniser le jour où
+l'on sort du plein écran par Échap, par F11 ou par le menu du système. C'est la
+même doctrine que les thèmes : par construction, pas par entretien.
+
+**ET LA DIX-HUITIÈME TOUCHE A BRISÉ LA RANGÉE.** Mesuré en la posant : à
+768 px, la rangée unique passait **à deux étages**, et la barre de 61 à 99 px.
+C'est une promesse que vous aviez demandée — *« on reste sur une rangée »* — et
+une sonde la garde. Il fallait trouver 30 px. Trois endroits les tenaient, et
+les trois étaient des défauts :
+
+| ce qui prenait la place | mesuré | après |
+|---|---|---|
+| le rang des étapes, qui ne suivait pas les paliers | 48 px, police 22 px, **souvent vide** | 36 px |
+| le 🔗, un **emoji** au milieu de onze dessins au trait | 42 px | 36 px, dessiné |
+| « Quitter », 10 px de marge au palier le plus serré | 65 px | 53 px, **le mot reste** |
+
+Le rang était le plus beau des trois : à 768 px, **l'élément le plus large de
+la barre** était un espace vide, parce que tout le reste avait appris à
+rétrécir et pas lui.
+
+**ET AVEC LES TROIS, ÇA TENAIT À ZÉRO PIXEL PRÈS.** 419 + 319 + 2 = 740 pour
+740 disponibles, et le flex repliait **quand même** la rangée, au sous-pixel.
+Une largeur qui passe au pixel près ne passe pas : une police un peu
+différente et elle casse. L'écart entre touches passe donc à 1 px sous 880 px,
+ce qui rend 19 px, et la sonde exige maintenant **au moins 10 px de marge** à
+chacune des sept largeurs — mesurer « une rangée » ne suffisait pas, il faut
+mesurer de combien elle tient.
+
+**DEUX FAUTES ÉTAIENT DANS LE CSS, ET LA MESURE LES A DITES L'UNE APRÈS
+L'AUTRE.** D'abord j'avais accroché les trois sélecteurs du dessin à
+`body.gm-tableau` : Échap quitte le mode, la classe tombe, et **les deux icônes
+paraissaient ensemble**. Invisible, puisque la barre est cachée hors du mode —
+une faute qui aurait attendu le jour où cette touche sert ailleurs. Je les ai
+donc désaccrochés ; ils ont alors **perdu** contre
+`body.gm-tableau #gmTableauBarre button > svg { display: block }`, plus
+spécifique, et les deux paraissaient **avant** le plein écran. La spécificité se
+prend sur la **classe du bouton lui-même**, qui ne doit rien au mode. Deux
+versions fausses pour trois lignes de style, et chacune n'a été vue qu'en la
+mesurant.
+
+**ET C'EST LA SONDE QUI A ATTRAPÉ MON AJOUT.** L'assertion « la barre porte
+dix-sept touches » a rougi avant que je n'aie rien dit. Le compte est relevé à
+dix-huit **en le disant**, et la section 28 mesure que la rangée tient
+toujours : un compte relevé sans mesurer la rangée aurait caché une barre à
+deux étages.
+
+**Sabotages mesurés : 3 rouges en retirant la touche, 4 en rendant l'écart à
+2 px — la rangée tient alors à zéro pixel près, et c'est la marge de 10 px qui
+le dit —, 1 en rendant au rang ses 48 px fixes, 2 en rendant la spécificité du
+dessin au mode, les deux icônes paraissant ensemble.**
