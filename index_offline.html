@@ -41060,8 +41060,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                        aucune. Sans ce garde-fou, la seconde recevait la réponse de
                        la première : « à quelle droite ? ». */
                     const deuxDroites = /\b(?:deux|trois)\s+droites\s+(?:perpendiculaires|parall[èe]les|s[ée]cantes)\b/.test(t);
+                    /* UNE ASYMÉTRIE D'UNE SEULE LIGNE, ET ELLE TRAÇAIT LE MAUVAIS
+                       OBJET. « perpendiculaire » suffisait seule à entrer ici ;
+                       « parallèle » exigeait d'être suivie de « à ». MESURÉ :
+                       « Trace la parallèle passant par C à (AB) » n'entrait donc
+                       pas, tombait chez le traceur de droites ordinaires, et
+                       traçait LA DROITE (AB) — on demandait une parallèle, on
+                       recevait la droite elle-même, sans refus. La même inversion
+                       sur « perpendiculaire » rendait un refus propre : deux
+                       comportements pour une seule faute. On met le mot au même
+                       rang que l'autre, au singulier seulement, le pluriel étant
+                       déjà pris par « deux droites parallèles » juste au-dessus. */
                     if (!deuxDroites
-                        && /perpendiculaire|parall[èe]le\s+[àa]|m[ée]diatrice|bissectrice|hauteur/.test(t)) {
+                        && /perpendiculaire|parall[èe]le\b|m[ée]diatrice|bissectrice|hauteur/.test(t)) {
                         return this.cslDroiteRemarquable(brut, t, fait, rate);
                     }
                     if (/intersection|se\s+coupent|point\s+commun/.test(t)) {
@@ -44803,6 +44814,40 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 return { d, pied };
             }
+            /* CE QUE LE LECTEUR DE DÉSIGNATION DIT D'UNE OBLIQUE : la droite de
+               référence et le point de passage, nommés et non placés. Le groupe
+               nominal « la perpendiculaire à (AB) passant par C » porte deux
+               compléments, « a » et « passantPar » ; leur ORDRE dans la phrase
+               ne change rien à leur nom, et c'est tout ce qu'on vient chercher.
+               On ne rend que du TEXTE : la résolution en objets reste au
+               logiciel, qui sait déjà la faire. */
+            cslLireObliqueAuLecteur(brut) {
+                try {
+                    const L = window.GM_DESIGNATION;
+                    if (!L) return null;
+                    const s = String(brut || '');
+                    let d = null;
+                    for (let i = 0; i < s.length && !d; i++) {
+                        const x = L.lire(s, i);
+                        if (x && (x.sorte === 'perpendiculaire' || x.sorte === 'parallele')) d = x;
+                    }
+                    if (!d) return null;
+                    let reference = null, point = null;
+                    for (const c of d.complements) {
+                        const v = c.valeur;
+                        if (!v) continue;
+                        if ((c.prep === 'a' || c.prep === 'de') && !reference) reference = v.texte;
+                        if (c.prep === 'passantPar' && !point) {
+                            /* « passant par le point C » : la valeur est alors
+                               elle-même un groupe nominal de tête « point ». */
+                            point = v.nom ? v.nom.texte : v.texte;
+                        }
+                        if (c.prep === 'en' && !point) point = v.nom ? v.nom.texte : v.texte;
+                    }
+                    if (point && !/^[A-Z]'{0,2}$/.test(point)) point = null;
+                    return { reference, point };
+                } catch (e) { return null; }
+            }
             cslDroiteRemarquable(brut, t, fait, rate) {
                 const med = /m[ée]diatrice/.test(t);
                 const bis = /bissectrice/.test(t);
@@ -44894,8 +44939,24 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 /* La médiatrice est celle d'un SEGMENT, la perpendiculaire et la
                    parallèle sont celles d'une DROITE : la notation attendue n'est
                    pas la même, et l'oubli des crochets se dit sans bloquer. */
-                const par0 = brut.match(/passant\s+par|qui\s+passe\s+par|\ben\s+[A-Z]/);
-                const tete = par0 ? brut.slice(0, brut.indexOf(par0[0])) : brut;
+                /* LE LECTEUR DE DÉSIGNATION, PREMIÈRE FAMILLE BRANCHÉE. Il rend
+                   les compléments d'un groupe nominal AVEC LEUR NOM, et donc
+                   sans tenir à leur ordre : « à (AB) » est le complément « a »
+                   et « passant par C » le complément « passantPar », que l'un
+                   précède l'autre ou non. C'est ce qui fait marcher
+                   l'inversion, là où découper la phrase à « passant par »
+                   laissait une tête vide.
+                   ON NE REMPLACE RIEN : le découpage d'origine reste et sert
+                   quand le lecteur ne trouve pas son compte, et la médiatrice
+                   ne passe pas par ici du tout. Une brique qui se substitue
+                   d'un coup à ce qui marche est une brique qu'on ne peut pas
+                   retirer. */
+                let par0 = brut.match(/passant\s+par|qui\s+passe\s+par|\ben\s+[A-Z]/);
+                let tete = par0 ? brut.slice(0, brut.indexOf(par0[0])) : brut;
+                if (!med && window.GM_DESIGNATION) {
+                    const lu = this.cslLireObliqueAuLecteur(brut);
+                    if (lu && lu.reference) tete = lu.reference;
+                }
                 const paire = this.cslPaire(tete, med ? 'segment' : 'droite');
                 if (!paire) {
                     /* UNE DROITE PEUT PORTER UN NOM. « Trace la perpendiculaire à
@@ -45049,8 +45110,24 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 /* « qui passe par C » se dit autant que « passant par C » : c'est
                    la même phrase, avec un relatif au lieu d'un participe. */
-                const par = brut.match(/(?:passant|qui\s+passe)\s+par\s+([A-Z]'{0,2})/)
+                /* « PASSANT PAR LE POINT C » EST LA MÊME PHRASE QUE « PASSANT
+                   PAR C ». MESURÉ avant : elle recevait « Par quel point ? » —
+                   un refus propre, mais un refus, pour une tournure que tout
+                   énoncé de manuel emploie.
+                   J'AVAIS D'ABORD ÉLARGI LE MOTIF CI-DESSOUS, en y glissant un
+                   « (?:le\s+point\s+)? ». Le sabotage l'a retiré et la sonde
+                   est restée VERTE : le lecteur, en dessous, faisait déjà tout
+                   le travail. Une ligne qu'on peut supprimer sans qu'une sonde
+                   bronche n'est pas une correction, c'est du poids mort posé à
+                   côté de la vraie. Elle est partie, et le motif est redevenu
+                   celui d'avant. C'est le lecteur qui lit « le point C »,
+                   comme un groupe nominal de tête « point » et de nom « C ». */
+                let par = brut.match(/(?:passant|qui\s+passe)\s+par\s+([A-Z]'{0,2})/)
                     || brut.match(/\ben\s+([A-Z]'{0,2})\b/);
+                if (!par && window.GM_DESIGNATION) {
+                    const lu = this.cslLireObliqueAuLecteur(brut);
+                    if (lu && lu.point) par = [lu.point, lu.point];
+                }
                 if (!par) return rate("Par quel point ? Écrivez « … passant par C ».");
                 const c = this.cslPoint(par[1]);
                 /* Si la DROITE (AB) est déjà tracée, c'est elle la référence —
@@ -54097,7 +54174,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-08 · 19h';
+        window.GM_VERSION = '2026-12-08 · 20h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

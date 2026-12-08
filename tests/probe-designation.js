@@ -4,9 +4,25 @@
    « J'aimerais bien faire la grammaire, ce serait vraiment cohérent. »
 
    AUJOURD'HUI, CHAQUE FORME EST RELUE PAR SON PROPRE MOTIF. cslLirePhrase
-   compte 113 expressions régulières. C'est ce qui fait que « Trace la
-   perpendiculaire a (AB) » — le « à » sans accent — ne faisait RIEN, en
-   silence : aucun des 113 motifs ne prévoyait ce « a » nu.
+   compte 113 expressions régulières.
+
+   UNE CHOSE QUE J'AI ÉCRITE ICI ÉTAIT FAUSSE. J'affirmais que « Trace la
+   perpendiculaire a (AB) » — le « à » sans accent — ne faisait rien, en
+   silence. MESURÉ SUR LE LOGICIEL RÉEL : elle marche, et depuis toujours. Le
+   motif accepte « (?:à|a|au) ». Je l'ai répétée dans cet en-tête, dans le
+   README, au journal et dans un message de commit avant de l'avoir essayée
+   une seule fois. Dix-sept variantes passées au logiciel : QUATORZE
+   fonctionnent.
+
+   CE QUI ÉCHOUE VRAIMENT, LUI, EST MESURÉ :
+     · « Trace la parallèle passant par C à (AB) » trace LA DROITE (AB). On
+       demande une parallèle, on obtient la droite elle-même, et aucun refus.
+       C'est le seul vrai silence de la famille, et il était introuvable sans
+       exécuter la phrase.
+     · « Trace la perpendiculaire passant par C à (AB) » — la MÊME inversion —
+       rend un refus propre. Deux comportements pour une seule faute.
+     · « ... passant par le point C » rend un refus : « le point C » n'est pas
+       lu comme « C ».
 
    CE QUE LE LECTEUR EST. Il lit un GROUPE NOMINAL : une tête, son nom, ses
    qualificatifs, et ses compléments, chacun introduit par une préposition et
@@ -48,6 +64,20 @@
        la voyait. Elle ramasse maintenant toutes les lettres lues, nom et
        compléments ensemble.
      · un appel au lecteur ajouté dans l'application : 2 rouges, section 5.
+
+   ET QUATRE AUTRES POUR LE BRANCHEMENT DE LA PREMIÈRE FAMILLE :
+     · l'asymétrie remise — « parallèle » exigeant d'être suivie de « à » :
+       2 rouges, section 7, et l'inversion retrace la droite (AB).
+     · la porte retirée du découpage de tête : 5 rouges, sections 5 et 7.
+     · la porte retirée du chemin du point : 4 rouges, sections 5 et 7.
+     · la porte rendue capable de poser un objet : 1 rouge, section 5.
+
+   UN SABOTAGE N'A RIEN DONNÉ, ET C'EST LUI QUI A SERVI. J'avais élargi le
+   motif de « passant par » avec un « (?:le\s+point\s+)? ». Retiré : la sonde
+   est restée VERTE, parce que le lecteur faisait déjà tout le travail en
+   dessous. Une ligne qu'on supprime sans qu'une sonde bronche n'est pas une
+   correction, c'est du poids mort posé à côté de la vraie. Elle est partie.
+
    Sur l'artefact réparé : tout passe.
    ====================================================================== */
 const { chromium } = require('playwright');
@@ -186,19 +216,36 @@ for (const [, entrees] of GROUPES)
     ck('et « d\'Euler du triangle ABC » revient entier dans le reste',
         euler && /d'Euler du triangle ABC/.test(String(euler.reste)), euler && JSON.stringify(euler.reste));
 
-    /* 5. BRANCHÉ NULLE PART. C'EST CE QUI REND LA BRIQUE SANS RISQUE. */
-    console.log('\n5. branché nulle part');
+    /* 5. BRANCHÉ PAR UNE SEULE PORTE, ET ON LA COMPTE.
+       La brique a d'abord été posée branchée NULLE PART — c'était la seule
+       façon honnête de la glisser sous 232 réponses qui marchent. Elle sert
+       maintenant UNE famille, perpendiculaire et parallèle, et la règle a
+       changé de forme sans changer de fond : tout passe par une porte unique,
+       « cslLireObliqueAuLecteur », et le lecteur n'est lu NULLE PART ailleurs
+       dans l'application. Une famille de plus devra ouvrir SA porte, nommée,
+       et ce compte-ci deviendra rouge — c'est voulu : on ne branche pas une
+       grammaire par inadvertance. */
+    console.log('\n5. branché par une seule porte');
     const html = fs.readFileSync(path.resolve(RACINE, 'index.html'), 'utf8');
     const mentions = (html.match(/GM_DESIGNATION|LecteurDeDesignation/g) || []);
-    console.log('       mentions dans index.html : ' + mentions.length);
-    /* CINQ ET NON TROIS : j'avais compté les LIGNES. La ligne
-       « window.LecteurDeDesignation = LecteurDeDesignation; » en porte deux à
-       elle seule, et celle du « new » aussi. Cinq occurrences sur trois
-       lignes — la déclaration de la classe, et les deux poses sur window. */
-    ck('exactement cinq mentions, toutes siennes', mentions.length === 5, String(mentions.length));
-    const dansLApp = /(?:app|this)\s*\.\s*(?:GM_DESIGNATION|lecteurDeDesignation)|GM_DESIGNATION\s*\.\s*lire\s*\(/.test(
-        html.replace(/class LecteurDeDesignation[\s\S]*?window\.GM_DESIGNATION = new LecteurDeDesignation\(\);/, ''));
-    ck('aucun appel depuis l\'application', !dansLApp);
+    console.log('       mentions de GM_DESIGNATION : ' + mentions.length);
+    /* Le corps du lecteur est mis de côté : on ne juge que ce qui l'appelle. */
+    const sansLeLecteur = html.replace(
+        /class LecteurDeDesignation[\s\S]*?window\.GM_DESIGNATION = new LecteurDeDesignation\(\);/, '');
+    const lectures = (sansLeLecteur.match(/GM_DESIGNATION/g) || []).length;
+    const portes = (sansLeLecteur.match(/cslLireObliqueAuLecteur\s*\(/g) || []).length;
+    console.log('       lectures hors du lecteur : ' + lectures + ' · appels de la porte : ' + portes);
+    ck('le lecteur n\'est lu qu\'à trois endroits — la porte et ses deux gardes',
+        lectures === 3, String(lectures));
+    ck('la porte est déclarée une fois et appelée deux fois', portes === 3, String(portes));
+    /* LA PORTE NE REND QUE DU TEXTE. Si elle rendait des objets, la grammaire
+       se mettrait à décider, et une brique qui décide ne se retire plus. */
+    const corpsPorte = (sansLeLecteur.match(/cslLireObliqueAuLecteur\(brut\)\s*\{[\s\S]*?\n            \}/) || [''])[0];
+    const posePas = !/addEntity|new (?:Point|Line|Segment|Parallel|Perpendicular)/.test(corpsPorte);
+    ck('la porte existe et ne pose aucun objet', corpsPorte.length > 0 && posePas,
+        !corpsPorte.length ? 'corps introuvable' : (posePas ? '' : 'elle pose un objet'));
+    ck('et la médiatrice ne passe pas par elle',
+        /if \(!med && window\.GM_DESIGNATION\)/.test(sansLeLecteur));
 
     /* 6. L'APPLICATION N'A PAS BOUGÉ. Une phrase passe comme avant. */
     console.log('\n6. l\'application trace comme avant');
@@ -222,6 +269,61 @@ for (const [, entrees] of GROUPES)
     ck('la phrase canonique crée toujours des objets',
         typeof trace.apres === 'number' && trace.apres > trace.avant,
         trace.avant + ' -> ' + trace.apres);
+
+    /* 7. LA FAMILLE PERPENDICULAIRE / PARALLÈLE, DIX-SEPT FAÇONS DE LA DIRE.
+       C'est la première famille branchée sur le lecteur, et la sonde l'exige
+       dans les DEUX sens : les quatorze tournures qui marchaient déjà doivent
+       continuer, et les trois qui échouaient doivent passer. Sans la première
+       moitié, « ça marche maintenant » ne voudrait rien dire. */
+    console.log('\n7. perpendiculaire et parallèle, dix-sept façons de le dire');
+    const VARIANTES = [
+        ['Trace la perpendiculaire à (AB) passant par C', 'Perpendicular'],
+        ['Trace la perpendiculaire a (AB) passant par C', 'Perpendicular'],
+        ['Trace la perpendiculaire au segment [AB] passant par C', 'Perpendicular'],
+        ['Trace la perpendiculaire à (AB) en C', 'Perpendicular'],
+        ['Trace la perpendiculaire à (AB) passant par le point C', 'Perpendicular'],
+        ['Trace la droite perpendiculaire à (AB) passant par C', 'Perpendicular'],
+        ['Trace une perpendiculaire à (AB) passant par C', 'Perpendicular'],
+        ['Trace la perpendiculaire passant par C à (AB)', 'Perpendicular'],
+        ['Trace la perpendiculaire à [AB] passant par C', 'Perpendicular'],
+        ['Trace la parallèle à (AB) passant par C', 'Parallel'],
+        ['Trace la parallele a (AB) passant par C', 'Parallel'],
+        ['Trace la parallèle au segment [AB] passant par C', 'Parallel'],
+        ['Trace la parallèle à (AB) en C', 'Parallel'],
+        ['Trace la parallèle à (AB) passant par le point C', 'Parallel'],
+        ['Trace la droite parallèle à (AB) passant par C', 'Parallel'],
+        ['Trace une parallèle à (AB) passant par C', 'Parallel'],
+        ['Trace la parallèle passant par C à (AB)', 'Parallel'],
+    ];
+    const resultats = await p.evaluate(async (liste) => {
+        const out = [];
+        for (const [ph, attendu] of liste) {
+            try {
+                app.entities = []; app.historyPast = []; app._consignes = []; app._cslSujet = null;
+                if (app.cslOublier) app.cslOublier();
+                for (const c of ['Place les points A et B tels que AB = 6 cm', 'Place un point C'])
+                    app.executerConsigneAvec(c, undefined);
+                const avant = app.entities.length;
+                app.executerConsigneAvec(ph, undefined);
+                await new Promise(r => setTimeout(r, 200));
+                const nes = app.entities.slice(avant).map(e => e.constructor.name);
+                out.push({ ph, attendu, nes, ok: nes.some(n => n.indexOf(attendu) === 0) });
+            } catch (e) { out.push({ ph, attendu, erreur: String(e).slice(0, 90), ok: false }); }
+        }
+        return out;
+    }, VARIANTES);
+    for (const r of resultats)
+        ck(r.ph, r.ok, r.ok ? '' : (r.erreur || JSON.stringify(r.nes)));
+    /* LE FAUX OBJET EST PIRE QUE LE REFUS, ET C'EST CELUI-LÀ QU'ON NOMME.
+       MESURÉ AVANT : « Trace la parallèle passant par C à (AB) » traçait LA
+       DROITE (AB) — on demandait une parallèle, on obtenait la droite
+       elle-même, sans refus. La même inversion sur « perpendiculaire » rendait
+       un refus propre : deux comportements pour une seule faute. La cause
+       était une asymétrie d'une seule ligne — la condition d'entrée acceptait
+       « perpendiculaire » seule mais exigeait « parallèle À ». */
+    const inverse = resultats.find(r => r.ph === 'Trace la parallèle passant par C à (AB)');
+    ck('l\'inversion ne trace plus la droite (AB) à la place',
+        inverse && !(inverse.nes || []).includes('Line'), inverse && JSON.stringify(inverse.nes));
 
     console.log('\n' + (fail ? fail + ' RATÉ(S)' : 'tout passe'));
     await navigateur.close();

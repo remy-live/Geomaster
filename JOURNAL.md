@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quarante et une entrées à ce jour, et presque autant de
+Cent quarante-deux entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -6076,9 +6076,18 @@ colonnes.**
 **CE QUI EST EN PLACE AUJOURD'HUI.** Chaque tournure que le logiciel comprend
 est relue par son propre motif : `cslLirePhrase` compte **113 expressions
 régulières**. Ajouter une tournure, c'est ajouter un motif ; en oublier une,
-c'est un silence. Mesuré : *« Trace la perpendiculaire **a** (AB) »* — le
-« à » sans accent — ne faisait **rien du tout**, et sans message, parce
-qu'aucun des 113 ne prévoyait ce « a » nu.
+c'est un silence.
+
+**ET LA PHRASE QUE J'AI DONNÉE EN EXEMPLE ÉTAIT FAUSSE.** J'ai écrit ici, dans
+le README, dans l'en-tête de la sonde et dans un message de commit que *« Trace
+la perpendiculaire **a** (AB) »* — le « à » sans accent — ne faisait rien, en
+silence. **Mesuré ensuite sur le logiciel réel : elle marche, et depuis
+toujours.** Le motif accepte `(?:à|a|au)`. Je ne l'avais jamais exécutée : je
+l'avais lue dans mes propres notes et recopiée quatre fois. Une brique posée
+sur un défaut qui n'existe pas reste une brique correcte, mais le journal doit
+dire laquelle des deux choses était vraie. **Dix-sept variantes de la famille
+passées au logiciel : quatorze fonctionnent.** Ce qui échoue est ailleurs, et
+pire — voir l'entrée suivante.
 
 **CE QUE LA BRIQUE EST.** Un lecteur de **groupe nominal** : une tête, son
 nom, ses qualificatifs, et ses compléments, chacun introduit par une
@@ -6157,3 +6166,71 @@ règle du « et » au-delà de la profondeur 0, 3 en retirant la garde « une
 majuscule suivie de minuscules est un mot », 2 en ajoutant un appel au lecteur
 dans l'application. J'avais annoncé 2 / 1 / 1 / 1 : trois des quatre étaient
 faux.**
+
+---
+
+### 142. L'asymetrie d'une seule ligne, et la ligne morte posee a cote
+
+> *« Maintenant. »*
+
+**LE DÉFAUT QUE J'ANNONÇAIS N'EXISTAIT PAS.** J'ai dit et écrit quatre fois —
+dans l'en-tête d'une sonde, dans le README, au journal, dans un message de
+commit — que *« Trace la perpendiculaire **a** (AB) »*, le « à » sans accent,
+ne faisait rien en silence. **Mesuré sur le logiciel réel : elle marche, et
+depuis toujours.** Le motif accepte `(?:à|a|au)`. Je l'avais lue dans mes
+propres notes et recopiée sans jamais l'exécuter une seule fois. Les trois
+textes sont corrigés dans le dépôt ; le message de commit, lui, est écrit pour
+de bon, et c'est cette entrée-ci qui le rattrape.
+
+**DIX-SEPT FAÇONS DE LE DIRE, PASSÉES AU LOGICIEL.** Quatorze marchaient.
+Quatre échouaient — et la sonde en a trouvé une que ma mesure à la main avait
+manquée. Voici ce qu'elles donnaient :
+
+| phrase | avant |
+|---|---|
+| « la parallèle **passant par C à (AB)** » | **trace la droite (AB)** |
+| « la perpendiculaire **passant par C à (AB)** » | refus : « À quelle droite ? » |
+| « ... passant par **le point C** » (perp. et par.) | refus : « Par quel point ? » |
+
+**LE PIRE N'EST PAS LE REFUS, C'EST LE FAUX OBJET.** On demandait une
+parallèle, on recevait **la droite elle-même**, sans un mot. Et la cause tenait
+en une ligne :
+
+    /perpendiculaire|parall[èe]le\s+[àa]|médiatrice|bissectrice|hauteur/
+
+« perpendiculaire » suffisait seule à entrer dans le gestionnaire ;
+« parallèle » devait être suivie de « à ». Inversée, la parallèle n'entrait
+pas, tombait chez le traceur de droites ordinaires, et celui-ci faisait très
+exactement ce qu'on lui demandait : tracer (AB). **Deux comportements pour une
+seule faute** — un refus propre d'un côté, un faux objet de l'autre — et rien
+dans le code ne disait que c'était la même.
+
+**CE QUE LA BRIQUE APPORTE.** Le lecteur rend les compléments **avec leur
+nom** : « à (AB) » est le complément `a`, « passant par C » le complément
+`passantPar`. Leur **ordre dans la phrase ne change pas leur nom**, et c'est
+tout ce qu'on vient chercher. Là où le code découpait la phrase à « passant
+par » — ce qui laissait une tête vide dès que l'ordre s'inversait — il demande
+maintenant au lecteur. Le découpage d'origine **reste** et sert quand le
+lecteur ne trouve pas son compte : une brique qui se substitue d'un coup à ce
+qui marche est une brique qu'on ne peut plus retirer.
+
+**UNE SEULE PORTE, ET LA SONDE LA COMPTE.** Tout passe par
+`cslLireObliqueAuLecteur`, trois lectures du lecteur hors de lui-même, pas une
+de plus. Une famille de plus devra ouvrir **sa** porte, nommée, et ce compte
+deviendra rouge — c'est voulu : on ne branche pas une grammaire par
+inadvertance. Et la porte **ne rend que du texte**. Si elle posait des objets,
+la grammaire se mettrait à décider, et une brique qui décide ne se retire plus.
+
+**UN SABOTAGE N'A RIEN DONNÉ, ET C'EST LUI QUI A SERVI.** J'avais élargi le
+motif de « passant par » avec un `(?:le\s+point\s+)?`. Je l'ai retiré pour
+voir rougir la sonde : **elle est restée verte.** Le lecteur, en dessous,
+faisait déjà tout le travail. Une ligne qu'on supprime sans qu'une sonde
+bronche n'est pas une correction, c'est **du poids mort posé à côté de la
+vraie** — et elle aurait vécu là des années, à l'air utile. Elle est partie.
+En la cherchant j'ai d'ailleurs vu que la ligne 45523 portait ce motif élargi
+**depuis toujours** : ce n'était même pas une idée neuve.
+
+**Sabotages mesurés : 2 rouges en remettant l'asymétrie, 5 en retirant la
+porte du découpage de tête, 4 en la retirant du chemin du point, 1 en la
+rendant capable de poser un objet. Et 0 pour la ligne morte, ce qui est le
+seul résultat de la journée qui ait changé le code dans l'autre sens.**
