@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quarante-neuf entrées à ce jour, et presque autant de
+Cent cinquante entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -6680,3 +6680,50 @@ le cercle de centre T existe parce que le **singulier** invente un centre
 inconnu, là où le pluriel refuse désormais et le dit. L'invention est voulue
 sur une feuille vierge ; elle fait seulement que la 18 ne mesure rien tant que
 la 17 ne construit pas T.
+
+### 150. Les dix-huit, et le dessin est un panda
+
+La feuille est comprise en entier. Les deux dernières lignes ont demandé
+**trois maillons manquants et pas une famille nouvelle** — et, surtout, la
+toise **mentait** quand elle a affiché 18 sur 18 pour la première fois.
+
+**Les trois maillons.** La 16 écrit « l'intersection de la droite (OQ) AVEC le
+cercle C3 » : le lecteur joignait deux valeurs sur « et », jamais sur
+« avec », donc la lecture s'arrêtait après (OQ). Trois mots dans la boucle de
+jointure, et « avec » ne joint que pour ce qui se coupe — « un triangle avec
+un angle droit » n'est pas une liste de deux objets, et la sonde exige les deux
+moitiés. La même ligne veut un choix exprimé **en négatif**, « qui
+n'appartient pas au segment [OQ] » : le filtre savait déjà trancher sur une
+appartenance niée, la condition n'était simplement jamais lue après « qui »,
+et la famille de l'intersection ne passait **jamais** par le filtre. La 17 veut
+« ILS coupent [QS] » : la famille lisait déjà le pluriel du verbe, c'est
+l'aiguillage qui ne testait que « coupe ».
+
+**C'est la quatrième fois** que la mesure rend le travail plus petit que mon
+annonce : place, pluriel, nom cité, et maintenant le choix en négatif. Quatre
+fois j'ai décrit un chantier, quatre fois la machine a montré un branchement
+manquant.
+
+**Puis la toise a dit 18 sur 18, et j'ai regardé le dessin.** Ce n'était pas un
+panda. Mesuré alors : G était à la bonne distance de Q — 5 cm, exactement ce
+que la promesse exigeait — mais à **4,47 cm du segment [QA]** ; H tombait
+**au-delà** de Q ; T était à **2,66 cm** du segment [QS]. Mes promesses ne
+vérifiaient qu'une distance, et une distance seule laisse le point tourner
+autour du cercle. Trois promesses exigent désormais la distance **et** la place
+sur le segment : écart à la droite porteuse sous 0,12 cm, et paramètre entre 0
+et 1, donc **entre** les deux extrémités. Le compte honnête est redescendu à
+**15 sur 18**, puis est remonté à 18 parce que les points étaient vraiment
+placés. **Regarder le dessin reste la dernière mesure** : une toise ne mesure
+que ce qu'on lui a demandé de mesurer.
+
+Et la 18 n'est plus tenue pour une mauvaise raison : T est construit par la 17,
+le cercle de centre T s'appuie sur un point qui existe.
+
+**Sabotages mesurés** : retirer « avec » du joignage, 2 rouges — la lecture
+s'arrête à (OQ) et S ne naît jamais ; ne plus nourrir le filtre depuis
+l'intersection, 1 — S naît **dedans**, la mauvaise des deux croisées ;
+retirer le pronom « dessus », 3 — G ne naît pas du tout ; rendre l'aiguillage
+singulier, 1 — T naît quand même, à **2,10 cm** du segment. Ce dernier chiffre
+est le plus instructif de la journée : **un point posé n'importe où est plus
+trompeur qu'un point absent**, et c'est exactement ce que la distance seule
+laissait passer.

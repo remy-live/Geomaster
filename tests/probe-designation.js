@@ -737,6 +737,111 @@ for (const [, entrees] of GROUPES)
             + (dl === null ? '?' : dl.toFixed(2)));
     }
 
+    /* 12. LES TROIS MAILLONS, ET LE DESSIN COMME DERNIÈRE MESURE.
+       Les deux dernières lignes de la feuille du panda n'ont demandé aucune
+       famille nouvelle : trois maillons manquaient entre des pièces qui
+       savaient déjà faire leur travail.
+
+       « AVEC » JOINT COMME « ET », mais seulement pour ce qui se coupe :
+       « l'intersection de la droite (OQ) AVEC le cercle C3 » est la tournure
+       des énoncés, et la lecture s'arrêtait après (OQ). On vérifie AUSSI
+       qu'il ne joint PAS ailleurs : « un triangle avec un angle droit » n'est
+       pas une liste de deux valeurs, et une sonde qui n'exigerait que la
+       première moitié laisserait passer un lecteur devenu glouton.
+
+       LE CHOIX EN NÉGATIF ÉTAIT DÉJÀ ÉCRIT : le filtre savait trancher sur
+       l'appartenance NIÉE à un segment ; la condition n'était simplement
+       jamais lue après « qui », et la famille de l'intersection ne passait
+       jamais par le filtre.
+
+       « PLACER DESSUS » EST UN PRONOM. Mesuré avant : G naissait à 5 cm de Q
+       — la bonne distance — mais à 4,47 cm du segment [QA]. La distance seule
+       laisse le point tourner autour du cercle, et c'est le DESSIN qui l'a
+       dit, pas la toise.
+
+       ET L'AIGUILLAGE DU VERBE « COUPER » NE TESTAIT QUE LE SINGULIER, alors
+       que la famille lisait déjà « coupent ». */
+    console.log('\n12. avec, le choix en négatif, dessus, et le pluriel du verbe');
+    const trois = await p.evaluate(async () => {
+        const U = 50 / (app.cmScale || 1);
+        const essai = async (phrases) => {
+            app.entities = [];
+            if (app.cslOublier) app.cslOublier();
+            let rep = null;
+            for (const ph of phrases) {
+                try { rep = app.executerConsigneAvec(ph, undefined); } catch (e) { rep = { ok: false, message: 'LEVÉE ' + e.message }; }
+                await new Promise((r) => setTimeout(r, 185));
+            }
+            const pt = {};
+            (app.entities || []).forEach((x) => {
+                if (x.constructor.name === 'Point' && x.label) pt[x.label] = { x: x.x / U, y: x.y / U };
+            });
+            return { rep: rep && typeof rep === 'object'
+                ? { ok: !!rep.ok, message: String(rep.message || '') } : { ok: false, message: String(rep) }, pt };
+        };
+        try {
+            const lu = window.GM_DESIGNATION;
+            const lire = (ph) => {
+                for (let i = 0; i < ph.length; i++) { const d = lu.lire(ph, i); if (d) return d; }
+                return null;
+            };
+            return {
+                avec: (() => {
+                    const d = lire("le point d'intersection de la droite (OQ) avec le cercle C3");
+                    return d ? { valeurs: (d.complements[0] || { valeurs: [] }).valeurs.map((v) => v.texte),
+                                 reste: d.reste ? d.reste.texte : null } : null;
+                })(),
+                pasAvec: (() => {
+                    const d = lire('le triangle ABC avec un angle droit');
+                    return d ? { sorte: d.sorte, complements: d.complements.length } : null;
+                })(),
+                negatif: await essai(['Tracer un segment [OQ] vertical de 6 cm de long.',
+                                      'Tracer le cercle C3 de centre Q et de rayon 4 cm.',
+                                      "Nommer S le point d'intersection de la droite (OQ) avec le cercle C3 qui n'appartient pas au segment [OQ]."]),
+                dessus: await essai(['Tracer un segment [QA] de 8 cm.',
+                                     'Tracer le segment [QA] ; placer dessus le point G tel que QG = 5 cm.']),
+                pluriel: await essai(['Tracer un segment [QS] de 4 cm.',
+                                      'Tracer les cercles de centres Q et S et de rayon 3 cm ; ils coupent [QS] en un point T.'])
+            };
+        } catch (e) { return { erreur: String(e).slice(0, 90) }; }
+    });
+    ck('les trois maillons se mesurent sans que la page l\'empêche', !trois.erreur, trois.erreur || '');
+    if (!trois.erreur) {
+        ck('« avec » joint les deux objets qui se coupent',
+            !!trois.avec && trois.avec.valeurs.length === 2 && !trois.avec.reste,
+            JSON.stringify(trois.avec));
+        ck('et il ne joint PAS ailleurs — « un triangle avec un angle droit »',
+            !!trois.pasAvec && trois.pasAvec.complements <= 1, JSON.stringify(trois.pasAvec));
+        /* LE CHOIX EN NÉGATIF : S doit être à 4 cm de Q, sur (OQ), et DEHORS
+           de [OQ] — donc de l'autre côté de Q que O. */
+        const S = trois.negatif.pt.S, Q = trois.negatif.pt.Q, O = trois.negatif.pt.O;
+        ck('« qui n\'appartient pas au segment [OQ] » prend bien celui du dehors',
+            !!S && !!Q && !!O
+            && Math.abs(Math.hypot(S.x - Q.x, S.y - Q.y) - 4) < 0.12
+            && (S.y - O.y) * (S.y - Q.y) > 0,
+            S ? 'QS = ' + Math.hypot(S.x - Q.x, S.y - Q.y).toFixed(2) + ' cm, du côté '
+                + ((S.y - O.y) * (S.y - Q.y) > 0 ? 'dehors' : 'DEDANS') : 'manque S');
+        /* « DESSUS » : la distance ET la place sur le segment. */
+        const G = trois.dessus.pt.G, q2 = trois.dessus.pt.Q, A = trois.dessus.pt.A;
+        const ecart = (G && q2 && A)
+            ? Math.abs((G.x - q2.x) * (A.y - q2.y) - (G.y - q2.y) * (A.x - q2.x))
+                / Math.hypot(A.x - q2.x, A.y - q2.y) : null;
+        ck('« placer dessus » met G à 5 cm de Q — la distance était déjà juste',
+            !!G && Math.abs(Math.hypot(G.x - q2.x, G.y - q2.y) - 5) < 0.12,
+            G ? 'QG = ' + Math.hypot(G.x - q2.x, G.y - q2.y).toFixed(2) : 'manque G');
+        ck('ET SUR LE SEGMENT [QA] — c\'est cette moitié-là qui manquait',
+            ecart !== null && ecart < 0.12,
+            ecart === null ? 'manque G' : 'écart au segment ' + ecart.toFixed(2) + ' cm');
+        /* LE PLURIEL DU VERBE : « ils coupent » doit poser T sur [QS]. */
+        const T = trois.pluriel.pt.T, q3 = trois.pluriel.pt.Q, S3 = trois.pluriel.pt.S;
+        const surQS = (T && q3 && S3)
+            ? Math.abs((T.x - q3.x) * (S3.y - q3.y) - (T.y - q3.y) * (S3.x - q3.x))
+                / Math.hypot(S3.x - q3.x, S3.y - q3.y) : null;
+        ck('« ILS coupent [QS] en un point T » pose T sur [QS]',
+            surQS !== null && surQS < 0.12,
+            surQS === null ? 'manque T' : 'écart au segment ' + surQS.toFixed(2) + ' cm');
+    }
+
     console.log('\n' + (fail ? fail + ' RATÉ(S)' : 'tout passe'));
     await navigateur.close();
     process.exit(fail ? 1 : 0);

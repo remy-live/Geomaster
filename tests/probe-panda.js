@@ -67,6 +67,31 @@ const existe = (e, ...n) => n.filter((x) => !e.pt[x]);
 const cercle = (e, centre, r) => e.cercles.some((c) => c.centre === centre && Math.abs(c.r - r) <= TOL);
 const segment = (e, a, b) => e.segments.some((s) => (s[0] === a && s[1] === b) || (s[0] === b && s[1] === a));
 
+/* « PLACER DESSUS » VEUT DIRE SUR LE SEGMENT, ET LA DISTANCE NE SUFFIT PAS.
+   C'est le DESSIN qui me l'a appris, pas la toise : elle disait 18 sur 18 alors
+   que la figure n'était pas un panda. Mes promesses pour G, H et T ne
+   vérifiaient que la distance à Q — QG = 5 cm était juste, mais G se trouvait
+   à 4,47 cm du segment [QA], et H au-delà de Q, de l'autre côté. Une promesse
+   qui ne tient qu'à une distance laisse le point tourner autour du cercle.
+   Rend l'écart au segment et la position le long de lui : 0 à l'origine,
+   1 à l'extrémité. */
+const surLeSegment = (e, n, a, b) => {
+    if (!e.pt[n] || !e.pt[a] || !e.pt[b]) return null;
+    const dx = e.pt[b].x - e.pt[a].x, dy = e.pt[b].y - e.pt[a].y;
+    const L2 = dx * dx + dy * dy;
+    if (L2 < 1e-9) return null;
+    const k = ((e.pt[n].x - e.pt[a].x) * dx + (e.pt[n].y - e.pt[a].y) * dy) / L2;
+    const ecart = Math.abs((e.pt[n].x - e.pt[a].x) * dy - (e.pt[n].y - e.pt[a].y) * dx) / Math.sqrt(L2);
+    return { k, ecart };
+};
+const dessus = (e, n, a, b) => {
+    const v = surLeSegment(e, n, a, b);
+    if (!v) return 'manque ' + n;
+    if (v.ecart > TOL) return n + ' est à ' + v.ecart.toFixed(2) + ' cm du segment [' + a + b + ']';
+    if (v.k < -0.02 || v.k > 1.02) return n + ' n\'est pas ENTRE ' + a + ' et ' + b + ' (k = ' + v.k.toFixed(2) + ')';
+    return '';
+};
+
 /* Les deux croisements de deux cercles, calculés et non crus. */
 function croisements(c1, r1, c2, r2) {
     const dx = c2.x - c1.x, dy = c2.y - c1.y, D = Math.hypot(dx, dy);
@@ -129,10 +154,12 @@ const PROMESSES = [
         : 'il faut DEUX cercles de 2 cm, centrés sur E et sur F',
     (e) => { if (!segment(e, 'Q', 'A')) return 'pas de segment [QA]';
              if (!e.pt.G) return 'manque G';
-             return prs(d(e, 'Q', 'G'), 5) ? '' : 'QG = ' + (d(e, 'Q', 'G') || '?').toFixed(2) + ' cm'; },
+             if (!prs(d(e, 'Q', 'G'), 5)) return 'QG = ' + (d(e, 'Q', 'G') || 0).toFixed(2) + ' cm';
+             return dessus(e, 'G', 'Q', 'A'); },
     (e) => { if (!segment(e, 'Q', 'B')) return 'pas de segment [QB]';
              if (!e.pt.H) return 'manque H';
-             return prs(d(e, 'Q', 'H'), 5) ? '' : 'QH = ' + (d(e, 'Q', 'H') || '?').toFixed(2) + ' cm'; },
+             if (!prs(d(e, 'Q', 'H'), 5)) return 'QH = ' + (d(e, 'Q', 'H') || 0).toFixed(2) + ' cm';
+             return dessus(e, 'H', 'Q', 'B'); },
     (e) => (cercle(e, 'G', 1) && cercle(e, 'H', 1)) ? ''
         : 'il faut DEUX cercles de 1 cm, centrés sur G et sur H',
     (e) => (cercle(e, 'G', 0.6) && cercle(e, 'H', 0.6)) ? ''
@@ -142,8 +169,9 @@ const PROMESSES = [
              if (Math.abs(e.pt.S.x - e.pt.Q.x) > 0.15) return 'S n\'est pas sur la droite (OQ)';
              const entre = (e.pt.S.y - e.pt.O.y) * (e.pt.S.y - e.pt.Q.y) < 0;
              return entre ? 'S est sur [OQ], l\'énoncé veut l\'autre' : ''; },
-    (e) => (cercle(e, 'G', 6.5) && cercle(e, 'H', 6.5) && e.pt.T) ? ''
-        : (e.pt.T ? 'il faut DEUX cercles de 6,5 cm' : 'manque T'),
+    (e) => { if (!cercle(e, 'G', 6.5) || !cercle(e, 'H', 6.5)) return 'il faut DEUX cercles de 6,5 cm';
+             if (!e.pt.T) return 'manque T';
+             return dessus(e, 'T', 'Q', 'S'); },
     (e) => cercle(e, 'T', 3.2) ? '' : 'pas de cercle de centre T et de rayon 3,2 cm',
 ];
 
@@ -193,31 +221,29 @@ const PROMESSES = [
    des noms, quelle que soit la tournure qui l'introduit. Ce qui reste nomme,
    le reste cite.
 
-   IL RESTE 16 ET 17. La 16 veut « la droite (OQ) AVEC le cercle C3 » — une
-   autre préposition — et un choix exprimé en négatif, « qui n'appartient pas
-   au segment [OQ] ». La 17 veut S, et un pronom au PLURIEL : « ILS coupent
-   [QS] », là où le séparateur ne connaît que « il » et « elle ».
+LES DIX-HUIT, ET LE DESSIN EST UN PANDA. Il a fallu, pour les deux
+   dernières, trois maillons manquants et pas une famille nouvelle : « avec »
+   joint deux objets qui se coupent comme « et » ; la condition qui choisit
+   entre deux croisées se lit aussi après « qui », et la famille de
+   l'intersection, qui ne la regardait jamais, passe enfin par le filtre —
+   lequel savait déjà lire l'appartenance NIÉE à un segment ; et l'aiguillage
+   du verbe « couper » ne testait que le singulier, si bien que « ILS coupent
+   [QS] » repartait vers le placement libre.
 
-   ET LA 18 EST TOUJOURS TENUE POUR UNE MAUVAISE RAISON, mais la raison a
-   changé de nom : le cercle de centre T existe parce que le SINGULIER invente
-   un centre inconnu, quand le pluriel, lui, refuse désormais et le dit. Cette
-   invention est voulue sur une feuille vierge — « Trace le cercle de centre A
-   de rayon 3 cm » doit marcher sans A préalable — mais elle fait que la 18 ne
-   mesure rien tant que la 17 ne construit pas T.
-   J'avais d'abord épinglé six lignes, d'après un premier passage qui
-   demandait seulement « est-ce qu'il se passe quelque chose ». La toise, elle,
-   demande « est-ce que la ligne tient sa promesse », et la réponse est quatre.
-   Les lignes 9 et 10, par exemple, créaient bien un point E et un point F —
-   mais sans tracer le segment [QC] ni [QD] que la phrase demande d'abord.
+   ET LA TOISE A MENTI AVANT ÇA — c'est le DESSIN qui l'a dit. Elle a
+   annoncé 18 sur 18 alors que la figure n'était pas un panda : mes promesses
+   pour G, H et T ne vérifiaient que la DISTANCE à Q. QG = 5 cm était juste,
+   mais G se trouvait à 4,47 cm du segment [QA], et T à 2,66 cm de [QS],
+   derrière Q. Une promesse qui ne tient qu'à une distance laisse le point
+   tourner autour du cercle. Promesses renforcées — écart au segment ET
+   position le long de lui — le compte honnête est retombé à 15, puis
+   « placer DESSUS » (un pronom que personne ne lisait) a rendu 12 et 13, et le
+   pluriel du verbe a rendu 17. REGARDER LE DESSIN RESTE LA DERNIÈRE MESURE.
 
-   ET LA 18 EST TENUE POUR UNE MAUVAISE RAISON : le cercle de centre T et de
-   rayon 3,2 cm est bien là, mais T a été INVENTÉ, parce que la ligne 17 n'a
-   pas su le construire. Chaque ligne est jugée sur SA promesse et non sur
-   celles d'avant — sans quoi une seule panne en haut rendrait tout le reste
-   illisible — mais il faut savoir que 18 tombera avec 17 le jour où 17 sera
-   réparée, et que ce jour-là la toise rougira deux fois. */
-const MARCHENT = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18];
-const NE_MARCHENT_PAS = [16, 17];
+   La 18, enfin, n'est plus tenue pour une mauvaise raison : T est construit
+   par la 17 au lieu d'être inventé par le singulier. */
+const MARCHENT = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
+const NE_MARCHENT_PAS = [];
 
 (async () => {
     const navigateur = await chromium.launch({ executablePath: process.env.GM_CHROME || undefined, args: ['--no-sandbox'] });

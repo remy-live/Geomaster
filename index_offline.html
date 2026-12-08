@@ -19087,7 +19087,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     const valeurs = [valeur];
                     for (;;) {
                         const j2 = this.sauterBlancs(bas, fin);
-                        const n = this.motIci(bas, j2, 'et');
+                        /* « AVEC » JOINT COMME « ET », MAIS SEULEMENT POUR CE QUI
+                           SE COUPE. « l'intersection de la droite (OQ) AVEC le
+                           cercle C3 » est la tournure des énoncés ; mesurée
+                           avant, la lecture s'arrêtait après (OQ) et laissait
+                           tout le reste dehors. On ne l'ouvre PAS aux autres
+                           prépositions : « un triangle avec un angle droit »
+                           n'est pas une liste de deux valeurs. */
+                        const n = this.motIci(bas, j2, 'et')
+                            || ((prep && prep.nom === 'intersection')
+                                ? this.motIci(bas, j2, 'avec') : 0);
                         if (!n) break;
                         /* LA MÊME RÈGLE QU'AU-DESSUS, ET C'EST ICI QU'ÉTAIT LA
                            FAUTE : cette boucle-ci rattachait « et du cercle de
@@ -40313,8 +40322,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    A ; il coupe C2 » c'est le cercle qui disparaissait, sur
                    « Tracer le segment [QA] ; placer dessus G » c'est le point G.
                    Une feuille d'exercice sur deux est écrite comme ça. */
-                const reVirgule = new RegExp('\\s*[,.;]\\s+(?=(?:il|elle|celui-ci|celle-ci)\\s+'
-                    + '(?:coupe|recoupe|rencontre)|place|placer|pose|trace|tracer|construis|construire'
+                /* ET LE PLURIEL. « ILS coupent [QS] en un point T » : deux objets
+                   viennent d'être tracés, et c'est eux qui coupent. Les deux
+                   seuls endroits du fichier où les pronoms sont listés n'en
+                   connaissaient que le singulier, si bien que la seconde moitié
+                   de la phrase repartait vers le traceur de cercles. */
+                const reVirgule = new RegExp('\\s*[,.;]\\s+(?=(?:ils|elles|il|elle|celui-ci|celle-ci|ceux-ci|celles-ci)\\s+'
+                    + '(?:coupent|coupe|recoupent|recoupe|rencontrent|rencontre)|place|placer|pose|trace|tracer|construis|construire'
                     + '|marque|appelle|nomme|note|prends|soit|' + DEBUT + ')\\b', 'i');
                 const bouts = brut.split(re).map(x => x.trim()).filter(Boolean)
                     .reduce((acc, b) => acc.concat(b.split(reVirgule).map(x => x.trim()).filter(Boolean)), []);
@@ -41132,7 +41146,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     /* « il coupe le cercle C1 en deux points A et B ». On laisse
                        « se coupent » et « intersection » à la règle du croisement
                        de deux droites nommées, qui les traite déjà. */
-                    if (/\b(?:coupe|recoupe|rencontre)\b/.test(t) && /\ben\b/.test(t)
+                    /* AU PLURIEL AUSSI. La famille du verbe « couper » lisait
+                       déjà « coupent » ; l'aiguillage qui y mène, lui, ne testait
+                       que le SINGULIER. « ils coupent [QS] en un point T »
+                       repartait donc vers le placement libre, qui posait un T
+                       quelque part — mesuré : à 2,66 cm du segment [QS], et
+                       derrière Q. Un maillon manquant, pas une famille à
+                       écrire. */
+                    if (/\b(?:coupe|coupent|recoupe|recoupent|rencontre|rencontrent)\b/.test(t)
+                        && /\ben\b/.test(t)
                         && !/\bse\s+coupent\b|intersection/.test(t)) {
                         return this.cslCoupe(brut, t, fait, rate);
                     }
@@ -41332,6 +41354,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         || /\bnon\s+situ[ée]/.test(t) || /\bpas\s+situ[ée]/.test(t);
                     if (!nie
                         && (/\bsur\s+(la\s+droite|le\s+segment|le\s+cercle|ce\s+segment|ce\s+cercle|cette\s+droite|cette\s+demi-droite|\[|\()/.test(t)
+                         /* « PLACER DESSUS » EST UN « SUR » QUI NE DIT PAS SON NOM.
+                            « Tracer le segment [QA] ; placer dessus le point G tel
+                            que QG = 5 cm » : mesuré avant, G naissait à 5 cm de Q
+                            mais À 4,47 CM DU SEGMENT — la distance était juste, la
+                            direction quelconque. La même phrase avec « sur ce
+                            segment » tombait pile. Et c'est le DESSIN qui me l'a
+                            appris : la toise, elle, disait 18 sur 18. */
+                         || /\bdessus\b/.test(t)
                          /* « Place un point M sur d » : le support est une droite
                             nommée, le mot « droite » n'est pas répété. */
                          || (/\bsur\b/.test(t) && this.cslDroiteCitee(brut.replace(/^.*\bsur\b/, ''))))
@@ -42431,6 +42461,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                             { x: L.a.x + (proj - h) * ux, y: L.a.y + (proj - h) * uy }];
                 }
                 sols.sort((p, q) => p.y - q.y);
+                /* ET ELLE CHOISIT, QUAND LA PHRASE DIT LAQUELLE. Cette famille
+                   prenait « celui du haut » sans jamais regarder la condition,
+                   alors que la famille voisine, celle du verbe « couper »,
+                   passait déjà par le filtre. « Nommer S le point
+                   d'intersection de la droite (OQ) avec le cercle C3 qui
+                   n'appartient pas au segment [OQ] » : la bonne des deux est
+                   celle qui est DEHORS, et le filtre sait le dire. */
+                const choix = this.cslConditionDeChoix(brut);
+                if (choix && sols.length > 1) sols = this.cslFiltrerCroisements(sols, choix);
                 const cites = [];
                 objets.forEach(o => o.t === 'cercle' ? cites.push(o.c.label)
                                                     : cites.push(o.a.label, o.b.label));
@@ -42461,17 +42500,25 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             }
             /* Un point posé SUR un objet : il y reste, parce qu'il en dépend. */
             cslPointSur(brut, t, fait, rate) {
+                /* « DESSUS » DÉSIGNE CE QUI VIENT D'ÊTRE TRACÉ, comme « il »
+                   désigne ce qui vient d'être tracé : c'est un pronom, pas un
+                   support anonyme. On ne le lit que s'il n'y a pas de « sur »
+                   dans la phrase, pour ne jamais passer devant un support écrit
+                   en toutes lettres. */
+                const parDessus = !/\bsur\b/i.test(brut) && /\bdessus\b/i.test(brut);
                 /* « Place le point G sur ce segment tel que GQ = 5 cm » : le
                    support peut être désigné par un pronom, et la position par une
                    distance à l'une de ses extrémités. On sépare donc les trois
                    morceaux — le nom, le support, la condition — avant de placer. */
-                const apresSur = brut.replace(/^.*?\bsur\b/i, '');
+                const apresSur = parDessus ? brut.replace(/^.*?\bdessus\b/i, '')
+                                            : brut.replace(/^.*?\bsur\b/i, '');
                 const condition = (brut.match(/tel(?:le)?\s+que\s+(.+)$/i) || [])[1] || '';
                 const iTel = apresSur.toLowerCase().search(/\btel(?:le)?\s+que\b/);
                 const support = (condition && iTel >= 0) ? apresSur.slice(0, iTel) : apresSur;
                 const cercle = support.match(/cercle\s+de\s+centre\s+([A-Z]'{0,2})/);
                 const paire = this.cslPaire(support, null);
-                const objet = this.cslObjetDe(support);
+                const objet = parDessus ? (this.cslMemoire().dernier || null)
+                                        : this.cslObjetDe(support);
                 const avantSur = brut.slice(0, brut.length - apresSur.length);
                 const utilises = paire ? [paire.a, paire.b] : [];
                 /* PLUSIEURS POINTS D'UN COUP. « Place deux points A et B sur ce
@@ -46888,7 +46935,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 // « la perpendiculaire à d », « un point sur (d1) »
                 const citee = this.cslDroiteCitee(txt);
                 if (citee) return citee;
-                if (/\b(?:il|elle|celui-ci|celle-ci|le\s+pr[ée]c[ée]dent)\b/.test(t) && !/\bcercle|segment|droite/.test(t)) {
+                /* « ILS » et « ELLES » désignent ce qui vient d'être tracé tout
+                   autant que « il ». Quand deux objets viennent de naître, on
+                   rend le dernier : sur la feuille du panda, les deux cercles
+                   de 6,5 cm sont symétriques par rapport à (OQ) et [QS] est
+                   porté par (OQ), si bien qu'ils coupent [QS] au MÊME point —
+                   prendre l'un ou l'autre donne le même T. */
+                if (/\b(?:ils|elles|il|elle|celui-ci|celle-ci|ceux-ci|celles-ci|le\s+pr[ée]c[ée]dent)\b/.test(t) && !/\bcercle|segment|droite/.test(t)) {
                     return mem.dernier || null;
                 }
                 if (/\bce\s+cercle\b|\bcelui-ci\b/.test(t)) return mem.cercle || null;
@@ -47008,6 +47061,22 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             }
             /* « … tel que S n'appartienne pas à [OQ] » : quand deux croisements
                conviennent, l'énoncé dit lequel prendre. */
+            /* LA CONDITION QUI CHOISIT ENTRE DEUX CROISÉES, lue d'une seule
+               main. Les énoncés l'introduisent de trois façons — « tel que »,
+               « dont », « qui » — et le filtre savait déjà tout faire du
+               résultat : la distance à un point, la distance à une droite, et
+               même l'appartenance NIÉE à un segment. Il n'était simplement
+               jamais alimenté ailleurs que depuis « tel que ». Trois tuyaux à
+               brancher, pas trois lecteurs à écrire. */
+            cslConditionDeChoix(texte) {
+                const s = String(texte || '');
+                return (s.match(/tel(?:le)?\s+que\s+(.+)$/i) || [])[1]
+                    || (s.match(/\bdont\s+(.+?)\s+(?:est\s+appel|est\s+nomm|s'appelle|sera\s+appel)/i) || [])[1]
+                    || (s.match(/\bqui\s+(n['’]?\s*(?:appartien|est|se\s+trouve).+)$/i) || [])[1]
+                    || (s.match(/\bqui\s+((?:appartien|est|se\s+trouve).+)$/i) || [])[1]
+                    || '';
+            }
+
             cslFiltrerCroisements(pts, condition) {
                 if (!condition || pts.length < 2) return pts;
                 /* « … celui qui est le plus éloigné de la droite (OQ) » : quand
@@ -54512,7 +54581,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-09 · 01h';
+        window.GM_VERSION = '2026-12-09 · 02h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
