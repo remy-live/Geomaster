@@ -131,14 +131,14 @@
         }
 
         header {
-            background-color: #fff;
+            background-color: var(--f-fond, #fff);
             height: 50px;
             padding: 0 15px;
             flex-shrink: 0;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid #e0e0e0;
+            border-bottom: 1px solid var(--f-trait, #e0e0e0);
             z-index: 2000;
             box-shadow: 0 2px 10px rgba(0, 0, 0, .1)
         }
@@ -480,7 +480,7 @@
             background: 0 0;
             border: 1px solid transparent;
             border-radius: 6px;
-            color: #555;
+            color: var(--f-encre, #555);
             cursor: pointer;
             display: flex;
             align-items: center;
@@ -505,9 +505,9 @@
         }
 
         .top-btn.active {
-            background: #222;
-            color: #fff;
-            border-color: #222;
+            background: var(--f-encre, #222);
+            color: var(--f-fond, #fff);
+            border-color: var(--f-encre, #222);
             box-shadow: 0 2px 5px rgba(0, 0, 0, .2)
         }
 
@@ -540,8 +540,8 @@
         .toolbar {
             width: 90px;
             min-width: 90px;
-            background-color: #fff;
-            border-right: 1px solid #e0e0e0;
+            background-color: var(--f-fond, #fff);
+            border-right: 1px solid var(--f-trait, #e0e0e0);
             display: grid;
             grid-template-columns: 1fr 1fr;
             grid-gap: 8px;
@@ -582,14 +582,14 @@
             position: relative;
             width: 100%;
             height: 42px;
-            background: #fff;
-            border: 1px solid #eee;
+            background: var(--f-fond, #fff);
+            border: 1px solid var(--f-trait, #eee);
             border-radius: 8px;
             cursor: pointer;
             display: flex;
             justify-content: center;
             align-items: center;
-            color: #546e7a;
+            color: var(--f-encre, #546e7a);
             transition: all .2s;
             box-shadow: 0 1px 2px rgba(0, 0, 0, .05)
         }
@@ -1014,7 +1014,7 @@
             background: transparent;
             /* Suppression du fond gris par défaut */
             border: 1px solid transparent;
-            color: #475569;
+            color: var(--f-encre, #475569);
             /* Gris moderne */
             transition: all 0.15s ease;
         }
@@ -2168,9 +2168,9 @@
             font-family: 'Segoe UI', sans-serif;
             font-size: 14px;
             font-weight: 600;
-            color: #333;
-            background: #f8f9fa;
-            border: 2px solid #e0e0e0;
+            color: var(--f-encre, #333);
+            background: var(--f-tete, #f8f9fa);
+            border: 2px solid var(--f-trait, #e0e0e0);
             border-radius: 6px;
             transition: all .2s cubic-bezier(.4, 0, .2, 1);
             outline: 0
@@ -2356,8 +2356,8 @@
                suite ». L'énoncé y respire aussi : « Trace un pentagone BCDEA
                tel que… » tenait sur cinq lignes. */
             width: 396px;
-            background: #fff;
-            border: 1px solid #ccc;
+            background: var(--f-fond, #fff);
+            border: 1px solid var(--f-trait, #ccc);
             border-radius: 8px;
             box-shadow: 0 4px 15px rgba(0, 0, 0, .15);
             z-index: 2500;
@@ -2393,15 +2393,15 @@
         }
 
         .instr-header {
-            background: #f1f3f4;
+            background: var(--f-tete, #f1f3f4);
             padding: 8px 12px;
-            border-bottom: 1px solid #ddd;
+            border-bottom: 1px solid var(--f-trait, #ddd);
             display: flex;
             justify-content: space-between;
             align-items: center;
             cursor: move;
             font-weight: 700;
-            color: #555;
+            color: var(--f-encre, #555);
             font-size: 13px;
             user-select: none;
             touch-action: none
@@ -2412,7 +2412,7 @@
             background: 0 0;
             cursor: pointer;
             font-weight: 700;
-            color: #999
+            color: var(--f-pale, #999)
         }
 
         .instr-close:hover {
@@ -3139,8 +3139,8 @@
             transform: translateY(-50%);
             width: 24px;
             height: 60px;
-            background: #444;
-            color: #fff;
+            background: var(--f-encre, #444);
+            color: var(--f-fond, #fff);
             border: none;
             border-radius: 8px 0 0 8px;
             cursor: pointer;
@@ -3170,14 +3170,14 @@
 
         .rp-header {
             height: 40px;
-            border-bottom: 1px solid #eee;
+            border-bottom: 1px solid var(--f-trait, #eee);
             display: flex;
             align-items: center;
             justify-content: center;
             padding: 0 10px;
-            background: #f8f9fa;
+            background: var(--f-tete, #f8f9fa);
             font-weight: 700;
-            color: #555;
+            color: var(--f-encre, #555);
             min-width: 250px;
             white-space: nowrap
         }
@@ -3988,7 +3988,7 @@
             padding: 3px 4px;
             font-size: 12.5px;
             font-family: inherit;
-            color: #263238;
+            color: var(--f-encre, #263238);
             outline: 0;
         }
 
@@ -4102,11 +4102,11 @@
         .csl-menu button.danger:hover { background: #fdecea; color: #b71c1c; }
 
         #btnConsigneReglages {
-            border: 1px solid #dfe4e8;
-            background: #fff;
+            border: 1px solid var(--f-trait, #dfe4e8);
+            background: var(--f-fond, #fff);
             border-radius: 4px;
             font-size: 11px;
-            color: #546e7a;
+            color: var(--f-encre, #546e7a);
             cursor: pointer;
             padding: 0 6px;
             line-height: 17px;
@@ -4216,27 +4216,27 @@
             padding: 10px 8px 12px;
             font-size: 11.5px;
             line-height: 1.5;
-            color: #90a4ae;
+            color: var(--f-pale, #90a4ae);
             text-align: center;
         }
 
-        .csl-vide b { color: #607d8b; }
+        .csl-vide b { color: var(--f-encre, #607d8b); }
 
         .csl-pied {
             display: flex;
             gap: 5px;
             padding: 4px 8px 6px;
-            border-top: 1px solid #eee;
+            border-top: 1px solid var(--f-trait, #eee);
             flex: 0 0 auto;
         }
 
         .csl-pied button {
-            border: 1px solid #dfe4e8;
-            background: #fff;
+            border: 1px solid var(--f-trait, #dfe4e8);
+            background: var(--f-fond, #fff);
             border-radius: 5px;
             padding: 3px 8px;
             font-size: 11.5px;
-            color: #455a64;
+            color: var(--f-encre, #455a64);
             cursor: pointer;
         }
 
@@ -4308,7 +4308,7 @@
                    taille, pas une poignée de coin. */
                 resize: none;
                 border: none;
-                border-top: 2px solid #cfd8dc;
+                border-top: 2px solid var(--f-trait, #cfd8dc);
                 border-radius: 12px 12px 0 0;
                 box-shadow: 0 -4px 18px rgba(0, 0, 0, .18);
             }
@@ -4335,11 +4335,11 @@
         }
 
         .instr-actions #btnConsigneAide {
-            border: 1px solid #dfe4e8;
-            background: #fff;
+            border: 1px solid var(--f-trait, #dfe4e8);
+            background: var(--f-fond, #fff);
             border-radius: 4px;
             font-size: 11px;
-            color: #546e7a;
+            color: var(--f-encre, #546e7a);
             cursor: pointer;
             padding: 0 6px;
             line-height: 17px;
@@ -4347,12 +4347,12 @@
 
         .enonce-onglets {
             display: flex; gap: 4px; padding: 6px 8px 0; flex-wrap: wrap;
-            border-bottom: 1px solid #e2e8f0;
+            border-bottom: 1px solid var(--f-trait, #e2e8f0);
         }
         .enonce-onglets button {
             background: transparent; border: 1px solid transparent; border-bottom: none;
             padding: 6px 9px; border-radius: 8px 8px 0 0; cursor: pointer;
-            font: inherit; font-size: 12px; color: #64748b; min-height: 32px;
+            font: inherit; font-size: 12px; color: var(--f-pale, #64748b); min-height: 32px;
             white-space: nowrap;
         }
         /* Sous 360 px de large — le panneau replié, ou le téléphone — quatre
@@ -4375,7 +4375,7 @@
             background: #0ea5e9;
         }
         .enonce-onglets button.actif {
-            background: #fff; border-color: #e2e8f0; color: #0f172a; font-weight: 600;
+            background: var(--f-fond, #fff); border-color: var(--f-trait, #e2e8f0); color: var(--f-encre, #0f172a); font-weight: 600;
             margin-bottom: -1px;
         }
         #enonceGenere { padding: 10px 12px; flex: 1; overflow-y: auto; min-height: 0; }
@@ -5463,14 +5463,14 @@
             width: 50px;
             height: 50px;
             border-radius: 50%;
-            background: white;
-            border: 1px solid #ddd;
+            background: var(--f-fond, white);
+            border: 1px solid var(--f-trait, #ddd);
             box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
             cursor: pointer;
             display: flex;
             justify-content: center;
             align-items: center;
-            color: #555;
+            color: var(--f-encre, #555);
             transition: all 0.2s;
         }
 
@@ -5503,7 +5503,7 @@
             margin-left: 2px;
             font: 600 15px/1 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
             letter-spacing: 0.5px;
-            color: #90a4ae;
+            color: var(--f-pale, #90a4ae);
             cursor: pointer;
             white-space: nowrap;
             transition: color .15s;
@@ -6569,9 +6569,9 @@
 
         .floating-window {
             position: absolute;
-            background: rgba(255, 255, 255, 0.98);
+            background: var(--f-fond, rgba(255, 255, 255, 0.98));
             backdrop-filter: blur(10px);
-            border: 1px solid #ccc;
+            border: 1px solid var(--f-trait, #ccc);
             border-radius: 12px;
             box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
             display: none;
@@ -6589,12 +6589,12 @@
         }
 
         .scenario-header {
-            background: #f8f9fa;
+            background: var(--f-tete, #f8f9fa);
             padding: 12px 15px;
             cursor: move;
-            border-bottom: 1px solid #ddd;
+            border-bottom: 1px solid var(--f-trait, #ddd);
             font-weight: bold;
-            color: #2c3e50;
+            color: var(--f-encre, #2c3e50);
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -7511,7 +7511,7 @@
                 overflow-x: auto !important;
                 overflow-y: hidden !important;
                 border-right: none;
-                border-top: 1px solid #e0e0e0;
+                border-top: 1px solid var(--f-trait, #e0e0e0);
                 box-shadow: 0 -2px 10px rgba(0, 0, 0, .1);
                 padding: 8px;
                 padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
@@ -9092,6 +9092,199 @@
             font-size: 22px;
             font-weight: 600;
             color: #475569;
+        }
+
+
+        /* ==================================================================
+           L'HABIT DES FENÊTRES, EN CINQ JETONS
+
+           « Peut-on rajouter, comme Autableau, de quoi avoir des couleurs
+           d'interface différentes ? »
+
+           Les noms, les valeurs et l'attribut sont RECOPIÉS D'AUTABLEAU, à
+           dessein : les deux applications sont du même auteur, et un réglage
+           corrigé dans l'une doit se transposer dans l'autre sans traduction.
+           Inventer ici un second vocabulaire pour la même chose aurait coûté
+           une table de correspondance que personne n'aurait tenue à jour.
+
+           LE DÉFAUT N'EST PAS UN THÈME, C'EST « COMME AVANT » — ET C'EST
+           VRAI PAR CONSTRUCTION, PAS PAR VÉRIFICATION. Aucun jeton n'est
+           déclaré dans « :root ». Chaque déclaration habillée s'écrit
+           « var(--f-fond, #fff) » en gardant SA PROPRE couleur d'aujourd'hui
+           en repli. Sans attribut sur le corps, les cinquante-cinq jetons
+           sont indéfinis, les cinquante-cinq replis s'appliquent, et la page
+           est identique à la veille — non parce qu'on a regardé, mais parce
+           qu'il n'existe pas d'autre valeur à prendre. Une table « :root »
+           recopiant les couleurs du jour aurait, elle, dérivé au premier
+           changement de l'une d'elles.
+
+           CE QUE L'HABIT MESURE, ET CE QU'IL NE TOUCHE PAS. Mesuré sur la
+           page vivante, panneaux ouverts : 1578 règles de couleur dans la
+           feuille, dont 87 habillent un élément visible hors de la feuille à
+           dessin. Ce sont celles-là, et elles seules, qui portent un jeton.
+           La FEUILLE n'en porte aucun : le quadrillage, le crayon de l'élève
+           et l'export resteraient à reprendre ensemble — un fond d'ardoise
+           avec un crayon bleu nuit donnerait une figure invisible, et le
+           PNG force déjà un fond blanc écrit en dur. Les ACCENTS non plus :
+           le bleu de l'outil actif et le rouge de la corbeille disent une
+           ÉTAT, pas une ambiance, et les voir changer d'un thème à l'autre
+           ferait perdre le seul repère de couleur de la barre.
+           ================================================================== */
+        /* LE LOGO EST UN DÉGRADÉ FONCÉ DÉCOUPÉ DANS LE TEXTE : sur une ardoise
+           il disparaît presque. Dès qu'un thème est choisi — et seulement
+           alors — il redevient une encre pleine. Sans thème, le dégradé reste
+           exactement ce qu'il est : c'est la règle de toute cette section. */
+        body[data-theme-fenetre] .logo {
+            background: none;
+            -webkit-text-fill-color: var(--f-encre);
+            color: var(--f-encre);
+        }
+
+        /* UNE SEULE VALEUR S'ÉCARTE D'AUTABLEAU, ET C'EST MESURÉ. Le gris pâle
+           de « Papier » y vaut #7d7668 ; ici il porte les onglets de l'énoncé,
+           que l'autre application n'a pas, et il y rendait 4,32:1 — sous le
+           seuil, alors que sans thème les mêmes onglets rendent 4,76:1. Un
+           thème qui rend une chose MOINS lisible qu'avant n'est pas un thème,
+           c'est une panne. #6f6859 rend 5,30:1 sur le fond et 4,92:1 sur la
+           barre de titre. Les quatre autres valeurs sont celles d'Autableau. */
+        body[data-theme-fenetre="papier"] {
+            --f-tete: #f7f1e6;
+            --f-encre: #33302a;
+            --f-trait: #e6ded0;
+            --f-fond: #fdfaf4;
+            --f-pale: #6f6859;
+        }
+
+        body[data-theme-fenetre="ecole"] {
+            --f-tete: #eef6fc;
+            --f-encre: #1c3d5a;
+            --f-trait: #d6e4ef;
+            --f-fond: #ffffff;
+            --f-pale: #4a6c86;
+        }
+
+        body[data-theme-fenetre="ardoise"] {
+            --f-tete: #232930;
+            --f-encre: #eef1f3;
+            --f-trait: #3d454c;
+            --f-fond: #2b3137;
+            --f-pale: #a6b0b8;
+        }
+
+        body[data-theme-fenetre="nuit"] {
+            --f-tete: #1b1f24;
+            --f-encre: #e6e9ec;
+            --f-trait: #262b31;
+            --f-fond: #14161a;
+            --f-pale: #8b949d;
+        }
+
+        body[data-theme-fenetre="contraste"] {
+            --f-tete: #ffffff;
+            --f-encre: #000000;
+            --f-trait: #000000;
+            --f-fond: #ffffff;
+            --f-pale: #2b2b2b;
+        }
+
+        /* LA FENÊTRE DES THÈMES PORTE L'HABIT QU'ELLE RÈGLE. Elle est une
+           « .floating-window » comme les autres, donc elle a déjà les jetons :
+           on se voit changer de thème pendant qu'on le choisit. */
+        #fenetreApparence {
+            top: 90px;
+            right: 90px;
+            width: 268px;
+            padding: 0 0 10px;
+        }
+
+        #fenetreApparence .fa-tete {
+            background: var(--f-tete, #f8f9fa);
+            color: var(--f-encre, #2c3e50);
+            border-bottom: 1px solid var(--f-trait, #ddd);
+            padding: 10px 14px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #fenetreApparence .fa-tete button {
+            background: none;
+            border: none;
+            font-size: 18px;
+            line-height: 1;
+            cursor: pointer;
+            color: var(--f-pale, #999);
+        }
+
+        #fenetreApparence .fa-dit {
+            padding: 8px 14px 2px;
+            font-size: 12px;
+            color: var(--f-pale, #90a4ae);
+        }
+
+        /* UNE ACTION N'EST NI UN CHOIX EXCLUSIF NI UNE BASCULE : elle ne porte
+           ni piste ni état. Pleine largeur comme les pistes, pour que la
+           colonne reste droite, mais sans leur fond. */
+        .p-action {
+            display: flex;
+            padding: 0 6px;
+        }
+
+        .p-action .btn {
+            flex: 1;
+        }
+
+        .fa-themes {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            padding: 8px 14px 0;
+        }
+
+        /* ON CHOISIT UN THÈME EN LE VOYANT. Chaque bouton porte une fenêtre en
+           miniature, peinte avec les jetons de SON thème : c'est exactement ce
+           qu'on va obtenir. « Ardoise » ou « École » ne disent rien à qui ne
+           les a jamais vus. */
+        .fa-theme {
+            background: none;
+            border: 1px solid var(--f-trait, #e0e0e0);
+            border-radius: 8px;
+            padding: 6px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            align-items: stretch;
+        }
+
+        .fa-theme[aria-pressed="true"] {
+            outline: 2px solid #2980b9;
+            outline-offset: 1px;
+        }
+
+        .fa-theme .fa-vue {
+            display: block;
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .fa-theme .fa-barre {
+            display: block;
+            font-size: 9px;
+            padding: 3px 5px;
+            text-align: left;
+        }
+
+        .fa-theme .fa-corps {
+            display: block;
+            height: 22px;
+        }
+
+        .fa-theme .fa-nom {
+            font-size: 11px;
+            color: var(--f-encre, #455a64);
         }
 
     </style>
@@ -13187,10 +13380,42 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                  là où le panneau se referme. Le chevron vivait en haut à gauche de
                  la poignée, à 27 × 21 px, et annonçait un pliage qui se produit
                  dessous. -->
+            <!-- LE BOUTON PORTE LE NOM QUE LA PALETTE PROMETTAIT DÉJÀ. Cette
+                 palette s'appelle « Apparence & Style » depuis le début et ne
+                 contenait que le style : la couleur du crayon, le trait,
+                 l'épaisseur. L'apparence — celle de l'application elle-même —
+                 n'était nulle part. Elle entre ici, et pas dans la barre du
+                 haut : une rangée de plus en permanence pour un réglage qu'on
+                 pose une fois l'an, ce serait payer tous les jours un choix
+                 qu'on fait une fois.
+
+                 ET CE N'EST PAS UN « p-segment ». Je l'y avais mis, et
+                 probe-palette-repliee l'a refusé — à juste titre : une piste
+                 segmentée annonce un CHOIX EXCLUSIF, cases jointives et une
+                 seule position marquée. Ce bouton-ci ouvre une fenêtre ; lui
+                 donner la forme d'un interrupteur aurait fait mentir la seule
+                 chose que cette palette dit sans un mot. -->
+            <div class="p-action">
+                <button class="btn" id="btnApparence" onclick="ouvrirLApparenceDesFenetres()"
+                    data-tooltip="Apparence de l'interface"><svg viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="16" rx="2" />
+                        <path d="M3 9h18" />
+                        <circle cx="6" cy="6.5" r="0.9" fill="currentColor" stroke="none" />
+                    </svg></button>
+            </div>
             <button class="barre-pliage" onclick="app.basculerPliagePalette()"
                 data-libelle="Replier la palette"
                 data-tooltip="Replier la palette"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
         </div>
+    </div>
+    <div class="floating-window" id="fenetreApparence">
+        <div class="fa-tete" id="fenetreApparenceTete">
+            <span>Apparence</span>
+            <button type="button" onclick="fermerLApparenceDesFenetres()" aria-label="Fermer">&times;</button>
+        </div>
+        <div class="fa-dit">L'habit des fenêtres et des barres. La feuille ne change pas.</div>
+        <div class="fa-themes" id="fa-themes"></div>
     </div>
     <div class="instruments-palette floating-window" id="instrumentsPalettePanel">
         <div class="instruments-header" id="instrumentsHandle">
@@ -53043,12 +53268,139 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
             };
         }
+        /* ================================================================
+           LE CHOIX DU THÈME, ET POURQUOI IL EST ÉCRIT HORS DE « app »
+
+           Ces fonctions sont posées sur « window », pas ajoutées à l'objet
+           app. Mesuré : app porte 777 méthodes et 109 champs pour un seul
+           objet ; lui en ajouter cinq pour un réglage qui ne touche à aucune
+           figure aurait grossi le seul endroit du programme qui n'a pas
+           besoin de grossir. Le thème ne sait rien de la géométrie, et la
+           géométrie n'a rien à savoir du thème.
+
+           LES NOMS SONT CEUX D'AUTABLEAU. Même clé, mêmes identifiants,
+           mêmes libellés : qui règle une des deux applications sait régler
+           l'autre, et une correction se transpose en recopiant.
+           ================================================================ */
+        const CLE_THEME_FENETRE = 'geomaster_theme_fenetre';
+        const THEMES_DE_FENETRE = [
+            { id: 'auto', nom: 'Comme avant', dit: "l'habit d'aujourd'hui, inchangé" },
+            { id: 'papier', nom: 'Papier', dit: 'un blanc cassé, chaud' },
+            { id: 'ecole', nom: 'École', dit: 'le bleu des cahiers' },
+            { id: 'ardoise', nom: 'Ardoise', dit: 'sombre, sans être noir' },
+            { id: 'nuit', nom: 'Nuit', dit: 'pour une salle plongée dans le noir' },
+            { id: 'contraste', nom: 'Fort contraste', dit: 'quand le vidéoprojecteur délave tout' }
+        ];
+        let themeDesFenetres = 'auto';
+        try {
+            const t = localStorage.getItem(CLE_THEME_FENETRE);
+            if (t && THEMES_DE_FENETRE.some(x => x.id === t)) themeDesFenetres = t;
+        } catch (e) { /* stockage refusé : on reste sur « comme avant » */ }
+
+        function poserLeThemeDesFenetres() {
+            if (themeDesFenetres === 'auto') document.body.removeAttribute('data-theme-fenetre');
+            else document.body.setAttribute('data-theme-fenetre', themeDesFenetres);
+        }
+
+        function choisirLeThemeDesFenetres(id) {
+            if (!THEMES_DE_FENETRE.some(x => x.id === id)) return themeDesFenetres;
+            themeDesFenetres = id;
+            try { localStorage.setItem(CLE_THEME_FENETRE, id); } catch (e) { /* refusé */ }
+            poserLeThemeDesFenetres();
+            majLesThemesDeFenetre();
+            return themeDesFenetres;
+        }
+        window.choisirLeThemeDesFenetres = choisirLeThemeDesFenetres;
+
+        function majLesThemesDeFenetre() {
+            const bac = document.getElementById('fa-themes');
+            if (!bac) return;
+            if (!bac.dataset.remplie) {
+                bac.dataset.remplie = '1';
+                /* Construit en textContent, jamais en innerHTML : ces libellés
+                   sont à nous aujourd'hui, mais la règle du projet est que rien
+                   de ce qui s'affiche ne passe par une chaîne de balises. */
+                for (const t of THEMES_DE_FENETRE) {
+                    const b = document.createElement('button');
+                    b.type = 'button'; b.className = 'fa-theme';
+                    b.dataset.theme = t.id; b.title = t.dit;
+                    const vue = document.createElement('span');
+                    vue.className = 'fa-vue'; vue.dataset.vue = t.id;
+                    const barre = document.createElement('span');
+                    barre.className = 'fa-barre'; barre.textContent = 'Fenêtre';
+                    const corps = document.createElement('span');
+                    corps.className = 'fa-corps';
+                    vue.append(barre, corps);
+                    const nom = document.createElement('span');
+                    nom.className = 'fa-nom'; nom.textContent = t.nom;
+                    b.append(vue, nom);
+                    b.addEventListener('click', () => choisirLeThemeDesFenetres(t.id));
+                    bac.appendChild(b);
+                }
+                peindreLesVignettesDeTheme();
+            }
+            bac.querySelectorAll('.fa-theme').forEach(b => {
+                b.setAttribute('aria-pressed', b.dataset.theme === themeDesFenetres ? 'true' : 'false');
+            });
+        }
+
+        /* ON NE RECOPIE PAS LES COULEURS DANS LE CODE : on les LIT là où elles
+           sont écrites, en posant l'attribut du thème sur un élément de mesure.
+           Recopiées, elles mentiraient le jour où la feuille de style change — et
+           personne ne s'en apercevrait, puisque la vignette ressemblerait
+           toujours à quelque chose.
+
+           ON MESURE SUR LE CORPS DE LA PAGE, ET PAS AILLEURS : les thèmes sont
+           écrits « body[data-theme-fenetre="…"] », donc posé sur un élément
+           caché l'attribut ne déclenche aucune règle et les six vignettes
+           sortent de la même couleur. On habille le corps, on lit, on le rend
+           comme on l'a trouvé — le tout dans la même tâche, pour que la page ne
+           se redessine qu'à la fin. */
+        function peindreLesVignettesDeTheme() {
+            const corps = document.body;
+            const avant = corps.getAttribute('data-theme-fenetre');
+            for (const t of THEMES_DE_FENETRE) {
+                const vue = document.querySelector('.fa-vue[data-vue="' + t.id + '"]');
+                if (!vue) continue;
+                if (t.id === 'auto') corps.removeAttribute('data-theme-fenetre');
+                else corps.setAttribute('data-theme-fenetre', t.id);
+                const c = getComputedStyle(corps);
+                const jeton = (n, repli) => (c.getPropertyValue(n).trim() || repli);
+                const barre = vue.querySelector('.fa-barre');
+                if (barre) {
+                    barre.style.background = jeton('--f-tete', '#f1f3f4');
+                    barre.style.color = jeton('--f-encre', '#555');
+                    barre.style.borderBottom = '1px solid ' + jeton('--f-trait', '#ddd');
+                }
+                const dedans = vue.querySelector('.fa-corps');
+                if (dedans) dedans.style.background = jeton('--f-fond', '#fff');
+            }
+            if (avant === null) corps.removeAttribute('data-theme-fenetre');
+            else corps.setAttribute('data-theme-fenetre', avant);
+        }
+
+        function ouvrirLApparenceDesFenetres() {
+            const f = document.getElementById('fenetreApparence');
+            if (!f) return;
+            majLesThemesDeFenetre();
+            f.style.display = 'flex';
+        }
+        window.ouvrirLApparenceDesFenetres = ouvrirLApparenceDesFenetres;
+
+        function fermerLApparenceDesFenetres() {
+            const f = document.getElementById('fenetreApparence');
+            if (f) f.style.display = 'none';
+        }
+        window.fermerLApparenceDesFenetres = fermerLApparenceDesFenetres;
+
+        poserLeThemeDesFenetres();
+
         /* LA VERSION. Un seul fichier HTML se met en cache pour longtemps, et la
            page publiée met un moment à se reconstruire : sans ce repère, on ne
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-08 · 07h';
+        window.GM_VERSION = '2026-12-08 · 09h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

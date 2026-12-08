@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent trente-six entrées à ce jour, et presque autant de
+Cent trente-sept entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -5658,3 +5658,122 @@ celle de l'orthographe, sans planter.
 (AB) »* passe toujours en silence : « a » fait une lettre, aucun seuil ne
 l'attrape, et distinguer le « a » du verbe avoir du « à » de la préposition
 demande de savoir ce qu'est un complément.
+
+### 137. Les couleurs de l'interface, en cinq jetons recopiés d'Autableau
+
+> *« Peut-on rajouter, comme Autableau, quelque chose qui permet d'avoir des
+> couleurs de l'interface différentes ? Là on a que les outils, mais on
+> pourrait étendre en passant par là, et donc une fenêtre. »*
+
+**LE BOUTON PROMETTAIT DÉJÀ CE QUI MANQUAIT.** Celui d'à côté du mode tableau
+s'appelle *« Apparence & Style »* depuis toujours — et il n'ouvrait que le
+style : la couleur du crayon, le trait, l'épaisseur, la peinture. L'apparence,
+celle de l'application elle-même, n'était nulle part. Elle entre là, et pas
+dans la barre du haut : une rangée de plus en permanence pour un réglage qu'on
+pose une fois l'an, ce serait payer tous les jours un choix qu'on fait une fois.
+
+**LE CHANTIER SEMBLAIT IMPOSSIBLE, ET LA MESURE A DIT LE CONTRAIRE.** Le
+fichier contient **1661 couleurs écrites en dur**, zéro variable de couleur,
+zéro thème. De quoi refuser. Mesuré sur la page VIVANTE, trois panneaux
+ouverts :
+
+    éléments visibles hors feuille      270
+    fonds distincts                      10
+    couleurs de texte                    19
+    couleurs de bordure                  13
+    éléments portant une couleur
+        en attribut « style= »            3
+
+Et, règle par règle : **1578 règles de couleur dans la feuille, dont 87
+habillent un élément visible hors de la feuille à dessin.** Les 1661 se
+répartissent autrement qu'on ne le croit — **601 sont dans le JS du dessin**
+(la figure, les instruments, le quadrillage), 198 dorment dans des attributs
+invisibles, et le reste couvre des états repliés. L'habit de l'interface tenait
+en **55 déclarations**. Lire le fichier donnait un mur ; mesurer la page donnait
+une après-midi.
+
+**LES NOMS NE SONT PAS LES MIENS, ET C'EST LE POINT.** Autableau — l'autre
+application de la même personne — a déjà ce réglage, écrit proprement : cinq
+jetons (`--f-tete`, `--f-encre`, `--f-trait`, `--f-fond`, `--f-pale`), un
+attribut `body[data-theme-fenetre]`, six choix dont `auto`. Tout est recopié :
+même clé de stockage, mêmes identifiants, mêmes libellés, mêmes valeurs.
+Inventer ici un second vocabulaire pour la même chose aurait coûté une table de
+correspondance que personne n'aurait tenue à jour, et aurait fait de deux
+réglages jumeaux deux réglages à apprendre.
+
+**LE DÉFAUT N'EST PAS UN THÈME, C'EST « COMME AVANT » — ET C'EST VRAI PAR
+CONSTRUCTION, PAS PAR VÉRIFICATION.** Aucun jeton n'est déclaré dans `:root`.
+Chaque déclaration habillée s'écrit `var(--f-fond, #fff)` **en gardant sa
+propre couleur d'aujourd'hui en repli**. Sans attribut sur le corps, les
+cinquante-cinq jetons n'existent pas, les cinquante-cinq replis s'appliquent,
+et il n'existe **aucune autre valeur à prendre**. Une table `:root` recopiant
+les couleurs du jour aurait, elle, dérivé en silence au premier changement de
+l'une d'elles. Mesuré tout de même, par acquit : 264 éléments visibles relevés
+sur l'avant et l'après, **zéro différence de couleur**.
+
+**CE QUE LA SONDE A TROUVÉ, ET QUE JE N'AVAIS PAS PRÉVU.** Contraste texte/fond
+mesuré sur les six états : *« Papier »* faisait tomber les trois onglets de
+l'énoncé de **4,76:1 à 4,32:1**. Un thème qui rend une chose MOINS lisible
+qu'avant n'est pas un thème, c'est une panne. Son gris pâle a été recalculé —
+#6f6859, soit 5,30:1 sur le fond et 4,92:1 sur la barre de titre — et c'est le
+**seul** écart avec les valeurs d'Autableau, écrit dans la feuille avec sa
+raison.
+
+**ET LE CRITÈRE A DÛ CHANGER AVEC LA MESURE.** Six éléments sont **déjà** sous
+4,5:1 sans aucun thème. Une sonde qui exigerait « tout est lisible » rougirait
+pour un défaut qu'elle n'a pas causé, et on la désarmerait au premier passage.
+Ce qu'elle exige est donc : *aucun thème ne fait tomber sous le seuil ce qui
+était au-dessus sans lui*. Les cinq thèmes passent.
+
+**UNE FAUSSE PISTE, GARDÉE ÉCRITE PARCE QU'ELLE COÛTERA À QUI MESURE APRÈS
+MOI.** Les boutons du haut semblaient ignorer le thème : couleur calculée #555
+alors que le jeton valait bien #eef1f3 ; même une couleur posée en ligne n'y
+faisait rien ; et un `div` neuf, lui, prenait la bonne. J'ai cherché une règle
+plus spécifique, une feuille concurrente, un `@media` qui ne s'applique pas.
+C'était plus bête : **`.top-btn` porte une transition sur la couleur**, et
+`getComputedStyle` lu dans la foulée du changement d'attribut rend la valeur de
+DÉPART. Le code était juste, la mesure était trop pressée. Toute section qui
+change de thème attend maintenant avant de lire.
+
+**LA SONDE S'EST FAIT PRENDRE UNE SECONDE FOIS, ET C'EST PIRE.** Elle disait
+« le bouton existe » d'un bouton de **0 × 0**. La palette est OUVERTE au repos
+mais **REPLIÉE** — son contenu est en `display:none` —, si bien qu'un bouton
+posé dedans est présent dans le document et invisible à l'écran. **Exister
+n'est pas être atteignable** : elle déplie, puis exige une surface. Une
+assertion qui ne mesure que la présence est une assertion qui dort.
+
+**ET LA SUITE A ATTRAPÉ UNE TROISIÈME CHOSE, QUI N'EST PAS UNE COULEUR.**
+J'avais rangé le bouton dans un `p-segment`. `probe-palette-repliee` est passée
+au rouge, et elle avait raison : une **piste segmentée annonce un choix
+exclusif** — cases jointives, fond commun, une seule position marquée —, et
+elle exige exactement cela. Ce bouton-ci ouvre une fenêtre. Lui donner la forme
+d'un interrupteur aurait fait mentir la seule chose que cette palette dit sans
+un mot. Il a sa propre forme, `p-action` : pleine largeur comme les pistes,
+pour que la colonne reste droite, mais sans leur fond. Aucune de mes sondes ne
+l'aurait vu — c'est la sonde d'un autre chantier qui l'a vu.
+
+**LES VIGNETTES SONT LUES, PAS RECOPIÉES.** Chaque bouton du choix montre une
+fenêtre en miniature peinte en **relisant les jetons de son thème**, et la
+sonde exige l'égalité entre ce que la vignette montre et ce que le thème
+déclare. Recopiées dans le code, les couleurs mentiraient le jour où la feuille
+change — et personne ne s'en apercevrait, puisque la vignette ressemblerait
+toujours à quelque chose.
+
+**DEUX LIMITES SONT FIXÉES AU LIEU D'ÊTRE TUES.** La FEUILLE ne change pas :
+c'est le choix demandé, et il se tient parce qu'un fond d'ardoise obligerait à
+basculer AUSSI le crayon par défaut (#2c3e50, bleu nuit), le quadrillage et
+l'export PNG qui force un fond blanc écrit en dur — trois choses qui doivent
+bouger ensemble ou pas du tout. Les ACCENTS non plus : le bleu de l'outil actif
+et le rouge de la corbeille disent un ÉTAT, pas une ambiance, et les voir
+changer d'un thème à l'autre ferait perdre le seul repère de couleur d'une
+barre autrement grise.
+
+**ET CINQ MÉTHODES NE SONT PAS ALLÉES DANS `app`.** L'objet porte 777 méthodes
+et 109 champs ; lui en ajouter cinq pour un réglage qui ne touche à aucune
+figure aurait grossi le seul endroit du programme qui n'a pas besoin de
+grossir. Le thème ne sait rien de la géométrie, et la géométrie n'a rien à
+savoir du thème — comme dans Autableau, les fonctions sont posées sur `window`.
+
+**Contre la version d'avant : 22 rouges, sans planter** — les fonctions neuves
+y sont déclarées absentes plutôt qu'appelées nues, parce qu'une sonde qui meurt
+sur « n'est pas une fonction » ne dit rien du défaut.
