@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quarante-quatre entrées à ce jour, et presque autant de
+Cent quarante-cinq entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -6363,3 +6363,62 @@ porte, sa mesure et son sabotage.
 
 **Aucune version n'est touchée par cette entrée : rien n'a changé dans le
 logiciel, seuls trois textes qui disaient faux ont été corrigés.**
+
+### 145. Le panda comme toise
+
+Il m'a envoyé la photo d'une feuille d'exercice : « Animaux compassés : Le
+Panda », dix-huit lignes à suivre au compas, un vrai devoir de classe. Puis :
+« Ce serait idéal si Geomaster avec sa grammaire le comprenait. »
+
+La tentation était de lire les dix-huit lignes, de deviner lesquelles passent,
+et d'annoncer un chiffre. J'avais déjà fait ça trois fois cette semaine et
+les trois fois le chiffre était faux. Alors la feuille est devenue la mesure :
+une sonde qui exécute les dix-huit lignes **telles qu'elles sont écrites** et
+dit, ligne par ligne, si le résultat est celui annoncé.
+
+**Recopiée mot pour mot.** « Tracer au milieu de la page », les cercles nommés
+à plat C1 C2 C3, la clause après le point-virgule : rien n'est redressé. Une
+toise qu'on redresse ne mesure plus la feuille, elle mesure ma patience. Et
+chaque ligne est jugée sur **sa** promesse, pas sur l'absence d'erreur : le
+point existe, le cercle a ce centre et ce rayon à 0,12 cm près, les deux
+points d'intersection sont bien les croisées des deux cercles — calculées à
+part, analytiquement, pas relues dans le logiciel — et celle qu'on nomme C est
+la plus proche de Q.
+
+**Mesuré : quatre lignes sur dix-huit. 3, 4, 6 et 18.**
+
+Mon estimation à la lecture disait six, et nommait 2, 3, 4, 6, 9 et 10. Quatre
+de ces six noms étaient faux. C'est la quatrième fois cette semaine qu'un
+chiffre que j'avais écrit sans l'exécuter s'est effondré au premier passage
+de la machine, et la quatrième fois que ce qui le remplace est plus utile que
+ce qu'il disait.
+
+**La partition est épinglée dans les deux sens.** Les lignes tenues doivent
+être exactement ces quatre, et les lignes manquées exactement les quatorze
+autres. La seconde moitié est celle qui compte : sans elle, réparer une ligne
+passerait inaperçu et la toise cesserait de mesurer le jour où elle sert.
+Avec elle, **toute réparation fait rougir la sonde** — il faut alors déplacer
+la ligne d'une liste à l'autre, c'est-à-dire l'écrire.
+
+Trois sabotages, dont un à l'envers. Cesser de retenir les noms de cercles :
+deux rouges, et ce sont bien 3, 4 et 6 qui tombent. Fausser d'un centimètre le
+rayon lu : deux rouges, plus une seule ligne tenue. Et **réparer** : exclure
+« milieu de la page » de l'aiguillage vers la famille du milieu — deux rouges
+aussi, et la mesure dit plus que je n'attendais, cette seule exclusion remonte
+**1 et 2 d'un coup**, pas une.
+
+Un quatrième essai n'a donné **aucun** rouge, et c'est le plus instructif : mon
+`sed` ne mordait pas sur le fichier — une espace de trop dans le motif — si
+bien que la sonde avait tourné sur l'artefact intact. Un sabotage qui ne
+s'applique pas ressemble trait pour trait à un sabotage qui ne prouve rien.
+Depuis, je lis la ligne après l'avoir sabotée avant de croire le vert.
+
+Au passage, le diagnostic de la ligne 1 n'est pas celui que je croyais. « Tracer
+au centre de la feuille un point Q » marche. « Tracer au milieu de la page un
+point Q » ne marche pas. Ce n'est pas la place qui gêne, c'est le mot
+*milieu* : un `/milieu/` nu, à l'aiguillage, happe la phrase et la donne à la
+famille qui cherche le milieu d'un segment. La page n'est pas un segment.
+
+**Aucune version n'est touchée par cette entrée : rien n'a changé dans le
+logiciel, la sonde seule est nouvelle. La suite complète compte désormais 171
+sondes.**

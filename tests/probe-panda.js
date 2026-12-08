@@ -1,0 +1,225 @@
+/* ======================================================================
+   LE PANDA : UNE FEUILLE RÉELLE, ET CE QUE LE LOGICIEL EN COMPREND
+
+   « Ce serait idéal si GéoMaster avec sa grammaire le comprenait. »
+
+   CETTE SONDE N'EST PAS UN CONTRÔLE DE PLUS, C'EST UNE TOISE. Les dix-huit
+   lignes sont celles d'une feuille d'exercice distribuée en classe —
+   « Animaux compassés : Le Panda » —, recopiées MOT POUR MOT, y compris
+   « Tracer au milieu de la page », y compris les indices C1 C2 C3 écrits à
+   plat. On ne corrige pas l'énoncé pour faire passer le logiciel : c'est le
+   logiciel qu'on mesure.
+
+   CHAQUE LIGNE EST JUGÉE SUR CE QU'ELLE PROMET, pas sur « il s'est passé
+   quelque chose ». « Tracer les cercles de centres E et F » promet DEUX
+   cercles, l'un centré sur E, l'autre sur F, de 2 cm. En produire un seul,
+   centré sur un point inventé, n'est pas une demi-réussite : c'est un échec
+   qui ne se voit qu'en comptant — et c'est exactement ce que le logiciel
+   faisait au premier passage.
+
+   LA PARTITION EST ÉPINGLÉE, DANS LES DEUX SENS. La sonde exige que les
+   lignes qui marchent soient EXACTEMENT celles de la liste MARCHENT, et que
+   celles qui échouent soient EXACTEMENT celles de NE_MARCHENT_PAS. Une ligne
+   réparée la fait donc ROUGIR — c'est voulu : on déplace la ligne d'une liste
+   à l'autre en le disant, et le journal garde la trace du jour où elle a
+   changé de camp. Une toise qu'on peut améliorer sans rien écrire ne mesure
+   plus rien.
+   ====================================================================== */
+const { chromium } = require('playwright');
+const path = require('path');
+
+const PAGE = 'file://' + path.resolve(__dirname, '..', 'index.html');
+let fail = 0;
+const ck = (nom, ok, detail) => {
+    if (!ok) fail++;
+    console.log((ok ? '  ok   ' : '  RATÉ ') + nom + (detail ? ' — ' + detail : ''));
+};
+
+/* LES DIX-HUIT LIGNES, MOT POUR MOT. */
+const LIGNES = [
+    "Tracer au milieu de la page un segment [OQ] vertical de 6 cm de long.",
+    "Placer le point P milieu de [OQ], puis le point R milieu de [OP].",
+    "Tracer le cercle C1 de centre O et de rayon 6 cm.",
+    "Tracer le cercle C2 de centre R et de rayon 7 cm.",
+    "Nommer A et B les points d'intersection de C1 et C2.",
+    "Tracer le cercle C3 de centre Q et de rayon 4 cm.",
+    "Tracer le cercle de centre A et de rayon 3 cm ; il coupe le cercle C2 en deux points dont le plus près de Q est appelé C.",
+    "Tracer le cercle de centre B et de rayon 3 cm ; il coupe le cercle C2 en deux points dont le plus près de Q est appelé D.",
+    "Tracer le segment [QC] ; il coupe le cercle C3 en E.",
+    "Tracer le segment [QD] ; il coupe le cercle C3 en F.",
+    "Tracer les cercles de centres E et F et de rayon 2 cm.",
+    "Tracer le segment [QA] ; placer dessus le point G tel que QG = 5 cm.",
+    "Tracer le segment [QB] ; placer dessus le point H tel que QH = 5 cm.",
+    "Tracer les cercles de centres G et H et de rayon 1 cm.",
+    "Tracer les cercles de centres G et H et de rayon 6 mm.",
+    "Nommer S le point d'intersection de la droite (OQ) avec le cercle C3 qui n'appartient pas au segment [OQ].",
+    "Tracer les cercles de centres G et H et de rayon 6,5 cm ; ils coupent [QS] en un point T.",
+    "Tracer le cercle de centre T et de rayon 3,2 cm.",
+];
+
+/* CE QUE CHAQUE LIGNE PROMET. Rendre une chaîne vide = tenu ; sinon, la
+   raison. L'état « e » porte les points en cm, les cercles et les segments. */
+const TOL = 0.12;
+const d = (e, a, b) => (e.pt[a] && e.pt[b])
+    ? Math.hypot(e.pt[a].x - e.pt[b].x, e.pt[a].y - e.pt[b].y) : null;
+const prs = (x, y) => x !== null && Math.abs(x - y) <= TOL;
+const existe = (e, ...n) => n.filter((x) => !e.pt[x]);
+const cercle = (e, centre, r) => e.cercles.some((c) => c.centre === centre && Math.abs(c.r - r) <= TOL);
+const segment = (e, a, b) => e.segments.some((s) => (s[0] === a && s[1] === b) || (s[0] === b && s[1] === a));
+
+/* Les deux croisements de deux cercles, calculés et non crus. */
+function croisements(c1, r1, c2, r2) {
+    const dx = c2.x - c1.x, dy = c2.y - c1.y, D = Math.hypot(dx, dy);
+    if (D === 0 || D > r1 + r2 || D < Math.abs(r1 - r2)) return [];
+    const a = (r1 * r1 - r2 * r2 + D * D) / (2 * D);
+    const h2 = r1 * r1 - a * a;
+    if (h2 < 0) return [];
+    const h = Math.sqrt(h2);
+    const mx = c1.x + (a * dx) / D, my = c1.y + (a * dy) / D;
+    return [{ x: mx + (h * dy) / D, y: my - (h * dx) / D },
+            { x: mx - (h * dy) / D, y: my + (h * dx) / D }];
+}
+
+const PROMESSES = [
+    (e) => { const m = existe(e, 'O', 'Q'); if (m.length) return 'manque ' + m.join(' ');
+             if (!segment(e, 'O', 'Q')) return 'pas de segment [OQ]';
+             if (!prs(d(e, 'O', 'Q'), 6)) return 'OQ = ' + (d(e, 'O', 'Q') || '?').toFixed(2) + ' cm';
+             const v = Math.abs(e.pt.O.x - e.pt.Q.x);
+             return v <= 0.15 ? '' : 'pas vertical (' + v.toFixed(2) + ' cm d\'écart en x)'; },
+    (e) => { const m = existe(e, 'P', 'R'); if (m.length) return 'manque ' + m.join(' ');
+             if (!prs(d(e, 'O', 'P'), 3) || !prs(d(e, 'P', 'Q'), 3)) return 'P n\'est pas le milieu de [OQ]';
+             return (prs(d(e, 'O', 'R'), 1.5) && prs(d(e, 'R', 'P'), 1.5)) ? '' : 'R n\'est pas le milieu de [OP]'; },
+    (e) => cercle(e, 'O', 6) ? (e.noms.C1 ? '' : 'le cercle n\'est pas retenu sous le nom C1')
+                             : 'pas de cercle de centre O et de rayon 6 cm',
+    (e) => cercle(e, 'R', 7) ? (e.noms.C2 ? '' : 'le cercle n\'est pas retenu sous le nom C2')
+                             : 'pas de cercle de centre R et de rayon 7 cm',
+    (e) => { const m = existe(e, 'A', 'B'); if (m.length) return 'manque ' + m.join(' ');
+             for (const n of ['A', 'B']) {
+                 if (!prs(d(e, 'O', n), 6)) return n + ' n\'est pas sur C1';
+                 if (!prs(d(e, 'R', n), 7)) return n + ' n\'est pas sur C2';
+             }
+             return ''; },
+    (e) => cercle(e, 'Q', 4) ? (e.noms.C3 ? '' : 'le cercle n\'est pas retenu sous le nom C3')
+                             : 'pas de cercle de centre Q et de rayon 4 cm',
+    (e) => { if (!cercle(e, 'A', 3)) return 'pas de cercle de centre A et de rayon 3 cm';
+             if (!e.pt.C) return 'manque C';
+             if (!prs(d(e, 'A', 'C'), 3) || !prs(d(e, 'R', 'C'), 7)) return 'C n\'est pas sur les deux cercles';
+             const x = croisements(e.pt.A, 3, e.pt.R, 7);
+             if (x.length !== 2) return 'les deux cercles ne se coupent pas';
+             const pr = x.map((p) => Math.hypot(p.x - e.pt.Q.x, p.y - e.pt.Q.y));
+             const bon = pr[0] <= pr[1] ? x[0] : x[1];
+             return Math.hypot(bon.x - e.pt.C.x, bon.y - e.pt.C.y) <= TOL
+                 ? '' : 'C est le croisement le plus LOIN de Q'; },
+    (e) => { if (!cercle(e, 'B', 3)) return 'pas de cercle de centre B et de rayon 3 cm';
+             if (!e.pt.D) return 'manque D';
+             if (!prs(d(e, 'B', 'D'), 3) || !prs(d(e, 'R', 'D'), 7)) return 'D n\'est pas sur les deux cercles';
+             const x = croisements(e.pt.B, 3, e.pt.R, 7);
+             if (x.length !== 2) return 'les deux cercles ne se coupent pas';
+             const pr = x.map((p) => Math.hypot(p.x - e.pt.Q.x, p.y - e.pt.Q.y));
+             const bon = pr[0] <= pr[1] ? x[0] : x[1];
+             return Math.hypot(bon.x - e.pt.D.x, bon.y - e.pt.D.y) <= TOL
+                 ? '' : 'D est le croisement le plus LOIN de Q'; },
+    (e) => { if (!segment(e, 'Q', 'C')) return 'pas de segment [QC]';
+             if (!e.pt.E) return 'manque E';
+             return prs(d(e, 'Q', 'E'), 4) ? '' : 'E n\'est pas sur C3'; },
+    (e) => { if (!segment(e, 'Q', 'D')) return 'pas de segment [QD]';
+             if (!e.pt.F) return 'manque F';
+             return prs(d(e, 'Q', 'F'), 4) ? '' : 'F n\'est pas sur C3'; },
+    (e) => (cercle(e, 'E', 2) && cercle(e, 'F', 2)) ? ''
+        : 'il faut DEUX cercles de 2 cm, centrés sur E et sur F',
+    (e) => { if (!segment(e, 'Q', 'A')) return 'pas de segment [QA]';
+             if (!e.pt.G) return 'manque G';
+             return prs(d(e, 'Q', 'G'), 5) ? '' : 'QG = ' + (d(e, 'Q', 'G') || '?').toFixed(2) + ' cm'; },
+    (e) => { if (!segment(e, 'Q', 'B')) return 'pas de segment [QB]';
+             if (!e.pt.H) return 'manque H';
+             return prs(d(e, 'Q', 'H'), 5) ? '' : 'QH = ' + (d(e, 'Q', 'H') || '?').toFixed(2) + ' cm'; },
+    (e) => (cercle(e, 'G', 1) && cercle(e, 'H', 1)) ? ''
+        : 'il faut DEUX cercles de 1 cm, centrés sur G et sur H',
+    (e) => (cercle(e, 'G', 0.6) && cercle(e, 'H', 0.6)) ? ''
+        : 'il faut DEUX cercles de 6 mm, centrés sur G et sur H',
+    (e) => { if (!e.pt.S) return 'manque S';
+             if (!prs(d(e, 'Q', 'S'), 4)) return 'S n\'est pas sur C3';
+             if (Math.abs(e.pt.S.x - e.pt.Q.x) > 0.15) return 'S n\'est pas sur la droite (OQ)';
+             const entre = (e.pt.S.y - e.pt.O.y) * (e.pt.S.y - e.pt.Q.y) < 0;
+             return entre ? 'S est sur [OQ], l\'énoncé veut l\'autre' : ''; },
+    (e) => (cercle(e, 'G', 6.5) && cercle(e, 'H', 6.5) && e.pt.T) ? ''
+        : (e.pt.T ? 'il faut DEUX cercles de 6,5 cm' : 'manque T'),
+    (e) => cercle(e, 'T', 3.2) ? '' : 'pas de cercle de centre T et de rayon 3,2 cm',
+];
+
+/* LA PARTITION MESURÉE AUJOURD'HUI — QUATRE SUR DIX-HUIT.
+   J'avais d'abord épinglé six lignes, d'après un premier passage qui
+   demandait seulement « est-ce qu'il se passe quelque chose ». La toise, elle,
+   demande « est-ce que la ligne tient sa promesse », et la réponse est quatre.
+   Les lignes 9 et 10, par exemple, créaient bien un point E et un point F —
+   mais sans tracer le segment [QC] ni [QD] que la phrase demande d'abord.
+
+   ET LA 18 EST TENUE POUR UNE MAUVAISE RAISON : le cercle de centre T et de
+   rayon 3,2 cm est bien là, mais T a été INVENTÉ, parce que la ligne 17 n'a
+   pas su le construire. Chaque ligne est jugée sur SA promesse et non sur
+   celles d'avant — sans quoi une seule panne en haut rendrait tout le reste
+   illisible — mais il faut savoir que 18 tombera avec 17 le jour où 17 sera
+   réparée, et que ce jour-là la toise rougira deux fois. */
+const MARCHENT = [3, 4, 6, 18];
+const NE_MARCHENT_PAS = [1, 2, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
+
+(async () => {
+    const navigateur = await chromium.launch({ executablePath: process.env.GM_CHROME || undefined, args: ['--no-sandbox'] });
+    const p = await navigateur.newPage({ viewport: { width: 1400, height: 1000 } });
+    const erreurs = [];
+    p.on('pageerror', (e) => erreurs.push(String(e).slice(0, 120)));
+    await p.goto(PAGE);
+    await p.waitForTimeout(2400);
+    await p.evaluate(() => {
+        app.entities = []; app.historyPast = []; app._consignes = []; app._cslSujet = null;
+        if (app.cslOublier) app.cslOublier();
+    });
+
+    const tenues = [];
+    const raisons = {};
+    for (let i = 0; i < LIGNES.length; i++) {
+        const etat = await p.evaluate(async (ph) => {
+            try {
+                app.executerConsigneAvec(ph, undefined);
+                await new Promise((r) => setTimeout(r, 170));
+            } catch (e) { /* une consigne qui lève ne doit pas tuer la toise */ }
+            const U = 50 / (app.cmScale || 1);
+            const pt = {};
+            app.entities.forEach((x) => {
+                if (x.constructor.name === 'Point' && x.label) pt[x.label] = { x: x.x / U, y: x.y / U };
+            });
+            const cercles = app.entities.filter((x) => x.constructor.name === 'Circle').map((x) => ({
+                centre: (x.p1 && x.p1.label) || null,
+                r: (x.p2 ? Math.hypot(x.p2.x - x.p1.x, x.p2.y - x.p1.y) : (x.radius || 0)) / U,
+            }));
+            const segments = app.entities.filter((x) => x.constructor.name === 'Segment')
+                .map((x) => [(x.p1 && x.p1.label) || '?', (x.p2 && x.p2.label) || '?']);
+            let noms = {};
+            try { noms = Object.assign({}, app.cslMemoire().cercles || {}); } catch (e) { noms = {}; }
+            Object.keys(noms).forEach((k) => { noms[k] = true; });
+            return { pt, cercles, segments, noms };
+        }, LIGNES[i]);
+
+        let raison;
+        try { raison = PROMESSES[i](etat); } catch (e) { raison = 'la promesse a levé : ' + String(e).slice(0, 60); }
+        if (!raison) tenues.push(i + 1); else raisons[i + 1] = raison;
+        console.log('  ' + String(i + 1).padStart(2) + (raison ? '  ·  ' : '  ok ') + LIGNES[i].slice(0, 56)
+            + (raison ? '\n         ' + raison : ''));
+    }
+
+    const ratees = LIGNES.map((_, i) => i + 1).filter((n) => tenues.indexOf(n) < 0);
+    console.log('\n       ' + tenues.length + '/18 lignes tenues : ' + tenues.join(' '));
+    console.log('       ' + ratees.length + ' manquées : ' + ratees.join(' '));
+
+    /* LES DEUX SENS. Sans la seconde moitié, réparer une ligne passerait
+       inaperçu, et la toise cesserait de mesurer le jour où elle sert. */
+    ck('les lignes tenues sont exactement celles qu\'on a épinglées',
+        String(tenues) === String(MARCHENT), 'tenues ' + tenues.join(' ') + ' · épinglées ' + MARCHENT.join(' '));
+    ck('les lignes manquées sont exactement celles qu\'on a épinglées',
+        String(ratees) === String(NE_MARCHENT_PAS), 'manquées ' + ratees.join(' ') + ' · épinglées ' + NE_MARCHENT_PAS.join(' '));
+    ck('aucune consigne n\'a fait lever la page', erreurs.length === 0, erreurs.join(' | ') || 'rien');
+
+    console.log('\n' + (fail ? fail + ' RATÉ(S)' : 'tout passe'));
+    await navigateur.close();
+    process.exit(fail ? 1 : 0);
+})();
