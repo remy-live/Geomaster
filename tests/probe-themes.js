@@ -49,7 +49,14 @@ const { chromium } = require('playwright');
 const path = require('path');
 
 const PAGE = 'file://' + path.resolve(__dirname, '..', 'index.html');
-const THEMES = ['papier', 'ecole', 'ardoise', 'nuit', 'contraste'];
+/* NEUF THÈMES, ET LES TROIS DERNIERS N'EXISTENT PAS DANS AUTABLEAU. Les six
+   premiers y sont mot pour mot — mêmes jetons, mêmes valeurs, même attribut —
+   pour qu'une correction faite dans l'une se transpose dans l'autre. Autableau
+   n'en porte que six ; il en fallait neuf, trois rangées de trois. Ces
+   trois-là sont donc à nous, et la sonde les tient au MÊME critère que les
+   autres : aucun ne doit rendre quoi que ce soit moins lisible qu'avant. */
+const THEMES = ['papier', 'ecole', 'ardoise', 'nuit', 'contraste',
+                'craie', 'encre', 'sepia'];
 const JETONS = ['--f-tete', '--f-encre', '--f-trait', '--f-fond', '--f-pale'];
 
 let fail = 0;
@@ -202,8 +209,8 @@ const LIRE_CONTRASTE = () => {
        appelées nues, elles feraient PLANTER la sonde, et « n'est pas une
        fonction » ne dit rien du défaut. On note l'absence comme un échec. */
     const ouverte = await p.evaluate(() => {
-        if (typeof ouvrirLesOutilsEtLInterface !== 'function') return 'FONCTION ABSENTE';
-        ouvrirLesOutilsEtLInterface();
+        if (typeof ouvrirLesInstrumentsEtLInterface !== 'function') return 'FONCTION ABSENTE';
+        ouvrirLesInstrumentsEtLInterface();
         return 'ouverte';
     });
     /* LE CHOIX DES THÈMES A DÉMÉNAGÉ. Il tenait dans « Apparence & Style »
@@ -249,37 +256,45 @@ const LIRE_CONTRASTE = () => {
     /* 6. LE CHOIX SE POSE PAR LA BARRE DU HAUT, ET IL SURVIT À LA PAGE. */
     console.log('\n6. le bouton s\'atteint, et le choix tient');
     /* EXISTER N'EST PAS ÊTRE ATTEIGNABLE, et cette sonde s'est fait prendre
-       deux fois.
+       trois fois sur ce seul point.
 
        La première : elle disait « le bouton existe » d'un bouton de 0 × 0,
-       posé dans le contenu d'une palette qui était en display:none.
-       La seconde : ce bouton a été SUPPRIMÉ quand la palette a déménagé dans
-       la fenêtre, et la sonde le cherchait encore — trois rouges, qui étaient
-       dans leur tort. L'entrée est maintenant le bouton de la barre du haut,
-       celui qui est visible en permanence.
+       posé dans le contenu d'une palette repliée, donc en display:none.
+       La deuxième : ce bouton a été supprimé quand la palette a déménagé dans
+       une fenêtre, et la sonde le cherchait encore.
+       La troisième : la palette est revenue, et la porte n'est plus un bouton
+       à elle — c'est celui qui faisait DÉFILER les habillages d'instruments,
+       dans la seconde rangée de la palette dépliée.
 
-       On exige donc : une surface, dans la barre du haut, et une fenêtre qui
-       s'ouvre pour de bon — à la souris, pas en JavaScript. */
+       ON EXIGE DONC, DANS CET ORDRE : que la palette soit dépliée, que le
+       bouton ait une surface, et qu'un clic À LA SOURIS ouvre la fenêtre. Un
+       « .click() » en JavaScript traverse les recouvrements et ne prouve
+       rien — mesurer l'artefact, pas la méthode. */
+    await p.evaluate(() => {
+        const pan = document.getElementById('stylePalettePanel');
+        if (pan && getComputedStyle(pan).display === 'none') app.toggleStylePalette();
+        if (app.basculerPliagePalette) app.basculerPliagePalette(false);
+        if (typeof fermerLesInstrumentsEtLInterface === 'function') fermerLesInstrumentsEtLInterface();
+    });
+    await p.waitForTimeout(500);
     const bouton = await p.evaluate(() => {
-        const b = document.getElementById('btnToggleStylePalette');
+        const b = document.getElementById('btnInstrumentsInterface');
         if (!b) return 'ABSENT';
         const r = b.getBoundingClientRect();
         return { large: Math.round(r.width), haut: Math.round(r.height),
-                 dansLaBarre: !!b.closest('.header, .top-bar, header') || r.top < 60 };
+                 dansLaPalette: !!b.closest('#stylePalettePanel') };
     });
-    ck('le bouton d\'apparence est dans la barre du haut',
-        bouton !== 'ABSENT' && bouton.dansLaBarre === true, JSON.stringify(bouton));
-    ck('et il a une surface où taper',
+    ck('la porte est dans la palette',
+        bouton !== 'ABSENT' && bouton.dansLaPalette === true, JSON.stringify(bouton));
+    ck('et elle a une surface où taper, la palette dépliée',
         bouton !== 'ABSENT' && bouton.large >= 24 && bouton.haut >= 24, JSON.stringify(bouton));
-    await p.evaluate(() => { if (typeof fermerLApparenceDesFenetres === 'function') fermerLApparenceDesFenetres(); });
-    await p.waitForTimeout(200);
     let empecheApparence = '';
-    try { await p.click('#btnToggleStylePalette', { timeout: 4000 }); }
+    try { await p.click('#btnInstrumentsInterface', { timeout: 4000 }); }
     catch (e) { empecheApparence = 'le clic n\'aboutit pas'; }
-    await p.waitForTimeout(350);
+    await p.waitForTimeout(400);
     ck('cliquer dessus, à la souris, ouvre la fenêtre',
         empecheApparence === '' && await p.evaluate(() => {
-            const f = document.getElementById('fenetreApparence');
+            const f = document.getElementById('fenetreHabillage');
             return !!f && getComputedStyle(f).display !== 'none';
         }), empecheApparence);
     const pose = await p.evaluate(() => {

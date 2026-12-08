@@ -187,37 +187,37 @@ const ck = (nom, ok, detail) => {
         'avant ' + avant.x + ',' + avant.y + ' pendant ' + pendant.x + ',' + pendant.y);
 
     /* 6. CE QUI EST VOLONTAIRE, ET QU'ON FIXE POUR LE SAVOIR.
-       La bande de raccourcis n'a pas de croix, et c'est voulu : sur 50 px,
-       une croix posée contre le bord droit recouvre la poignée centrée, et
-       les couper en deux cibles de 25 px est la moitié de ce qu'un doigt
-       sait viser. Elle était d'abord masquée en display:none ; elle n'existe
-       plus du tout. On ferme la bande depuis la fenêtre d'apparence, par la
-       ligne « Bande de raccourcis ». */
-    console.log('\n6. la bande n\'a pas de croix, à dessein, et se ferme ailleurs');
-    const bande = await p.evaluate(() => {
+       Repliée, la palette ne montre pas sa croix : sur 50 px, une croix
+       posée contre le bord droit recouvre la poignée centrée, et les
+       couper en deux cibles de 25 px est la moitié de ce qu'un doigt sait
+       viser. On la referme par le bouton de la barre du haut.
+
+       CETTE SECTION A CHANGÉ DEUX FOIS DE FORME EN UNE JOURNÉE, parce que
+       la palette a déménagé dans une fenêtre puis en est revenue. Elle
+       exige maintenant les DEUX MOITIÉS : que la croix soit cachée là où
+       elle gênerait, et qu'il reste un chemin pour fermer — sans quoi
+       l'absence de croix serait une impasse et non un choix. */
+    console.log('\n6. la croix de la palette repliée est cachée, à dessein');
+    const repliee = await p.evaluate(() => {
         const pan = document.getElementById('stylePalettePanel');
         if (!pan) return { absente: true };
+        if (!pan.classList.contains('repliee') && app.basculerPliagePalette) app.basculerPliagePalette(true);
+        const b = pan.querySelector('.close-palette');
         return { absente: false,
-                 croix: pan.querySelectorAll('.close-palette').length,
-                 poignee: !!pan.querySelector('.palette-drag-handle .drag-pill'),
+                 croix: b ? getComputedStyle(b).display : 'CROIX ABSENTE',
                  large: Math.round(pan.getBoundingClientRect().width) };
     });
-    ck('la bande est là, et étroite', bande.absente === false && bande.large <= 56,
-        JSON.stringify(bande));
-    ck('aucune croix ne vient se poser sur sa poignée', bande.croix === 0, String(bande.croix));
-    ck('et la poignée, elle, y est', bande.poignee === true);
-    /* L'AUTRE MOITIÉ : si rien ne la fermait plus, l'absence de croix serait
-       une impasse et non un choix. */
+    ck('la palette est là, et étroite',
+        repliee.absente === false && repliee.large <= 56, JSON.stringify(repliee));
+    ck('repliée, elle ne montre pas de croix', repliee.croix === 'none', String(repliee.croix));
     const fermeeAilleurs = await p.evaluate(() => {
-        if (typeof ouvrirLApparenceDesFenetres !== 'function') return 'FENÊTRE ABSENTE';
-        ouvrirLApparenceDesFenetres();
-        const b = document.getElementById('fa-bande-bouton');
+        const b = document.getElementById('btnToggleStylePalette');
         if (!b) return 'BOUTON ABSENT';
         b.click();
         const pan = document.getElementById('stylePalettePanel');
         return pan ? getComputedStyle(pan).display : 'PALETTE ABSENTE';
     });
-    ck('la fenêtre d\'apparence la ferme', fermeeAilleurs === 'none', fermeeAilleurs);
+    ck('le bouton de la barre du haut la ferme', fermeeAilleurs === 'none', fermeeAilleurs);
 
     await navigateur.close();
     console.log(fail ? '\n' + fail + ' RATÉ(S)' : '\nTout passe.');

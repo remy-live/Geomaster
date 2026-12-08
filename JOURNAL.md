@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent trente-neuf entrées à ce jour, et presque autant de
+Cent quarante entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -5977,3 +5977,78 @@ section ; 2 pour une ouverture jamais refermée, tous deux en section 3. Pour
 en figeant l'état des tuiles, 1 en recopiant une icône à la main. Pour le
 découpage en deux fenêtres : 4 rouges en supprimant la ligne « Ouvrir », 1 en
 posant la seconde fenêtre sur la première.**
+
+---
+
+### 140. Dix habillages qu'on ne pouvait ni voir ni garder
+
+> *« Ça ne va pas, remets Apparence et Style comme c'était avant. Et quand on
+> clique sur habillage des instruments — qu'on va changer en Instruments et
+> interface — ça s'ouvre, et là on peut changer la couleur des instruments et
+> aussi l'interface. Fais-moi une maquette pour être sûr. »*
+
+**LA PALETTE EST REDEVENUE CE QU'ELLE ÉTAIT.** Repliée en cinquante pixels au
+repos, dépliée elle reprend ses 212 px et ses vingt-trois commandes, avec son
+pliage et sa croix. Deux choses seulement ont changé : le bouton « Apparence »
+que j'y avais ajouté a disparu, et le bouton « Peinture » a gardé le mot qui
+lui manquait.
+
+L'entrée de la fenêtre a changé trois fois en une journée — un bouton ajouté
+dans la palette, puis celui de la barre du haut, puis celui-ci. **Trois
+versions pour trouver que la porte était déjà là.**
+
+**LE BOUTON « HABILLAGE » N'AVAIT JAMAIS RIEN OUVERT.** Il faisait DÉFILER dix
+habillages d'instruments : un clic, un message qui passe, et neuf clics de plus
+pour revenir sur celui qu'on venait de quitter. On ne choisissait pas, on
+tombait dessus. Il ouvre maintenant une fenêtre où les neuf — on y vient — se
+voient : chaque vignette montre la règle, l'équerre, le rapporteur et la mine
+du compas **dans les couleurs de cet habillage-là**, lues dans le code du
+dessin et non recopiées.
+
+**ET LE CHOIX NE SURVIVAIT PAS À LA FERMETURE.** Mesuré :
+
+    choisi   : Pop Art 🍭   localStorage geoToolStyle = popArt
+    rechargé : Défaut       localStorage geoToolStyle = popArt
+
+`geoToolStyle` était **écrit depuis toujours et jamais relu**. Dix habillages,
+aucun qui tienne jusqu'au lendemain, et rien pour le dire : l'application
+repartait sur quelque chose de parfaitement normal. C'est le genre de défaut
+qu'aucune capture d'écran ne montre — il n'y a rien à voir, il faut recharger
+et comparer. Et il attendait, dans un fichier où l'on a mesuré beaucoup de
+choses, parce que personne n'avait jamais eu de raison de regarder là.
+
+**NEUF ET NON DIX, ET CE N'EST PAS UN CHOIX DE GOÛT.** Trois rangées de trois
+demandaient d'en retirer un. Mesurée sur les douze composantes de couleur des
+quatre instruments, la distance de « Gris Moderne » au « Défaut » vaut **90**,
+quand la paire suivante la plus proche vaut **162** : c'était le seul
+quasi-doublon de la liste. Retirer un réglage que quelqu'un a peut-être choisi
+n'est jamais gratuit — ce qui l'autorise ici, c'est qu'une clé inconnue
+retombe désormais sur le Défaut au lieu de laisser la page sans habillage.
+
+**NEUF THÈMES AUSSI, ET LES TROIS DERNIERS N'EXISTENT PAS DANS AUTABLEAU.**
+C'est la première fois. Les six premiers y sont mot pour mot — mêmes jetons,
+mêmes valeurs, même attribut — pour qu'une correction faite dans l'une se
+transpose dans l'autre sans table de correspondance. Autableau n'en porte que
+six ; il en fallait neuf. « Tableau vert », « Encre » et « Sépia » comblent des
+manques de **teinte** et non de clarté : les six couvraient le chaud clair, le
+bleu clair, le gris sombre, le presque noir et le contraste maximal, et il
+manquait un vert, un bleu profond et un brun. Contrastes les plus bas mesurés :
+**5,52 · 6,25 · 5,10** — tous au-dessus du 4,76 que rendent les mêmes éléments
+sans aucun thème, qui est le vrai seuil. Si Autableau les reprend un jour,
+c'est d'ici qu'il faudra les copier.
+
+**LA SONDE M'A FAIT CORRIGER LA FENÊTRE ELLE-MÊME.** En sabotant la relecture
+au démarrage, je n'obtenais qu'**un** rouge là où il en fallait deux : la
+fenêtre lisait `localStorage` au lieu de demander au dessin, donc elle marquait
+« Pop Art » devant un compas resté au Défaut. Le même mensonge à deux endroits,
+qui s'annulait. On demande maintenant à `ToolStyle` ce qu'il vaut ; le stockage
+n'est qu'un repli pour un cas qui ne devrait pas arriver.
+
+**ET UNE MÉTHODE MORTE EST PARTIE AVEC SON BOUTON.** `cycleStyle()` n'avait
+plus d'appelant dès lors que le bouton ouvrait une fenêtre. Garder une
+machinerie après avoir retiré ce qu'elle servait est la faute du jour — c'est
+la troisième fois en vingt-quatre heures qu'elle se présente.
+
+**Sabotages mesurés : 2 rouges en retirant la relecture de `geoToolStyle`, 1
+en écrivant une couleur de vignette en dur, 1 en passant les habillages à deux
+colonnes.**

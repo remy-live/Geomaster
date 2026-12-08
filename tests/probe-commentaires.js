@@ -134,25 +134,25 @@ const ck = (nom, ok, detail) => {
         jamaisReferme ? 'ligne ' + ligneDe(derniereOuverture) : '');
 
     /* 3. LA FENÊTRE « APPARENCE & STYLE » NE CONTIENT QUE DES ÉTIQUETTES. */
-    console.log('\n3. dans les deux fenêtres, aucun texte n\'est de la prose');
-    /* LES DEUX FENÊTRES, parce que les deux sont précédées d'un long
-       commentaire et qu'il suffit d'en amputer un. N'en regarder qu'une
-       serait garder la moitié d'une garde. */
+    console.log('\n3. dans la palette et la fenêtre, aucun texte n\'est de la prose');
+    /* LES DEUX, parce que les deux sont précédées d'un long commentaire et
+       qu'il suffit d'en amputer un. N'en regarder qu'une serait garder la
+       moitié d'une garde — et c'est la palette qui avait été touchée. */
     const ouverte = await p.evaluate(() => {
-        if (typeof ouvrirLApparenceDesFenetres !== 'function'
-            || typeof ouvrirLesOutilsEtLInterface !== 'function') return 'FONCTION ABSENTE';
-        ouvrirLApparenceDesFenetres();
-        ouvrirLesOutilsEtLInterface();
-        const a = document.getElementById('fenetreApparence');
-        const o = document.getElementById('fenetreOutils');
-        if (!a || !o) return 'FENÊTRE ABSENTE';
-        return getComputedStyle(a).display + '+' + getComputedStyle(o).display;
+        if (typeof ouvrirLesInstrumentsEtLInterface !== 'function') return 'FONCTION ABSENTE';
+        const pan = document.getElementById('stylePalettePanel');
+        if (pan && getComputedStyle(pan).display === 'none') app.toggleStylePalette();
+        if (app.basculerPliagePalette) app.basculerPliagePalette(false);
+        ouvrirLesInstrumentsEtLInterface();
+        const f = document.getElementById('fenetreHabillage');
+        if (!pan || !f) return 'FENÊTRE ABSENTE';
+        return getComputedStyle(pan).display + '+' + getComputedStyle(f).display;
     });
-    ck('les deux fenêtres s\'ouvrent', ouverte === 'flex+flex', ouverte);
-    await p.waitForTimeout(400);
+    ck('la palette et la fenêtre sont ouvertes', ouverte === 'flex+flex', ouverte);
+    await p.waitForTimeout(500);
     const longs = await p.evaluate(() => {
         const sortie = [];
-        for (const id of ['fenetreApparence', 'fenetreOutils']) {
+        for (const id of ['stylePalettePanel', 'fenetreHabillage']) {
             const f = document.getElementById(id);
             if (!f) return null;
             const marcheur = document.createTreeWalker(f, NodeFilter.SHOW_TEXT);
@@ -164,7 +164,7 @@ const ck = (nom, ok, detail) => {
         }
         return sortie;
     });
-    ck('le contenu des fenêtres a pu être parcouru', Array.isArray(longs));
+    ck('leur contenu a pu être parcouru', Array.isArray(longs));
     if (Array.isArray(longs)) {
         ck('aucun texte de plus de 120 caractères', longs.length === 0,
             longs.length ? longs[0] : '');

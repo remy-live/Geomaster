@@ -1,24 +1,4 @@
-/* ======================================================================
-   LA BANDE DE RACCOURCIS, ET LA FENÊTRE QUI LA COMMANDE
-
-   Cette sonde s'appelait « probe-palette-repliee » et mesurait un pliage :
-   un panneau de 212 px qui se réduisait à 50. Le pliage n'existe plus. Les
-   vingt-trois commandes ont déménagé dans la fenêtre « Apparence & Style »,
-   et la bande garde les trois qui servent à chaque trait.
-
-   CE QUI A ÉTÉ MESURÉ LE JOUR DU DÉMÉNAGEMENT, et qui justifie la section 6 :
-   la machinerie de pliage avait survécu à ce qu'elle pliait. En appelant
-   « basculerPliagePalette(false) » on obtenait une BARRE VIDE DE 214 × 31 —
-   et la préférence étant gardée d'une fois sur l'autre, quiconque avait
-   laissé sa palette dépliée la retrouvait vide au chargement suivant. La
-   section 6 interdit ce retour : plus de méthode, plus de classe, plus de
-   préférence qui ressuscite quoi que ce soit.
-
-   ET C'EST EN PLANTANT QU'ELLE L'A DIT — « getComputedStyle: parameter 1 is
-   not of type Element », sur un « .palette-content » qui avait déménagé.
-   Une sonde doit échouer, pas planter : toutes les interrogations de cette
-   version commencent donc par exiger que ce qu'elles mesurent existe.
-   ====================================================================== */
+// La palette de style repliée : l'essentiel dans 50 px, le reste au dépliage.
 const { chromium } = require('playwright');
 const path = require('path');
 // La page testée est celle du dépôt, quel que soit l'endroit où il est cloné.
@@ -30,11 +10,11 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
   let fail = 0;
   const ck = (l, ok, d) => { console.log(`  ${ok ? '✓' : '✗'} ${l}${d ? ' — ' + d : ''}`); if (!ok) fail++; };
   /* UNE SONDE DOIT ÉCHOUER, PAS RESTER BLOQUÉE. Un « page.click » sur un
-     élément recouvert attend trente secondes puis lève — la suite s'arrête
-     et les sections suivantes ne sont jamais jouées. Celui-ci rend la main
-     en quatre secondes et compte un rouge, ce qui est exactement ce qu'on
-     veut savoir. C'est ainsi que le recouvrement de la rangée de couleurs
-     par le canevas est apparu : un clic qui n'aboutit pas. */
+     élément recouvert attend trente secondes puis lève — la suite s'arrête et
+     les sections suivantes ne sont jamais jouées. Celui-ci rend la main en
+     quatre secondes et compte un rouge, ce qui est exactement ce qu'on veut
+     savoir : c'est ainsi qu'un recouvrement de la rangée de couleurs par le
+     canevas est apparu, un jour où « overflow » avait changé de main. */
   const clic = async (sel, nom) => {
     try { await page.click(sel, { timeout: 4000 }); return true; }
     catch (e) { ck(nom || ('le clic atteint ' + sel), false, 'il n\'aboutit pas'); return false; }
@@ -44,35 +24,30 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
   const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.goto(PAGE); await page.waitForTimeout(1500);
 
-  /* Tout ce qui suit passe par ici, et rien n'y est lu sans être trouvé :
-     c'est la rançon du plantage de la version précédente. */
   const etat = () => page.evaluate(() => {
     const p = document.getElementById('stylePalettePanel');
-    if (!p) return { absente: true };
     const gs = app.globalStyle || {};
-    const lire = (i, q) => { const e = document.getElementById(i); return e ? q(e) : null; };
-    return { absente: false,
+    return { repliee: p.classList.contains('repliee'),
              largeur: Math.round(p.getBoundingClientRect().width),
              couleur: gs.color, tirets: (gs.dash || []).length > 0, epaisseur: gs.width,
              peinture: !!app.isPaintMode,
-             chiffre: lire('puceEpaisseurChiffre', e => e.textContent),
-             rond: lire('puceCouleurRond', e => e.style.background),
-             nuancier: lire('nuancierCompact', e => e.classList.contains('ouvert')) };
+             chiffre: document.getElementById('puceEpaisseurChiffre').textContent,
+             rond: document.getElementById('puceCouleurRond').style.background,
+             nuancier: document.getElementById('nuancierCompact').classList.contains('ouvert') };
   });
 
-  console.log('\n=== la bande : 50 px, et une seule forme ===');
+  console.log('\n=== repliée au départ : 50 px au lieu de 212 ===');
   const depart = await etat();
   console.log('  ' + JSON.stringify(depart));
   /* Sur ses 23 commandes, trois servent à chaque trait. Les autres n'avaient
-     aucune raison d'occuper le bord de la feuille en permanence : elles sont
-     dans la fenêtre. */
-  ck('la bande est là', depart.absente === false);
+     aucune raison d'occuper le bord de la feuille en permanence. */
+  ck('elle s\'ouvre repliée', depart.repliee === true);
   ck('elle mesure 50 px et non 212', depart.largeur <= 56, depart.largeur + ' px');
   ck('la pastille montre le crayon en cours',
      depart.rond.replace(/\s/g, '') === 'rgb(51,51,51)' && depart.chiffre === '2',
      `${depart.rond} · ${depart.chiffre}`);
 
-  console.log('\n=== la poignée est seule en haut ===');
+  console.log('\n=== la poignée et la croix ne se superposent plus ===');
   /* La croix est posée contre le bord droit, la poignée est centrée : sur 212 px
      elles se tiennent à distance, sur 50 px elles se recouvraient — au téléphone
      on voyait une poignée barrée d'une croix, un seul objet illisible. */
@@ -81,28 +56,21 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
     const cadre = (s) => { const e = p.querySelector(s); if (!e) return null;
       const st = getComputedStyle(e); if (st.display === 'none' || st.visibility === 'hidden') return null;
       const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; };
-    return { pastille: cadre('.drag-pill'),
-             croix: p.querySelectorAll('.close-palette').length,
+    return { pastille: cadre('.drag-pill'), croix: cadre('.close-palette'),
              bouton: !!document.getElementById('btnToggleStylePalette') };
   });
   console.log('  ' + JSON.stringify(haut));
   ck('la poignée est là', !!haut.pastille, JSON.stringify(haut.pastille));
-  /* La croix était posée en absolu contre le bord droit, la poignée est
-     centrée : sur 50 px elles se superposaient. Elle n'existe plus du tout —
-     ni l'élément, ni ses règles. */
-  ck('aucune croix ne vient se poser sur la poignée', haut.croix === 0,
-     haut.croix + ' .close-palette');
-  ck('le bouton d\'apparence est dans la barre du haut', haut.bouton);
-  /* Et c'est lui qui ouvre la maison. */
-  const ouvreLaFenetre = await page.evaluate(() => {
-    document.getElementById('btnToggleStylePalette').click();
-    const f = document.getElementById('fenetreApparence');
-    return f ? getComputedStyle(f).display : 'FENÊTRE ABSENTE';
+  ck('la croix ne l\'est plus, donc rien ne se chevauche', haut.croix === null, JSON.stringify(haut.croix));
+  /* Refermer reste à un doigt : c'est le bouton de la barre du haut. */
+  ck('le bouton de la barre du haut ferme toujours la palette', haut.bouton);
+  const ferme = await page.evaluate(() => {
+    app.toggleStylePalette();
+    const v = document.getElementById('stylePalettePanel').style.display;
+    app.toggleStylePalette();
+    return v;
   });
-  await page.waitForTimeout(250);
-  ck('il ouvre la fenêtre « Apparence & Style »', ouvreLaFenetre === 'flex', ouvreLaFenetre);
-  await page.evaluate(() => fermerLApparenceDesFenetres());
-  await page.waitForTimeout(200);
+  ck('et il la ferme vraiment', ferme === 'none', ferme);
 
   console.log('\n=== un clic sur la couleur passe à la suivante ===');
   const couleurs = await page.evaluate(() => app.couleursRapides());
@@ -171,163 +139,40 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
   ck('le mode peinture s\'allume et se voit', pe.mode && pe.allume, JSON.stringify(pe));
   await clic('#pucePeinture'); await page.waitForTimeout(180);
 
-  /* ============================================================
-     LA BARRE DE LA BANDE OUVRE LA MAISON
-
-     Les vingt-trois commandes sont dans la fenêtre. La bande garde les
-     trois qui servent à chaque trait, et sa barre du bas — pleine largeur,
-     le même chevron dessiné que le menu contextuel — y conduit.
-     ============================================================ */
-  console.log('\n=== la barre du bas ouvre la fenêtre, et la fenêtre a tout ===');
-  await clic('#paletteCompacte .barre-pliage'); await page.waitForTimeout(400);
-  const maison = await page.evaluate(() => {
-    const f = document.getElementById('fenetreApparence');
-    if (!f) return { absente: true };
-    const c = f.querySelector('.palette-content');
+  console.log('\n=== dépliée, c\'est la palette d\'avant ===');
+  await clic('#paletteCompacte .barre-pliage'); await page.waitForTimeout(350);
+  const deplie = await page.evaluate(() => {
     const p = document.getElementById('stylePalettePanel');
-    return {
-      absente: false,
-      ouverte: getComputedStyle(f).display,
-      contenu: !!c,
-      commandes: c ? c.querySelectorAll('[onclick],[oninput],[onchange]').length : 0,
-      /* la bande n'a pas bougé : les deux cohabitent, elles ne se remplacent pas */
-      bandeLarge: p ? Math.round(p.getBoundingClientRect().width) : null,
-      sections: [...f.querySelectorAll('.fa-section-titre')].map(t => t.textContent.trim()),
-    };
+    return { largeur: Math.round(p.getBoundingClientRect().width),
+             repliee: p.classList.contains('repliee'),
+             commandes: p.querySelectorAll('.palette-content [onclick],.palette-content [oninput],.palette-content [onchange]').length,
+             contenuVisible: getComputedStyle(p.querySelector('.palette-content')).display };
   });
-  console.log('  ' + JSON.stringify(maison));
-  ck('la fenêtre existe', maison.absente === false);
-  ck('la barre du bas l\'ouvre', maison.ouverte === 'flex', maison.ouverte);
-  ck('elle porte le contenu de la palette', maison.contenu);
-  ck('avec toutes ses commandes', maison.commandes >= 22, String(maison.commandes));
-  ck('et la bande reste à sa taille, elles cohabitent',
-     maison.bandeLarge !== null && maison.bandeLarge <= 56, maison.bandeLarge + ' px');
-  ck('la section du tracé y est', maison.sections.join('|') === 'Tracé',
-     maison.sections.join(' · '));
+  console.log('  ' + JSON.stringify(deplie));
+  ck('elle reprend ses 212 px', deplie.largeur >= 200 && !deplie.repliee, String(deplie.largeur));
+  /* Rien n'a été retiré du panneau : c'est exactement celui d'avant. */
+  ck('avec toutes ses commandes', deplie.commandes >= 22, String(deplie.commandes));
+  const croixRevenue = await page.evaluate(() => {
+    const c = document.querySelector('#stylePalettePanel .close-palette');
+    return c ? getComputedStyle(c).display !== 'none' : false;
+  });
+  ck('et sa croix revient, là où il y a la place', croixRevenue);
 
-  /* Le va-et-vient tient : changer la couleur dans la fenêtre met la
-     pastille de la bande à jour, et c'est la même valeur qui circule. */
-  await clic('#fenetreApparence .quick-color-bar .color-swatch >> nth=2');
-  await page.waitForTimeout(200);
+  await clic('#stylePalettePanel .quick-color-bar .color-swatch >> nth=2');
+  await page.waitForTimeout(160);
   const croise = await etat();
-  ck('changer la couleur dans la fenêtre met la pastille de la bande à jour',
-     (croise.rond || '').replace(/\s/g, '') === 'rgb(192,57,43)', String(croise.rond));
+  ck('changer la couleur dans le panneau met la pastille à jour',
+     croise.rond.replace(/\s/g, '') === 'rgb(192,57,43)', croise.rond);
 
-  /* ============================================================
-     DEUX FENÊTRES, ET LA PREMIÈRE NE MANGE PAS L'ÉCRAN
-
-     « En ouvrant une modale, ça prend trop de place. »
-     « Mets-le à part, ça écarte tout, c'est pas beau. »
-
-     Mesuré quand les trois tenaient ensemble : 302 × 792 px sur un écran de
-     900, soit 88 % de la hauteur. Les 724 px de contenu se répartissaient
-     en TRACÉ 269, INSTRUMENTS 106, INTERFACE 320. J'ai d'abord replié les
-     sections — 543 px — et c'était soigner le symptôme : ce qui gênait
-     n'était pas la hauteur, c'était que le tracé, qui sert à chaque trait,
-     soit tenu dans la même boîte que deux réglages qu'on touche une fois
-     par mois et une fois par an.
-
-     LES DEUX RARES SONT PARTIS ENSEMBLE, et le repliage avec eux : garder
-     une machinerie de pliage après avoir retiré ce qu'elle pliait est
-     exactement la faute que la bande de raccourcis a coûté une version plus
-     tôt. Mesuré après : 302 × 423.
-
-     CE QUE LA SONDE EXIGE EST UNE PROPORTION, PAS UNE HAUTEUR. « 423 px »
-     ne veut rien dire sur un autre écran ; « la moitié de la hauteur
-     disponible » veut dire quelque chose partout.
-
-     SABOTAGE, mesuré : la ligne « Ouvrir » supprimée → 4 rouges ; la
-     seconde fenêtre posée sur la première (right: 104px au lieu de 404)
-     → 1 rouge. Ce second-là compte autant que l'autre : deux fenêtres
-     qu'on ouvre l'une depuis l'autre et qui se recouvrent annulent le
-     gain, et rien d'autre ne l'aurait dit.
-     ============================================================ */
-  console.log('\n=== deux fenêtres, et la première ne mange pas l\'écran ===');
-  const deux = await page.evaluate(() => {
-    const q = (i) => { const e = document.getElementById(i); if (!e) return null;
-      const r = e.getBoundingClientRect();
-      return { aff: getComputedStyle(e).display, haut: Math.round(r.height),
-               large: Math.round(r.width), gauche: Math.round(r.left), droite: Math.round(r.right) }; };
-    const f = document.getElementById('fenetreApparence');
-    return { apparence: q('fenetreApparence'), outils: q('fenetreOutils'),
-             ecran: window.innerHeight,
-             sections: f ? [...f.querySelectorAll('.fa-section-titre')].map(t => t.textContent.trim()) : null,
-             porte: !!document.getElementById('fa-porte-outils') };
-  });
-  ck('les deux fenêtres existent', !!deux.apparence && !!deux.outils,
-     JSON.stringify({ a: !!deux.apparence, o: !!deux.outils }));
-  ck('« Apparence & Style » ne garde que le tracé',
-     Array.isArray(deux.sections) && deux.sections.join('|') === 'Tracé',
-     (deux.sections || []).join(' · '));
-  ck('  et elle tient sous la moitié de la hauteur disponible',
-     !!deux.apparence && deux.apparence.haut <= deux.ecran * 0.6,
-     deux.apparence ? deux.apparence.haut + ' px sur ' + deux.ecran : '');
-  ck('la seconde fenêtre est fermée tant qu\'on ne l\'ouvre pas',
-     !!deux.outils && deux.outils.aff === 'none', deux.outils && deux.outils.aff);
-  ck('et une ligne y mène', deux.porte === true);
-
-  await clic('#fa-porte-outils');
-  await page.waitForTimeout(400);
-  const ouvertes = await page.evaluate(() => {
-    const q = (i) => { const e = document.getElementById(i); if (!e) return null;
-      const r = e.getBoundingClientRect();
-      return { aff: getComputedStyle(e).display, gauche: Math.round(r.left), droite: Math.round(r.right) }; };
-    const o = document.getElementById('fenetreOutils');
-    return { apparence: q('fenetreApparence'), outils: q('fenetreOutils'),
-             sections: o ? [...o.querySelectorAll('.fa-section-titre')].map(t => t.textContent.trim()) : null,
-             instruments: o ? o.querySelectorAll('.fa-outil').length : 0,
-             themes: o ? o.querySelectorAll('.fa-theme').length : 0 };
-  });
-  ck('la ligne ouvre la seconde fenêtre',
-     !!ouvertes.outils && ouvertes.outils.aff === 'flex', ouvertes.outils && ouvertes.outils.aff);
-  ck('  elle porte les instruments et l\'interface',
-     Array.isArray(ouvertes.sections) && ouvertes.sections.join('|') === 'Instruments|Interface',
-     (ouvertes.sections || []).join(' · '));
-  ck('  avec quatre instruments et six thèmes',
-     ouvertes.instruments === 4 && ouvertes.themes === 6,
-     ouvertes.instruments + ' instruments, ' + ouvertes.themes + ' thèmes');
-  /* ELLES NE SE RECOUVRENT PAS AU REPOS. Deux fenêtres qu'on ouvre l'une
-     depuis l'autre et qui se posent l'une sur l'autre annulent le gain :
-     on aurait séparé pour rien. */
-  ck('  et elle ne se pose pas sur la première',
-     !!ouvertes.apparence && !!ouvertes.outils
-     && ouvertes.outils.droite <= ouvertes.apparence.gauche + 2,
-     JSON.stringify([ouvertes.outils && ouvertes.outils.droite,
-                     ouvertes.apparence && ouvertes.apparence.gauche]));
-  const refermee = await page.evaluate(() => {
-    fermerLesOutilsEtLInterface();
-    const o = document.getElementById('fenetreOutils');
-    return o ? getComputedStyle(o).display : 'ABSENTE';
-  });
-  ck('sa croix la referme', refermee === 'none', refermee);
-
-  /* ============================================================
-     LE PLIAGE A DISPARU AVEC CE QU'IL PLIAIT
-
-     Il avait survécu une version de trop. « basculerPliagePalette(false) »
-     rendait alors une barre VIDE de 214 × 31, et la préférence étant
-     gardée d'une fois sur l'autre, un utilisateur qui avait laissé sa
-     palette dépliée la retrouvait vide au chargement. Cette section
-     interdit la résurrection par les trois chemins possibles : la méthode,
-     la classe, la préférence enregistrée.
-     ============================================================ */
-  console.log('\n=== plus rien ne peut déplier une barre vide ===');
-  const vestiges = await page.evaluate(() => ({
-    methode: typeof app.basculerPliagePalette,
-    lecteur: typeof app.paletteEstRepliee,
-    classe: document.querySelectorAll('.repliee').length,
-  }));
-  ck('la méthode de pliage n\'existe plus', vestiges.methode === 'undefined', vestiges.methode);
-  ck('son lecteur non plus', vestiges.lecteur === 'undefined', vestiges.lecteur);
-  ck('et aucun élément ne porte la classe', vestiges.classe === 0, vestiges.classe + ' .repliee');
-
-  /* La préférence d'un ancien utilisateur ne doit rien réveiller. */
-  await page.evaluate(() => { try { localStorage.setItem('gm_palette_repliee', '0'); } catch (e) { } });
+  console.log('\n=== le pliage se retient d\'une fois sur l\'autre ===');
+  await clic('.palette-content .barre-pliage'); await page.waitForTimeout(300);
+  ck('elle se replie', (await etat()).repliee === true);
+  await page.reload(); await page.waitForTimeout(1600);
+  ck('et rouvre repliée', (await etat()).repliee === true);
+  await clic('#paletteCompacte .barre-pliage'); await page.waitForTimeout(300);
   await page.reload(); await page.waitForTimeout(1600);
   const apres = await etat();
-  ck('une préférence « dépliée » enregistrée ne réveille rien',
-     apres.absente === false && apres.largeur <= 56, apres.largeur + ' px');
-  await page.evaluate(() => { try { localStorage.removeItem('gm_palette_repliee'); } catch (e) { } });
+  ck('dépliée à la main, elle rouvre dépliée', apres.repliee === false, JSON.stringify(apres));
 
   /* ============================================================
      DÉPLIÉE, LES RANGÉES PARTAGENT LEURS DEUX BORDS
@@ -358,11 +203,11 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
      sélectionnée porte un anneau et un agrandissement de 1,15 qui débordent de
      deux pixels, et cette pastille se déplace quand on change de couleur.
      ============================================================ */
-  console.log('\n=== dans la fenêtre, toutes les rangées s\'alignent ===');
-  await page.evaluate(() => ouvrirLApparenceDesFenetres());
-  await page.waitForTimeout(350);
+  console.log('\n=== dépliée, toutes les rangées s\'alignent ===');
+  await page.evaluate(() => window.app.basculerPliagePalette(false));
+  await page.waitForTimeout(300);
   const rangees = await page.evaluate(() => {
-    const c = document.querySelector('#fenetreApparence .palette-content');
+    const c = document.querySelector('#stylePalettePanel .palette-content');
     if (!c) return null;
     const cr = c.getBoundingClientRect();
     return [...c.children]
@@ -373,12 +218,10 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
         const kb = enfants.map(k => k.getBoundingClientRect());
         const b = el.getBoundingClientRect();
         /* DEUX RANGÉES SE JUGENT SUR LEURS PROPRES BORDS et non sur leur
-           contenu : le bouton large du mode peinture, dont le contenu est
-           centré, et l'INTERRUPTEUR, dont la piste est le contrôle — son
-           rembourrage intérieur est voulu, c'est la piste qui doit tomber en
-           face.
-
-           LE CRITÈRE A ÉTÉ REFORMULÉ, et la sonde avait raison de le forcer.
+           contenu : le bouton large du mode peinture, dont l'icône est centrée,
+           et l'INTERRUPTEUR, dont la piste est le contrôle — son rembourrage
+           intérieur est voulu, c'est la piste qui doit tomber en face. */
+        /* LE CRITÈRE A ÉTÉ REFORMULÉ, et la sonde avait raison de le forcer.
            Il comptait les enfants : « un seul enfant, donc c'est un bouton ».
            Le jour où le mode peinture a reçu son libellé, il en a eu deux —
            une icône et un mot — et la rangée s'est mise à être jugée sur son
@@ -397,10 +240,11 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
       });
   });
   /* UNE AFFIRMATION SUR UNE LISTE EXIGE D'ABORD QUE LA LISTE EXISTE : sans
-     cette garde, le déménagement du contenu faisait PLANTER la sonde au lieu
-     de la faire échouer. C'est exactement ce qui s'est produit. */
+     cette garde, un déménagement du contenu faisait PLANTER la sonde au lieu
+     de la faire échouer, et « parameter 1 is not of type Element » ne dit rien
+     du défaut. */
   ck('les rangées ont pu être relevées', Array.isArray(rangees) && rangees.length > 0,
-     rangees === null ? 'contenu introuvable dans la fenêtre' : String((rangees || []).length));
+     rangees === null ? 'contenu introuvable' : String((rangees || []).length));
   if (Array.isArray(rangees) && rangees.length) {
     const g = rangees.map(r => r.gauche), d = rangees.map(r => r.droite);
     const ecart = (t) => Math.max(...t) - Math.min(...t);
@@ -443,9 +287,8 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
      la mesure du jour.
      ============================================================ */
   console.log('\n=== un choix exclusif est un interrupteur, une bascule ne l\'est pas ===');
-  let formes = await page.evaluate(() => {
-    const c = document.querySelector('#fenetreApparence .palette-content');
-    if (!c) return null;
+  const formes = await page.evaluate(() => {
+    const c = document.querySelector('#stylePalettePanel .palette-content');
     const seg = [...c.querySelectorAll('.p-segment')].map(s => {
       const b = [...s.querySelectorAll('.btn')];
       const r = b.map(x => x.getBoundingClientRect());
@@ -479,8 +322,6 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
              /* les intitulés ont été retirés : ni eux, ni leur CSS */
              intitules: c.querySelectorAll('.p-titre').length };
   });
-  ck('le contenu a pu être relevé', formes !== null, formes === null ? 'introuvable' : '');
-  if (formes === null) { formes = { seg: [], grilles: [], styles: [], intitules: -1, grilleAvecLesPoints: true }; }
   ck('deux groupes sont des interrupteurs — le trait et les points',
      formes.seg.length === 2, formes.seg.map(s => s.n + ' positions').join(' · '));
   ck('  chacun a sa piste', formes.seg.every(s => s.piste),
@@ -517,22 +358,35 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
      gauche. La même barre les sert maintenant, et elle vit EN BAS dans les deux
      cas : là où s'ouvre ce qu'elle montre.
      ============================================================ */
-  console.log('\n=== la barre du bas, et non un chevron perdu ===');
+  console.log('\n=== la barre de pliage, et non un chevron perdu ===');
   /* CHAQUE BARRE SE MESURE DANS SON ÉTAT. Une première version les relevait
-     dans un panneau en display:none : elles rendaient 0 × 0 — une mesure qui
-     ne mesurait rien, et qui passait pour vraie. */
-  const bande = await page.evaluate(() => {
-    const b = document.querySelector('#paletteCompacte .barre-pliage');
+     toutes les deux d'un coup : la barre de la version repliée était alors
+     dans un panneau en display:none et rendait 0 × 0 — une mesure qui ne
+     mesurait rien, et qui passait pour vraie. */
+  const barreDe = (quoi) => page.evaluate((quoi) => {
+    const p = document.getElementById('stylePalettePanel');
+    const b = p.querySelector(quoi + ' .barre-pliage');
     if (!b) return null;
     const r = b.getBoundingClientRect();
     const pere = b.parentElement.getBoundingClientRect();
     return { l: Math.round(r.width), h: Math.round(r.height),
              pleine: r.width > 0 && r.width > pere.width - 30,
              dessine: !!b.querySelector('svg path') };
-  });
-  ck('la bande a sa barre, en bas et pleine largeur',
-     !!bande && bande.pleine && bande.h >= 28, JSON.stringify(bande));
-  ck('  et son chevron est un tracé, pas un caractère', !!bande && bande.dessine);
+  }, quoi);
+
+  await page.evaluate(() => window.app.basculerPliagePalette(false));
+  await page.waitForTimeout(250);
+  const bDeplie = await barreDe('.palette-content');
+  ck('dépliée, la barre est en bas et pleine largeur',
+     !!bDeplie && bDeplie.pleine && bDeplie.h >= 28, JSON.stringify(bDeplie));
+  ck('  son chevron est un tracé, pas un caractère', !!bDeplie && bDeplie.dessine);
+
+  await page.evaluate(() => window.app.basculerPliagePalette(true));
+  await page.waitForTimeout(250);
+  const bReplie = await barreDe('#paletteCompacte');
+  ck('repliée, elle a la sienne', !!bReplie && bReplie.pleine && bReplie.h >= 28,
+     JSON.stringify(bReplie));
+  ck('  et le même chevron dessiné', !!bReplie && bReplie.dessine);
 
   const restes = await page.evaluate(() => ({
     palette: document.querySelectorAll('#stylePalettePanel .btn-pliage').length,
@@ -541,37 +395,6 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
   ck('plus aucun petit chevron ne traîne', restes.palette === 0,
      restes.palette + ' .btn-pliage');
   ck('  et le menu contextuel porte la MÊME barre', restes.menu);
-
-  /* ============================================================
-     LA BANDE SE REFERME DEPUIS LA MAISON
-
-     Le bouton de la barre du haut OUVRE la fenêtre ; il ne ferme donc plus
-     la bande. Sans la ligne « Bande de raccourcis » de la fenêtre, elle ne
-     se refermerait plus du tout. Et l'intitulé du bouton doit suivre son
-     état : un bouton qui dit « Afficher » devant une bande affichée ment.
-     ============================================================ */
-  console.log('\n=== la bande se referme depuis la fenêtre, et le bouton le dit ===');
-  await page.evaluate(() => ouvrirLApparenceDesFenetres());
-  await page.waitForTimeout(300);
-  const lireBande = () => page.evaluate(() => {
-    const b = document.getElementById('fa-bande-bouton');
-    const p = document.getElementById('stylePalettePanel');
-    return { bouton: b ? b.textContent.trim() : 'ABSENT',
-             bande: p ? getComputedStyle(p).display : 'ABSENTE' };
-  });
-  const avantBande = await lireBande();
-  ck('la ligne « Bande de raccourcis » a son bouton', avantBande.bouton !== 'ABSENT');
-  ck('  et il dit « Masquer » tant que la bande est là',
-     avantBande.bande === 'flex' && avantBande.bouton === 'Masquer', JSON.stringify(avantBande));
-  await clic('#fa-bande-bouton'); await page.waitForTimeout(300);
-  const pendantBande = await lireBande();
-  ck('un clic la referme', pendantBande.bande === 'none', JSON.stringify(pendantBande));
-  ck('  et le bouton dit alors « Afficher »', pendantBande.bouton === 'Afficher',
-     pendantBande.bouton);
-  await clic('#fa-bande-bouton'); await page.waitForTimeout(300);
-  const apresBande = await lireBande();
-  ck('un second clic la ramène', apresBande.bande === 'flex' && apresBande.bouton === 'Masquer',
-     JSON.stringify(apresBande));
 
   ck('aucune erreur JS', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close();
