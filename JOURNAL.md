@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quarante-trois entrées à ce jour, et presque autant de
+Cent quarante-quatre entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -6074,9 +6074,21 @@ colonnes.**
 > *« J'aimerais bien faire la grammaire, ce serait vraiment cohérent. »*
 
 **CE QUI EST EN PLACE AUJOURD'HUI.** Chaque tournure que le logiciel comprend
-est relue par son propre motif : `cslLirePhrase` compte **113 expressions
-régulières**. Ajouter une tournure, c'est ajouter un motif ; en oublier une,
-c'est un silence.
+est relue par son propre motif. **Et mon chiffre était faux, lui aussi.**
+J'avais écrit « `cslLirePhrase` compte 113 expressions régulières », deux fois
+faux : `cslLirePhrase` ne fait que **39 lignes** et ne porte **aucune**
+expression régulière — elle ne fait qu'aiguiller. Mesuré pour de bon :
+
+| | mesuré |
+|---|---|
+| méthodes `csl*` | **158** |
+| lignes | **9836** |
+| `.test(` | **315** |
+| motifs `/…/` | **809** |
+| gestionnaires de famille atteints par l'aiguillage | **31** |
+
+Ajouter une tournure, c'est ajouter un motif ; en oublier une, c'est un
+silence.
 
 **ET LA PHRASE QUE J'AI DONNÉE EN EXEMPLE ÉTAIT FAUSSE.** J'ai écrit ici, dans
 le README, dans l'en-tête de la sonde et dans un message de commit que *« Trace
@@ -6305,3 +6317,49 @@ deux étages.
 2 px — la rangée tient alors à zéro pixel près, et c'est la marge de 10 px qui
 le dit —, 1 en rendant au rang ses 48 px fixes, 2 en rendant la spécificité du
 dessin au mode, les deux icônes paraissant ensemble.**
+
+---
+
+### 144. Non, la grammaire n'est pas faite : une famille sur trente et une
+
+> *« On est bon sur la grammaire ? »*
+
+**NON, ET LE CHIFFRE LE DIT.** Mesuré, pas estimé : l'aiguillage des consignes
+mène à **trente et un gestionnaires de famille**, et **un seul** passe par le
+lecteur de désignation. C'est `cslDroiteRemarquable`, et seulement pour deux
+choses : où commence la désignation, et quel est le point de passage. Le
+découpage d'origine est resté derrière lui, et la médiatrice, que le même
+gestionnaire traite, ne passe pas par le lecteur du tout.
+
+**ET MON CHIFFRE SUR L'ÉTAT DES LIEUX ÉTAIT FAUX, LUI AUSSI.** J'ai écrit trois
+fois — en-tête de sonde, README, journal — que *« `cslLirePhrase` compte 113
+expressions régulières, 577 lignes »*. Deux fois faux : `cslLirePhrase` fait
+**39 lignes** et ne porte **aucune** expression régulière, elle ne fait
+qu'aiguiller. Les motifs sont dans les gestionnaires :
+
+| | mesuré |
+|---|---|
+| méthodes `csl*` | **158** |
+| lignes | **9836** |
+| `.test(` | **315** |
+| motifs `/…/` | **809** |
+| familles atteintes par l'aiguillage | **31** |
+| familles passant par le lecteur | **1** |
+
+C'est la **deuxième fois de la journée** qu'un chiffre recopié de mes notes se
+révèle faux à la première mesure — après l'accent de « perpendiculaire a (AB) »,
+qui marchait depuis toujours. Les deux fois, le défaut annoncé était plus beau
+que le défaut réel, et les deux fois la mesure a rendu quelque chose de plus
+utile : une asymétrie d'une seule ligne qui traçait le mauvais objet, et ici un
+dénominateur honnête. **Une note n'est pas une mesure, et une note écrite par
+moi n'en est pas davantage une.**
+
+**CE QUI EST VRAIMENT FAIT.** Le lecteur existe, il tient sous les 232 phrases
+du catalogue sans trou ni silence (154 groupes lus, 36 imbriqués, 48 restes
+rendus en clair), il est joint par une porte unique que la sonde compte, et il
+a servi à réparer un vrai défaut : « la parallèle passant par C à (AB) » traçait
+la droite (AB). **Ce qui reste, c'est trente familles**, et chacune demandera sa
+porte, sa mesure et son sabotage.
+
+**Aucune version n'est touchée par cette entrée : rien n'a changé dans le
+logiciel, seuls trois textes qui disaient faux ont été corrigés.**

@@ -3,8 +3,20 @@
 
    « J'aimerais bien faire la grammaire, ce serait vraiment cohérent. »
 
-   AUJOURD'HUI, CHAQUE FORME EST RELUE PAR SON PROPRE MOTIF. cslLirePhrase
-   compte 113 expressions régulières.
+   AUJOURD'HUI, CHAQUE FORME EST RELUE PAR SON PROPRE MOTIF. Mesuré, et non
+   recopié de mes notes — j'avais d'abord écrit « 113 motifs dans
+   cslLirePhrase », deux fois faux : cslLirePhrase ne fait que 39 lignes et ne
+   porte AUCUNE expression régulière, elle ne fait qu'aiguiller. Les motifs
+   sont dans les gestionnaires qu'elle appelle :
+
+       158 méthodes csl*, 9836 lignes, 315 « .test », 809 motifs,
+       31 gestionnaires de famille atteints par l'aiguillage.
+
+   UN SEUL de ces trente et un passe par le lecteur — cslDroiteRemarquable,
+   et seulement pour deux choses : où commence la désignation, et quel est le
+   point de passage. Le découpage d'origine reste derrière, la médiatrice ne
+   passe pas par là du tout. C'est une famille sur trente et une, et il faut
+   le dire ainsi : la grammaire est COMMENCÉE, pas faite.
 
    UNE CHOSE QUE J'AI ÉCRITE ICI ÉTAIT FAUSSE. J'affirmais que « Trace la
    perpendiculaire a (AB) » — le « à » sans accent — ne faisait rien, en
