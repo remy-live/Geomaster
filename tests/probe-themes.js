@@ -202,11 +202,16 @@ const LIRE_CONTRASTE = () => {
        appelées nues, elles feraient PLANTER la sonde, et « n'est pas une
        fonction » ne dit rien du défaut. On note l'absence comme un échec. */
     const ouverte = await p.evaluate(() => {
-        if (typeof ouvrirLApparenceDesFenetres !== 'function') return 'FONCTION ABSENTE';
-        ouvrirLApparenceDesFenetres();
+        if (typeof ouvrirLesOutilsEtLInterface !== 'function') return 'FONCTION ABSENTE';
+        ouvrirLesOutilsEtLInterface();
         return 'ouverte';
     });
-    ck('la fenêtre d\'apparence sait s\'ouvrir', ouverte === 'ouverte', ouverte);
+    /* LE CHOIX DES THÈMES A DÉMÉNAGÉ. Il tenait dans « Apparence & Style »
+       avec le tracé et les instruments : 302 × 792 px sur un écran de 900.
+       Il vit maintenant dans « Instruments & interface », avec l'autre
+       réglage qu'on pose une fois par mois. */
+    ck('la fenêtre des instruments et de l\'interface sait s\'ouvrir',
+        ouverte === 'ouverte', ouverte);
     await p.waitForTimeout(500);
     const vign = await p.evaluate((THEMES) => {
         const dit = {};
@@ -241,36 +246,42 @@ const LIRE_CONTRASTE = () => {
         ck(t + ' : le corps montre le jeton de fond', hex(v.fondDit) === v.fondVoulu, hex(v.fondDit) + ' vs ' + v.fondVoulu);
     }
 
-    /* 6. LE CHOIX SE POSE PAR LA PALETTE, ET IL SURVIT À LA PAGE. */
+    /* 6. LE CHOIX SE POSE PAR LA BARRE DU HAUT, ET IL SURVIT À LA PAGE. */
     console.log('\n6. le bouton s\'atteint, et le choix tient');
-    /* EXISTER N'EST PAS ÊTRE ATTEIGNABLE, et cette sonde s'est fait prendre :
-       elle disait « le bouton existe » d'un bouton de 0 × 0. La palette est
-       OUVERTE au repos mais REPLIÉE — son contenu est en display:none —, si
-       bien qu'un bouton posé dedans est présent dans le document et invisible
-       à l'écran. On déplie, puis on exige une surface. */
-    await p.evaluate(() => {
-        const pan = document.getElementById('stylePalettePanel');
-        if (pan && getComputedStyle(pan).display === 'none') app.toggleStylePalette();
-        if (pan && pan.classList.contains('repliee')) app.basculerPliagePalette();
-    });
-    await p.waitForTimeout(500);
+    /* EXISTER N'EST PAS ÊTRE ATTEIGNABLE, et cette sonde s'est fait prendre
+       deux fois.
+
+       La première : elle disait « le bouton existe » d'un bouton de 0 × 0,
+       posé dans le contenu d'une palette qui était en display:none.
+       La seconde : ce bouton a été SUPPRIMÉ quand la palette a déménagé dans
+       la fenêtre, et la sonde le cherchait encore — trois rouges, qui étaient
+       dans leur tort. L'entrée est maintenant le bouton de la barre du haut,
+       celui qui est visible en permanence.
+
+       On exige donc : une surface, dans la barre du haut, et une fenêtre qui
+       s'ouvre pour de bon — à la souris, pas en JavaScript. */
     const bouton = await p.evaluate(() => {
-        const b = document.getElementById('btnApparence');
+        const b = document.getElementById('btnToggleStylePalette');
         if (!b) return 'ABSENT';
         const r = b.getBoundingClientRect();
-        return { large: Math.round(r.width), haut: Math.round(r.height), dansLaPalette: !!b.closest('#stylePalettePanel') };
+        return { large: Math.round(r.width), haut: Math.round(r.height),
+                 dansLaBarre: !!b.closest('.header, .top-bar, header') || r.top < 60 };
     });
-    ck('le bouton est dans la palette Apparence & Style',
-        bouton !== 'ABSENT' && bouton.dansLaPalette === true, JSON.stringify(bouton));
-    ck('et il a une surface où taper, une fois la palette dépliée',
+    ck('le bouton d\'apparence est dans la barre du haut',
+        bouton !== 'ABSENT' && bouton.dansLaBarre === true, JSON.stringify(bouton));
+    ck('et il a une surface où taper',
         bouton !== 'ABSENT' && bouton.large >= 24 && bouton.haut >= 24, JSON.stringify(bouton));
-    ck('cliquer dessus ouvre la fenêtre', await p.evaluate(() => {
-        const b = document.getElementById('btnApparence'), f = document.getElementById('fenetreApparence');
-        if (!b || !f || typeof fermerLApparenceDesFenetres !== 'function') return false;
-        fermerLApparenceDesFenetres();
-        b.click();
-        return getComputedStyle(f).display !== 'none';
-    }));
+    await p.evaluate(() => { if (typeof fermerLApparenceDesFenetres === 'function') fermerLApparenceDesFenetres(); });
+    await p.waitForTimeout(200);
+    let empecheApparence = '';
+    try { await p.click('#btnToggleStylePalette', { timeout: 4000 }); }
+    catch (e) { empecheApparence = 'le clic n\'aboutit pas'; }
+    await p.waitForTimeout(350);
+    ck('cliquer dessus, à la souris, ouvre la fenêtre',
+        empecheApparence === '' && await p.evaluate(() => {
+            const f = document.getElementById('fenetreApparence');
+            return !!f && getComputedStyle(f).display !== 'none';
+        }), empecheApparence);
     const pose = await p.evaluate(() => {
         if (typeof choisirLeThemeDesFenetres !== 'function') return false;
         choisirLeThemeDesFenetres('ardoise');

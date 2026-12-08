@@ -980,9 +980,13 @@
             width: 100%;
             height: 30px;
             border: 0;
-            background: #f1f5f9;
+            /* Elle sert les DEUX panneaux — la bande de raccourcis et le menu
+               contextuel — et les deux sont des fenêtres : elle suit donc le
+               thème, sans quoi un rectangle clair restait au bas d'une bande
+               ardoise. */
+            background: var(--f-tete, #f1f5f9);
             border-radius: 9px;
-            color: #94a3b8;
+            color: var(--f-pale, #94a3b8);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -991,7 +995,7 @@
             padding: 0;
             transition: background .15s, color .15s;
         }
-        .barre-pliage:hover { background: #e8eef4; color: #0284c7; }
+        .barre-pliage:hover { background: var(--f-trait, #e8eef4); color: #0284c7; }
         .barre-pliage svg { width: 18px; height: 18px; }
         /* Au doigt, 30 px se rate : probe-cibles-doigt.js tient 32 px pour le
            minimum, et le tableau blanc interactif est aussi un pointeur grossier. */
@@ -1086,6 +1090,9 @@
         }
 
         /* Le curseur (épaisseur, opacité) */
+        /* La glissière sert AUSSI le menu contextuel : c'est le fond qui est
+           paramétré, pas la règle entière, et le menu la garde telle quelle
+           tant qu'aucun thème n'est posé. */
         .compact-slider {
             flex: 1;
             /* Un élément flexible ne rétrécit pas sous la largeur de son contenu
@@ -1098,7 +1105,7 @@
             height: 4px;
             border-radius: 2px;
             appearance: none;
-            background: #e2e8f0;
+            background: var(--f-trait, #e2e8f0);
             outline: 0;
             cursor: pointer;
             transition: background 0.2s;
@@ -5994,11 +6001,25 @@
             #barreDocument .doc-mode span { display: none; }
             #barreDocument #docOpacite { width: 56px; }
         }
+        /* LA BANDE DE RACCOURCIS. Cinquante pixels, et une seule forme.
+
+           Elle montrait vingt-trois commandes dans un panneau de 212 px ouvert
+           au-dessus de la feuille, et savait se replier sur les trois qui
+           servent à chaque trait. Les vingt-trois ont déménagé dans la fenêtre
+           « Apparence & Style » ; il ne reste ici que ces trois-là, plus le
+           mode peinture — qui est un mode, pas un réglage, d'où le filet qui
+           l'en sépare — et la barre qui ouvre la fenêtre.
+
+           LE PLIAGE A DONC DISPARU AVEC CE QU'IL PLIAIT. Tant qu'il vivait
+           encore, « déplier » donnait une barre vide de 214 × 31 — et la
+           préférence étant gardée d'une fois sur l'autre, quiconque avait
+           laissé sa palette dépliée l'aurait retrouvée vide au chargement.
+           C'est la sonde probe-palette-repliee qui l'a dit, en plantant. */
         .style-palette {
             position: absolute;
             top: 60px;
             right: 20px;
-            width: 212px;
+            width: 50px;
             background: rgba(255, 255, 255, 0.85);
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
@@ -6008,77 +6029,61 @@
             display: none;
             flex-direction: column;
             z-index: 5500;
-            overflow: hidden;
         }
 
-        /* LA PALETTE SE REPLIE.
-
-           Sur ses 23 commandes, trois servent à chaque trait : la couleur, le
-           trait, l'épaisseur. Elles tenaient dans un panneau de 212 px ouvert en
-           permanence, au-dessus de la feuille. Repliée, la palette n'en montre
-           plus que 50 : ces trois-là, le mode peinture — qui est un mode, pas un
-           réglage, d'où le filet qui l'en sépare — et le chevron qui rouvre tout.
-           Dépliée, elle est exactement celle d'avant : rien n'y a changé. */
-        .style-palette.repliee {
-            width: 50px;
-            /* la rangée de couleurs sort du panneau : « overflow: hidden », posé
-               pour arrondir les coins du panneau déplié, la coupait net */
+        /* LA RANGÉE DE COULEURS SORT DU PANNEAU, et il faut deux classes pour le
+           dire. « overflow: hidden » était posé sur .style-palette pour arrondir
+           les coins du panneau large ; il coupait la rangée net. La classe
+           .repliee, à deux classes, le battait — en la supprimant, c'est
+           .floating-window qui a repris la main : elle est déclarée APRÈS
+           .style-palette, à spécificité égale, donc elle gagne. Mesuré : la
+           rangée était à l'écran, et elementsFromPoint rendait le canevas. */
+        .style-palette.floating-window {
             overflow: visible;
         }
 
-        .style-palette.repliee .palette-content {
-            display: none;
-        }
+        /* La poignée reste : la bande se déplace toujours. La croix, elle, n'a
+           jamais tenu ici.
 
-        /* La poignée reste : repliée, la palette se déplace toujours. Mais la
-           croix, elle, s'en va.
-
-           Elle est posée en absolu contre le bord droit, la poignée est centrée :
-           sur un panneau de 212 px les deux se tiennent à distance, sur 50 px
-           elles se superposent — au téléphone, on voyait une poignée barrée d'une
-           croix, un seul objet illisible fait de deux commandes. Et les couper en
-           deux cibles de 25 px n'aurait rien arrangé : c'est la moitié de ce qu'un
+           Elle était posée en absolu contre le bord droit, la poignée est
+           centrée : sur 212 px les deux se tenaient à distance, sur 50 px elles
+           se superposaient — au téléphone, une poignée barrée d'une croix, un
+           seul objet illisible fait de deux commandes. Et les couper en deux
+           cibles de 25 px n'aurait rien arrangé : c'est la moitié de ce qu'un
            doigt sait viser.
 
-           Repliée, la palette garde donc ce qui compte le plus à cette taille :
-           la poignée, pour l'écarter de la figure. La refermer reste à un doigt —
-           c'est le bouton palette de la barre du haut, qui l'ouvre et la ferme, et
-           qui s'allume quand elle est là. */
-        .style-palette.repliee .palette-drag-handle .drag-pill {
+           La bande garde donc ce qui compte le plus à cette taille : la poignée,
+           pour l'écarter de la figure. La refermer reste à un doigt — c'est la
+           ligne « Bande de raccourcis » de la fenêtre d'apparence. */
+        .style-palette .palette-drag-handle .drag-pill {
             width: 22px;
         }
 
-        .style-palette.repliee .palette-drag-handle .close-palette {
-            display: none;
-        }
-
-        .style-palette.repliee .palette-drag-handle {
+        .style-palette .palette-drag-handle {
             padding: 8px 6px 2px;
         }
 
         .palette-compacte {
-            display: none;
+            display: flex;
             flex-direction: column;
             align-items: center;
             gap: 6px;
             padding: 2px 7px 8px;
         }
 
-        .style-palette.repliee .palette-compacte {
-            display: flex;
-        }
-
         .puce-compacte {
             width: 36px;
             height: 36px;
             border-radius: 10px;
-            border: 1px solid rgba(0, 0, 0, .08);
-            background: rgba(255, 255, 255, .7);
+            border: 1px solid var(--f-trait, rgba(0, 0, 0, .08));
+            /* Les mêmes contrôles que dans la fenêtre, et le même habit : sans
+               cela, quatre tuiles claires flottaient dans une bande ardoise. */
+            background: var(--f-fond, rgba(255, 255, 255, .7));
             display: grid;
             place-items: center;
             cursor: pointer;
             padding: 0;
-            color: #333;
+            color: var(--f-encre, #333);
             flex: 0 0 auto;
         }
 
@@ -6163,23 +6168,6 @@
             display: none;
         }
 
-        .close-palette {
-            position: absolute;
-            right: 12px;
-            background: none;
-            border: none;
-            font-size: 20px;
-            color: #aaa;
-            cursor: pointer;
-            line-height: 1;
-            padding: 0;
-            transition: color 0.2s;
-        }
-
-        .close-palette:hover {
-            color: #ff4757;
-        }
-
         .palette-content {
             padding: 4px 14px 16px 14px;
             display: flex;
@@ -6236,12 +6224,18 @@
            qui se déplace ne laisse aucun doute : il n'y a qu'une position à la
            fois. C'est la forme que tout le monde connaît, et elle dit la règle
            sans un mot. */
+        /* LES CONTRÔLES DU TRACÉ SUIVENT LE THÈME, depuis qu'ils vivent dans
+           une fenêtre. Ils ne l'ont jamais suivi parce qu'ils n'y vivaient pas :
+           sur « nuit », le bloc restait un rectangle blanc au milieu d'une
+           fenêtre noire. Chaque déclaration garde sa valeur d'origine en
+           repli — sans attribut de thème, les jetons n'existent pas et il n'y a
+           pas d'autre valeur à prendre. */
         .p-segment {
             display: flex;
             width: 100%;
             gap: 0;
-            background: #eef2f7;
-            border: 1px solid #e2e8f0;
+            background: var(--f-tete, #eef2f7);
+            border: 1px solid var(--f-trait, #e2e8f0);
             border-radius: 10px;
             padding: 3px;
             box-sizing: border-box;
@@ -6257,14 +6251,14 @@
             box-shadow: none;
         }
         .palette-content .p-segment > .btn:hover {
-            background: rgba(255, 255, 255, 0.55);
+            background: var(--f-fond, rgba(255, 255, 255, 0.55));
             border-color: transparent;
         }
         /* LA PASTILLE : blanche et posée sur la piste, avec l'ombre qui la
            décolle. C'est elle qui porte la position courante. */
         .palette-content .p-segment > .btn.active {
-            background: #ffffff;
-            border-color: #e2e8f0;
+            background: var(--f-fond, #ffffff);
+            border-color: var(--f-trait, #e2e8f0);
             color: #0284c7;
             box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
         }
@@ -6289,23 +6283,23 @@
             width: 32px;
             height: 32px;
             flex-shrink: 0;
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--f-trait, #e2e8f0);
             border-radius: 8px;
-            background: #ffffff;
+            background: var(--f-fond, #ffffff);
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #475569;
+            color: var(--f-encre, #475569);
             transition: all 0.15s ease-out;
             padding: 0;
             box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
         }
 
         .palette-content .btn:hover {
-            background: #f8fafc;
-            border-color: #cbd5e1;
-            color: #1e293b;
+            background: var(--f-tete, #f8fafc);
+            border-color: var(--f-pale, #cbd5e1);
+            color: var(--f-encre, #1e293b);
         }
 
         .palette-content .btn.active {
@@ -6418,9 +6412,9 @@
         .btn-paint-mode {
             width: 100%;
             height: 42px;
-            background: #fff;
-            border: 1px solid #ddd;
-            color: #555;
+            background: var(--f-fond, #fff);
+            border: 1px solid var(--f-trait, #ddd);
+            color: var(--f-encre, #555);
             border-radius: 8px;
             display: flex;
             align-items: center;
@@ -6433,7 +6427,7 @@
         }
 
         .btn-paint-mode:hover {
-            background: #f5f5f5;
+            background: var(--f-tete, #f5f5f5);
         }
 
         .btn-paint-mode.active {
@@ -6980,14 +6974,6 @@
                 gap: 4px !important;
             }
 
-            .close-palette {
-                width: 34px;
-                height: 34px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                font-size: 20px;
-            }
 
             .palette-drag-handle {
                 padding: 14px 12px;
@@ -9190,14 +9176,182 @@
         /* LA FENÊTRE DES THÈMES PORTE L'HABIT QU'ELLE RÈGLE. Elle est une
            « .floating-window » comme les autres, donc elle a déjà les jetons :
            on se voit changer de thème pendant qu'on le choisit. */
+        /* LA FENÊTRE EST UNE FENÊTRE, PAS UNE BOÎTE DE PLUS. Elle porte les
+           jetons du thème comme les autres, donc on se voit changer d'habit
+           pendant qu'on le choisit. Elle est bornée en hauteur et défile :
+           trois sections ne doivent jamais pousser la croix hors de l'écran. */
         #fenetreApparence {
-            top: 90px;
-            right: 90px;
-            width: 268px;
-            padding: 0 0 10px;
+            top: 72px;
+            right: 84px;
+            width: 300px;
+            max-height: calc(100vh - 110px);
+            padding: 0;
+            border-radius: 14px;
         }
 
-        #fenetreApparence .fa-tete {
+        #fenetreApparence .fa-titre {
+            font-size: 13px;
+            letter-spacing: .3px;
+        }
+
+        #fenetreApparence .fa-fermer,
+        #fenetreOutils .fa-fermer {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #fenetreApparence .fa-fermer:hover,
+        #fenetreOutils .fa-fermer:hover {
+            background: rgba(0, 0, 0, .07);
+        }
+
+        /* LE CORPS EST LA SEULE PARTIE QUI DÉFILE. La tête et le pied tiennent
+           leurs bords ; « min-height: 0 » est ce qui autorise un enfant de flex
+           à être PLUS COURT que son contenu, sans quoi le corps pousse le pied
+           hors de la fenêtre au lieu de défiler. */
+        .fa-corps-fenetre {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            padding: 2px 0 10px;
+        }
+
+        /* UN TITRE DE SECTION N'EST PAS UN TITRE DE PAGE. Il sépare sans
+           crier : petit, espacé, pâle, et un filet qui court jusqu'au bord. */
+        .fa-section + .fa-section {
+            margin-top: 4px;
+            border-top: 1px solid var(--f-trait, #eef1f4);
+            padding-top: 10px;
+        }
+
+        .fa-section-titre {
+            margin: 10px 14px 8px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .09em;
+            text-transform: uppercase;
+            color: var(--f-pale, #9aa7b0);
+        }
+
+        /* Le contenu du tracé garde EXACTEMENT ses formes d'avant — pistes
+           segmentées et carrés séparés — parce que ces formes disent la règle
+           sans un mot, et qu'elles ont été gagnées une par une. */
+        .fa-section-corps.palette-content {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 0 6px;
+        }
+
+        .fa-instruments {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            padding: 0 12px;
+        }
+
+        .fa-instruments .fa-outil {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            background: none;
+            border: 1px solid var(--f-trait, #e6eaee);
+            border-radius: 10px;
+            cursor: pointer;
+            color: var(--f-encre, #546e7a);
+            font-size: 9px;
+        }
+
+        .fa-instruments .fa-outil:hover {
+            background: rgba(41, 128, 185, .07);
+            border-color: #2980b9;
+        }
+
+        .fa-instruments .fa-outil[aria-pressed="true"] {
+            border-color: #2980b9;
+            box-shadow: inset 0 0 0 1px #2980b9;
+        }
+
+        .fa-instruments .fa-outil svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        /* UNE LIGNE QUI MÈNE AILLEURS A LA MÊME FORME QUE LE PIED, parce que
+           c'est la même nature : de l'intendance, pas un réglage du trait. Elle
+           vit dans le corps, le pied reste collé au bas de la fenêtre. */
+        .fa-ligne {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin: 10px 14px 2px;
+            padding-top: 9px;
+            border-top: 1px solid var(--f-trait, #eef1f4);
+            font-size: 11px;
+            color: var(--f-pale, #90a4ae);
+        }
+
+        .fa-ligne button,
+        .fa-pied button {
+            font: inherit;
+            padding: 3px 9px;
+            border-radius: 999px;
+            border: 1px solid var(--f-trait, #dfe4e8);
+            background: none;
+            color: var(--f-encre, #546e7a);
+            cursor: pointer;
+        }
+
+        .fa-ligne button:hover,
+        .fa-pied button:hover {
+            border-color: #2980b9;
+            color: #2980b9;
+        }
+
+        .fa-pied {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 14px;
+            border-top: 1px solid var(--f-trait, #eef1f4);
+            background: var(--f-tete, #fbfcfd);
+            /* L'OMBRE DÉCOLLE LE PIED DU CORPS. Elle a été posée le jour où la
+               dernière rangée de thèmes se coupait net à la pliure : une
+               étiquette tranchée en deux se lit comme un défaut d'affichage
+               tant que rien ne dit « il y a la suite ». Les sections repliables
+               ont depuis ramené la fenêtre sous la hauteur de l'écran, et le
+               corps ne défile plus toujours ; l'ombre reste parce qu'elle sert
+               aussi, et d'abord, à poser le pied sur un plan au-dessus. */
+            box-shadow: 0 -7px 10px -9px rgba(15, 23, 42, .35);
+            border-radius: 0 0 14px 14px;
+            font-size: 11px;
+            color: var(--f-pale, #90a4ae);
+        }
+
+        /* LES DEUX FENÊTRES PORTENT LE MÊME HABIT, écrit une fois. Deux règles
+           jumelles se seraient séparées au premier retouche. */
+        #fenetreOutils {
+            top: 72px;
+            right: 404px;
+            width: 300px;
+            max-height: calc(100vh - 110px);
+            padding: 0;
+            border-radius: 14px;
+        }
+
+        #fenetreApparence .fa-tete,
+        #fenetreOutils .fa-tete {
             background: var(--f-tete, #f8f9fa);
             color: var(--f-encre, #2c3e50);
             border-bottom: 1px solid var(--f-trait, #ddd);
@@ -9208,7 +9362,8 @@
             align-items: center;
         }
 
-        #fenetreApparence .fa-tete button {
+        #fenetreApparence .fa-tete button,
+        #fenetreOutils .fa-tete button {
             background: none;
             border: none;
             font-size: 18px;
@@ -9217,9 +9372,12 @@
             color: var(--f-pale, #999);
         }
 
-        #fenetreApparence .fa-dit {
-            padding: 8px 14px 2px;
-            font-size: 12px;
+        #fenetreApparence .fa-dit,
+        #fenetreOutils .fa-dit {
+            margin: 0;
+            padding: 0 14px 8px;
+            font-size: 11px;
+            line-height: 1.4;
             color: var(--f-pale, #90a4ae);
         }
 
@@ -11322,7 +11480,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             </div>
         </div>
         <div class="header-right" style="display: flex; align-items: center;">
-            <button class="top-btn" id="btnToggleStylePalette" onclick="app.toggleStylePalette()"
+            <button class="top-btn" id="btnToggleStylePalette" onclick="ouvrirLApparenceDesFenetres()"
                 style="margin-left:auto; margin-right: 10px;" aria-label="Apparence & Style"
                 data-tooltip="Apparence & Style">
                 <!-- Nouvelle icône : Palette d'artiste -->
@@ -13163,7 +13321,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     <div class="style-palette floating-window" id="stylePalettePanel" style="top: 60px; left: auto;">
         <div class="palette-drag-handle" id="paletteHandle">
             <div class="drag-pill"></div>
-            <button class="close-palette" onclick="app.toggleStylePalette()">&times;</button>
         </div>
         <!-- L'ESSENTIEL, QUAND ELLE EST REPLIÉE. Un clic sur la couleur passe à la
              suivante ; un appui maintenu ouvre la rangée complète au-dessus. Même
@@ -13199,11 +13356,49 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     <circle cx="16.5" cy="10.5" r="1.1" fill="currentColor" stroke="none" />
                 </svg>
             </button>
-            <button class="barre-pliage" onclick="app.basculerPliagePalette()"
-                data-libelle="Déplier la palette"
+            <button class="barre-pliage" onclick="ouvrirLApparenceDesFenetres()"
+                data-libelle="Ouvrir la palette complète"
                 data-tooltip="Déplier : tout le reste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
         </div>
-        <div class="palette-content">
+    </div>
+    <!-- ===================================================================
+         LA MAISON D'« APPARENCE & STYLE »
+
+         Le bouton portait ce nom depuis toujours et n'ouvrait qu'une bande de
+         cinquante pixels. Il ouvre maintenant une fenêtre, et cette fenêtre ne
+         tient QUE LE TRACÉ — ce qu'on pose sur la feuille.
+
+         LES TROIS ONT D'ABORD TENU ENSEMBLE, et c'était trop : le tracé, les
+         instruments et l'habillage faisaient 302 × 792 px sur un écran de 900.
+         Les deux derniers sont partis dans « Instruments & interface », jointe
+         par la ligne du bas. Le partage n'est pas par thème mais par FRÉQUENCE :
+         ici ce qui sert à chaque trait, là ce qu'on règle une fois par mois et
+         une fois par an.
+
+         LA BANDE DE CINQUANTE PIXELS RESTE, ET CE N'EST PAS UNE HÉSITATION.
+         Un clic sur la pastille passe à la couleur suivante sans rien ouvrir :
+         c'est le geste le plus fréquent du logiciel, et le faire coûter une
+         fenêtre serait payer trois gestes pour un. La bande est le raccourci,
+         la fenêtre est la maison — elles ne font pas double emploi, elles ne
+         servent pas au même moment.
+
+         ET LE BOUTON DE PLIAGE N'EST PAS UN « p-segment ». Je lui avais
+         donné cette forme, et probe-palette-repliee l'a refusée — à juste
+         titre : une piste segmentée annonce un CHOIX EXCLUSIF, cases
+         jointives et une seule position marquée. Ce bouton-là ouvre une
+         fenêtre ; lui donner la forme d'un interrupteur aurait fait mentir
+         la seule chose qu'une piste segmentée dit sans un mot.
+         =================================================================== -->
+    <div class="floating-window" id="fenetreApparence">
+        <div class="fa-tete" id="fenetreApparenceTete">
+            <span class="fa-titre">Apparence &amp; Style</span>
+            <button type="button" class="fa-fermer" onclick="fermerLApparenceDesFenetres()"
+                aria-label="Fermer">&times;</button>
+        </div>
+        <div class="fa-corps-fenetre">
+            <section class="fa-section" data-section="trace">
+                <h3 class="fa-section-titre">Tracé</h3>
+                <div class="fa-section-corps palette-content">
             <div style="display: none;">
                 <div class="current-color-preview" id="colorIndicator" style="background:#333333;"></div>
             </div>
@@ -13375,47 +13570,74 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     <circle cx="13.5" cy="7.5" r="1.5" fill="currentColor" stroke="none" />
                     <circle cx="8.5" cy="15.5" r="1.5" fill="currentColor" stroke="none" />
                 </svg>
+                <!-- LE SEUL CONTRÔLE MUET DE LA FENÊTRE. Il occupait toute la
+                     largeur avec une palette dessinée et rien d'autre, alors que
+                     sa règle CSS prévoyait depuis toujours un écart de 8 px et une
+                     graisse de 800 — c'est-à-dire un mot. Le mot manquait. Dans
+                     la bande de 50 px l'icône seule se défend ; sur 276 px de
+                     large, un bouton sans libellé est une devinette. -->
+                <span>Peinture</span>
             </button>
-            <!-- LA MÊME BARRE QUE LE MENU CONTEXTUEL, et au même endroit : en bas,
-                 là où le panneau se referme. Le chevron vivait en haut à gauche de
-                 la poignée, à 27 × 21 px, et annonçait un pliage qui se produit
-                 dessous. -->
-            <!-- LE BOUTON PORTE LE NOM QUE LA PALETTE PROMETTAIT DÉJÀ. Cette
-                 palette s'appelle « Apparence & Style » depuis le début et ne
-                 contenait que le style : la couleur du crayon, le trait,
-                 l'épaisseur. L'apparence — celle de l'application elle-même —
-                 n'était nulle part. Elle entre ici, et pas dans la barre du
-                 haut : une rangée de plus en permanence pour un réglage qu'on
-                 pose une fois l'an, ce serait payer tous les jours un choix
-                 qu'on fait une fois.
-
-                 ET CE N'EST PAS UN « p-segment ». Je l'y avais mis, et
-                 probe-palette-repliee l'a refusé — à juste titre : une piste
-                 segmentée annonce un CHOIX EXCLUSIF, cases jointives et une
-                 seule position marquée. Ce bouton-ci ouvre une fenêtre ; lui
-                 donner la forme d'un interrupteur aurait fait mentir la seule
-                 chose que cette palette dit sans un mot. -->
-            <div class="p-action">
-                <button class="btn" id="btnApparence" onclick="ouvrirLApparenceDesFenetres()"
-                    data-tooltip="Apparence de l'interface"><svg viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="4" width="18" height="16" rx="2" />
-                        <path d="M3 9h18" />
-                        <circle cx="6" cy="6.5" r="0.9" fill="currentColor" stroke="none" />
-                    </svg></button>
+                </div>
+            </section>
+            <!-- LA PORTE DE L'AUTRE FENÊTRE. Les instruments et l'habillage y
+                 sont partis : ils n'ont rien à voir avec le trait qu'on pose, et
+                 les tenir ici écartait le tracé de son propre titre. Une ligne
+                 suffit à les joindre — la même forme que « Bande de raccourcis »
+                 juste dessous, parce que c'est la même nature : de l'intendance,
+                 pas un réglage du trait. -->
+            <div class="fa-ligne">
+                <span>Instruments &amp; interface</span>
+                <button type="button" id="fa-porte-outils"
+                    onclick="ouvrirLesOutilsEtLInterface()">Ouvrir</button>
             </div>
-            <button class="barre-pliage" onclick="app.basculerPliagePalette()"
-                data-libelle="Replier la palette"
-                data-tooltip="Replier la palette"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
+        </div>
+        <!-- LE PIED. La bande se rappelle d'ici, et d'ici seulement : le bouton
+             de la barre du haut ouvre désormais cette fenêtre au lieu de la
+             fermer. Ce n'est pas un réglage de plus parmi les autres, c'est de
+             l'intendance — d'où le pied, HORS du corps qui défile, toujours
+             atteignable sans dérouler les six thèmes. Il flottait entre les
+             instruments et l'interface, derrière un filet pointillé qui ne
+             ressemblait à aucun autre trait de la fenêtre. -->
+        <div class="fa-pied">
+            <span>Bande de raccourcis</span>
+            <button type="button" id="fa-bande-bouton" onclick="app.toggleStylePalette(); majLaBandeDeRaccourcis();">Afficher</button>
         </div>
     </div>
-    <div class="floating-window" id="fenetreApparence">
-        <div class="fa-tete" id="fenetreApparenceTete">
-            <span>Apparence</span>
-            <button type="button" onclick="fermerLApparenceDesFenetres()" aria-label="Fermer">&times;</button>
+    <!-- ===================================================================
+         INSTRUMENTS & INTERFACE
+
+         « Mets-le à part, ça écarte tout, c'est pas beau. »
+
+         Les trois choses tenaient dans une seule fenêtre : 302 × 792 px sur
+         un écran de 900, soit 88 % de la hauteur. J'ai d'abord replié les
+         sections — 543 px — et c'était résoudre le symptôme : ce qui gênait
+         n'était pas la hauteur, c'était que le TRACÉ, qui sert à chaque
+         trait, soit séparé de son propre titre par deux réglages qu'on
+         touche une fois par mois et une fois par an.
+
+         LES DEUX RARES PARTENT ENSEMBLE, et le repliage qui les cachait est
+         parti avec — garder une machinerie de pliage après avoir retiré ce
+         qu'elle pliait est exactement la faute que la bande de raccourcis a
+         coûté une version plus tôt.
+         =================================================================== -->
+    <div class="floating-window" id="fenetreOutils">
+        <div class="fa-tete" id="fenetreOutilsTete">
+            <span class="fa-titre">Instruments &amp; interface</span>
+            <button type="button" class="fa-fermer" onclick="fermerLesOutilsEtLInterface()"
+                aria-label="Fermer">&times;</button>
         </div>
-        <div class="fa-dit">L'habit des fenêtres et des barres. La feuille ne change pas.</div>
-        <div class="fa-themes" id="fa-themes"></div>
+        <div class="fa-corps-fenetre">
+            <section class="fa-section">
+                <h3 class="fa-section-titre">Instruments</h3>
+                <div class="fa-instruments" id="fa-instruments"></div>
+            </section>
+            <section class="fa-section">
+                <h3 class="fa-section-titre">Interface</h3>
+                <p class="fa-dit">L'habit des fenêtres et des barres. La feuille ne change pas.</p>
+                <div class="fa-themes" id="fa-themes"></div>
+            </section>
+        </div>
     </div>
     <div class="instruments-palette floating-window" id="instrumentsPalettePanel">
         <div class="instruments-header" id="instrumentsHandle">
@@ -22144,19 +22366,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     this.showToast("Mode Peinture Désactivé");
                 }
             }
-            /* ---- LA PALETTE REPLIÉE -----------------------------------------
-               Elle est repliée au départ : 50 px au lieu de 212, soit 162 px de
-               feuille rendus en permanence. Le choix se garde d'une fois sur
-               l'autre — c'est une habitude de travail, pas un réglage à reprendre
-               à chaque ouverture. */
-            paletteEstRepliee() {
-                if (this._paletteRepliee === undefined) {
-                    let m = null;
-                    try { m = localStorage.getItem('gm_palette_repliee'); } catch (e) { m = null; }
-                    this._paletteRepliee = (m === null) ? true : (m === '1');
-                }
-                return this._paletteRepliee;
-            }
             /* ============================================================
                LE MENU CONTEXTUEL SE DÉPLIE, COMME LA PALETTE
 
@@ -22208,15 +22417,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 b.innerHTML = this.chevronSVG(this.menuEstReplie() ? 'bas' : 'haut');
                 b.setAttribute('data-tooltip',
                     this.menuEstReplie() ? 'Toutes les options' : 'Replier');
-            }
-            basculerPliagePalette(forcer) {
-                const p = document.getElementById('stylePalettePanel');
-                if (!p) return;
-                this._paletteRepliee = (forcer === undefined) ? !this.paletteEstRepliee() : !!forcer;
-                p.classList.toggle('repliee', this._paletteRepliee);
-                try { localStorage.setItem('gm_palette_repliee', this._paletteRepliee ? '1' : '0'); } catch (e) { }
-                this.fermerNuancierCompact();
-                this.majPaletteCompacte();
             }
             /* Les couleurs du raccourci sont LUES dans la palette : une couleur
                ajoutée à la rangée entre d'elle-même dans le cycle, et il n'y a pas
@@ -22326,8 +22526,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         this.fermerNuancierCompact();
                     }
                 }, true);
-                const p = document.getElementById('stylePalettePanel');
-                if (p) p.classList.toggle('repliee', this.paletteEstRepliee());
                 this.majPaletteCompacte();
             }
             toggleStylePalette() {
@@ -22350,7 +22548,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                        DANS elle doit être laissé passer, sinon le navigateur ne
                        fabrique jamais de « click » dessus. C'est le défaut qui avait
                        rendu la croix des consignes inopérante. */
-                    if (e.target.closest('.close-palette') || e.target.closest('.btn-pliage')) return;
+                    if (e.target.closest('.btn-pliage')) return;
                     isDragging = true;
                     offsetX = e.clientX - panel.offsetLeft;
                     offsetY = e.clientY - panel.offsetTop;
@@ -53389,10 +53587,73 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             else corps.setAttribute('data-theme-fenetre', avant);
         }
 
+        /* LES INSTRUMENTS, ÉCRITS UNE SEULE FOIS. Ils existent déjà dans la
+           barre de gauche ; les recopier en dur ici ferait deux listes à tenir,
+           et la seconde se périmerait au premier instrument ajouté. On lit donc
+           la barre et on en fabrique le reflet — même ordre, mêmes icônes,
+           mêmes appels. */
+        const INSTRUMENTS_FENETRE = [
+            ['compass', 'Compas'], ['setsquare', 'Équerre'],
+            ['protractor', 'Rapporteur'], ['ruler', 'Règle']
+        ];
+
+        function majLesInstrumentsDeLaFenetre() {
+            const bac = document.getElementById('fa-instruments');
+            if (!bac) return;
+            if (!bac.dataset.remplie) {
+                bac.dataset.remplie = '1';
+                for (const [cle, nom] of INSTRUMENTS_FENETRE) {
+                    const source = document.getElementById('btn-' + cle);
+                    const b = document.createElement('button');
+                    b.type = 'button'; b.className = 'fa-outil';
+                    b.dataset.outil = cle; b.title = nom;
+                    const svg = source && source.querySelector('svg');
+                    if (svg) b.appendChild(svg.cloneNode(true));
+                    const t = document.createElement('span');
+                    t.textContent = nom;
+                    b.appendChild(t);
+                    b.addEventListener('click', () => {
+                        app.toggleWidget(cle);
+                        majLesInstrumentsDeLaFenetre();
+                    });
+                    bac.appendChild(b);
+                }
+            }
+            /* L'ÉTAT EST LU, JAMAIS TENU EN DOUBLE — et il est lu à sa SOURCE.
+               J'interrogeais d'abord la barre de gauche, en cherchant une classe
+               « active » : elle s'appelle « widget-active », et les tuiles ne se
+               seraient donc jamais allumées. C'est probe-instruments-fenetre qui
+               l'a dit. Une classe CSS est une VUE ; la vérité est dans
+               app.activeWidgets, et c'est elle qu'on lit maintenant. La classe
+               reste en repli, pour le jour où cet état changerait de nom. */
+            const vrai = app && app.activeWidgets ? app.activeWidgets : null;
+            bac.querySelectorAll('.fa-outil').forEach(b => {
+                const cle = b.dataset.outil;
+                const source = document.getElementById('btn-' + cle);
+                const pose = vrai ? !!vrai[cle]
+                    : !!(source && source.classList.contains('widget-active'));
+                b.setAttribute('aria-pressed', pose ? 'true' : 'false');
+            });
+        }
+        window.majLesInstrumentsDeLaFenetre = majLesInstrumentsDeLaFenetre;
+
+        function majLaBandeDeRaccourcis() {
+            const b = document.getElementById('fa-bande-bouton');
+            const pan = document.getElementById('stylePalettePanel');
+            if (!b || !pan) return;
+            const visible = getComputedStyle(pan).display !== 'none';
+            b.textContent = visible ? 'Masquer' : 'Afficher';
+        }
+        window.majLaBandeDeRaccourcis = majLaBandeDeRaccourcis;
+
+        /* DEUX FENÊTRES, ET CHACUNE NE PRÉPARE QUE CE QU'ELLE MONTRE.
+           Appeler ici de quoi remplir l'autre serait travailler pour rien à
+           chaque ouverture, et surtout : le jour où l'une des deux cesserait
+           d'appeler l'autre, personne ne le verrait. */
         function ouvrirLApparenceDesFenetres() {
             const f = document.getElementById('fenetreApparence');
             if (!f) return;
-            majLesThemesDeFenetre();
+            majLaBandeDeRaccourcis();
             f.style.display = 'flex';
         }
         window.ouvrirLApparenceDesFenetres = ouvrirLApparenceDesFenetres;
@@ -53402,6 +53663,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             if (f) f.style.display = 'none';
         }
         window.fermerLApparenceDesFenetres = fermerLApparenceDesFenetres;
+
+        function ouvrirLesOutilsEtLInterface() {
+            const f = document.getElementById('fenetreOutils');
+            if (!f) return;
+            majLesThemesDeFenetre();
+            majLesInstrumentsDeLaFenetre();
+            f.style.display = 'flex';
+        }
+        window.ouvrirLesOutilsEtLInterface = ouvrirLesOutilsEtLInterface;
+
+        function fermerLesOutilsEtLInterface() {
+            const f = document.getElementById('fenetreOutils');
+            if (f) f.style.display = 'none';
+        }
+        window.fermerLesOutilsEtLInterface = fermerLesOutilsEtLInterface;
 
         poserLeThemeDesFenetres();
 
@@ -53489,7 +53765,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-08 · 10h';
+        window.GM_VERSION = '2026-12-08 · 16h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

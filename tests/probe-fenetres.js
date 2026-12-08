@@ -186,16 +186,38 @@ const ck = (nom, ok, detail) => {
         pendant.x === avant.x && pendant.y === avant.y,
         'avant ' + avant.x + ',' + avant.y + ' pendant ' + pendant.x + ',' + pendant.y);
 
-    /* 6. CE QUI EST VOLONTAIRE, ET QU'ON FIXE POUR LE SAVOIR. */
-    console.log('\n6. la croix de la palette repliée est cachée, à dessein');
-    const repliee = await p.evaluate(() => {
+    /* 6. CE QUI EST VOLONTAIRE, ET QU'ON FIXE POUR LE SAVOIR.
+       La bande de raccourcis n'a pas de croix, et c'est voulu : sur 50 px,
+       une croix posée contre le bord droit recouvre la poignée centrée, et
+       les couper en deux cibles de 25 px est la moitié de ce qu'un doigt
+       sait viser. Elle était d'abord masquée en display:none ; elle n'existe
+       plus du tout. On ferme la bande depuis la fenêtre d'apparence, par la
+       ligne « Bande de raccourcis ». */
+    console.log('\n6. la bande n\'a pas de croix, à dessein, et se ferme ailleurs');
+    const bande = await p.evaluate(() => {
         const pan = document.getElementById('stylePalettePanel');
-        if (!pan) return 'PALETTE ABSENTE';
-        if (!pan.classList.contains('repliee') && app.basculerPliagePalette) app.basculerPliagePalette();
-        const b = pan.querySelector('.close-palette');
-        return b ? getComputedStyle(b).display : 'CROIX ABSENTE';
+        if (!pan) return { absente: true };
+        return { absente: false,
+                 croix: pan.querySelectorAll('.close-palette').length,
+                 poignee: !!pan.querySelector('.palette-drag-handle .drag-pill'),
+                 large: Math.round(pan.getBoundingClientRect().width) };
     });
-    ck('repliée, elle ne montre pas de croix', repliee === 'none' || repliee === 'PALETTE ABSENTE', repliee);
+    ck('la bande est là, et étroite', bande.absente === false && bande.large <= 56,
+        JSON.stringify(bande));
+    ck('aucune croix ne vient se poser sur sa poignée', bande.croix === 0, String(bande.croix));
+    ck('et la poignée, elle, y est', bande.poignee === true);
+    /* L'AUTRE MOITIÉ : si rien ne la fermait plus, l'absence de croix serait
+       une impasse et non un choix. */
+    const fermeeAilleurs = await p.evaluate(() => {
+        if (typeof ouvrirLApparenceDesFenetres !== 'function') return 'FENÊTRE ABSENTE';
+        ouvrirLApparenceDesFenetres();
+        const b = document.getElementById('fa-bande-bouton');
+        if (!b) return 'BOUTON ABSENT';
+        b.click();
+        const pan = document.getElementById('stylePalettePanel');
+        return pan ? getComputedStyle(pan).display : 'PALETTE ABSENTE';
+    });
+    ck('la fenêtre d\'apparence la ferme', fermeeAilleurs === 'none', fermeeAilleurs);
 
     await navigateur.close();
     console.log(fail ? '\n' + fail + ' RATÉ(S)' : '\nTout passe.');

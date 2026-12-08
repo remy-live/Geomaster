@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent trente-huit entrées à ce jour, et presque autant de
+Cent trente-neuf entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -5838,3 +5838,142 @@ ajouter partout est une ligne qu'on oublie. L'oubli, surtout, ne se verrait
 pas : la fenêtre s'afficherait quand même, simplement dessous.
 
 **Contre la version d'avant : 5 rouges, sans planter.**
+
+---
+
+### 139. Quatorze lignes de prose affichées en pleine fenêtre, et personne pour les voir
+
+> *« Mets l'habillage des fenêtres dans l'habillage (qui fait les instruments)
+> et ça ouvre la modale que tu as créée et tu rajoutes les outils. Ajoute
+> davantage de design. »*
+
+La palette de style s'appelait « Apparence & Style » depuis toujours et ne
+contenait que le style. Elle a déménagé dans la fenêtre : **Tracé**,
+**Instruments**, **Interface**, dans cet ordre, du plus fréquent au plus rare.
+La bande de cinquante pixels reste — elle a été gardée exprès, et la raison
+tient en une ligne : un clic sur la pastille passe à la couleur suivante sans
+rien ouvrir, et c'est le geste le plus fréquent du logiciel. La bande est le
+raccourci, la fenêtre est la maison.
+
+Ce n'est pas ce déménagement qui mérite une entrée. C'est ce qu'il a laissé
+derrière lui.
+
+**EN SUPPRIMANT UN BOUTON, J'AI EMPORTÉ LE « <!-- » DE SON COMMENTAIRE ET
+LAISSÉ LE CORPS.** Quatorze lignes de prose — pourquoi ce bouton n'était pas
+dans la barre du haut, pourquoi il n'était pas un `p-segment` — ont cessé
+d'être un commentaire pour devenir du contenu. Le navigateur les a affichées,
+en toutes lettres, au milieu de la fenêtre, entre le tracé et les instruments.
+**Sept cent vingt-sept caractères** de justification de conception offerts à
+l'élève.
+
+**AUCUNE SONDE NE L'A VU, ET C'EST LE VRAI SUJET.** La page ne lève aucune
+erreur : un commentaire amputé est du HTML parfaitement valide. Le script que
+j'avais écrit pour vérifier la fenêtre annonçait, sans broncher :
+
+    { affichee: 'flex', taille: '302x792',
+      sections: [ 'Tracé', 'Instruments', 'Interface' ],
+      instruments: 4, themes: 6, segments: 2, grilles: 2 }
+
+Tout juste. Et à côté de la plaque. C'est une **capture d'écran** qui l'a dit —
+et une capture d'écran n'est pas une sonde : personne ne la regarde à chaque
+commit. D'où `probe-commentaires.js`, qui mesure trois registres : la page
+rendue, la source, et la fenêtre elle-même, où aucun texte visible ne dépasse
+cent vingt caractères. Le seuil est mesuré, pas deviné : le plus long texte
+légitime en fait 61, le suivant 19, la prose échappée en faisait 727. Entre 61
+et 727, on peut se tromper de beaucoup sans rien changer.
+
+**LE SABOTAGE M'A REPRIS SUR UNE AFFIRMATION QUE J'AVAIS DÉJÀ ÉCRITE.** Je
+tenais que la même sonde verrait une ouverture sans fermeture. J'ai retiré un
+`-->` pour le prouver : elle est restée verte. L'algorithme apparie du premier
+`<!--` au premier `-->` qui suit, donc la fermeture du commentaire **suivant**
+referme celui qu'on a amputé, et le compte tombe juste. Ce défaut-là ne se voit
+pas aux délimiteurs — il se voit à ce qui a disparu. C'est la troisième section
+qui l'a dit, « FENÊTRE ABSENTE » : la fenêtre entière avait été avalée.
+
+**UNE SONDE QUI PLANTE N'EST PAS UNE SONDE QUI ÉCHOUE**, et `probe-palette-
+repliee` plantait : `getComputedStyle: parameter 1 is not of type Element`, sur
+un `.palette-content` qui avait déménagé. En allant voir pourquoi, j'ai trouvé
+mieux que son plantage. **La machinerie de pliage avait survécu à ce qu'elle
+pliait.** `basculerPliagePalette(false)` rendait une **barre vide de 214 × 31
+px** — et la préférence étant gardée d'une fois sur l'autre, quiconque avait
+laissé sa palette dépliée la retrouvait **vide au chargement suivant**. Méthode,
+lecteur, classe, préférence : tout est parti, et la sonde — renommée
+`probe-bande-raccourcis.js`, parce qu'un nom qui désigne une chose disparue
+coûte du temps à qui le lit — interdit maintenant les trois chemins de retour,
+y compris celui d'un `gm_palette_repliee` resté dans le navigateur d'un ancien
+utilisateur.
+
+**ET SES CLICS RENDENT LA MAIN EN QUATRE SECONDES.** Un `page.click` sur un
+élément recouvert attend trente secondes, puis lève : la suite s'arrête et les
+sections suivantes ne sont jamais jouées. Avec un clic court, on obtient un
+rouge — c'est-à-dire un renseignement. C'est exactement comme cela que le
+défaut suivant est apparu : **la rangée de couleurs n'était plus cliquable**.
+`.style-palette` porte `overflow: hidden` ; la classe `.repliee`, à deux
+classes, le battait. En la supprimant, c'est `.floating-window` qui a repris la
+main — déclarée **après** `.style-palette`, à spécificité égale, donc gagnante.
+La rangée était à l'écran, et `elementsFromPoint` rendait le canevas.
+
+**LA SONDE M'A FAIT REFORMULER UN CRITÈRE, ET ELLE AVAIT RAISON.** Pour juger
+l'alignement des rangées, elle comptait les enfants : « un seul enfant, donc
+c'est un contrôle, on le juge sur ses propres bords ». Le jour où le mode
+peinture a reçu son libellé, il en a eu deux — une icône et un mot — et la
+rangée s'est mise à être jugée sur son contenu centré : 110 px à gauche au lieu
+de 6. Ce n'est pas le **nombre** d'enfants qui fait un contrôle, c'est d'**en
+être** un.
+
+**CE QUE LE THÈME « NUIT » A RÉVÉLÉ.** Les contrôles du tracé n'avaient jamais
+suivi l'habillage — ils ne vivaient pas dans une fenêtre. Dans une fenêtre
+noire, le bloc restait un rectangle blanc. Dix-huit éléments clairs ; il en
+reste quatre, qui sont des échantillons de couleur et l'accent de l'outil
+actif. Chaque déclaration garde sa valeur d'origine en repli, donc sans
+attribut de thème il n'existe toujours aucune autre valeur à prendre.
+
+**ET TROIS CHOSES DE DESSIN.** Le mode peinture occupait toute la largeur avec
+une palette dessinée et rien d'autre, alors que sa règle CSS prévoyait depuis
+toujours un écart de 8 px et une graisse de 800 — c'est-à-dire un mot. Le mot
+manquait. La ligne « Bande de raccourcis » flottait entre deux sections derrière
+un filet pointillé qui ne ressemblait à aucun autre trait : c'est de
+l'intendance, elle est descendue en **pied de fenêtre**, hors du corps qui
+défile, toujours atteignable sans dérouler les six thèmes. Et ce pied porte une
+ombre, parce qu'une étiquette tranchée en deux à la pliure se lit comme un
+défaut d'affichage tant que rien ne dit « il y a la suite ».
+
+**ET LA DERNIÈRE SONDE A TROUVÉ SON DÉFAUT EN NAISSANT.** Les quatre
+instruments de la fenêtre lisaient leur état sur la barre de gauche, en
+cherchant une classe `active`. Cette classe s'appelle `widget-active` : les
+tuiles ne se seraient **jamais** allumées, et rien ne l'aurait signalé —
+l'instrument se posait bien sur la feuille, seule la tuile restait éteinte.
+Un écran qui ment sans se contredire ne réveille personne. La correction va
+plus loin qu'un nom de classe : une classe CSS est une **vue**, la vérité
+était dans `app.activeWidgets`, et c'est elle qu'on lit maintenant.
+
+**ET LA FENÊTRE MANGEAIT L'ÉCRAN.**
+
+> *« En ouvrant une modale, ça prend trop de place. »*
+> *« Mets-le à part, ça écarte tout, c'est pas beau. »*
+
+Mesuré : **302 × 792 px sur un écran de 900**, soit 88 % de la hauteur. Les
+724 px de contenu se répartissaient en TRACÉ 269, INSTRUMENTS 106, INTERFACE
+320. J'ai d'abord replié les sections — 543 px — et c'était **soigner le
+symptôme**. Ce qui gênait n'était pas la hauteur : c'était que le tracé, qui
+sert à chaque trait, soit tenu dans la même boîte que deux réglages qu'on
+touche une fois par mois et une fois par an.
+
+Les deux rares sont partis ensemble dans une seconde fenêtre, « Instruments &
+interface », jointe par une ligne. **Et le repliage est parti avec eux** —
+garder une machinerie de pliage après avoir retiré ce qu'elle pliait est
+exactement la faute que la bande de raccourcis avait coûtée quelques heures
+plus tôt dans la même journée. Mesuré après : **302 × 423**.
+
+La sonde exige une **proportion et non une hauteur** : « 423 px » ne veut rien
+dire sur un autre écran, « la moitié de la hauteur disponible » veut dire
+quelque chose partout. Et elle exige que **les deux fenêtres ne se recouvrent
+pas** — deux fenêtres qu'on ouvre l'une depuis l'autre et qui se posent l'une
+sur l'autre annulent le gain ; on aurait séparé pour rien.
+
+**Contre l'artefact cassé du jour : 3 rouges pour `probe-commentaires`, un par
+section ; 2 pour une ouverture jamais refermée, tous deux en section 3. Pour
+`probe-instruments-fenetre` : 14 rouges en vidant la liste des instruments, 1
+en figeant l'état des tuiles, 1 en recopiant une icône à la main. Pour le
+découpage en deux fenêtres : 4 rouges en supprimant la ligne « Ouvrir », 1 en
+posant la seconde fenêtre sur la première.**
