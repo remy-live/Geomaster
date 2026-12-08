@@ -6049,6 +6049,20 @@ plus d'appelant dès lors que le bouton ouvrait une fenêtre. Garder une
 machinerie après avoir retiré ce qu'elle servait est la faute du jour — c'est
 la troisième fois en vingt-quatre heures qu'elle se présente.
 
+**UNE QUESTION QUE JE N'AI PAS SU POSER.** La porte est la cinquième case
+d'une rangée dont les quatre autres sont des bascules qui s'allument ; elle
+ouvre une fenêtre et ne s'allume jamais. J'ai demandé s'il fallait lui donner
+une rangée à elle, avec son nom écrit comme « Peinture ». Réponse : *« je ne
+comprends pas ta question »* — et elle était en effet illisible, parce que je
+l'avais posée en mots quand elle ne se voit qu'en images. Deux captures, et la
+réponse est venue en trois mots. **Le coût était mesurable et il a décidé :
+une rangée à elle coûtait 54 px de palette dépliée, 362 contre 416.** On garde
+les 54 px. Le commentaire au-dessus du bouton porte ce chiffre, pour que
+personne ne refasse l'arbitrage à l'aveugle — et il a été corrigé du même
+coup : il parlait encore de dix habillages quand ils sont neuf depuis une
+heure. Un commentaire qui survit à ce qu'il décrit est la même faute que la
+machinerie qui survit à son bouton, en moins visible.
+
 **Sabotages mesurés : 2 rouges en retirant la relecture de `geoToolStyle`, 1
 en écrivant une couleur de vignette en dur, 1 en passant les habillages à deux
 colonnes.**
