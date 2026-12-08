@@ -94,11 +94,15 @@ cinquante manipulables. Nous avons un fichier et un journal.
 Polypad a une application mobile qui marche hors ligne ; nous avons une page
 web — qui marche hors ligne aussi, mais qu'il faut savoir enregistrer.
 
-**Le catalogue engendré n'est pas encore branché à l'interface.** Mesuré : sur
-les 232 phrases vérifiées, **110 sont écrites à la main dans la page** (47 %),
-et le texte de la page parle encore de « 218 phrases » — un chiffre vrai le
-jour où il a été écrit, faux aujourd'hui. La liste qui ne périme pas existe ;
-l'interface lit encore l'autre.
+**Le catalogue engendré n'est pas encore branché à l'interface.** Mesuré :
+l'interface propose **89 liens d'exemple écrits à la main** dans le HTML, et
+**162 des 232 phrases vérifiées ne sont montrées nulle part** — un élève ne
+peut découvrir que ce que quelqu'un a pensé à recopier. Deux des phrases
+proposées, *« Trace une rosace de 3 cm »* et *« Trace un cœur de 4 cm »*, ne
+sont pas dans le catalogue : elles sont donc annoncées sans qu'aucune sonde ne
+les rejoue. Et le texte de la page parle encore de « 218 phrases » — un chiffre
+vrai le jour où il a été écrit, faux aujourd'hui. La liste qui ne périme pas
+existe ; l'interface lit encore l'autre.
 
 **Un seul auteur, 57 142 lignes dans un seul fichier**, contre des équipes et
 vingt-cinq ans d'histoire. C'est la force du projet le jour où il faut changer
