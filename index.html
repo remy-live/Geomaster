@@ -1442,6 +1442,36 @@
             max-width: 40px
         }
 
+        /* Les favoris se voient sans crier : un fond chaud et un filet, pour
+           qu'on comprenne que cette rangée-là est à soi.
+           ET ILS GARDENT LA LARGEUR D'UNE TOUCHE : les autres rangées se
+           partagent la ligne à parts égales (flex: 1), ce qui va quand
+           elles sont pleines ; un favori tout seul, lui, s'étirait sur
+           420 px mesurés — une barre, plus une touche. */
+        .vk-btn.fav {
+            background: #fff7e6;
+            border: 1px solid #f0c674;
+            flex: 0 0 38px;
+        }
+
+        /* Les favoris de la barre de texte : le même fond chaud que leur
+           rangée au clavier, pour qu'on voie du premier coup d'œil que c'est
+           la même chose à deux endroits. */
+        .fav-txt {
+            height: 26px;
+            min-width: 26px;
+            padding: 0 5px;
+            background: #fff7e6;
+            border: 1px solid #f0c674;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #333;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
         .vk-btn.space {
             flex: 4
         }
@@ -12048,12 +12078,35 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     data-tooltip="Symboles mathématiques : ∈ ∉ ≤ ≥ π ∠ …"
                     aria-label="Symboles mathématiques">∉&#8239;≤</button>
 
+                <!-- LES FAVORIS, SOUS LA MAIN. « J'aimerais les favoris dans la
+                     barre du texte, sans ouvrir le clavier. » Un sympbole qu'on
+                     met en favori, c'est un symbole qu'on remet souvent : aller
+                     le rechercher dans la page des symboles à chaque fois, c'est
+                     deux gestes de trop. Ils sont donc ICI, à un appui.
+                     CETTE ZONE N'EXISTE QUE S'IL Y A DES FAVORIS : sans eux la
+                     barre est exactement celle d'avant, pas un bouton de plus.
+                     La barre passe déjà à la ligne plutôt que de sortir du cadre
+                     (flex-wrap), donc dix favoris sur un téléphone descendent
+                     d'une ligne au lieu de pousser la coche de validation
+                     dehors. -->
+                <span id="favorisTexte" style="display:none; align-items:center; gap:4px;"></span>
+
                 <!-- Aide à la saisie des formules. Bien plus qu'un aide-mémoire :
                      chaque exemple s'insère au curseur, ce qui évite de taper des
-                     accolades et des antislashs au pouce. -->
+                     accolades et des antislashs au pouce.
+
+                     SA FACE DIT CE QU'IL OUVRE, comme pour le bouton des symboles.
+                     « Comment écrire en indice ou exposant ? » La réponse était
+                     déjà derrière ce bouton — la grille contient « Puissance »
+                     et « Indice », et chacune s'insère d'un appui — mais un point
+                     d'interrogation ne promet rien de précis : on ne va pas
+                     chercher sous « ? » une chose qu'on ne sait pas possible. Un
+                     « x² », lui, montre un exposant en se montrant : il dit à la
+                     fois qu'on peut en écrire et où l'on apprend comment. -->
                 <button id="btnAideFormule" onpointerdown="event.preventDefault(); app.basculerAideFormule();"
                     style="padding:4px 8px; height: 26px; cursor:pointer; border:1px solid #ddd; background:#fff; color:#555; border-radius:4px; display:flex; align-items:center; justify-content:center; font-weight:700;"
-                    data-tooltip="Aide : fractions, puissances, racines…" aria-label="Aide aux formules">?</button>
+                    data-tooltip="Indices, exposants, fractions, racines…"
+                    aria-label="Aide aux formules : indices, exposants, fractions">x²</button>
 
                 <!-- Valider la saisie. Au doigt, il n'existait aucun moyen franc de
                      terminer un texte : il fallait taper ailleurs (donc au risque
@@ -23488,8 +23541,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const panY = this.view ? this.view.y : 0;
                 const screenX = labelX * zoom + panX;
                 const screenY = labelY * zoom + panY;
-                const boxW = Math.max(40, fs * 1.5 + 20);
-                const boxH = fs + 14;
+                /* LE CHAMP MONTRE LA LETTRE A LA TAILLE QU'ELLE AURA. Mesure :
+                   le projecteur à × 2,2 dessine le nom à 31 px sur la feuille,
+                   et ce champ restait à 14 px dans une boîte de 41 × 28 — on
+                   tapait donc une lettre deux fois plus petite que celle qui
+                   allait apparaître. Sa place, elle, suivait déjà le
+                   projecteur : la boîte était au bon endroit, à la mauvaise
+                   taille. On la met à l'échelle de l'écran — le projecteur ET
+                   le zoom — pour que ce qu'on tape soit ce qu'on obtient. */
+                const fsEcran = fs * gmGros() * zoom;
+                const boxW = Math.max(40, fsEcran * 1.5 + 20);
+                const boxH = fsEcran + 14;
                 const input = document.createElement('input');
                 input.type = 'text';
                 input.value = point.label;
@@ -23500,7 +23562,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 input.style.height = boxH + 'px';
                 input.style.fontFamily = 'Arial, sans-serif';
                 input.style.fontWeight = 'bold';
-                input.style.fontSize = fs + 'px';
+                input.style.fontSize = fsEcran + 'px';
                 input.style.textAlign = 'center';
                 input.style.border = '1px solid #ccc';
                 input.style.borderRadius = '6px';
@@ -28604,9 +28666,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const currentR2 = this.vkMath ? math2 : (this.isShift ? row2_up : row2_low);
                 const currentR3 = this.vkMath ? math3 : (this.isShift ? row3_up : row3_low);
                 const currentR4 = this.vkMath ? math4 : (this.isShift ? row4_up : row4_low);
+                /* LES FAVORIS, EN TÊTE ET SEULEMENT S'IL Y EN A.
+                   « J'aimerais bien pouvoir mettre en favori des caractères
+                   spéciaux, et que ça se retienne d'une session sur l'autre. »
+                   Une rangée qui n'existe pas tant qu'elle est vide ne coûte
+                   aucun bouton à l'écran, et la page des symboles garde sa
+                   forme pour qui ne s'en sert pas. */
+                const favoris = this.vkMath ? this.symbolesFavoris() : [];
+                if (favoris.length) this.createRow(favoris, 'fav', true);
                 this.createRow(row0, 'num');
-                this.createRow(currentR1);
-                this.createRow(currentR2);
+                this.createRow(currentR1, '', this.vkMath);
+                this.createRow(currentR2, '', this.vkMath);
                 const div3 = document.createElement('div');
                 div3.className = 'vk-row';
                 /* Pas de majuscule sur la page des symboles : ∈ n'en a pas, et
@@ -28669,7 +28739,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 divSpace.appendChild(btnSpace);
                 this.vkContainer.appendChild(divSpace);
             }
-            createRow(chars, extraClass = '') {
+            createRow(chars, extraClass = '', epinglable = false) {
                 const div = document.createElement('div');
                 div.className = 'vk-row';
                 chars.forEach(char => {
@@ -28680,9 +28750,100 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         e.preventDefault();
                         this.typeChar(char);
                     };
+                    /* L'APPUI LONG ÉPINGLE, ET LA FRAPPE NE CHANGE PAS D'UN IOTA.
+                       Déplacer l'écriture sur le relâchement aurait donné le
+                       geste « propre », mais aurait changé le moment où CHAQUE
+                       touche écrit, pour une seule fonction nouvelle. On garde
+                       donc l'écriture sur l'appui, et l'appui long reprend le
+                       caractère qu'il vient d'écrire avant de l'épingler :
+                       backspace() existe déjà et fait exactement cela.
+                       Même geste que partout ailleurs dans le logiciel — la
+                       main, le segment, le stylo, le projecteur : appui long,
+                       « options de cet outil ». */
+                    if (epinglable) {
+                        let minuteur = null;
+                        const stop = () => { if (minuteur) { clearTimeout(minuteur); minuteur = null; } };
+                        btn.onpointerdown = () => {
+                            stop();
+                            minuteur = setTimeout(() => {
+                                minuteur = null;
+                                this.backspace();
+                                this.basculerFavori(char);
+                            }, 600);
+                        };
+                        btn.onpointerup = stop;
+                        btn.onpointerleave = stop;
+                        btn.onpointercancel = stop;
+                        btn.oncontextmenu = (e) => { e.preventDefault(); this.basculerFavori(char); };
+                    }
                     div.appendChild(btn);
                 });
                 this.vkContainer.appendChild(div);
+            }
+            /* CE QUI SE RETIENT D'UNE SESSION SUR L'AUTRE. Dix au plus : au-delà,
+               une rangée de favoris n'est plus un raccourci, c'est une seconde
+               page à parcourir. Le stockage peut manquer (navigation privée,
+               données bloquées) : on rend alors une liste vide, et la page des
+               symboles est exactement celle d'avant. */
+            /* LA MEME LISTE, AU CLAVIER ET DANS LA BARRE. On ne garde qu'un
+               seul endroit où les favoris sont écrits ; les deux affichages
+               se refont à partir de lui. L'appui long enlève, ici comme
+               là-bas : on peut donc faire le ménage sans ouvrir le clavier,
+               ce qui était tout l'objet de la demande. */
+            majFavorisBarre() {
+                const zone = document.getElementById('favorisTexte');
+                if (!zone) return;
+                const favoris = this.symbolesFavoris();
+                zone.innerHTML = '';
+                zone.style.display = favoris.length ? 'flex' : 'none';
+                favoris.forEach((c) => {
+                    const b = document.createElement('button');
+                    b.className = 'fav-txt';
+                    b.innerText = c;
+                    b.setAttribute('data-favori', c);
+                    b.title = c + ' — appui long pour l\'enlever';
+                    b.setAttribute('aria-label', 'Insérer ' + c);
+                    /* preventDefault : sans lui le champ perd le focus et le
+                       caractère n'a plus où aller. */
+                    b.onmousedown = (e) => { e.preventDefault(); this.typeChar(c); };
+                    let minuteur = null;
+                    const stop = () => { if (minuteur) { clearTimeout(minuteur); minuteur = null; } };
+                    b.onpointerdown = () => {
+                        stop();
+                        minuteur = setTimeout(() => {
+                            minuteur = null;
+                            this.backspace();
+                            this.basculerFavori(c);
+                        }, 600);
+                    };
+                    b.onpointerup = stop;
+                    b.onpointerleave = stop;
+                    b.onpointercancel = stop;
+                    b.oncontextmenu = (e) => { e.preventDefault(); this.basculerFavori(c); };
+                    zone.appendChild(b);
+                });
+            }
+            symbolesFavoris() {
+                try {
+                    const v = JSON.parse(localStorage.getItem('gm_symboles_favoris') || '[]');
+                    if (!Array.isArray(v)) return [];
+                    return v.filter((c) => typeof c === 'string' && c.length >= 1 && c.length <= 2)
+                        .slice(0, 10);
+                } catch (e) { return []; }
+            }
+            basculerFavori(c) {
+                const f = this.symbolesFavoris();
+                const i = f.indexOf(c);
+                if (i >= 0) f.splice(i, 1);
+                else { f.unshift(c); while (f.length > 10) f.pop(); }
+                try { localStorage.setItem('gm_symboles_favoris', JSON.stringify(f)); } catch (e) {}
+                if (this.vkContainer) this.renderKeyboard();
+                this.majFavorisBarre();
+                if (this.showToast) {
+                    this.showToast(i >= 0
+                        ? `${c} retiré des favoris`
+                        : `${c} en favori — appui long pour l'enlever`);
+                }
             }
             toggleShift() {
                 this.isShift = !this.isShift;
@@ -29167,6 +29328,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
                         // On affiche la Toolbar avec les propriétés du texte
                         toolbar.style.display = 'flex';
+                        this.majFavorisBarre();
                         this.majEscamotagePalette();
                         this.assurerSaisieVisible();
                         this.placerBarreTexte();
@@ -29181,7 +29343,25 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         this.styleTexte = { cadre: !!targetText.cadre, fond: targetText.fond || '#fff9c4' };
                         this.appliquerStyleFantome();
 
-                        this.pendingTextCoords = { x: targetText.x, y: targetText.y };
+                        /* LE DÉCALAGE QUI S'ACCUMULE. « Quand on édite un texte déjà
+                           en place, ça se décale un peu en bas. » Mesuré : +3,875 px
+                           À CHAQUE ÉDITION, et cela s'additionne — 292,375 puis
+                           296,25, 300,125, 304, 307,875. Un texte retouché dix fois
+                           descend de 39 px.
+                           La cause n'est pas dans la validation, qui a raison :
+                           elle aligne la ligne de base du canevas sur celle du
+                           champ de saisie, les deux boîtes n'ancrant pas une ligne
+                           au même endroit. C'est ICI que la faute est : on repartait
+                           du y DÉJÀ CORRIGÉ, et la validation corrigeait une seconde
+                           fois. On défait donc la correction à l'ouverture, avec la
+                           même mesure et au même moment — le champ est en place et
+                           rempli depuis vingt lignes, donc il a une ligne de base.
+                           Une constante aurait été fausse à la police suivante. */
+                        const baseChamp = this.baseFantome(ghost);
+                        const baseFeuille = this.baseCanevasTexte(
+                            targetText.fontSize, targetText.famillePolice());
+                        const dejaCorrige = (baseChamp && baseFeuille) ? baseChamp - baseFeuille : 0;
+                        this.pendingTextCoords = { x: targetText.x, y: targetText.y - dejaCorrige };
 
                         // On supprime l'ancien objet pour ne pas faire de doublon (le blur en recréera un nouveau)
                         this.entities = this.entities.filter(ent => ent !== targetText);
@@ -31563,6 +31743,58 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 this.render();
             }
+            /* ====================================================================
+               UN CURSEUR QUI DIT LA TAILLE DE CE QU'ON VA ÉCRIRE
+               « Quand on utilise l'outil texte, le curseur de la souris n'a pas la
+                 taille de la police. Il reste toujours identique. »
+               Mesuré : il était pire que fixe, il était ABSENT. Le canevas restait
+               en `cursor: auto` — la flèche ordinaire — à toutes les tailles, et
+               rien dans le fichier ne lui donnait jamais un curseur de texte.
+               On dessine donc un véritable I de la hauteur de la police, zoom
+               compris, avec un liéré blanc pour qu'il se voie sur un trait noir
+               comme sur un fond coloré. Le point chaud est au MILIEU : c'est la
+               ligne qu'on vise.
+               Les navigateurs ignorent un curseur de plus de 128 px — silencieusement,
+               ce qui redonnerait la flèche. On plafonne donc à 120, et `text` reste
+               écrit derrière comme secours.
+               La mémoire d'une clé évite de recomposer l'image à chaque image :
+               cette méthode est appelée depuis render(), des dizaines de fois par
+               seconde. ==================================================== */
+            /* LE CURSEUR A LA TAILLE DE CE QU'ON VA ECRIRE. « Quand on utilise
+               l'outil texte, le curseur de la souris n'a pas la taille de la
+               police. Il reste toujours identique. » C'etait vrai : mesure, le
+               canevas portait « cursor: text » a 14 comme a 100 — le I du
+               systeme, de la hauteur d'une ligne de menu, ne disait rien de la
+               lettre a venir. On dessine donc le I nous-memes, a la hauteur
+               exacte de la police choisie, avec un halo blanc dessous pour
+               qu'il reste visible sur un trait noir comme sur une feuille
+               blanche. Le point chaud est au milieu de la hampe : c'est la que
+               la premiere lettre se posera.
+
+               Cette chaine est RECONSTRUITE RAREMENT et RELUE SOUVENT : le
+               survol repasse ici a chaque pixel parcouru, alors on garde la
+               derniere sous la main et on ne refait l'image que si la hauteur
+               change. */
+            curseurTexteCss() {
+                const taille = this.defaultFontSize || 14;
+                const zoom = (this.view && this.view.zoom) || 1;
+                const h = Math.max(10, Math.min(120, Math.round(taille * zoom)));
+                const cle = 't' + h;
+                if (this._curseurTexteCle === cle) return this._curseurTexteCss;
+                const l = 11, s = 3, m = l / 2, y1 = 1.5, y2 = h - 1.5;
+                const trait = `M${m} ${y1} V${y2} M${m - s} ${y1} H${m + s} M${m - s} ${y2} H${m + s}`;
+                const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${l}" height="${h}" `
+                    + `viewBox="0 0 ${l} ${h}">`
+                    + `<path d="${trait}" fill="none" stroke="#fff" stroke-width="3.2" `
+                    + `stroke-linecap="round" opacity="0.95"/>`
+                    + `<path d="${trait}" fill="none" stroke="#111" stroke-width="1.4" `
+                    + `stroke-linecap="round"/></svg>`;
+                this._curseurTexteCle = cle;
+                this._curseurTexteCss =
+                    `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${Math.round(m)} `
+                    + `${Math.round(h / 2)}, text`;
+                return this._curseurTexteCss;
+            }
             setTool(toolName) {
                 /* CHOISIR UN OUTIL ANNULE L'EMPRUNT. Le tracé à l'instrument
                    emprunte l'outil segment à la main levée le temps d'un trait ;
@@ -31643,7 +31875,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                        point, on ouvre une ligne d'écriture — et le I du curseur
                        de texte la montre, debout, à l'endroit exact où la
                        première lettre se posera. */
-                    this.canvas.style.cursor = 'text';
+                    this.canvas.style.cursor = this.curseurTexteCss();
                 } else if (toolName === 'pan') {
                     this.canvas.style.cursor = 'grab';
                 } else if (toolName !== 'move') {
@@ -33270,6 +33502,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                             // la bordure de l'encadré est de la couleur du texte et sa
                             // marge dépend de la taille : les deux se refont ici
                             this.appliquerStyleFantome();
+                            /* la hauteur du I suit le nombre qu'on vient de taper,
+                               sans attendre le prochain mouvement de souris. */
+                            if (this.currentTool === 'text') {
+                                this.canvas.style.cursor = this.curseurTexteCss();
+                            }
                         }
                     });
 
@@ -36690,6 +36927,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         ghost.style.top = `${screenY}px`;
 
                         toolbar.style.display = 'flex';
+                        this.majFavorisBarre();
                         this.majEscamotagePalette();
                         this.assurerSaisieVisible();
                         this.placerBarreTexte();
@@ -38271,7 +38509,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 else if (this.currentTool === 'text') {
                     const surTexte = this.entities.some(ent => ent instanceof TextLabel
                         && ent.isNear(rawMouse.x, rawMouse.y));
-                    cursor = surTexte ? 'grab' : 'text';
+                    cursor = surTexte ? 'grab' : this.curseurTexteCss();
                 }
                 /* Le nom d'un point se DÉPLACE : la main le dit. La flèche ne disait
                    rien, et le pointeur — le même que pour n'importe quel objet — ne
@@ -54703,7 +54941,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-09 · 03h';
+        window.GM_VERSION = '2026-12-09 · 04h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

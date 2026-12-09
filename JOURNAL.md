@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent cinquante-deux entrées à ce jour, et presque autant de
+Cent cinquante-trois entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -6811,3 +6811,117 @@ tous, 1 ; porte du pluriel des obliques coupée, 2 ; `\b` remis devant
 d'intersection **des deux cercles** » est refusé — il faut nommer les cercles ;
 et « l'hexagone inscrit dans le cercle C1 » en construit un **autre**, de
 centre G, au lieu de se poser dans C1.
+
+
+### 153. Cinq signalements d'un seul coup, et quatre mesures prises à côté
+
+« Quand on utilise l'outil texte, le curseur de la souris n'a pas la taille de
+la police. Il reste toujours identique. Quand on met un point avec le mode
+vidéoprojecteur allumé, le label du point est beaucoup plus gros. J'aimerais
+bien pouvoir mettre en favori des caractères spéciaux, et que ça se retienne
+d'une session sur l'autre. Comment écrire en indice ou exposant ? » Et, le même
+jour : « Quand on édite un texte déjà en place, ça se décale un peu en bas. »
+
+Quatre des cinq sont réparés. Le cinquième est mesuré et dit plus bas.
+
+**Ce qui a été le plus long n'est aucune des réparations : ce sont mes propres
+mesures, fausses quatre fois de suite.**
+
+**Un.** J'avais annoncé : « avec l'outil texte, le canevas est en `cursor:
+auto`, il n'y a jamais de curseur de texte ». C'était faux. Je lisais
+`document.querySelector('canvas')` — et le premier canevas de la page est
+`helpCanvasCompass`, celui du dessin d'aide du compas. La feuille s'appelle
+`geoCanvas`, et elle portait bien `cursor: text`. Le vrai défaut était
+exactement celui de la plainte : ce `text` est **le même à 14 qu'à 100**.
+
+**Deux.** La feuille mesure **3000 × 2000 px dans une fenêtre de 1280 × 900**.
+Mes premiers points de visée étaient calculés en fraction de sa largeur : ils
+tombaient **hors de l'écran**, où aucun événement n'arrive. Trois mesures de
+suite ont ainsi mesuré mon propre angle mort — un clic qui ne clique pas, une
+souris qui ne survole rien.
+
+**Trois.** J'ai d'abord posé le curseur depuis `render()`. Mesuré avec une
+souris qui bouge vraiment, il était effacé au premier pixel parcouru : c'est le
+**survol** qui recalcule le curseur à chaque mouvement, et il avait le dernier
+mot. Le commentaire qui décrit ce piège était déjà dans le fichier, écrit lors
+d'une réparation précédente — je l'ai lu après être tombé dedans.
+
+**Quatre.** Le second appui long sur un favori ne l'enlevait pas. J'ai cru à la
+marge du minuteur, puis à la largeur de la touche. La sonde a fini par dire ce
+qu'il y avait **sous le pointeur** : `DIV#customModal` — la boîte « une
+sauvegarde automatique a été trouvée », qui s'ouvre après un rechargement et
+recouvre le clavier. L'appui allait dans le vide. Les favoris, eux, marchaient
+depuis le début. La sonde refuse maintenant de presser autre chose qu'une
+touche : un clavier intact ne pourra plus passer pour un défaut.
+
+**Et une mesure à zéro qui a sauvé une réparation.** La sonde de la
+réouverture exige d'abord que **les quatre réouvertures aient eu lieu** :
+mesuré, elles n'avaient pas eu lieu du tout — le double-clic visait le point du
+clic d'origine, alors que la ligne de base a été remontée d'une ascendante à la
+validation. Quatre doubles-clics à côté donnaient un écart nul, et le décalage
+aurait été déclaré réparé sans l'être. La sonde demande désormais à
+l'application elle-même un point qu'elle reconnaît comme étant sur le texte.
+
+**Le cinquième signalement : je ne l'ai pas reproduit, et je le dis.** Un point
+posé pendant la projection est stocké en **police 14** comme les autres, et son
+nom rend **exactement la même encre** — 51 px pour l'un comme pour l'autre,
+mesurés côte à côte. Pas de clignotement, pas de taille figée. Mais en
+cherchant, j'ai trouvé un écart voisin et réel : le champ où l'on **tape** le
+nom d'un point restait à **14 px dans une boîte de 41 × 28** pendant que la
+feuille écrivait à **31 px**. Sa place suivait déjà le projecteur, pas sa
+taille : on tapait une lettre deux fois plus petite que celle qui allait
+apparaître. C'est corrigé — et si ce n'est pas ce qui a été vu, le geste exact
+reste à me dire.
+
+**La porte des indices ne demandait aucun code.** « Tu as raison pour les
+indices et exposants, mais si on ne connaît pas, on ne peut pas le faire. » La
+grille derrière le bouton d'aide contenait déjà « Puissance » et « Indice », et
+chacune s'insère d'un appui. Ce qui manquait, c'est que le bouton portait
+« ? » : on ne va pas chercher sous un point d'interrogation une chose qu'on ne
+sait pas possible. Il porte maintenant « x² », comme le bouton des symboles
+porte « ∉ ≤ » depuis le signalement d'avant. **Rien n'a été ajouté à
+l'interface : une face a changé.**
+
+**Et les favoris étaient au mauvais endroit.** « Ah oui mais je voulais les
+favoris dans la barre du texte sans ouvrir le clavier. » Je les avais mis là où
+on les épingle, pas là où on s'en sert : un symbole qu'on met en favori est un
+symbole qu'on remet souvent, et le rechercher dans la page des symboles à
+chaque fois, c'est deux gestes de trop. Ils sont maintenant dans la barre de
+saisie, à un appui, et l'appui long les y enlève aussi — on peut faire le
+ménage sans jamais ouvrir le clavier. **La zone n'existe pas tant qu'il n'y a
+aucun favori** : sans eux la barre est exactement celle d'avant, pas un bouton
+de plus. Mesuré à 380 px de large avec dix favoris, cas extrême : la barre
+passe à quatre lignes, 372 px sur 140, rien ne sort du cadre — mais la coche de
+validation se retrouve seule sur la dernière ligne, et c'est le prix de dix
+favoris sur un téléphone.
+
+**Deux sondes anciennes sont passées au rouge, et elles avaient raison de le
+faire** : `probe-icone-texte.js` et `probe-texte-pose.js` exigeaient le **mot**
+« text » comme curseur. Le curseur de frappe est maintenant une image, avec le
+mot en recours — « url(...) 6 7, text ». Ce que ces sondes veulent vérifier n'a
+pas changé : elles demandent désormais le curseur de frappe, le mot seul ou une
+image qui retombe dessus, et la hauteur se mesure là où c'est son sujet.
+
+**Sabotages mesurés** : curseur dessiné retiré, 3 rouges ; rafraîchissement à
+la frappe coupé, 1 ; décalage de la réouverture remis, 2 ; rangée des favoris
+retirée, 2 ; écriture sur le disque coupée, 3 ; appui long neutralisé, 4 ; face
+du bouton rendue au « ? », 1 ; champ de renommage laissé à 14 px, 2 ;
+remplissage de la barre coupé, 1 rouge ; zone toujours affichée, 1 ;
+appui long de la barre neutralisé, 1 ; mise à jour oubliée à l'épinglage,
+1 ; curseur de frappe rendu à la croix, 4 — ce dernier sur les deux sondes anciennes, qui mordent donc toujours.
+
+**Et une cinquième mesure à zéro, sur les favoris de la barre.** En coupant
+le remplissage de la barre **à son ouverture**, la sonde restait verte : elle
+épinglait barre déjà ouverte, et c'est alors la bascule du favori qui la
+refait. Rouvrir la barre ensuite ne prouvait rien non plus — la zone garde le
+contenu qu'on vient d'y mettre. Il a fallu une **page neuve**, dont les favoris
+viennent du disque et de nulle part ailleurs : c'est la seule situation où le
+remplissage à l'ouverture est le seul chemin possible, et c'est aussi le cas
+réel — on épingle un jour, on revient écrire le lendemain. Deux sondes
+successives ont donné zéro rouge avant celle-là.
+
+**Leçon, encore la même, et de cinq façons nouvelles** : une mesure ne vaut
+que si elle mesure l'objet. Le bon canevas, un point dans l'écran, une souris
+qui bouge, rien par-dessus la touche — et une page neuve quand ce qu'on
+vérifie, c'est justement ce que la page retrouve toute seule. Le reste n'est
+que de la confiance.

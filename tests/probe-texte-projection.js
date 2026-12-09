@@ -178,6 +178,98 @@ const ck = (nom, ok, detail) => {
         if ((window.app.facteurProjection || 1) > 1) window.app.basculerProjection();
     });
 
+    // ==================================================================
+    // 3. LE NOM D'UN POINT SE TAPE A LA TAILLE QU'IL AURA.
+    //
+    // « Quand on met un point avec le mode videoprojecteur allume, le label
+    //   du point est beaucoup plus gros. »
+    //
+    // Sur la feuille, mesure, il n'y a rien a reprocher : un point pose
+    // pendant la projection est stocke en police 14 comme les autres, et son
+    // nom rend exactement la meme encre (51 px mesures pour l'un comme pour
+    // l'autre). Mais le champ ou l'on TAPE ce nom, lui, restait a 14 px dans
+    // une boite de 41 x 28 pendant que la feuille ecrivait a 31 px : on
+    // tapait une lettre deux fois plus petite que celle qui apparaissait.
+    // Sa PLACE suivait deja le projecteur, pas sa TAILLE.
+    //
+    // Les deux moities comptent : sans projecteur rien ne doit bouger, avec
+    // projecteur le champ doit suivre le meme facteur que la feuille.
+    console.log('\n  Le nom d\'un point se tape a la taille qu\'il aura');
+    const champRenommage = async (projection) => {
+        await page.evaluate(() => { const a = window.app; a.entities = []; a.setTool('point'); });
+        await page.evaluate((v) => window.app.basculerProjection(v), projection);
+        await page.waitForTimeout(320);
+        await page.mouse.click(400, 300);
+        await page.waitForTimeout(380);
+        // On ne devine pas ou le nom est a l'ecran : on demande a
+        // l'application un point qu'elle reconnait comme etant SUR le nom.
+        const vise = await page.evaluate(() => {
+            const a = window.app;
+            const pt = a.entities.find((e) => e.label && e.isLabelHit);
+            if (!pt) return null;
+            const r = a.canvas.getBoundingClientRect();
+            for (let dy = -60; dy <= 20; dy += 2) {
+                for (let dx = -30; dx <= 30; dx += 2) {
+                    if (!pt.isLabelHit(a.ctx, pt.x + dx, pt.y + dy)) continue;
+                    return {
+                        x: r.left + (pt.x + dx) * a.view.zoom + a.view.x,
+                        y: r.top + (pt.y + dy) * a.view.zoom + a.view.y,
+                        px: pt.x, py: pt.y,
+                    };
+                }
+            }
+            return null;
+        });
+        if (!vise) return null;
+        // L'encre du nom sur la feuille, avant d'ouvrir le champ : c'est la
+        // taille de reference, celle que la classe voit.
+        const sur = await encre(Math.round(vise.px) - 70, Math.round(vise.py) - 90, 160, 110);
+        await page.evaluate(() => window.app.setTool('move'));
+        await page.mouse.dblclick(vise.x, vise.y);
+        await page.waitForTimeout(380);
+        const champ = await page.evaluate(() => {
+            const i = window.app.activeRenameInput;
+            if (!i) return null;
+            return {
+                police: parseFloat(getComputedStyle(i).fontSize),
+                largeur: parseFloat(i.style.width),
+                hauteur: parseFloat(i.style.height),
+            };
+        });
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(220);
+        return champ ? { champ, feuille: sur, facteur: await page.evaluate(() => window.app.facteurProjection) } : null;
+    };
+    const sansProj = await champRenommage(false);
+    const avecProj = await champRenommage(true);
+    await page.evaluate(() => {
+        if ((window.app.facteurProjection || 1) > 1) window.app.basculerProjection();
+    });
+    ck('le champ de renommage s\'ouvre dans les deux modes',
+       !!sansProj && !!avecProj,
+       `sans: ${sansProj ? 'oui' : 'non'}, avec: ${avecProj ? 'oui' : 'non'}`);
+    if (sansProj && avecProj) {
+        console.log('    sans projecteur : champ ' + JSON.stringify(sansProj.champ)
+            + ' — feuille ' + JSON.stringify(sansProj.feuille));
+        console.log('    avec projecteur x' + avecProj.facteur + ' : champ '
+            + JSON.stringify(avecProj.champ) + ' — feuille ' + JSON.stringify(avecProj.feuille));
+        ck('le nom grossit bien sur la feuille au projecteur',
+           sansProj.feuille.hauteur > 0
+           && avecProj.feuille.hauteur > sansProj.feuille.hauteur * 1.5,
+           `${sansProj.feuille.hauteur} → ${avecProj.feuille.hauteur} px d'encre`);
+        ck('sans projecteur, le champ ne change pas',
+           Math.abs(sansProj.champ.police - 14) < 0.6 && Math.abs(sansProj.champ.largeur - 41) < 1.5,
+           `${sansProj.champ.police} px sur ${sansProj.champ.largeur} px`);
+        ck('au projecteur, la lettre tapee a la taille de celle qui apparait',
+           Math.abs(avecProj.champ.police - sansProj.champ.police * avecProj.facteur) < 1.2,
+           `${avecProj.champ.police} px attendu ${(sansProj.champ.police * avecProj.facteur).toFixed(1)} px`);
+        ck('et la boite grandit avec elle',
+           avecProj.champ.largeur > sansProj.champ.largeur * 1.3
+           && avecProj.champ.hauteur > sansProj.champ.hauteur * 1.3,
+           `${sansProj.champ.largeur}x${sansProj.champ.hauteur} → `
+           + `${avecProj.champ.largeur}x${avecProj.champ.hauteur}`);
+    }
+
     ck('aucune erreur de page', erreurs.length === 0, erreurs.slice(0, 3).join(' | ') || 'rien');
     await nav.close();
     console.log(fail === 0 ? '\n\x1b[32mTOUT VERT\x1b[0m' : `\n\x1b[31m${fail} ÉCHEC(S)\x1b[0m`);

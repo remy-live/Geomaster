@@ -171,9 +171,21 @@ const ck = (nom, ok, detail) => {
         return page.evaluate(() => window.app.canvas.style.cursor);
     })();
     ck('un clic prend l\'outil texte', clic.outil === 'text', clic.outil);
-    ck('  avec le curseur de frappe', clic.curseur === 'text', clic.curseur);
+    /* LE CURSEUR DE FRAPPE N'EST PLUS LE MOT « text ». Il est maintenant
+       DESSINE, a la hauteur de la police choisie — « le curseur de la souris
+       n'a pas la taille de la police, il reste toujours identique » — et il
+       s'ecrit « url(...) x y, text » : une image, et le mot comme recours si
+       le navigateur la refuse. Ce que cette sonde-ci veut verifier reste le
+       meme : l'outil texte annonce la frappe, et il la garde une fois la
+       souris sur la feuille. On exige donc que le curseur SOIT le curseur de
+       frappe — le mot seul, ou une image qui retombe dessus — et la hauteur
+       est mesuree ailleurs, dans probe-texte-riche.js. */
+    const frappe = (c) => typeof c === 'string' && /(^text$|,\s*text$)/.test(c.trim());
+    const court = (c) => (c || '').length > 40 ? 'image dessinee, recours « '
+        + (c.trim().split(',').pop() || '').trim() + ' »' : c;
+    ck('  avec le curseur de frappe', frappe(clic.curseur), court(clic.curseur));
     ck('  et il le garde une fois la souris sur la feuille',
-       surFeuille === 'text', surFeuille);
+       frappe(surFeuille), court(surFeuille));
     ck('  le bouton s\'allume', clic.allume === true, String(clic.allume));
     ck('  et l\'infobulle dit toujours ce qu\'il fait',
        /Texte/.test(clic.titre || '') && /Renommer/.test(clic.titre || ''), clic.titre);

@@ -32,6 +32,18 @@
  * changé de taille en chemin.
  */
 const { chromium } = require('playwright');
+/* LE CURSEUR DE FRAPPE EST MAINTENANT DESSINE. Il s'ecrit « url(...) x y,
+   text » : une image a la hauteur de la police choisie, et le mot « text »
+   comme recours si le navigateur refuse l'image. Ce que ces deux mesures-ci
+   veulent reste le meme — l'outil texte annonce la frappe, et il la garde
+   apres un mouvement de souris — alors on demande le CURSEUR DE FRAPPE, le
+   mot seul ou une image qui retombe dessus. Sa hauteur, elle, se mesure
+   dans probe-texte-riche.js, ou elle vaut 14, 40 puis 100 px. */
+const frappe = (c) => typeof c === 'string' && /(^text$|,\s*text$)/.test(c.trim());
+const courtCurseur = (c) => (c || '').length > 40
+    ? 'image dessinee, recours \u00ab ' + ((c.trim().split(',').pop() || '').trim()) + ' \u00bb'
+    : c;
+
 const path = require('path');
 
 const PAGE = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -113,7 +125,7 @@ const encre = (page, b64) => page.evaluate((b64) => new Promise((res) => {
             cur[t] = await page.evaluate(() => window.app.canvas.style.cursor);
         }
         ck('l\'outil texte garde le curseur de frappe sur la feuille',
-           cur.text === 'text', cur.text);
+           frappe(cur.text), courtCurseur(cur.text));
         ck('  les outils de tracé gardent leur croix',
            ['segment', 'point', 'line', 'circle', 'polygon', 'angle'].every(t => cur[t] === 'crosshair'),
            JSON.stringify(cur));
@@ -148,7 +160,8 @@ const encre = (page, b64) => page.evaluate((b64) => new Promise((res) => {
             await page.waitForTimeout(60);
             return page.evaluate(() => window.app.canvas.style.cursor);
         };
-        ck('loin de tout, le I de la frappe', await ou(lieux.loin) === 'text');
+        const loinDeTout = await ou(lieux.loin);
+        ck('loin de tout, le I de la frappe', frappe(loinDeTout), courtCurseur(loinDeTout));
         ck('  sur un texte déjà posé, la main qui le prend', await ou(lieux.surTexte) === 'grab');
         ck('  et le corps de la règle l\'emporte, comme avant',
            await ou(lieux.regle) === 'move');
