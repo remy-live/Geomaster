@@ -842,6 +842,128 @@ for (const [, entrees] of GROUPES)
             surQS === null ? 'manque T' : 'écart au segment ' + surQS.toFixed(2) + ' cm');
     }
 
+    /* 13. LE PLURIEL, QUATRE FOIS LA MÊME FAUTE.
+       Mesuré avant, sur des phrases qu'une feuille de classe écrit sans y
+       penser — et les quatre répondaient OK :
+
+         « de centres A, B et C »        → UN cercle, de centre D INVENTÉ
+         « de rayons 2 cm et 3 cm »      → deux cercles de 2 cm
+         « les perpendiculaires à (AB) passant par A et B » → UNE droite
+         « les parallèles à (AB)… »      → la droite (AB) ELLE-MÊME
+         « Marquer les angles A et B »   → TROIS angles marqués
+
+       Aucune ne refusait. Une consigne qui en nomme trois et en trace un,
+       en disant « OK », est pire qu'un refus : l'élève corrige sa figure,
+       pas sa phrase.
+
+       LA RACINE EST UNE SEULE : le lecteur joignait les valeurs sur « et »
+       et sur rien d'autre. La virgule ne se LIT même pas ici — sauterBlancs
+       la jette avec les blancs — et mon premier essai, qui testait le
+       caractère à l'arrivée, a donné ZERO rouge : il faut regarder ce qui a
+       été sauté.
+
+       CHAQUE MOITIÉ COMPTE DOUBLE ICI : un joignage trop large avalerait la
+       phrase suivante, et un pluriel trop large détruirait le singulier. */
+    console.log('\n13. le pluriel : la virgule, deux rayons, deux droites, deux angles');
+    const plur = await p.evaluate(async () => {
+        const U = 50 / (app.cmScale || 1);
+        const essai = async (phrases) => {
+            app.entities = [];
+            if (app.cslOublier) app.cslOublier();
+            await new Promise((r) => setTimeout(r, 120));
+            let rep = null;
+            for (const ph of phrases) {
+                try { rep = app.executerConsigneAvec(ph, undefined); }
+                catch (e) { rep = { ok: false, message: 'LEVÉE ' + e.message }; }
+                await new Promise((r) => setTimeout(r, 185));
+            }
+            const t = {};
+            (app.entities || []).forEach((e) => { t[e.constructor.name] = (t[e.constructor.name] || 0) + 1; });
+            return { ok: !!(rep && rep.ok), msg: String((rep && rep.message) || rep),
+                types: t,
+                rayons: (app.entities || []).filter((e) => e.constructor.name === 'Circle')
+                    .map((e) => +((e.p2 ? Math.hypot(e.p2.x - e.p1.x, e.p2.y - e.p1.y) : 0) / U).toFixed(2)) };
+        };
+        try {
+            const lu = window.GM_DESIGNATION;
+            const vals = (ph, prep) => {
+                for (let i = 0; i < ph.length; i++) {
+                    const d = lu.lire(ph, i);
+                    if (!d) continue;
+                    const c = (d.complements || []).find((x) => x.prep === prep);
+                    if (c) return (c.valeurs || []).map((v) => v.texte);
+                }
+                return null;
+            };
+            return {
+                virgule: vals('les cercles de centres A, B et C et de rayon 2 cm', 'centre'),
+                pasVirgule: vals('le cercle de centre A, puis tracer le segment [BC]', 'centre'),
+                deuxRayons: vals('les cercles de centres A et B et de rayons 2 cm et 3 cm', 'rayon'),
+                troisCentres: await essai(['Placer les points A, B et C.',
+                    'Tracer les cercles de centres A, B et C et de rayon 2 cm.']),
+                rayonsPaires: await essai(['Tracer le segment [AB] de 6 cm.',
+                    'Tracer les cercles de centres A et B et de rayons 2 cm et 3 cm.']),
+                rayonUnique: await essai(['Tracer le segment [AB] de 6 cm.',
+                    'Tracer les cercles de centres A et B et de rayon 2 cm.']),
+                rayonsFaux: await essai(['Tracer le segment [AB] de 6 cm.',
+                    'Tracer les cercles de centres A et B et de rayons 2 cm, 3 cm et 4 cm.']),
+                perpPluriel: await essai(['Placer les points A, B et C.', 'Tracer la droite (AB).',
+                    'Tracer les perpendiculaires a (AB) passant par A et B.']),
+                parPluriel: await essai(['Placer les points A, B, C et D.', 'Tracer la droite (AB).',
+                    'Tracer les paralleles a (AB) passant par C et D.']),
+                perpSingulier: await essai(['Placer les points A, B et C.', 'Tracer la droite (AB).',
+                    'Tracer la perpendiculaire a (AB) passant par C.']),
+                anglesNommes: await essai(['Tracer le triangle ABC tel que AB = 5 cm, BC = 6 cm et AC = 7 cm.',
+                    'Marquer les angles A et B.']),
+                anglesTous: await essai(['Tracer le triangle ABC tel que AB = 5 cm, BC = 6 cm et AC = 7 cm.',
+                    'Marquer les angles du triangle ABC.']),
+                anglesSansNom: await essai(['Tracer le carre ABCD de cote 4 cm.', 'Marquer les angles droits.'])
+            };
+        } catch (e) { return { erreur: String(e).slice(0, 90) }; }
+    });
+    ck('le pluriel se mesure sans que la page l\'empêche', !plur.erreur, plur.erreur || '');
+    if (!plur.erreur) {
+        ck('la virgule joint : « de centres A, B et C » donne TROIS centres',
+            !!plur.virgule && plur.virgule.length === 3, JSON.stringify(plur.virgule));
+        ck('et elle ne joint PAS ce qui n\'est pas une valeur',
+            !!plur.pasVirgule && plur.pasVirgule.length === 1, JSON.stringify(plur.pasVirgule));
+        ck('« de rayons 2 cm et 3 cm » donne DEUX rayons',
+            !!plur.deuxRayons && plur.deuxRayons.length === 2, JSON.stringify(plur.deuxRayons));
+        ck('trois centres font trois cercles — et aucun point inventé',
+            plur.troisCentres.ok && (plur.troisCentres.types.Circle || 0) === 3
+            && (plur.troisCentres.types.Point || 0) === 6,
+            JSON.stringify(plur.troisCentres.types) + ' ' + plur.troisCentres.msg.slice(0, 60));
+        ck('les deux rayons se rangent en face des deux centres',
+            plur.rayonsPaires.ok && plur.rayonsPaires.rayons.length === 2
+            && Math.abs(plur.rayonsPaires.rayons[0] - 2) < 0.06
+            && Math.abs(plur.rayonsPaires.rayons[1] - 3) < 0.06,
+            JSON.stringify(plur.rayonsPaires.rayons));
+        ck('ET UN SEUL RAYON VAUT ENCORE POUR TOUS — la seconde moitié',
+            plur.rayonUnique.ok && plur.rayonUnique.rayons.join('/') === '2/2',
+            JSON.stringify(plur.rayonUnique.rayons));
+        ck('trois rayons pour deux centres se REFUSENT, au lieu d\'en jeter un',
+            !plur.rayonsFaux.ok && !(plur.rayonsFaux.types.Circle || 0),
+            plur.rayonsFaux.msg.slice(0, 80));
+        ck('« les perpendiculaires à (AB) passant par A et B » en trace DEUX',
+            (plur.perpPluriel.types.PerpendicularLine || 0) === 2,
+            JSON.stringify(plur.perpPluriel.types) + ' ' + plur.perpPluriel.msg.slice(0, 50));
+        ck('« les parallèles » aussi — elles traçaient (AB) ELLE-MÊME',
+            (plur.parPluriel.types.ParallelLine || 0) === 2,
+            JSON.stringify(plur.parPluriel.types) + ' ' + plur.parPluriel.msg.slice(0, 50));
+        ck('ET LE SINGULIER N\'EN TRACE QU\'UNE — la seconde moitié',
+            (plur.perpSingulier.types.PerpendicularLine || 0) === 1,
+            JSON.stringify(plur.perpSingulier.types));
+        ck('« Marquer les angles A et B » en marque DEUX, pas trois',
+            (plur.anglesNommes.types.Angle || 0) === 2,
+            JSON.stringify(plur.anglesNommes.types) + ' ' + plur.anglesNommes.msg.slice(0, 50));
+        ck('« les angles du triangle ABC » en marque TROIS — la seconde moitié',
+            (plur.anglesTous.types.Angle || 0) === 3,
+            JSON.stringify(plur.anglesTous.types) + ' ' + plur.anglesTous.msg.slice(0, 50));
+        ck('et sans aucun nom, la dernière figure répond encore — quatre angles',
+            (plur.anglesSansNom.types.Angle || 0) === 4,
+            JSON.stringify(plur.anglesSansNom.types) + ' ' + plur.anglesSansNom.msg.slice(0, 50));
+    }
+
     console.log('\n' + (fail ? fail + ' RATÉ(S)' : 'tout passe'));
     await navigateur.close();
     process.exit(fail ? 1 : 0);

@@ -19094,10 +19094,24 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                            tout le reste dehors. On ne l'ouvre PAS aux autres
                            prépositions : « un triangle avec un angle droit »
                            n'est pas une liste de deux valeurs. */
+                        /* LA VIRGULE JOINT COMME « ET ». « de centres A, B et C »
+                           est la tournure dès qu'il y a plus de deux objets, et
+                           mesuré avant, elle ne donnait qu'UN centre : la porte du
+                           pluriel renonçait, le singulier reprenait la phrase et
+                           traçait un cercle de centre D — un point inventé, pour une
+                           consigne qui en nommait trois. Ce qui protège ici n'est
+                           pas le séparateur, c'est ce qui suit : si la suite n'est
+                           pas une valeur, la boucle s'arrête, exactement comme
+                           avec « et ». */
+                        /* La virgule ne se LIT pas ici : sauterBlancs la saute
+                           déjà avec les blancs. C'est donc ce qui a été sauté
+                           qu'il faut regarder — premier essai mesuré à zéro,
+                           parce que j'avais testé le caractère à l'arrivée. */
+                        const virgule = bas.slice(fin, j2).indexOf(',') >= 0;
                         const n = this.motIci(bas, j2, 'et')
                             || ((prep && prep.nom === 'intersection')
                                 ? this.motIci(bas, j2, 'avec') : 0);
-                        if (!n) break;
+                        if (!n && !virgule) break;
                         /* LA MÊME RÈGLE QU'AU-DESSUS, ET C'EST ICI QU'ÉTAIT LA
                            FAUTE : cette boucle-ci rattachait « et du cercle de
                            centre B » au CENTRE du premier cercle. Le centre
@@ -19108,7 +19122,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         if (profondeur > 0) break;
                         const j3 = this.sauterBlancs(bas, j2 + n);
                         const v2 = this.lireValeur(texte, bas, j3, profondeur);
-                        if (!v2 || v2.sorte === 'mesure') break;
+                        if (!v2) break;
+                        /* DEUX MESURES NE SE JOIGNENT QUE POUR UN RAYON. « de
+                           rayons 2 cm ET 3 cm » est la tournure des énoncés
+                           quand les cercles n'ont pas le même rayon ; mesuré
+                           avant, le second rayon était perdu ICI, et les deux
+                           cercles naissaient égaux pendant que la réponse
+                           disait « de rayon 2 cm ». On ne l'ouvre pas aux
+                           autres prépositions : ailleurs, un « et » suivi
+                           d'une mesure ouvre presque toujours autre chose. */
+                        if (v2.sorte === 'mesure' && !(prep && prep.nom === 'rayon')) break;
                         valeurs.push(v2);
                         fin = v2.fin;
                     }
@@ -40904,15 +40927,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         if (x && x.sorte === 'cercles') d = x;
                     }
                     if (!d) return null;
-                    let centres = [], rayon = null;
+                    let centres = [], rayons = [];
                     for (const c of d.complements || []) {
                         const vals = (c.valeurs || []).map((v) => v.texte);
                         if (c.prep === 'centre') centres = vals.slice();
-                        if (c.prep === 'rayon' && vals.length) rayon = vals[0];
+                        if (c.prep === 'rayon' && vals.length) rayons = vals.slice();
                     }
                     centres = centres.filter((n) => /^[A-Z]'{0,2}$/.test(n));
-                    if (centres.length < 2 || !rayon) return null;
-                    return { centres, rayon };
+                    if (centres.length < 2 || !rayons.length) return null;
+                    return { centres, rayons, rayon: rayons[0] };
                 } catch (e) { return null; }
             }
 
@@ -41333,7 +41356,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                        rang que l'autre, au singulier seulement, le pluriel étant
                        déjà pris par « deux droites parallèles » juste au-dessus. */
                     if (!deuxDroites
-                        && /perpendiculaire|parall[èe]le\b|m[ée]diatrice|bissectrice|hauteur/.test(t)) {
+                        /* ET LE PLURIEL DE « PARALLÈLE » ENTRE AUSSI. Le \b
+                           exigeait le singulier : « Trace les parallèles à (AB)
+                           passant par C et D » tombait chez le traceur de droites
+                           ordinaires et traçait (AB) ELLE-MÊME, sans un mot — la
+                           faute exacte que le commentaire ci-dessus décrit pour
+                           l'inversion, restée ouverte sur le pluriel. « Deux
+                           droites parallèles » reste gardé par deuxDroites. */
+                        && /perpendiculaire|parall[èe]les?\b|m[ée]diatrice|bissectrice|hauteur/.test(t)) {
+                        /* LE PLURIEL D'ABORD, ET IL REND null QUAND IL N'A RIEN À
+                           FAIRE : « les perpendiculaires à (AB) passant par A ET B »
+                           traçait UNE perpendiculaire et ne disait qu'un point.
+                           La moitié du travail, annoncée comme le tout. */
+                        const plusieurs = this.cslObliquesAuPluriel(brut, t, fait, rate);
+                        if (plusieurs) return plusieurs;
                         return this.cslDroiteRemarquable(brut, t, fait, rate);
                     }
                     if (/intersection|se\s+coupent|point\s+commun/.test(t)) {
@@ -45185,6 +45221,52 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     return { reference, point };
                 } catch (e) { return null; }
             }
+            /* AUTANT DE DROITES QUE DE POINTS NOMMÉS.
+             *
+             * « Trace les perpendiculaires à (AB) passant par A et B » : mesuré
+             * avant, UNE seule était tracée et la réponse disait « passant par
+             * A ». Elle ne mentait pas sur ce qu'elle avait fait — elle se
+             * taisait sur ce qu'elle n'avait pas fait, ce qui revient au même
+             * devant une figure à moitié construite.
+             *
+             * ON NE RÉÉCRIT PAS LA FAMILLE : on lui redonne la phrase une fois
+             * par point, au singulier, et on réunit les réponses. La famille
+             * reste la seule à savoir tracer une oblique.
+             *
+             * Rend null quand ce n'est pas son affaire — un seul point, pas de
+             * pluriel — pour que le singulier reprenne la main sans rien savoir
+             * d'elle. */
+            cslObliquesAuPluriel(brut, t, fait, rate) {
+                if (!/\b(?:perpendiculaires|parall[èe]les)\b/.test(t)) return null;
+                const m = String(brut).match(
+                    /(?:passant|qui\s+passe(?:nt)?)\s+par\s+((?:le\s+point\s+)?[A-Z]'{0,2}(?:\s*(?:,|et)\s*(?:le\s+point\s+)?[A-Z]'{0,2})+)/);
+                if (!m) return null;
+                const pts = (m[1].match(/[A-Z]'{0,2}/g) || []).filter(Boolean);
+                if (pts.length < 2) return null;
+                const avant = this.entities.length;
+                const dits = [];
+                for (const n of pts) {
+                    const une = String(brut)
+                        .replace(m[0], 'passant par ' + n)
+                        .replace(/perpendiculaires/gi, 'perpendiculaire')
+                        .replace(/parall[èe]les/gi, (x) => x.slice(0, -1));
+                    const pose = (quoi) => ({ ok: true, message: quoi });
+                    let r = null;
+                    try { r = this.cslDroiteRemarquable(une, une.toLowerCase(), pose, rate); }
+                    catch (e) { r = null; }
+                    /* UN REFUS NE CONSTRUIT RIEN, ICI NON PLUS : si le second
+                       point ne donne rien, la première droite s'en va avec. */
+                    if (!r || !r.ok) {
+                        this.entities = this.entities.slice(0, avant);
+                        return r && r.message ? rate(r.message)
+                            : rate(`Je ne sais pas tracer celle qui passe par ${n}.`);
+                    }
+                    dits.push(n);
+                }
+                const quoi = /parall/i.test(t) ? 'Parallèles' : 'Perpendiculaires';
+                return fait(`${quoi} passant par ${dits.slice(0, -1).join(', ')}`
+                    + ` et ${dits[dits.length - 1]}`);
+            }
             cslDroiteRemarquable(brut, t, fait, rate) {
                 const med = /m[ée]diatrice/.test(t);
                 const bis = /bissectrice/.test(t);
@@ -45748,23 +45830,45 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    l'inventer. */
                 const pluriel = this.cslLireCerclesAuPluriel(brut);
                 if (pluriel) {
-                    const rr = this.cslLongueurPx(pluriel.rayon);
-                    if (rr === null || !(rr > 0)) return rate(`Quel rayon ? Écrivez « de rayon 2 cm ».`);
+                    /* UN RAYON POUR TOUS, OU UN RAYON CHACUN. « de rayons 2 cm et
+                       3 cm » : le lecteur rend désormais les deux, et ils se
+                       rangent en face des centres, dans l'ordre où ils sont
+                       écrits. Mesuré avant : le second rayon était perdu et les
+                       deux cercles naissaient égaux, la réponse disant « de
+                       rayon 2 cm » — une figure fausse qui s'annonçait juste.
+                       Un nombre de rayons qui ne tombe pas juste ne s'invente
+                       pas : on le dit. */
+                    const rayons = (pluriel.rayons && pluriel.rayons.length)
+                        ? pluriel.rayons : [pluriel.rayon];
+                    if (rayons.length > 1 && rayons.length !== pluriel.centres.length) {
+                        return rate(`${pluriel.centres.length} centres et ${rayons.length} rayons : `
+                            + `écrivez un rayon pour tous, ou autant de rayons que de centres.`);
+                    }
+                    const px = rayons.map((r) => this.cslLongueurPx(r));
+                    if (px.some((r) => r === null || !(r > 0))) {
+                        return rate(`Quel rayon ? Écrivez « de rayon 2 cm ».`);
+                    }
                     const centres = [];
                     for (const nom of pluriel.centres) {
                         const pt = this.cslPoint(nom, false);
                         if (!pt) return rate(`Je ne connais pas ${nom}.`);
                         centres.push(pt);
                     }
-                    for (const pt of centres) {
+                    centres.forEach((pt, i) => {
+                        const rr = px.length > 1 ? px[i] : px[0];
                         const bord = new Point(pt.x + rr, pt.y, '');
                         bord.visible = false;
                         this.addEntity(bord);
                         this.addEntity(this.cslPoserStyle(new Circle(pt, bord)));
-                    }
+                    });
                     const noms = pluriel.centres;
                     const dits = noms.slice(0, -1).join(', ') + ' et ' + noms[noms.length - 1];
-                    return fait(`Cercles de centres ${dits}, de rayon ${String(pluriel.rayon).trim()}`);
+                    /* La réponse dit ce qui a été tracé, pas ce qui a été lu en
+                       premier : deux rayons se disent tous les deux. */
+                    const ditR = rayons.length > 1
+                        ? `de rayons ${rayons.map((r) => String(r).trim()).join(' et ')}`
+                        : `de rayon ${String(rayons[0]).trim()}`;
+                    return fait(`Cercles de centres ${dits}, ${ditR}`);
                 }
                 /* DEUX CERCLES SÉCANTS N'EN FONT PAS UN. « Trace deux cercles
                    sécants » traçait UN cercle en répondant « Cercle de centre
@@ -47392,23 +47496,41 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             cslTousLesAngles(brut, t, fait, rate) {
                 const noms = this.cslNoms(brut);
                 let sommets = noms.map(n => this.cslPointNomme(n)).filter(Boolean);
-                if (sommets.length < 3) {
+                /* UN OU DEUX SOMMETS NOMMÉS SONT UNE LISTE, PAS UN MANQUE.
+                   « Marquer les angles A et B » en marquait TROIS : deux noms ne
+                   suffisant pas à faire un cycle, le code les jetait et prenait
+                   la figure entière — puis annonçait « 3 angles marqués : A, B,
+                   C », c'est-à-dire qu'il disait franchement avoir fait autre
+                   chose que ce qu'on demandait. Les voisins d'un sommet nommé se
+                   lisent dans la figure qui le porte ; ce sont eux qui font
+                   l'angle, pas les autres noms de la phrase. */
+                let cycle = sommets, choisis = sommets;
+                if (sommets.length === 1 || sommets.length === 2) {
+                    const porteurs = this.entities.filter(e => e instanceof Polygon
+                        && (e.points || []).length >= 3
+                        && sommets.every(x => e.points.indexOf(x) >= 0));
+                    const q = porteurs[porteurs.length - 1];
+                    if (q) { cycle = q.points.slice(); choisis = sommets.slice(); }
+                }
+                if (choisis.length < 3 && cycle === sommets) {
                     /* Sans nom, la dernière figure posée : « Trace un carré ABCD
                        de côté 4 cm » puis « Marque les angles droits ». */
                     const polys = this.entities.filter(e => e instanceof Polygon
                         && (e.points || []).length >= 3);
                     const p = polys[polys.length - 1];
-                    if (p) sommets = p.points.slice();
+                    if (p) { cycle = p.points.slice(); choisis = cycle; }
                 }
-                if (sommets.length < 3) {
+                if (cycle.length < 3 || !choisis.length) {
                     return rate("De quelle figure ? Écrivez « Marque les angles du triangle ABC ».");
                 }
                 const droitsSeuls = /droits?\b/.test(t);
                 // « Affiche les mesures des angles » : la valeur écrite dans l'arc
                 const montrer = /^(?:affiche|montre|indique)\b/.test(t) || /mesures?\b/.test(t);
-                const n = sommets.length, poses = [];
-                for (let i = 0; i < n; i++) {
-                    const s = sommets[i], p = sommets[(i + n - 1) % n], q = sommets[(i + 1) % n];
+                const n = cycle.length, poses = [];
+                for (const s of choisis) {
+                    const i = cycle.indexOf(s);
+                    if (i < 0) continue;
+                    const p = cycle[(i + n - 1) % n], q = cycle[(i + 1) % n];
                     const u = Math.atan2(p.y - s.y, p.x - s.x), v = Math.atan2(q.y - s.y, q.x - s.x);
                     let a = Math.abs(v - u) * 180 / Math.PI; while (a > 180) a = 360 - a;
                     if (droitsSeuls && Math.abs(a - 90) > 1) continue;
@@ -54581,7 +54703,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-09 · 02h';
+        window.GM_VERSION = '2026-12-09 · 03h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

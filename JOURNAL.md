@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent cinquante et une entrées à ce jour, et presque autant de
+Cent cinquante-deux entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -6762,3 +6762,52 @@ propre est encore une tête d'épingle dans un sous-système à motifs.
 
 Commit de documentation seule : ni version, ni suite — `index.html` n'est pas
 touché.
+
+### 152. Le pluriel, et le cercle de centre D
+
+« Vas-y pour le pluriel. » J'ai commencé par mesurer ce que le pluriel fait
+vraiment, tête par tête — douze phrases sur une feuille vierge — et j'en ai
+trouvé trois qui répondaient **OK** en construisant autre chose que ce qu'on
+demandait. En cherchant la seconde moitié, deux de plus.
+
+**Le pire est le plus discret.** « Tracer les cercles de centres A, B et C et
+de rayon 2 cm » traçait **un** cercle, de centre **D** — un point que personne
+n'avait nommé, inventé parce que la porte du pluriel renonçait et que le
+singulier reprenait la phrase. Trois centres écrits, un cercle tracé, aucun
+refus.
+
+Les autres : « de rayons 2 cm **et 3 cm** » donnait deux cercles de 2 cm ;
+« les perpendiculaires à (AB) passant par A **et B** » n'en traçait qu'une ;
+« Marquer les angles A **et B** » en marquait **trois** ; et « les parallèles
+à (AB) passant par C et D » traçait **(AB) elle-même** — le `\b` du motif de
+l'aiguillage exigeait le singulier, et le commentaire juste au-dessus décrit
+cette faute exacte… pour le singulier, en la laissant ouverte au pluriel.
+
+**Une consigne qui en nomme trois et en trace un, en disant OK, est pire qu'un
+refus** : l'élève corrige sa figure, pas sa phrase.
+
+**La racine est unique, et elle tient en une ligne du lecteur** : les valeurs
+se joignaient sur « et » et sur rien d'autre. La virgule est la tournure
+française dès qu'il y a plus de deux objets.
+
+**Mon premier essai a donné zéro rouge.** J'avais écrit `bas[j2] === ','`,
+c'est-à-dire testé la virgule à l'arrivée — or `sauterBlancs` saute `[\s,;]`
+et l'avait déjà jetée avec les blancs. Il fallait regarder ce qui avait été
+**sauté**, pas ce qui restait. Une mesure à zéro n'est pas une déception :
+c'est la seule chose qui m'a empêché de croire la réparation faite.
+
+Le reste suit : la porte du pluriel des obliques redonne la phrase au
+singulier une fois par point, sans réécrire la famille ; les rayons se rangent
+en face des centres, et un nombre qui ne tombe pas juste se **dit** au lieu de
+s'arrondir en silence ; un ou deux sommets nommés sont une liste, pas un
+manque.
+
+**Sabotages mesurés** : joignage sur la virgule retiré, 3 rouges — le cercle
+de centre D revient ; joignage des mesures refermé, 3 ; premier rayon donné à
+tous, 1 ; porte du pluriel des obliques coupée, 2 ; `\b` remis devant
+« parallèles », 1 ; sommets nommés rendus à leur sort d'avant, 1.
+
+**Et deux limites mesurées, laissées ouvertes et écrites ici** : « les points
+d'intersection **des deux cercles** » est refusé — il faut nommer les cercles ;
+et « l'hexagone inscrit dans le cercle C1 » en construit un **autre**, de
+centre G, au lieu de se poser dans C1.
