@@ -190,7 +190,10 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
   await page.evaluate(() => { const a = window.app; a.entities = []; a.setTool('text'); });
   const hauteurs = {};
   for (const t of [14, 40, 100]) {
-    await page.evaluate(v => { window.app.defaultFontSize = v; }, t);
+    // La taille de l'OUTIL TEXTE, pas celle des noms de points : ce sont deux
+    // reglages distincts depuis qu'ecrire un texte en 28 faisait naitre les
+    // points suivants en 28. Le I de la frappe suit celui du texte.
+    await page.evaluate(v => { window.app.defaultTailleTexte = v; }, t);
     await page.mouse.move(box.x + 300 + t, box.y + 200);
     await page.waitForTimeout(120);
     hauteurs[t] = await hauteurI();
@@ -203,7 +206,7 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
   // doit donc reprendre le dessus sur le I — c'etait vrai avant, ca doit
   // le rester.
   await fermerSaisie();
-  await page.evaluate(() => { const a = window.app; a.entities = []; a.defaultFontSize = 40; a.setTool('text'); });
+  await page.evaluate(() => { const a = window.app; a.entities = []; a.defaultTailleTexte = 40; a.setTool('text'); });
   await page.mouse.click(box.x + 400, box.y + 250); await page.waitForTimeout(300);
   await page.click('#ghostTextInput');
   await page.keyboard.type('Zebre'); await page.waitForTimeout(120);
@@ -552,6 +555,118 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
   ck('et toujours sans clavier', await clavierFerme() === true);
 
   await page.evaluate(() => { try { localStorage.removeItem('gm_symboles_favoris'); } catch (e) {} });
+
+  // ------------------------------------------------------------------
+  // LA TAILLE DU TEXTE N'EST PAS CELLE DES NOMS DE POINTS.
+  //
+  // « J'ai mis le mode projection, j'ai trace des droites, mais quand j'ai
+  //   place un point, le label etait super gros. »
+  //
+  // Le projecteur ne creait pas l'ecart, il le rendait enorme : un seul
+  // nombre servait a deux choses sans rapport. Ecrire un texte en 28 posait
+  // defaultFontSize a 28, et le point pose ENSUITE prenait 28 pendant que les
+  // points nes du trace des droites restaient a 14. La fuite allait dans les
+  // deux sens : agrandir le nom d'un point mettait aussi la barre du texte a
+  // sa taille. On mesure donc les DEUX sens.
+  console.log('\n=== la taille du texte ne deborde pas sur les noms de points ===');
+  await fermerSaisie();
+  await page.evaluate(() => {
+    const a = window.app;
+    a.entities = []; a.historyPast = [];
+    a.defaultFontSize = 14; a.defaultTailleTexte = 14;
+    a.setTool('point');
+  });
+  await page.mouse.click(box.x + 200, box.y + 200); await page.waitForTimeout(350);
+  const nomAvant = await page.evaluate(() => {
+    const p = window.app.entities.find((e) => e.label);
+    return p ? p.fontSize : null;
+  });
+  ck('le premier point a le nom de taille 14', nomAvant === 14, String(nomAvant));
+
+  // On ecrit un texte en 28, par la barre, comme on le ferait a la main.
+  await page.evaluate(() => window.app.setTool('text'));
+  await page.mouse.click(box.x + 200, box.y + 420); await page.waitForTimeout(320);
+  await page.fill('#ghostTextSize', '28');
+  await page.evaluate(() => document.getElementById('ghostTextSize')
+    .dispatchEvent(new Event('input', { bubbles: true })));
+  await page.click('#ghostTextInput');
+  await page.keyboard.type('Bonjour'); await page.waitForTimeout(120);
+  await page.evaluate(() => window.app.validerTexteFantome()); await page.waitForTimeout(350);
+  const tailleTexte = await page.evaluate(() => {
+    const t = window.app.entities.find((e) => e.text !== undefined);
+    return t ? t.fontSize : null;
+  });
+  ck('le texte ecrit fait bien 28', tailleTexte === 28, String(tailleTexte));
+
+  // ET LE POINT SUIVANT GARDE LA SIENNE. C'est le defaut signale.
+  await page.evaluate(() => window.app.setTool('point'));
+  await page.mouse.click(box.x + 420, box.y + 200); await page.waitForTimeout(400);
+  const deuxNoms = await page.evaluate(() => window.app.entities
+    .filter((e) => e.label).map((e) => e.label + ':' + e.fontSize));
+  console.log('  ' + JSON.stringify(deuxNoms));
+  ck('le point pose APRES le texte garde la taille des autres',
+     deuxNoms.length === 2 && deuxNoms.every((x) => /:14$/.test(x)),
+     JSON.stringify(deuxNoms));
+
+  // ET L'AUTRE SENS : agrandir le nom d'un point ne doit pas grossir le
+  // texte qu'on ecrira ensuite.
+  await page.evaluate(() => {
+    const a = window.app;
+    a.selectedObject = a.entities.find((e) => e.label);
+    a.styleObject('textSize-inc'); a.styleObject('textSize-inc');
+  });
+  await page.waitForTimeout(250);
+  const nomAgrandi = await page.evaluate(() => {
+    const p = window.app.entities.find((e) => e.label);
+    return p ? p.fontSize : null;
+  });
+  ck('le nom du point a bien grandi', nomAgrandi === 18, String(nomAgrandi));
+  await page.evaluate(() => window.app.setTool('text'));
+  await page.mouse.click(box.x + 600, box.y + 420); await page.waitForTimeout(350);
+  const annonce = await page.evaluate(() => document.getElementById('ghostTextSize').value);
+  console.log('  la barre du texte annonce : ' + annonce);
+  ck('la barre du texte garde SA taille, pas celle du nom',
+     String(annonce) === '28', String(annonce));
+  await page.keyboard.press('Escape'); await page.waitForTimeout(250);
+
+  // CE QUE LA CLASSE VOIT, projecteur allume : les deux noms doivent faire
+  // la meme encre. C'est la plainte, mot pour mot — « le label etait super
+  // gros » — et c'est sur le mur qu'elle se verifie.
+  await fermerSaisie();
+  await page.evaluate(() => {
+    const a = window.app;
+    a.entities.filter((e) => e.label).forEach((p) => { p.fontSize = 14; });
+    a.basculerProjection(true); a.render();
+  });
+  await page.waitForTimeout(400);
+  const encreNoms = await page.evaluate(() => {
+    const a = window.app, ctx = a.ctx;
+    return a.entities.filter((e) => e.label).map((pt) => {
+      const z = a.view.zoom, sx = Math.round(pt.x * z + a.view.x), sy = Math.round(pt.y * z + a.view.y);
+      const d = ctx.getImageData(sx - 50, sy - 90, 110, 90).data;
+      let haut = 1e9, bas = -1;
+      for (let y = 0; y < 90; y++) {
+        for (let x = 0; x < 110; x++) {
+          const i = (y * 110 + x) * 4;
+          if (d[i + 3] > 40 && d[i] < 160 && d[i + 1] < 160 && d[i + 2] < 160) {
+            if (y < haut) haut = y;
+            if (y > bas) bas = y;
+          }
+        }
+      }
+      return { n: pt.label, encre: bas < 0 ? 0 : bas - haut + 1 };
+    });
+  });
+  await page.evaluate(() => {
+    if ((window.app.facteurProjection || 1) > 1) window.app.basculerProjection(false);
+  });
+  console.log('  ' + JSON.stringify(encreNoms));
+  ck('les deux noms sont bien dessines au projecteur',
+     encreNoms.length === 2 && encreNoms.every((x) => x.encre > 10),
+     JSON.stringify(encreNoms));
+  ck('et ils font la meme encre, au pixel pres',
+     encreNoms.length === 2 && Math.abs(encreNoms[0].encre - encreNoms[1].encre) <= 1,
+     JSON.stringify(encreNoms));
 
   ck('aucune erreur JS', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close();

@@ -30043,7 +30043,22 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.globalLabelsEnabled = true;
                 this.ArcTracing = false;
                 this.isPaintMode = false;
+                /* DEUX TAILLES, PARCE QUE CE SONT DEUX CHOSES.
+                   « J'ai mis le mode projection, j'ai tracé des droites, mais
+                   quand j'ai placé un point le label était super gros. » Mesuré :
+                   écrire un texte en 28 dans la barre de saisie mettait
+                   `defaultFontSize` à 28, et le point posé ENSUITE prenait 28
+                   pendant que les points nés du tracé des droites restaient à 14.
+                   Un seul nombre servait à deux choses sans rapport : la taille
+                   d'un texte qu'on écrit, et celle du nom d'un point. Le
+                   projecteur ne créait pas l'écart, il le rendait énorme — 14
+                   contre 28 devient 31 contre 62 sur le mur.
+                   `defaultFontSize` reste la taille des NOMS DE POINTS, celle que
+                   règlent « Agrandir le nom » et « Agrandir Texte » ;
+                   `defaultTailleTexte` est celle de l'outil texte, et elle ne
+                   déborde plus. */
                 this.defaultFontSize = 14;
+                this.defaultTailleTexte = 14;
                 this.gridMode = 0;
                 this.cmScale = 1;
                 this.isMagnetActive = false;
@@ -31776,7 +31791,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                derniere sous la main et on ne refait l'image que si la hauteur
                change. */
             curseurTexteCss() {
-                const taille = this.defaultFontSize || 14;
+                const taille = this.defaultTailleTexte || 14;
                 const zoom = (this.view && this.view.zoom) || 1;
                 const h = Math.max(10, Math.min(120, Math.round(taille * zoom)));
                 const cle = 't' + h;
@@ -33497,7 +33512,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
                             // On sauvegarde pour le prochain texte
                             this.globalStyle.color = tColor.value;
-                            this.defaultFontSize = parseInt(tSize.value, 10);
+                            this.defaultTailleTexte = parseInt(tSize.value, 10);
                             this.defaultFontFamily = tFont.value;
                             // la bordure de l'encadré est de la couleur du texte et sa
                             // marge dépend de la taille : les deux se refont ici
@@ -36877,7 +36892,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         const ghost = document.getElementById('ghostTextInput');
                         const toolbar = document.getElementById('textFormatToolbar');
 
-                        const fs = this.defaultFontSize || 16;
+                        const fs = this.defaultTailleTexte || 16;
                         /* La police du texte précédent, pas Segoe UI d'office : la
                            barre, elle, gardait le choix fait la fois d'avant. On
                            écrivait donc en Segoe UI sous une barre annonçant Comic
@@ -54941,7 +54956,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-09 · 04h';
+        window.GM_VERSION = '2026-12-10 · 01h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

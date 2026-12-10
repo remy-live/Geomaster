@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent cinquante-trois entrées à ce jour, et presque autant de
+Cent cinquante-quatre entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -6925,3 +6925,47 @@ que si elle mesure l'objet. Le bon canevas, un point dans l'écran, une souris
 qui bouge, rien par-dessus la touche — et une page neuve quand ce qu'on
 vérifie, c'est justement ce que la page retrouve toute seule. Le reste n'est
 que de la confiance.
+
+
+### 154. Un seul nombre pour deux choses, et le projecteur qui le criait
+
+« J'ai mis le mode projection, j'ai tracé des droites, mais quand j'ai placé un
+point, le label était super gros. » Avec une capture d'écran : quatre noms
+petits — A, C, F, G, nés du tracé des droites — et un K énorme, le point posé à
+la main.
+
+**Hier j'avais cherché du côté du projecteur, et j'avais conclu à tort.**
+J'avais mesuré un point posé pendant la projection : police 14 comme les
+autres, même encre au pixel près, et j'avais écrit noir sur blanc que je ne
+reproduisais pas. C'était vrai, et ça ne prouvait rien : je n'avais pas fait
+**le geste d'avant**. Dans la figure, un texte avait été écrit entre les
+droites et le point.
+
+**La cause tient en une variable.** `defaultFontSize` servait à deux choses
+sans rapport : la taille d'un texte qu'on écrit à la barre de saisie, et la
+taille du nom d'un point qu'on pose. Écrire « Figure 1 » en 28 posait donc le
+nom du point suivant en 28, pendant que les points nés du tracé restaient à 14.
+Le projecteur ne créait pas l'écart — il multipliait les deux par 2,2 et
+transformait 14 contre 28 en **31 contre 62 sur le mur**.
+
+**La fuite allait dans les deux sens**, et je ne l'ai vu qu'en mesurant
+l'inverse : agrandir le nom d'un point avec « Agrandir le nom » mettait aussi
+la barre du texte à 18. Deux réglages qui se marchaient dessus en silence, dans
+un sens comme dans l'autre.
+
+Les deux sont séparés : `defaultFontSize` reste la taille des **noms de
+points**, celle que règlent « Agrandir le nom » et « Agrandir Texte » ;
+`defaultTailleTexte` est celle de **l'outil texte**.
+
+**Et ma propre sonde visait la mauvaise variable.** Celle du curseur de frappe,
+écrite la veille, pilotait la taille en posant `defaultFontSize` — elle a viré
+au rouge dès la séparation, et elle avait raison : le I de la frappe doit
+suivre la taille du TEXTE. Trois rouges qui disaient exactement cela.
+
+**Sabotages mesurés** : fuite remise côté texte, 3 rouges — le point reprend
+28, et la barre du texte reprend 14 ; côté nom, 1 rouge — la barre annonce de
+nouveau 18.
+
+**Leçon** : « je ne reproduis pas » n'est jamais une conclusion, c'est une
+mesure incomplète. Il manquait un geste, et c'était celui que la plainte ne
+nommait pas.
