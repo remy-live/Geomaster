@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent cinquante-neuf entrées à ce jour, et presque autant de
+Cent soixante entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -7261,3 +7261,87 @@ morte remise, 1 ; un gardé supprimé pour de bon, 1.
 **Leçon** : un correctif qu'on n'a mesuré qu'à une largeur n'est pas un
 correctif, c'est un pari. Les deux premiers d'aujourd'hui auraient été commités
 sans broncher.
+
+### 160. Les 232 phrases, trouvables — et deux sabotages qui accusaient la sonde
+
+Le logiciel sait tracer 232 phrases. Elles sont écrites dans `GM_CATALOGUE`,
+vérifiées à chaque lot, et il ne savait pas les **montrer** : l'aide en liste
+quatre-vingt-dix à la main, et la loupe ne cherchait que des commandes.
+
+**Mesuré avant, sur les 232 :** quinze seulement étaient rendues telles quelles
+par la loupe ; 177 n'étaient rattrapées que par le pont « Ça ressemble à une
+consigne, Entrée pour la tracer », qui exige trois mots ET un verbe en tête ; et
+**trente-six ne rendaient rien du tout** — « Prolonge [AB] », « Partage l'angle
+ABC en trois angles égaux », « Colorie le disque de centre A en rouge »,
+« Comment construit-on un hexagone régulier ? » : aucune ne commence par un
+verbe de la liste. Au mot seul, ce qu'un élève tape vraiment : « trapèze »
+rendait 0 résultat quand le catalogue en a 2, « repère » 0 pour 7,
+« quadrilatère » 0 pour 1, « angle » 21 pour 62. Après : **232 sur 232, zéro
+mur.**
+
+**Aucun bouton de plus.** Les phrases n'apparaissent que lorsqu'on tape, passent
+après toutes les vraies commandes, portent un crayon pour ne pas se prendre pour
+un bouton, et la liste reste plafonnée à quarante comme avant. Celle qu'on
+choisit ne se trace pas : elle s'écrit dans la barre éclair, curseur dedans, où
+l'on change A en M avant d'appuyer. Une phrase du catalogue n'est pas une
+commande — c'est un modèle.
+
+**ET DEUX DE MES QUATRE GARDES N'ÉTAIENT PAS MESURÉES.** Les sabotages rendaient
+zéro rouge, et un sabotage qui ne mord pas accuse la sonde, jamais le code.
+
+*La garde du champ vide.* Je la sabote, rien ne rougit. La cause : 245 commandes
+pour 217 phrases, et la liste s'arrête à 40 — les phrases, classées en dernier,
+sont de toute façon hors du compte. La garde est vraie mais invisible : c'est le
+plafond qui fait le travail, et le jour où l'on relèvera le plafond, personne ne
+saura que la garde avait cessé d'être mesurée. La sonde rejoue donc le filtre
+avec TROIS commandes, là où le plafond ne protège plus rien. Sabotage : 1 rouge.
+
+*Le classement commandes-d'abord.* Même chose. J'avais choisi mes mots d'essai —
+« cercle », « milieu », « médiatrice » — et aucun ne distingue les deux
+classements : le tri par début de mot leur donnait déjà la bonne tête. J'ai donc
+rejoué les DEUX classements côte à côte sur trente-quatre mots pour trouver ceux
+qui mordent : « place » (sans la règle, la phrase « Place un point A » passe
+devant la commande « Place le milieu I de [AB] »), « efface » (« Efface tout »
+devant « Effacer style »), « partage », et « trace », qui perd quatre commandes
+du haut de la liste. Sabotage : 3 rouges.
+
+**Et les deux moitiés comptent ici aussi.** Une sonde qui n'exigerait que « les
+commandes d'abord » resterait verte si la règle se mettait à cacher le catalogue
+entièrement. On exige donc l'inverse là où aucun bouton ne répond : « trapèze »,
+« prolonge », « colorie » doivent rendre une PHRASE en tête.
+
+**Une assertion de trop, corrigée.** Ma première version comptait tous les noms
+en double et rougissait sur « gras », « italique », « souligne », « fermer » et
+« ce que je sais faire » : ce sont des boutons présents dans DEUX panneaux,
+dédoublonnés sur nom+lieu depuis toujours — mesurés identiques sur la version
+d'avant, cinq avant comme après. Elle mesurait un fait ancien et voulu au lieu de
+ce qu'on veut savoir : une phrase ne doit pas redire un bouton. Les cinq sont
+maintenant épinglés par leur nombre, pour qu'un branchement futur ne les gonfle
+pas en douce.
+
+**ET LE CATALOGUE A FAILLI PRENDRE À LA LOUPE SA FONCTION LA PLUS UTILE.** Le
+lot suivant a rendu un rouge, sur une sonde que je n'avais pas touchée : celle de
+la barre éclair. Avant, « trace un triangle ABC » ne trouvait AUCUNE commande,
+et la loupe répondait « Ça ressemble à une consigne, Entrée pour la tracer ».
+Le catalogue branché, quelque chose correspond toujours : le message ne venait
+plus, et Entrée lançait LE MODÈLE surligné — « Trace un triangle ABC et ses
+médiatrices » — au lieu de la phrase qu'on venait d'écrire. Enrichir avait
+appauvri. La phrase tapée est donc désormais la PREMIÈRE ligne, étiquetée
+« Votre consigne », insérée après la coupe à quarante pour n'être jamais rognée.
+
+**Et le cas piège était la phrase exactement au catalogue.** « Trace un triangle
+ABC » y est mot pour mot : mon premier dédoublonnage laissait alors le MODÈLE
+prendre la tête, étiqueté « Triangles ». Même résultat à l'appui — et plus un
+mot pour dire à l'élève qu'il est devant SA phrase. C'est le modèle qui s'efface,
+pas elle.
+
+**Sabotages mesurés** : la garde du champ vide ôtée, 1 rouge ; le classement
+ôté, 3 ; le dédoublonnage ôté, 1 ; la phrase qui se trace toute seule, 3 ; le
+catalogue débranché, 14 ; la phrase tapée qui ne passe plus devant, 4 rouges ici
+et 1 sur la barre éclair ; le modèle identique qui la redit, 1.
+
+**Leçon** : choisir soi-même ses exemples d'essai, c'est choisir ce qu'on ne
+verra pas. Les deux gardes d'aujourd'hui étaient justes ; c'est la sonde qui ne
+regardait pas. Et la seconde leçon vient d'ailleurs : c'est une sonde ÉCRITE IL Y
+A DES SEMAINES, pour une autre fonction, qui a vu que celle-ci se dégradait.
+Ajouter ne va jamais de soi.

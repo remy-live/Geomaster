@@ -18,11 +18,23 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
     ouvert: document.getElementById('rechercheOverlay').classList.contains('ouvert'),
     focus: document.activeElement.id,
     n: (window.app.commandesTrouvees || []).length,
+    /* DEPUIS QUE LE CATALOGUE EST BRANCHÉ, l'index porte deux espèces : les
+       commandes récoltées dans le DOM, et les 232 phrases que le logiciel sait
+       tracer. La borne « entre 100 et 260 » a été écrite quand il n'y avait
+       que les premières, et elle a rougi à 462 — à raison : elle ne mesurait
+       plus ce qu'elle croyait. On compte donc les deux séparément, et la borne
+       d'origine garde son sens sur les commandes. */
+    cmds: (window.app.commandesTrouvees || []).filter((c) => !c.phrase).length,
+    phrases: (window.app.commandesTrouvees || []).filter((c) => c.phrase).length,
   }));
   console.log('  ' + JSON.stringify(ouvert));
   ck('Ctrl+K ouvre la recherche', ouvert.ouvert === true);
   ck('le curseur est dans le champ', ouvert.focus === 'rechercheChamp', ouvert.focus);
-  ck('l\'index est récolté', ouvert.n > 100 && ouvert.n < 260, ouvert.n + ' commandes');
+  ck('l\'index des commandes est récolté', ouvert.cmds > 100 && ouvert.cmds < 300,
+     ouvert.cmds + ' commandes');
+  ck('et les phrases du catalogue s\'y ajoutent, sans le remplacer',
+     ouvert.phrases >= 200 && ouvert.phrases <= 232,
+     ouvert.phrases + ' phrases sur ' + ouvert.n + ' entrées');
   await page.keyboard.press('Escape'); await page.waitForTimeout(200);
   ck('Échap la referme', !(await page.evaluate(() =>
      document.getElementById('rechercheOverlay').classList.contains('ouvert'))));

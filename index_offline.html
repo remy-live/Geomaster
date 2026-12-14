@@ -19577,6 +19577,50 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 return cmds;
             }
 
+            /* LES 232 PHRASES DU CATALOGUE, TROUVABLES À LA LOUPE.
+               « Le 8, je suis d'accord. »
+
+               MESURÉ AVANT, sur les 232 phrases que le logiciel sait tracer :
+               QUINZE seulement étaient rendues telles quelles par la loupe ; 177
+               n'étaient rattrapées que par le pont « Ça ressemble à une consigne,
+               Entrée pour la tracer », qui exige trois mots ET un verbe en tête ;
+               et TRENTE-SIX ne rendaient RIEN — « Prolonge [AB] », « Partage
+               l'angle ABC en trois angles égaux », « Colorie le disque… »,
+               « Comment construit-on un hexagone régulier ? » : aucune ne commence
+               par un verbe de la liste. Au mot seul, c'est pire : « trapèze »
+               rendait 0 résultat quand le catalogue en a 2, « repère » 0 pour 7,
+               « angle » 21 pour 62.
+
+               AUCUN BOUTON DE PLUS. Les phrases n'apparaissent QUE lorsqu'on tape
+               quelque chose, elles passent APRÈS toutes les vraies commandes, et
+               la liste reste plafonnée à quarante comme avant. Celle qu'on choisit
+               ne se trace pas toute seule : elle s'écrit dans la barre éclair, où
+               l'on change A en M avant d'appuyer. Une phrase du catalogue n'est
+               pas une commande — c'est un modèle. */
+            phrasesDuCatalogue() {
+                const cat = window.GM_CATALOGUE;
+                if (!Array.isArray(cat)) return [];
+                /* Le crayon, pour qu'une phrase ne se prenne pas pour un bouton. */
+                const crayon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+                    + ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+                    + '<path d="M12 20h9"></path>'
+                    + '<path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>';
+                const out = [];
+                const vus = new Set();
+                for (const ligne of cat) {
+                    if (!Array.isArray(ligne) || ligne.length < 2) continue;
+                    const famille = String(ligne[0] || '');
+                    const phrase = String(ligne[1] || '').trim();
+                    if (phrase.length < 3) continue;
+                    const cle = GeometrieAppCore.aplatir(phrase);
+                    if (vus.has(cle)) continue;
+                    vus.add(cle);
+                    out.push({ nom: phrase, ou: famille, phrase, icone: crayon,
+                        cherche: GeometrieAppCore.aplatir(phrase + ' ' + famille) });
+                }
+                return out;
+            }
+
             /* ============================================================
                LE DON : demander une fois, au bon moment, et savoir se taire.
 
@@ -20142,7 +20186,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const voile = document.getElementById('rechercheOverlay');
                 const champ = document.getElementById('rechercheChamp');
                 if (!voile || !champ) return;
-                this.commandesTrouvees = this.recolterCommandes();
+                /* LES COMMANDES D'ABORD, LES PHRASES ENSUITE — et jamais une
+                   phrase qui redit une commande : quinze d'entre elles portent
+                   déjà le même nom qu'un bouton, et les voir deux fois ferait
+                   douter de laquelle est la bonne. */
+                const cmds = this.recolterCommandes();
+                const deja = new Set(cmds.map((c) => GeometrieAppCore.aplatir(c.nom)));
+                this.commandesTrouvees = cmds.concat(
+                    this.phrasesDuCatalogue().filter((p) => !deja.has(GeometrieAppCore.aplatir(p.nom))));
                 champ.value = '';
                 this.rechercheIndex = 0;
                 voile.classList.add('ouvert');
@@ -20168,6 +20219,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    qui COMMENCE par ce qu'on a tapé — on cherche presque toujours
                    par le début d'un mot. */
                 let res = (this.commandesTrouvees || []).filter(c => mots.every(m => c.cherche.includes(m)));
+                /* À CHAMP VIDE, AUCUNE PHRASE. La loupe qui s'ouvre doit montrer
+                   ce qu'on fait tous les jours, pas deux cent trente-deux
+                   modèles de phrases : ce serait la noyer. */
+                if (!mots.length) res = res.filter((c) => !c.phrase);
                 if (!mots.length) {
                     /* À l'ouverture, on montre d'abord ce qu'on utilise tous les
                        jours : les outils de tracé, puis la barre du haut. */
@@ -20183,9 +20238,47 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         if (n.split(' ').some(w => w.startsWith(mots[0]))) return 1;
                         return 2;
                     };
-                    res.sort((a, b) => score(a) - score(b) || a.nom.length - b.nom.length);
+                    /* UNE PHRASE NE PASSE JAMAIS DEVANT UNE COMMANDE. Qui tape
+                       « cercle » cherche d'abord l'outil cercle ; la phrase
+                       « Trace le cercle de centre A et de rayon 3 cm » vient
+                       après, et elle vient quand même. */
+                    res.sort((a, b) => (a.phrase ? 1 : 0) - (b.phrase ? 1 : 0)
+                        || score(a) - score(b) || a.nom.length - b.nom.length);
                 }
                 res = res.slice(0, 40);
+                /* LA PHRASE DE CELUI QUI TAPE PASSE DEVANT TOUS LES MODÈLES.
+                   MESURÉ — et c'est la sonde de la barre éclair qui l'a dit : avant
+                   le catalogue, « trace un triangle ABC » ne trouvait AUCUNE
+                   commande, et la loupe répondait « Ça ressemble à une consigne,
+                   Entrée pour la tracer ». Le catalogue branché, quelque chose
+                   correspond toujours : le message ne venait plus, et Entrée
+                   lançait LE MODÈLE surligné — « Trace un triangle ABC et ses
+                   médiatrices » — au lieu de la phrase qu'on venait d'écrire.
+                   Enrichir la loupe lui avait pris sa fonction la plus utile.
+                   La phrase tapée est donc la PREMIÈRE ligne, après la coupe à
+                   quarante pour qu'elle ne soit jamais rognée, et les modèles du
+                   catalogue viennent dessous. */
+                if (this.ressembleAUneConsigne(texte)) {
+                    const mienne = String(texte).trim();
+                    const plate = GeometrieAppCore.aplatir(mienne);
+                    {
+                        /* SI LE CATALOGUE DIT DÉJÀ LA MÊME PHRASE, c'est le modèle
+                           qui s'efface, pas elle : « Trace un triangle ABC » est au
+                           catalogue mot pour mot, et sans cette ligne la tête de
+                           liste était le modèle, étiqueté « Triangles ». Même
+                           résultat à l'appui, mais plus un mot pour dire à l'élève
+                           qu'il est devant SA phrase — mesuré par la sonde de la
+                           barre éclair, qui exige ce mot-là. */
+                        res = res.filter((c) => GeometrieAppCore.aplatir(c.nom) !== plate);
+                        res = [{ nom: mienne, ou: 'Votre consigne', phrase: mienne, cherche: '',
+                            icone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+                                + ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+                                + '<path d="M12 20h9"></path>'
+                                + '<path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>'
+                        }].concat(res).slice(0, 40);
+                    }
+                    this.rechercheIndex = 0;
+                }
                 this.rechercheResultats = res;
                 if (this.rechercheIndex >= res.length) this.rechercheIndex = 0;
                 if (!res.length) {
@@ -20246,6 +20339,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 const c = (this.rechercheResultats || [])[i === undefined ? this.rechercheIndex : i];
                 if (!c) return;
+                /* UNE PHRASE NE SE TRACE PAS TOUTE SEULE. Elle s'écrit dans la
+                   barre éclair, où l'on remplace A par M et 3 cm par 5 cm avant
+                   d'appuyer. La tracer d'emblée poserait des points qu'on n'a pas
+                   choisis, et il faudrait les effacer avant de recommencer. */
+                if (c.phrase) {
+                    this.fermerRecherche();
+                    this.ouvrirConsigneEclair();
+                    setTimeout(() => {
+                        const ch = document.getElementById('ceChamp');
+                        if (ch) { ch.value = c.phrase; ch.focus(); ch.select(); }
+                    }, 60);
+                    return;
+                }
                 this.fermerRecherche();
                 /* On referme AVANT d'exécuter : la commande ouvre parfois un
                    panneau ou une modale, qui doit se retrouver au premier plan. */
@@ -55283,7 +55389,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-14 · 06h';
+        window.GM_VERSION = '2026-12-14 · 08h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
