@@ -15540,7 +15540,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         const pts = MathUtils.getIntersections(this.parents[0], this.parents[1]);
                         if (pts.length === 0) this.visible = false;
                         else {
-                            this.visible = true;
+                            /* UN CROISEMENT PEUT N'ÊTRE LÀ QUE POUR TENIR UN CARRÉ.
+                               Le codage automatique marque l'angle droit de deux
+                               droites qui se croisent ; un angle est tenu par TROIS
+                               POINTS, et il n'y en a aucun au croisement. On en pose
+                               donc un, et il doit rester invisible : l'élève a
+                               demandé un petit carré, pas une croix de plus sur sa
+                               figure. Il reste un vrai croisement pour tout le
+                               reste — il suit les droites quand on les déplace, et
+                               il disparaît avec le carré si elles cessent de se
+                               couper. */
+                            if (!this.gmCoinCache) this.visible = true;
                             if (pts.length === 1) {
                                 this.x = pts[0].x;
                                 this.y = pts[0].y;
@@ -28574,6 +28584,97 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.showToast(droit ? 'Angle droit marqué.'
                                      : 'Angle marqué : ' + Math.round(valeur) + '\u00b0.');
             }
+            /* LE CROISEMENT DE DEUX TRAITS, QUI NE PARTAGENT AUCUN SOMMET.
+               « Là j'ai tracé une perpendiculaire, on n'a pas l'angle droit — si
+               je veux un angle droit, je dois dessiner un angle. » La droite
+               était tracée À L'ÉQUERRE : le logiciel n'y voit aucune relation de
+               perpendicularité, juste deux droites qui se croisent à 90°. Une
+               perpendiculaire CONSTRUITE peint son carré toute seule, celle-ci
+               n'a personne pour le faire. Et le balayage d'à côté ne pouvait pas
+               la voir : il ne regarde que les segments qui PARTAGENT UN SOMMET.
+
+               TROIS POINTS TIENNENT UN ANGLE, et il n'y en a aucun au croisement.
+               Les bras sont pris sur les traits eux-mêmes — le point de
+               définition le plus loin du croisement, de chaque côté — et le
+               sommet est un point d'intersection POSÉ MAIS CACHé. Pourquoi pas
+               des coordonnées nues : un angle s'enregistre par les identifiants
+               de ses points, un carré posé sur des nombres disparaîtrait au
+               rechargement et ne suivrait pas les droites qu'on déplace. Un
+               carré qui ment est pire qu'un carré absent.
+
+               ON NE REGARDE QUE LES TRAITS À DEUX VRAIS POINTS — segment, droite,
+               demi-droite. Une parallèle ou une perpendiculaire construites ont
+               un second point CALCULÉ, qui ne s'enregistre pas ; et la
+               perpendiculaire, de toute façon, peint déjà son carré. */
+            /* QUELS OUTILS ENCRENT LA FEUILLE. Le stylo, le croquis et le croquis
+               magique posent de l'encre là où l'on appuie : sous eux, le nom d'un
+               point ne se prend pas, on écrit par-dessus. La liste était écrite
+               à un seul endroit, dans l'appui ; le curseur en a besoin aussi, et
+               deux copies d'une même liste finissent toujours par diverger. */
+            outilDEncre() {
+                return this.currentTool === 'stylo' || this.currentTool === 'croquis'
+                    || this.currentTool === 'magic_croquis';
+            }
+            marquerCroisementsDroits() {
+                const traits = this.entities.filter(e => e instanceof LinearObject
+                    && e.p1 instanceof Point && e.p2 instanceof Point && e.visible !== false);
+                let poses = 0;
+                for (let i = 0; i < traits.length; i++) {
+                    for (let j = i + 1; j < traits.length; j++) {
+                        const A = traits[i], B = traits[j];
+                        /* DEUX TRAITS QUI SE TOUCHENT PAR UN BOUT ONT DÉJÀ LEUR
+                           SOMMET : c'est un vrai point de la figure, on s'en sert
+                           et on ne pose rien de caché. Deux segments sont déjà
+                           balayés plus haut, et addEntity refuse alors le doublon ;
+                           un segment et une droite, non — le balayage des sommets
+                           ne regarde que les segments, et ce coin-là n'était marqué
+                           par personne. */
+                        const bouts = [[A.p1, B.p1], [A.p1, B.p2], [A.p2, B.p1], [A.p2, B.p2]];
+                        const partage = bouts.find(([u, v]) => Math.hypot(u.x - v.x, u.y - v.y) <= 2);
+                        let sommet, a, b;
+                        if (partage) {
+                            sommet = partage[0];
+                            a = (A.p1 === partage[0]) ? A.p2 : A.p1;
+                            b = (B.p1 === partage[1]) ? B.p2 : B.p1;
+                        } else {
+                            let croix = [];
+                            try { croix = MathUtils.getIntersections(A, B) || []; } catch (e) { continue; }
+                            if (croix.length !== 1) continue;
+                            const I = croix[0];
+                            /* LE BRAS LE PLUS LONG DE CHAQUE CÔTÉ : un bras de deux
+                               pixels donnerait un angle que la trigonométrie n'arrive
+                               plus à lire. */
+                            const loin = (t) => (Math.hypot(t.p1.x - I.x, t.p1.y - I.y)
+                                >= Math.hypot(t.p2.x - I.x, t.p2.y - I.y)) ? t.p1 : t.p2;
+                            a = loin(A); b = loin(B);
+                            /* L'ANGLE SE MESURE PAR L'OBJET QUI LE DESSINERA, jamais
+                               par une trigonométrie réécrite ici. */
+                            sommet = new Point(I.x, I.y);
+                            sommet.parents = [A, B];
+                            sommet.gmCoinCache = true;
+                            sommet.gmCodageAuto = true;
+                            sommet.visible = false;
+                        }
+                        if (!a || !b) continue;
+                        if (Math.hypot(a.x - sommet.x, a.y - sommet.y) < 5) continue;
+                        if (Math.hypot(b.x - sommet.x, b.y - sommet.y) < 5) continue;
+                        const marque = new Angle(a, sommet, b);
+                        if (Math.abs(marque.getAngleValue() - 90) > 0.1) continue;
+                        marque.isRightAngle = true;
+                        marque.gmCodageAuto = true;
+                        const n0 = this.entities.length;
+                        this.addEntity(marque);
+                        if (this.entities.length === n0) continue;   // addEntity a refusé un doublon
+                        /* LE SOMMET N'ENTRE QUE SI SON ANGLE EST ENTRÉ, et
+                           seulement s'il a fallu en fabriquer un : un point caché
+                           orphelin ne se voit pas, ne se supprime pas, et
+                           s'enregistre quand même. */
+                        if (sommet.gmCoinCache) this.addEntity(sommet);
+                        poses++;
+                    }
+                }
+                return poses;
+            }
             /* MARQUER TOUS LES ANGLES DROITS. Une perpendiculaire CONSTRUITE
                peint déjà son carré ; un coin droit obtenu à l'équerre, ou juste
                par chance, reste nu — c'est ce trou-là qu'on comble. On balaie
@@ -28615,6 +28716,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         }
                     }
                 }
+                poses += this.marquerCroisementsDroits();
                 this.fermerOptionsCodage();
                 if (poses) { this.saveState(); this.render(); }
                 this.showToast(poses
@@ -28667,7 +28769,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     }
                 });
                 const avant = this.entities.length;
-                this.entities = this.entities.filter(e => !(e instanceof Angle && e.gmCodageAuto));
+                /* ET LES SOMMETS CACHÉS QU'IL A POSÉS s'en vont avec leurs carrés :
+                   un point invisible qui reste ne se voit pas, ne se supprime pas
+                   à la main, et s'enregistre quand même. */
+                this.entities = this.entities.filter(e => !((e instanceof Angle
+                    || (e instanceof Point && e.gmCoinCache)) && e.gmCodageAuto));
                 touche += avant - this.entities.length;
                 this.fermerOptionsCodage();
                 if (touche) { this.selectedObject = null; this.saveState(); this.render(); }
@@ -36988,8 +37094,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    l'étiquette occupe une vingtaine de pixels autour de chaque point.
                    Sans cette exception, poser la mine près d'un nom saisissait
                    l'étiquette et aucun trait n'était tracé. */
-                const outilEncre = (this.currentTool === 'stylo' || this.currentTool === 'croquis'
-                    || this.currentTool === 'magic_croquis');
+                const outilEncre = this.outilDEncre();
                 const pointWithClickedLabel = outilEncre ? null : this.entities.slice().reverse().find(ent =>
                     ent instanceof Point && ent.visible !== false && ent.isLabelHit && ent.isLabelHit(this.ctx, mousePos.x, mousePos.y)
                 );
@@ -38877,6 +38982,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     if (cursors[zone]) cursor = cursors[zone]; else cursor = 'pointer';
                 }
                 else if (this.currentTool === 'pan') { cursor = this.isPanning ? 'grabbing' : 'grab'; }
+                /* LE NOM SE PREND SOUS N'IMPORTE QUEL OUTIL, SAUF L'ENCRE — et le
+                   curseur ne le disait que sous la flèche. « Quand on passe sur une
+                   lettre, on a le curseur main qui permet de bouger le label. »
+                   MESURÉ : avec l'outil droite, segment ou point, un glissement sur
+                   la lettre la déplace déjà — labelAngle passe de -1,571 à -0,785
+                   et aucun objet n'est créé — mais le curseur restait la croix du
+                   tracé. La main ne CRÉE donc rien ici : elle dit ce qui existe, et
+                   une capacité que rien n'annonce n'existe pas pour celui qui
+                   l'ignore. Sous le stylo, le croquis et le croquis magique, le nom
+                   ne se prend pas : le curseur n'a pas le droit de le promettre. */
+                else if (!this.outilDEncre() && this.entities.some(ent => ent instanceof Point
+                    && ent.visible !== false && ent.isLabelHit
+                    && ent.isLabelHit(this.ctx, rawMouse.x, rawMouse.y))) {
+                    cursor = this.draggedLabelPoint ? 'grabbing' : 'grab';
+                }
                 else if (drawingTools.includes(this.currentTool)) { cursor = 'crosshair'; }
                 /* L'OUTIL TEXTE GARDE SON CURSEUR SUR LA FEUILLE. « Quand on va
                    sur le canvas, on a toujours le pointeur de la souris. » C'est
@@ -55389,7 +55509,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-14 · 08h';
+        window.GM_VERSION = '2026-12-14 · 14h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

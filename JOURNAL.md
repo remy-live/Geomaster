@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent soixante entrées à ce jour, et presque autant de
+Cent soixante et une entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -7345,3 +7345,84 @@ verra pas. Les deux gardes d'aujourd'hui étaient justes ; c'est la sonde qui ne
 regardait pas. Et la seconde leçon vient d'ailleurs : c'est une sonde ÉCRITE IL Y
 A DES SEMAINES, pour une autre fonction, qui a vu que celle-ci se dégradait.
 Ajouter ne va jamais de soi.
+
+### 161. Le croisement n'avait pas de sommet, et la main ne se montrait pas
+
+« Là j'ai tracé une perpendiculaire, on n'a pas l'angle droit… et c'est ça mon
+souci : si je veux un angle droit, je dois dessiner un angle. » Puis, pour la
+suite : « en codage auto et appui long — et quand on passe sur une lettre, on a
+le curseur main qui permet de bouger le label. »
+
+**La capture montrait deux droites à 90° et aucun carré.** L'entrée 157 avait
+posé « Marquer tous les angles droits » derrière la baguette ; elle balayait les
+paires de segments qui PARTAGENT UN SOMMET. Or la droite de la capture était
+tracée à l'équerre : le logiciel n'y voit aucune relation de perpendicularité —
+une perpendiculaire *construite* peint son carré toute seule, celle-ci n'a
+personne pour le faire — et les deux traits ne se touchent nulle part. Mesuré
+avant de toucher à quoi que ce soit : deux droites à 90°, la commande posait
+**zéro** angle, pendant que le calcul d'intersection, lui, rendait bien
+`[{x: 420, y: 360}]`. La machinerie était là. Le sommet manquait.
+
+**Trois points tiennent un angle**, et il n'y en avait aucun au croisement. Les
+bras se prennent sur les traits eux-mêmes ; le sommet est un point
+d'intersection **posé mais invisible**. Pourquoi pas des coordonnées nues : un
+angle s'enregistre par les IDENTIFIANTS de ses points, donc un carré posé sur
+des nombres disparaîtrait au rechargement et ne suivrait pas les droites qu'on
+déplace. Un carré qui ment est pire qu'un carré absent. Le point d'intersection,
+lui, se recalcule tout seul — à une réserve près : il se rallumait en se
+recalculant, et une croix noire serait apparue au croisement. Le sommet caché
+reste donc caché.
+
+**Ma première vérification du suivi était un coup d'épée dans l'eau** : j'avais
+déplacé les deux points de la droite de (−60, −30), c'est-à-dire LE LONG
+d'elle-même. La droite n'avait pas bougé d'un pixel et je mesurais un mouvement
+qui n'existait pas. Déplacée perpendiculairement (+30, −60), le croisement passe
+de (380, 320) à (410, 260) et le sommet y est, à 0,00 px, toujours invisible.
+
+**Les deux moitiés.** Un balayage qui marquerait tous les croisements
+fabriquerait des figures fausses : un croisement à 88° reste nu, et c'est
+`Angle.getAngleValue()` qui tranche — jamais une trigonométrie réécrite à côté,
+pour que le carré apparaisse exactement là où le logiciel le dessinerait. Et
+« Tout décoder » emporte le carré **avec** son sommet caché : un point invisible
+orphelin ne se voit pas, ne se supprime pas à la main, et s'enregistre quand
+même.
+
+**Un garde qui ne rougissait pas a trouvé un second trou.** Je sautais les
+traits qui se touchent par un bout, au motif que le balayage des sommets s'en
+occupait déjà ; le sabotage de ce garde est resté vert. Un sabotage qui ne
+rougit pas accuse la sonde, jamais le code : en mesurant, `addEntity` refusait
+déjà le doublon — ma sonde mesurait la déduplication, pas le garde. Et en
+mesurant plus loin, le trou : le balayage des sommets ne regarde que les
+**segments**, si bien qu'un segment et une **droite** qui se touchent par un
+bout à 90° n'étaient marqués par personne. Le coin ne se saute donc plus ; son
+vrai point sert de sommet, et rien de caché n'est posé.
+
+**Pour la main, la mesure a reformulé la demande.** Avant de toucher au code :
+sous la flèche, la droite, le segment et le point, un glissement sur la lettre
+la déplaçait DÉJÀ — `labelAngle` −1,571 → −0,785, aucun objet créé. Seul le
+curseur restait la croix du tracé. Il n'y avait rien à construire : une capacité
+que rien n'annonce n'existe pas pour qui l'ignore. La main se montre maintenant
+partout où le nom se prend, et nulle part ailleurs — sous le stylo, le croquis
+et le croquis magique elle ne paraît pas, parce que là l'encre gagne et le nom
+ne bouge pas. Une main partout aurait menti.
+
+**Sept rouges accusaient ma sonde et non le code.** L'application demande à 500
+ms si une sauvegarde automatique l'attend ; mes sections, elles, posaient la
+figure et la sauvegardaient en 80 ms. La question s'ouvrait donc en plein milieu
+de la sonde et son voile avalait tous les clics suivants : pas de glissement,
+pas d'encre, pas de main. Une personne ne pose pas une figure en un demi-seconde.
+La sonde laisse maintenant la question passer sur une mémoire vide.
+
+**Sabotages mesurés** : les croisements débranchés, 11 rouges ; le filtre des
+90° ôté, 1 ; le sommet rendu visible, 2 ; les traits qui se touchent sautés de
+nouveau, 2 ; un sosie caché au lieu du vrai point partagé, 1 ; « Tout décoder »
+qui oublie les sommets cachés, 1 ; la main coupée, **3 et non 4** — sous la
+flèche elle existait déjà, c'est ailleurs qu'elle manquait ; la main jusque sous
+le stylo, 1 ; le sommet qui se rallume en se recalculant, 1.
+
+**Leçon** : « je ne reproduis pas » n'est pas une conclusion. Les sept rouges de
+la section 6 n'ont rien dit du code et tout dit de ma hâte ; c'est en demandant
+au navigateur QUEL ÉLÉMENT se trouvait sous le curseur que la modale est
+apparue. Et l'autre leçon est la même qu'hier, dans l'autre sens : un sabotage
+vert ne console pas, il accuse — et celui-là, en m'accusant, a montré un coin
+que personne ne marquait.
