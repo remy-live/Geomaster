@@ -24,9 +24,17 @@
  *    d'addEntity, et on la mesure d'ici parce que c'est d'ici qu'on la sollicite
  *    en masse.
  *
- * 4. CE QUI EST DÉJÀ CODÉ NE S'ÉCRIT PAS EN CHIFFRES. Un segment qui porte une
- *    marque d'égalité parle déjà de sa longueur ; le nombre par-dessus ferait
- *    dire deux fois la même chose à la figure, de deux façons.
+ * 4. UNE LONGUEUR PAR GROUPE DE CODAGE, ET NON AUCUNE. Cette sonde a d'abord
+ *    exigé le contraire — « ce qui est codé ne s'écrit pas en chiffres » — et
+ *    c'était faux d'une figure entière : « Quand je mets "écris toutes les
+ *    longueurs", il ne m'en écrit même pas une de celle qui est codée. » Mesuré
+ *    sur un carré dont les quatre côtés portent le même trait : ZÉRO longueur
+ *    écrite, et « Tout est déjà codé » pour toute réponse — la figure repartait
+ *    sans une seule mesure. Une marque dit « ces côtés sont égaux » ; elle ne
+ *    dit pas COMBIEN. Mais l'écrire quatre fois serait l'autre faute, celle que
+ *    la règle d'origine évitait : sur une feuille on l'écrit UNE fois et le
+ *    codage la porte aux autres. On mesure donc les deux moitiés — un
+ *    représentant par groupe, et rien de plus.
  *
  * 5. « TOUT DÉCODER » REND LA FIGURE NUE SANS TOUCHER AU TRAVAIL D'AUTRUI. Il
  *    retire les marques, les longueurs écrites et les angles droits QU'IL A
@@ -192,7 +200,7 @@ const ck = (nom, ok, detail) => {
        m4.angles + ' angle(s) dans la figure');
 
     // ==================================================================
-    console.log('\n=== 5. écrire toutes les longueurs, sauf ce qui est codé ===');
+    console.log('\n=== 5. écrire toutes les longueurs : une par groupe de codage ===');
     await planter();
     const code = await page.evaluate(() => {
         const a = window.app;
@@ -208,16 +216,60 @@ const ck = (nom, ok, detail) => {
     ck('la rangée « Écrire toutes les longueurs » se clique', clic5,
        clic5 ? 'cliquée' : 'RANGÉE ABSENTE');
     const m5 = await etat();
-    ck('les longueurs sont écrites sur les segments nus, pas sur le codé',
-       m5.longueurs === 3,
+    ck('les quatre longueurs sont écrites, le codé compris',
+       m5.longueurs === 4,
        m5.longueurs + ' longueur(s) écrite(s) sur 4 segments, dont 1 déjà codé');
     const codeIntact = await page.evaluate(() => {
         const s = window.app.entities.filter(e => e instanceof Segment)[0];
         return s ? { marque: s.coding, chiffre: !!s.showLength } : null;
     });
-    ck('  et le segment codé garde sa marque sans recevoir de chiffre',
-       !!codeIntact && codeIntact.marque === 'mark-1' && codeIntact.chiffre === false,
+    ck('  et le segment codé garde sa marque EN PLUS de son chiffre',
+       !!codeIntact && codeIntact.marque === 'mark-1' && codeIntact.chiffre === true,
        codeIntact ? codeIntact.marque + ', chiffre ' + (codeIntact.chiffre ? 'écrit' : 'absent') : 'SEGMENT ABSENT');
+
+    /* LA FIGURE DE LA PLAINTE : un carré dont les quatre côtés portent LE MÊME
+       trait. Avant, elle repartait nue. Et l'autre moitié compte autant : une
+       seule longueur, pas quatre — c'est le codage qui la porte aux autres. */
+    const carre = (avecChiffre) => page.evaluate((avec) => {
+        const a = window.app;
+        a.entities = []; a.historyPast = []; a.selectedObject = null;
+        const P = (x, y, n) => { const p = new Point(x, y, n); a.addEntity(p); return p; };
+        const A = P(350, 500, 'A'), B = P(350, 250, 'B'), C = P(600, 250, 'C'), D = P(600, 500, 'D');
+        const cotes = [new Segment(A, B), new Segment(B, C), new Segment(C, D), new Segment(D, A)];
+        cotes.forEach((s, i) => { s.coding = 'mark-1'; if (avec && i === 2) s.showLength = true; a.addEntity(s); });
+        a.render();
+        return cotes.length;
+    }, avecChiffre);
+
+    await carre(false);
+    await appuiLong(700);
+    await cliquerRangee('optToutesLongueurs');
+    const q1 = await etat();
+    ck('le carré aux quatre côtés codés reçoit UNE longueur', q1.longueurs === 1,
+       q1.longueurs + ' longueur(s) sur 4 côtés égaux');
+    ck('  et ses quatre marques restent', q1.marques === 4, q1.marques + ' marque(s)');
+    await appuiLong(700);
+    await cliquerRangee('optToutesLongueurs');
+    const q2 = await etat();
+    ck('  rappuyer n\'en ajoute pas une seconde', q2.longueurs === 1, q2.longueurs + ' longueur(s)');
+
+    await carre(true);
+    await appuiLong(700);
+    await cliquerRangee('optToutesLongueurs');
+    const q3 = await etat();
+    ck('un groupe qui dit DÉJÀ sa longueur n\'en reçoit pas une autre',
+       q3.longueurs === 1, q3.longueurs + ' longueur(s)');
+
+    /* ON REPOSE LA FIGURE QUE LA SECTION 6 ATTEND : elle décode ce que cette
+       section-ci a écrit, et compte ses points pour poser l'angle de la main. */
+    await planter();
+    await page.evaluate(() => {
+        const s = window.app.entities.filter(e => e instanceof Segment);
+        if (s.length) s[0].coding = 'mark-1';
+        window.app.render();
+    });
+    await appuiLong(700);
+    await cliquerRangee('optToutesLongueurs');
 
     // ==================================================================
     console.log('\n=== 6. tout décoder rend la figure nue, et rien de plus ===');
@@ -242,7 +294,7 @@ const ck = (nom, ok, detail) => {
     await cliquerRangee('optAnglesDroits');
     const plein = await etat();
     ck('la figure est bien chargée avant de décoder',
-       plein.longueurs === 3 && plein.marques >= 1 && plein.poses >= 1 && plein.mains >= 1,
+       plein.longueurs === 4 && plein.marques >= 1 && plein.poses >= 1 && plein.mains >= 1,
        `${plein.longueurs} longueur(s), ${plein.marques} marque(s), ${plein.poses} angle(s) posé(s) ici, ${plein.mains} à la main`);
     await appuiLong(700);
     const clic6 = await cliquerRangee('optToutDecoder');

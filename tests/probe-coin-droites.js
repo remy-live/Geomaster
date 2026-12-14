@@ -49,7 +49,7 @@ const ck = (nom, ok, detail) => {
 
 (async () => {
     const nav = await chromium.launch();
-    const page = await nav.newPage({ viewport: { width: 1280, height: 820 } });
+    const page = await nav.newPage({ viewport: { width: 1400, height: 950 } });
     const erreurs = [];
     page.on('pageerror', (e) => erreurs.push(String(e).slice(0, 100)));
     await page.goto(PAGE);
@@ -235,6 +235,168 @@ const ck = (nom, ok, detail) => {
                 'labelAngle ' + d.ang + ' → ' + apres2.ang + ', objets ' + d.n + ' → ' + apres2.n);
         }
     }
+
+    console.log('\n7. LE GESTE DE LA CAPTURE, et le bouton qui porte le nom');
+    /* « Si je trace une perpendiculaire avec l'équerre, je n'ai toujours pas le
+       tracé automatique de l'angle droit. » Le bouton s'appelle « Codage Auto »
+       et son clic ne codait que les ÉGALITÉS : mesuré sur ce geste-ci, il
+       répondait « Rien de nouveau à coder » devant un 90,0000° pile. L'option
+       sous l'appui long savait le faire ; le bouton, non. On ne simule donc
+       rien : on trace à la main, on colle l'équerre, on longe son bord, et on
+       CLIQUE le bouton. */
+    const equerre = await page.evaluate(() => {
+        const a = window.app;
+        a.entities = []; a.historyPast = [];
+        a.view = { zoom: 1, x: 0, y: 0 };
+        ['ruler', 'setsquare', 'protractor', 'compass'].forEach((t) => {
+            if (a.activeWidgets[t]) a.toggleWidget(t);
+        });
+        a.currentTool = 'line';
+        const r = a.canvas.getBoundingClientRect();
+        return { left: r.left, top: r.top };
+    });
+    const surCanevas = (x, y) => ({ x: equerre.left + x, y: equerre.top + y });
+    let g = surCanevas(300, 620);
+    await page.mouse.move(g.x, g.y); await page.mouse.down();
+    g = surCanevas(800, 480);
+    await page.mouse.move(g.x, g.y, { steps: 10 }); await page.mouse.up();
+    await page.waitForTimeout(150);
+    const pose = await page.evaluate(() => {
+        const a = window.app;
+        if (!a.activeWidgets.setsquare) a.toggleWidget('setsquare');
+        const w = a.setSquareWidget;
+        const t = a.entities.find((e) => e instanceof Line || e instanceof Segment);
+        if (!t) return null;
+        const co = MathUtils.getLineCoords(t);
+        /* l'équerre collée sur le trait, comme le fait son bouton d'aimantation */
+        w.angle = Math.atan2(co.p2.y - co.p1.y, co.p2.x - co.p1.x);
+        w.width = 400; w.height = 250;
+        w.x = (co.p1.x + co.p2.x) / 2; w.y = (co.p1.y + co.p2.y) / 2;
+        return { A: w.toGlobal(-3, 40), B: w.toGlobal(-3, 200) };
+    });
+    ck('le trait de départ est tracé et l\'équerre posée dessus', !!pose,
+        pose ? 'posée' : 'PAS DE TRAIT');
+    if (pose) {
+        g = surCanevas(pose.A.x, pose.A.y);
+        await page.mouse.move(g.x, g.y); await page.mouse.down();
+        g = surCanevas(pose.B.x, pose.B.y);
+        await page.mouse.move(g.x, g.y, { steps: 12 }); await page.mouse.up();
+        await page.waitForTimeout(200);
+        const ecart = await page.evaluate(() => {
+            const a = window.app;
+            const t = a.entities.filter((e) => e instanceof Line || e instanceof Segment);
+            if (t.length < 2) return null;
+            const d = (x) => { const c = MathUtils.getLineCoords(x);
+                return Math.atan2(c.p2.y - c.p1.y, c.p2.x - c.p1.x) * 180 / Math.PI; };
+            return { n: t.length, angle: +(Math.abs(d(t[1]) - d(t[0])) % 180).toFixed(4),
+                avant: a.entities.filter((e) => e instanceof Angle).length };
+        });
+        ck('  le bord longé donne 90,0000° pile', !!ecart && ecart.angle === 90,
+            ecart ? ecart.angle + '° sur ' + ecart.n + ' traits' : 'MOINS DE DEUX TRAITS');
+        ck('  et aucun carré pour l\'instant', !!ecart && ecart.avant === 0,
+            ecart ? String(ecart.avant) : '—');
+        /* LE VRAI BOUTON, pas la méthode : un câblage oublié se verrait. On le
+           vise par ses coordonnées et l'on MESURE son absence au lieu de planter
+           dessus — page.click attend qu'il devienne visible, et attendre n'est
+           pas mesurer. */
+        const bouton = await page.evaluate(() => {
+            /* LA BAGUETTE VIT DANS LA PALETTE DE STYLE, qui peut être repliée :
+               mesuré, son bouton rendait alors un rectangle de 0 px. */
+            const a = window.app;
+            const pan = document.getElementById('stylePalettePanel');
+            if (pan && getComputedStyle(pan).display === 'none' && a.toggleStylePalette) a.toggleStylePalette();
+            if (a.basculerPliagePalette) a.basculerPliagePalette(false);
+            const el = document.getElementById('btnCodageAuto');
+            if (!el) return null;
+            const r = el.getBoundingClientRect();
+            if (r.width < 4 || r.height < 4) return null;
+            return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        });
+        ck('  le bouton « Codage Auto » est là, et cliquable', !!bouton,
+            bouton ? Math.round(bouton.x) + ', ' + Math.round(bouton.y) : 'BOUTON ABSENT OU DE 0 PX');
+        if (bouton) { await page.mouse.click(bouton.x, bouton.y); await page.waitForTimeout(250); }
+        const apresClic = await page.evaluate(() => {
+            const a = window.app;
+            const ang = a.entities.filter((e) => e instanceof Angle);
+            return { droits: ang.filter((x) => Math.abs(x.getAngleValue() - 90) < 0.5).length,
+                valeurs: ang.map((x) => +x.getAngleValue().toFixed(2)) };
+        });
+        ck('  LE CLIC DE LA BAGUETTE pose le carré', apresClic.droits === 1,
+            apresClic.droits + ' carré(s), valeurs ' + JSON.stringify(apresClic.valeurs));
+    }
+
+    console.log('\n8. la couleur d\'un codage est celle de la figure');
+    /* « Pourquoi les codages sont en vert ? » Un Angle sans couleur retombait sur
+       le littéral « green » : mesuré, « Trace un rectangle ABCD » posait quatre
+       carrés verts au milieu d'une figure noire, pendant que la perpendiculaire
+       et la hauteur sortaient en noir. La couleur se fige à la NAISSANCE de
+       l'angle — la lire au dessin ferait changer de couleur un codage déjà posé
+       dès qu'on choisit une autre encre pour la suite, et c'est la moitié que
+       mesure le dernier essai. */
+    const couleurs = await page.evaluate(() => {
+        const a = window.app;
+        const lire = () => a.entities.filter((e) => e instanceof Angle)
+            .map((x) => x.couleurTrait());
+        a.entities = []; a.historyPast = [];
+        a.globalStyle.color = '#000000';
+        a.executerConsigneAvec('Trace un rectangle ABCD', true);
+        const rect = lire();
+        a.entities = []; a.historyPast = [];
+        a.globalStyle.color = '#e74c3c';
+        const P = (x, y, n) => { const p = new Point(x, y, n); a.addEntity(p); return p; };
+        const S = P(400, 400, 'S'), U = P(600, 400, 'U'), V = P(400, 150, 'V');
+        a.addEntity(new Segment(S, U)); a.addEntity(new Segment(S, V));
+        a.marquerAnglesDroits();
+        const rouge = lire();
+        /* on change d'encre APRÈS : le carré déjà posé ne doit pas suivre */
+        a.globalStyle.color = '#2980b9';
+        return { rect, rouge, apresChangement: lire() };
+    });
+    ck('le rectangle n\'a plus un seul carré vert', couleurs.rect.length === 4
+        && couleurs.rect.every((c) => c === '#000000'), couleurs.rect.join(' · '));
+    ck('un carré posé à l\'encre rouge est rouge',
+        couleurs.rouge.length === 1 && couleurs.rouge[0] === '#e74c3c', couleurs.rouge.join(' · '));
+    ck('  et il ne change pas de couleur quand on change d\'encre ensuite',
+        couleurs.apresChangement.join() === couleurs.rouge.join(),
+        couleurs.apresChangement.join(' · '));
+
+    console.log('\n9. les deux gardes que mes sabotages n\'atteignaient pas');
+    /* DEUX SABOTAGES SONT RESTÉS VERTS, et un sabotage vert accuse la sonde.
+       Le premier : la baguette ne code les angles droits qu'au CLIC. Elle est
+       aussi appelée en sourdine après chaque consigne — là, elle poserait des
+       carrés sur toute la figure, y compris sur ce qu'on avait tracé avant, sans
+       que personne les ait demandés. Mes figures d'essai ne le montraient pas.
+       Le second : le repli de couleur. Tout angle né aujourd'hui reçoit l'encre
+       du moment, donc le repli n'est plus jamais atteint — sauf par les angles
+       qui viennent d'un FICHIER DÉJÀ ENREGISTRÉ, où la couleur est absente.
+       C'est exactement le cas des figures de l'utilisateur. */
+    const gardes = await page.evaluate(() => {
+        const a = window.app;
+        a.entities = []; a.historyPast = [];
+        const P = (x, y, n) => { const p = new Point(x, y, n); a.addEntity(p); return p; };
+        const S = P(300, 600, 'S'), U = P(550, 600, 'U'), V = P(300, 350, 'V');
+        a.addEntity(new Segment(S, U));
+        a.addEntity(new Segment(S, V));
+        const avant = a.entities.filter((e) => e instanceof Angle).length;
+        a.executerConsigneAvec('Place le point Z', true);
+        const apres = a.entities.filter((e) => e instanceof Angle).length;
+
+        a.entities = []; a.historyPast = [];
+        const A = P(200, 200, 'A'), B = P(400, 200, 'B'), C = P(400, 400, 'C');
+        const ang = new Angle(A, B, C);
+        ang.color = null;                       // comme un angle venu d'un ancien fichier
+        a.addEntity(ang);
+        a.entities = a.deserialize(a.serialize());
+        const relu = a.entities.filter((e) => e instanceof Angle)
+            .map((x) => ({ color: x.color, peinte: x.couleurTrait() }));
+        return { avant, apres, relu };
+    });
+    ck('une consigne ne code pas la figure derrière vous',
+        gardes.avant === 0 && gardes.apres === 0,
+        gardes.avant + ' → ' + gardes.apres + ' angle(s) après « Place le point Z »');
+    ck('un angle venu d\'un fichier déjà enregistré n\'est plus vert',
+        gardes.relu.length === 1 && gardes.relu[0].peinte === 'black',
+        gardes.relu.map((x) => x.color + ' → ' + x.peinte).join(' · ') || 'AUCUN ANGLE RELU');
 
     ck('aucune erreur de page', erreurs.length === 0, erreurs.slice(0, 2).join(' | ') || 'rien');
     await nav.close();

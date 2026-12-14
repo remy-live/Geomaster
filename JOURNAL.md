@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent soixante et une entrées à ce jour, et presque autant de
+Cent soixante-deux entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -7426,3 +7426,75 @@ au navigateur QUEL ÉLÉMENT se trouvait sous le curseur que la modale est
 apparue. Et l'autre leçon est la même qu'hier, dans l'autre sens : un sabotage
 vert ne console pas, il accuse — et celui-là, en m'accusant, a montré un coin
 que personne ne marquait.
+
+### 162. Le bouton s'appelait « Codage Auto » et ne codait pas les angles droits
+
+« Mais du coup, si je trace une perpendiculaire avec l'équerre, je n'ai toujours
+pas le tracé automatique de l'angle droit. Pourquoi les codages sont en vert ? »
+Puis, sur une capture d'un carré codé : « Quand je mets "écris toutes les
+longueurs", il ne m'en écrit même pas une de celle qui est codée — pour info, il
+y a plusieurs pages. »
+
+**TROIS PLAINTES, TROIS MESURES, ET AUCUNE N'ÉTAIT CELLE QUE JE CROYAIS.**
+
+**La première.** L'entrée 161 avait donné aux croisements leur sommet, et la
+commande « Marquer tous les angles droits » savait les coder. Mais cette
+commande vit derrière l'APPUI LONG. Le clic simple, lui — celui du bouton qui
+s'appelle *Codage Auto* — ne codait que les ÉGALITÉS. Mesuré sur le geste
+exact : une droite tracée à la main, l'équerre collée dessus, son bord libre
+longé, **90,0000° pile** — et le bouton répondait « Rien de nouveau à coder ».
+Le code disait pourquoi, en toutes lettres : « on ne code pas les 90°, les
+angles droits se voient déjà ». C'est vrai d'un angle qui EXISTE ; c'est faux de
+tous les autres, et c'est précisément le trou que l'entrée 161 venait de
+combler. Le clic pose donc maintenant les angles droits avant de coder les
+égalités. **Au clic seulement** : la même routine est appelée en sourdine après
+chaque consigne, et là elle poserait des carrés sur toute la figure, y compris
+sur ce qu'on avait tracé avant, sans que personne les ait demandés.
+
+**La deuxième.** Un `Angle` sans couleur retombait sur le littéral « green ».
+Mesuré : « Trace un rectangle ABCD » posait **quatre carrés verts** au milieu
+d'une figure noire, pendant que la perpendiculaire, la hauteur et la médiatrice
+sortaient en noir — et qu'un carré posé à la main, lui, prenait déjà la couleur
+de l'encre. Trois comportements pour une seule marque. La couleur se fige
+désormais à la NAISSANCE de l'angle, en un seul endroit : la lire au moment du
+dessin ferait changer de couleur un codage déjà posé dès qu'on choisit une autre
+encre pour la suite. Le repli, lui, n'est plus vert mais noir — il n'est plus
+atteint que par les angles venus d'un fichier déjà enregistré, et c'est
+exactement les figures qu'on a sur son disque.
+
+**La troisième était ma propre règle, et elle était fausse d'une figure
+entière.** « Écrire toutes les longueurs » sautait tout segment portant un
+codage — c'était écrit dans le libellé, et la sonde l'exigeait. Mesuré sur la
+capture : un carré dont les quatre côtés portent le même trait repartait avec
+**zéro** longueur et « Tout est déjà codé » pour toute réponse. Une marque dit
+« ces côtés sont égaux » ; elle ne dit pas COMBIEN. La figure ne portait donc
+aucune mesure. Mais l'écrire quatre fois serait l'autre faute, celle que ma
+règle évitait : sur une feuille on l'écrit UNE fois et le codage la porte aux
+autres. C'est donc un représentant par groupe de codage — le carré reçoit une
+longueur, ses quatre marques restent, rappuyer n'en ajoute pas une seconde, et
+un groupe qui dit déjà sa longueur n'en reçoit pas d'autre.
+
+**Les pages n'y étaient pour rien**, et c'était la peine de le mesurer plutôt
+que de le dire : sur un document de trois pages, la commande ne voit que les
+objets de la page courante — neuf, exactement ceux de la figure affichée.
+
+**Deux sabotages sont restés verts, et c'est eux qui ont écrit la dernière
+section.** Le garde « au clic seulement » et le repli de couleur ne rougissaient
+pas : mes figures d'essai ne les atteignaient ni l'un ni l'autre. Le premier
+demandait une figure tracée AVANT la consigne ; le second, un angle relu d'un
+fichier enregistré. Un sabotage qui ne rougit pas accuse la sonde, jamais le
+code — et ces deux-là, en m'accusant, ont nommé les deux cas qui comptent le
+plus pour quelqu'un qui se sert vraiment du logiciel.
+
+**Sabotages mesurés** : la baguette qui ne pose plus les angles droits, 1 rouge ;
+la baguette qui les pose aussi après une consigne, 1 ; le repli revenu au vert,
+1 ; l'angle qui ne prend plus l'encre à sa naissance, 2 ; la couleur lue au
+dessin et non à la naissance, 1 ; aucune longueur sur les groupes codés, 5 ;
+toutes les longueurs d'un groupe écrites, 3.
+
+**Leçon** : le nom d'un bouton est une promesse. Celui-ci disait « Codage Auto »
+et laissait un angle droit nu ; le libellé d'une option disait « sauf celles qui
+portent déjà un codage » et décrivait fidèlement une règle fausse. Un libellé
+juste ne garantit pas un comportement juste — mais un comportement qui dément
+son libellé se voit tout de suite, pour peu qu'on aille regarder à l'écran
+plutôt que dans le code.

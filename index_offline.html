@@ -13117,7 +13117,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             <span>Marquer tous les angles droits<i>les coins à 90&#176; pile, de 89,9 à 90,1</i></span></button>
         <button class="croquis-opt" id="optToutesLongueurs" onclick="app.ecrireToutesLongueurs()">
             <svg viewBox="0 0 24 24"><path d="M3 9h18v6H3z" /><path d="M7 9v3M11 9v3M15 9v3M19 9v3" /></svg>
-            <span>Écrire toutes les longueurs<i>sauf celles qui portent déjà un codage</i></span></button>
+            <span>Écrire toutes les longueurs<i>une par groupe de codage, et tous les traits nus</i></span></button>
         <div class="magic-divider"></div>
         <button class="croquis-opt" id="optToutDecoder" onclick="app.toutDecoder()">
             <svg viewBox="0 0 24 24"><path d="M4 12h16" /><path d="M9 9v6M15 9v6" opacity="0.35" /><path d="M5 5l14 14" /></svg>
@@ -17085,6 +17085,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         class Angle extends GeometryObject {
             constructor(p1, p2, p3, id = null) {
                 super(p1, p2, id);
+                /* UN CODAGE FAIT PARTIE DU DESSIN : il naît de la couleur du
+                   trait, comme un carré posé à la main le faisait déjà. Sans
+                   cela, un angle créé sans couleur retombait sur le littéral
+                   « green » : mesuré, « Trace un rectangle ABCD » posait QUATRE
+                   carrés verts au milieu d'une figure noire, pendant que la
+                   perpendiculaire et la hauteur, elles, sortaient en noir. La
+                   couleur se fige ICI, à la naissance — la lire au dessin ferait
+                   changer de couleur un codage déjà posé dès qu'on choisit une
+                   autre encre pour la suite. */
+                if (!this.color) {
+                    try { this.color = (window.app && window.app.globalStyle
+                        && window.app.globalStyle.color) || null; } catch (e) { void e; }
+                }
                 this.p3 = p3;
                 this.showValue = true;
                 this.isFilled = false;
@@ -17151,7 +17164,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                même équerre d'angle droit était verte à l'écran et noire à
                l'impression. Deux fonds de repli pour une seule marque finissent
                toujours par diverger — ils avaient déjà divergé. */
-            couleurTrait() { return this.color || 'green'; }
+            couleurTrait() { return this.color || 'black'; }
             draw(ctx, { isHovered, isToDelete }) {
                 if (!this.p1 || !this.p2 || !this.p3) return;
                 const val = this.getAngleValue();
@@ -28446,6 +28459,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const discret = Array.isArray(portee);
                 let hasChanges = false;
 
+                /* LE BOUTON S'APPELLE « CODAGE AUTO » : il pose donc les angles
+                   droits. Il ne codait que les ÉGALITÉS, au motif écrit plus bas
+                   que « les angles droits se voient déjà » — vrai d'un angle qui
+                   EXISTE, faux de tous les autres. Mesuré sur le geste de la
+                   capture : une droite tracée à la main, l'équerre collée dessus,
+                   le bord longé — 90,0000° pile, et le clic répondait « Rien de
+                   nouveau à coder ». L'option sous l'appui long savait le faire ;
+                   le bouton, non. Seulement au CLIC : appelé en sourdine après
+                   une consigne (portee), il poserait des carrés sur chaque figure
+                   construite, sans que personne les ait demandés. */
+                if (!discret && this.marquerAnglesDroits(true) > 0) hasChanges = true;
+
                 /* --- 1. CODAGE AUTO DES LONGUEURS ÉGALES ---
                    UN MILIEU EST UN PORTEUR DE CODAGE COMME UN AUTRE. Si la moitié
                    d'un segment coupé en son milieu mesure autant qu'un autre
@@ -28684,7 +28709,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                carré apparaît exactement là où le logiciel le dessinerait.
                89,9 à 90,1 : un carré posé sur un 88° fabrique une figure fausse,
                et l'élève croit sa perpendiculaire perpendiculaire. */
-            marquerAnglesDroits() {
+            marquerAnglesDroits(silencieux = false) {
                 const segs = this.entities.filter(e => e instanceof Segment
                     && e.p1 && e.p2 && e.visible !== false);
                 /* 2 px pour « le même sommet » : deux côtés d'une figure se
@@ -28717,11 +28742,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     }
                 }
                 poses += this.marquerCroisementsDroits();
+                /* EN SOURDINE POUR LA BAGUETTE : c'est elle qui enregistre, redessine
+                   et parle, une fois, pour tout ce qu'elle a codé. */
+                if (silencieux) return poses;
                 this.fermerOptionsCodage();
                 if (poses) { this.saveState(); this.render(); }
                 this.showToast(poses
                     ? (poses === 1 ? 'Un angle droit marqué.' : poses + ' angles droits marqués.')
                     : 'Aucun angle droit à marquer.');
+                return poses;
             }
             /* ÉCRIRE TOUTES LES LONGUEURS, SAUF CE QUI EST DÉJÀ DIT. Un segment
                qui porte une marque d'égalité parle déjà de sa longueur : écrire
@@ -28732,21 +28761,45 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const segs = this.entities.filter(e => e instanceof Segment
                     && e.p1 && e.p2 && e.visible !== false);
                 let ecrites = 0, sautees = 0;
+                /* UNE LONGUEUR PAR GROUPE DE CODAGE, ET NON AUCUNE.
+                   « Quand je mets "écris toutes les longueurs", il ne m'en écrit
+                     même pas une de celle qui est codée. »
+                   Un carré dont les quatre côtés portent le même trait repartait
+                   NU, avec « Tout est déjà codé » — mesuré : 0 longueur écrite sur
+                   quatre côtés. Or une marque dit « ces côtés sont égaux », elle ne
+                   dit pas COMBIEN : la figure ne portait alors aucune mesure. Et
+                   l'écrire quatre fois serait l'autre faute, celle qu'évitait la
+                   règle d'origine — sur une feuille on écrit la longueur UNE fois,
+                   et le codage la porte aux autres. Donc un représentant par
+                   groupe, et rien si le groupe parle déjà. */
+                const groupes = new Map();
+                const libres = [];
                 segs.forEach(s => {
-                    const code = s.coding && s.coding !== 'mark-none';
-                    const parLeMilieu = (typeof this.milieuCodeDe === 'function')
-                        && !!this.milieuCodeDe(s);
-                    if (code || parLeMilieu) { sautees++; return; }
+                    const code = (s.coding && s.coding !== 'mark-none') ? 'c:' + s.coding : null;
+                    const m = (typeof this.milieuCodeDe === 'function') ? this.milieuCodeDe(s) : null;
+                    const cle = code || (m ? 'm:' + (m.codageMilieu || '?') : null);
+                    if (!cle) { libres.push(s); return; }
+                    if (!groupes.has(cle)) groupes.set(cle, []);
+                    groupes.get(cle).push(s);
+                });
+                libres.forEach(s => {
                     if (s.showLength) return;
                     this.montrerLongueur(s);
                     ecrites++;
+                });
+                groupes.forEach(g => {
+                    if (g.some(s => s.showLength)) { sautees += g.length; return; }
+                    this.montrerLongueur(g[0]);
+                    ecrites++;
+                    sautees += g.length - 1;
                 });
                 this.fermerOptionsCodage();
                 if (ecrites) { this.saveState(); this.render(); }
                 this.showToast(ecrites
                     ? ecrites + (ecrites === 1 ? ' longueur écrite' : ' longueurs écrites')
-                        + (sautees ? ', ' + sautees + ' déjà codée' + (sautees > 1 ? 's' : '') : '') + '.'
-                    : (sautees ? 'Tout est déjà codé.' : 'Aucune longueur à écrire.'));
+                        + (sautees ? ', ' + sautees + ' dite' + (sautees > 1 ? 's' : '')
+                            + ' par un codage' : '') + '.'
+                    : (sautees ? 'Tout est déjà écrit ou codé.' : 'Aucune longueur à écrire.'));
             }
             /* TOUT DÉCODER. L'aller-retour de chaque option aurait demandé à
                chacune de se souvenir de ce qu'elle avait posé ; une seule
@@ -55509,7 +55562,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-14 · 14h';
+        window.GM_VERSION = '2026-12-14 · 17h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
