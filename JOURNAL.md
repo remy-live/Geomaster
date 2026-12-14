@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent cinquante-cinq entrées à ce jour, et presque autant de
+Cent cinquante-six entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -7022,3 +7022,65 @@ exactement** — le trait longe l'autre côté que celui qu'on demande.
 l'instrument. Les six gestes de la sonde d'origine partaient tous à 40 ou 60 px
 du bord — c'est-à-dire exactement là où le défaut n'est pas. L'endroit le plus
 naturel pour commencer un trait était le seul qui n'était pas mesuré.
+
+### 156. Trois options derrière la baguette, et le clic qu'il ne fallait pas laisser passer
+
+« Dans le codage magique, j'aimerais un peu d'options du genre (appui long ou
+petite flèche à droite) marquer tous les angles droits, écrire toutes les
+longueurs. Peut-être veux-tu qu'on en discute d'abord. »
+
+**On en a discuté, et trois réponses ont décidé du code.** Les angles droits se
+marquent de 89,9 à 90,1 — serré, parce qu'un carré posé sur un 88° fabrique une
+figure fausse et que l'élève croit alors sa perpendiculaire perpendiculaire. Les
+longueurs sautent les segments déjà codés : une marque d'égalité parle déjà de
+la longueur, et le nombre par-dessus ferait dire deux fois la même chose à la
+figure, de deux façons. Et une seule commande de retour — « Tout décoder » —
+plutôt qu'un aller-retour par option, qui aurait demandé à chacune de se
+souvenir de ce qu'elle avait posé.
+
+**L'appui long plutôt que la flèche.** Le geste existe déjà ici et veut déjà
+dire « options de ce bouton » : le croquis, le stylo, le segment, la main, le
+projecteur et la gomme l'ont tous, et leur infobulle l'annonce. Une flèche de
+plus aurait ajouté un vocabulaire pour dire ce que l'application dit déjà d'une
+autre façon — et des pixels dans une grille de cinq boutons carrés. Le panneau
+emprunte la forme des options du croquis, avec des boutons à la place des cases
+à cocher : une case promettrait un état qui se garde, alors qu'ici on appuie, ça
+code, et le panneau se ferme. Mesuré : 320 × 189 px, tenant sur un téléphone de
+380 px sans déborder.
+
+**LE PIÈGE ÉTAIT LE CLIC QUI SUIT L'APPUI LONG.** C'est le navigateur qui
+l'envoie, pas nous. Sur le croquis il ne coûte rien — il choisit l'outil qu'on
+allait choisir de toute façon. Sur la baguette, il coderait TOUTE la figure sans
+qu'on l'ait demandé. Le clic est donc avalé une fois après l'ouverture du
+panneau, et la sonde le mesure : appui long de 700 ms, puis zéro marque, zéro
+angle, zéro longueur écrite.
+
+**Ce que les angles droits comblent.** Une perpendiculaire construite peint déjà
+son carré, et le perd si l'on tire la figure hors d'équerre. Le coin obtenu à
+l'équerre, ou juste par chance, restait nu : c'est lui qu'on marque. L'angle se
+mesure par l'objet qui le dessinera, `getAngleValue()`, jamais par une
+trigonométrie réécrite dans la commande — le carré paraît donc exactement là où
+le logiciel le dessinerait. Et rappuyer ne pose pas un second carré : la garde
+d'`addEntity` le refusait déjà, on la laisse trancher et on compte ce qui est
+VRAIMENT entré dans la figure.
+
+**Deux erreurs de la sonde, et elles sont dans la sonde.** La baguette vit dans
+la palette de style ; la palette fermée, son bouton rendait un rectangle de 0 px
+et la sonde pressait le vide — six verts pour rien, jusqu'à ce qu'elle refuse de
+presser autre chose qu'un vrai bouton. Puis l'angle posé « à la main » pour
+vérifier que « Tout décoder » l'épargne était posé sur le coin DROIT : c'était le
+même angle que celui que la commande allait poser, `addEntity` fusionnait à bon
+droit, et la commande ne posait plus rien. Un vrai rouge, qui disait que la sonde
+mesurait deux choses au même endroit. L'angle de la main est allé sur l'autre
+coin.
+
+**Sabotages mesurés** : garde du clic retirée, 3 rouges — l'appui long code la
+figure en passant ; tolérance élargie à 2,5°, 2 rouges — le coin de 88° reçoit un
+carré ; longueurs écrites par-dessus les marques, 3 rouges ; « Tout décoder »
+emportant tous les angles, 1 rouge — celui de la main disparaît ; appui long
+débranché, 11 rouges.
+
+**Leçon** : un geste emprunté apporte ses habitudes avec lui. L'appui long était
+déjà écrit six fois dans l'application, et le reprendre a coûté quinze lignes —
+sauf une, celle du clic fantôme, que les six autres n'avaient jamais eu besoin
+d'écrire parce que chez elles il ne faisait rien de grave.

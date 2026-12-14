@@ -5725,6 +5725,19 @@
         .croquis-opt input { width: 18px; height: 18px; margin-top: 1px; accent-color: #0284c7; flex: 0 0 auto; }
         .croquis-opt span { display: flex; flex-direction: column; line-height: 1.25; }
         .croquis-opt i { font-style: normal; font-size: 11px; color: #94a3b8; }
+        /* Les options du codage sont des ACTIONS et non des réglages : même
+           rangée que celles du croquis — même hauteur, même survol, même
+           sous-titre gris —, mais un bouton à la place de la case à cocher.
+           Une case promettrait un état qui se garde ; ici on appuie, ça code,
+           et le panneau se ferme. */
+        button.croquis-opt {
+            width: 100%; background: none; border: 0; font: inherit; text-align: left;
+        }
+        button.croquis-opt svg {
+            width: 18px; height: 18px; margin-top: 1px; flex: 0 0 auto;
+            stroke: #0284c7; fill: none; stroke-width: 2;
+            stroke-linecap: round; stroke-linejoin: round;
+        }
         @media (pointer: coarse) {
             .croquis-opt { padding: 11px 8px; }
             .croquis-opt input { width: 22px; height: 22px; }
@@ -13062,6 +13075,26 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         <label class="croquis-opt"><input type="checkbox" id="optCroquisBord" checked
                 onchange="app.reglerCroquis('bord', this.checked)"><span>Vers le bord → demi-droite<i>les deux bords → droite</i></span></label>
     </div>
+    <!-- Options du codage automatique, ouvertes par un appui long sur la
+         baguette — le même geste que le croquis, le stylo et le segment, et son
+         infobulle le dit comme la leur. Trois ACTIONS seulement : le clic simple
+         garde son sens, coder les égalités, et rien ne change pour qui s'en sert
+         déjà. Elles vivent là et non dans le tiroir magique : c'est le bouton
+         qu'on a sous le doigt. -->
+    <div id="codageOptions"
+        style="display:none; position:fixed; z-index:10300; background:#fff; border:1px solid #e2e8f0; border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,0.18); padding:8px; min-width:248px; font-family:'Segoe UI', sans-serif; font-size:13px;">
+        <div style="font-weight:700; color:#0369a1; padding:2px 6px 6px;">Codage automatique</div>
+        <button class="croquis-opt" id="optAnglesDroits" onclick="app.marquerAnglesDroits()">
+            <svg viewBox="0 0 24 24"><path d="M4 4v16h16" /><path d="M4 15h5v5" /></svg>
+            <span>Marquer tous les angles droits<i>les coins à 90&#176; pile, de 89,9 à 90,1</i></span></button>
+        <button class="croquis-opt" id="optToutesLongueurs" onclick="app.ecrireToutesLongueurs()">
+            <svg viewBox="0 0 24 24"><path d="M3 9h18v6H3z" /><path d="M7 9v3M11 9v3M15 9v3M19 9v3" /></svg>
+            <span>Écrire toutes les longueurs<i>sauf celles qui portent déjà un codage</i></span></button>
+        <div class="magic-divider"></div>
+        <button class="croquis-opt" id="optToutDecoder" onclick="app.toutDecoder()">
+            <svg viewBox="0 0 24 24"><path d="M4 12h16" /><path d="M9 9v6M15 9v6" opacity="0.35" /><path d="M5 5l14 14" /></svg>
+            <span>Tout décoder<i>marques, longueurs écrites, angles droits posés ici</i></span></button>
+    </div>
     <!-- LE VECTEUR VIT ICI, et pas derrière un geste muet. L'appui long sur un
          bouton d'outil veut déjà dire « options de cet outil » — le croquis et le
          stylo le disent dans leur infobulle. Lui faire dire « un autre outil »
@@ -13559,7 +13592,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         <path d="M15 3v18" />
                     </svg>
                 </button>
-                <button class="btn" onclick="app.autoCodeAll()" data-tooltip="Codage Auto"><svg viewBox="0 0 24 24" fill="none"
+                <button class="btn" id="btnCodageAuto" onclick="app.codageAutoClic()"
+                    data-tooltip="Codage Auto &#8212; appui long : options"><svg viewBox="0 0 24 24" fill="none"
                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="m17 6 1 3 3 0.5-2.5 2 1 3L17 13l-2.5 1.5 1-3L13 9.5l3-0.5z" />
                         <path d="M15 12 4 22" />
@@ -19440,6 +19474,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     ['#scenarioPanel', 'Scénario'],
                     ['#instructionBox', 'Consignes'],
                     ['#croquisOptions', 'Options du croquis'],
+                    ['#codageOptions', 'Options du codage'],
                     ['#styloOptions', 'Options du stylo'],
                     ['#textFormatToolbar', 'Barre du texte'],
                     ['#virtualKeyboard', 'Clavier mathématique'],
@@ -28371,6 +28406,136 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     this.showToast("Rien de nouveau à coder.");
                 }
             }
+            /* LES TROIS OPTIONS DE LA BAGUETTE.
+               « Dans le codage magique, j'aimerais un peu d'options du genre
+               marquer tous les angles droits, écrire toutes les longueurs. »
+               Le clic simple garde ce qu'il fait depuis toujours — coder les
+               ÉGALITÉS — et les trois autres vivent derrière l'appui long, qui
+               veut déjà dire « options de ce bouton » sur le croquis, le stylo
+               et le segment. */
+            codageAutoClic() {
+                /* L'APPUI LONG NE DOIT PAS CODER LA FIGURE EN PASSANT. Le clic
+                   part quand même après l'appui long — c'est le navigateur qui
+                   l'envoie, pas nous. Sur le croquis cela ne coûte rien (on
+                   choisit l'outil qu'on allait choisir) ; ici cela coderait
+                   toute la figure sans qu'on l'ait demandé. */
+                if (this._codageAppuiLong) { this._codageAppuiLong = false; return; }
+                this.autoCodeAll();
+            }
+            /* MARQUER TOUS LES ANGLES DROITS. Une perpendiculaire CONSTRUITE
+               peint déjà son carré ; un coin droit obtenu à l'équerre, ou juste
+               par chance, reste nu — c'est ce trou-là qu'on comble. On balaie
+               les paires de segments qui partagent un sommet, et l'angle se
+               MESURE par l'objet qui le dessinera, jamais par une trigonométrie
+               réécrite ici : c'est Angle.getAngleValue() qui tranche, donc le
+               carré apparaît exactement là où le logiciel le dessinerait.
+               89,9 à 90,1 : un carré posé sur un 88° fabrique une figure fausse,
+               et l'élève croit sa perpendiculaire perpendiculaire. */
+            marquerAnglesDroits() {
+                const segs = this.entities.filter(e => e instanceof Segment
+                    && e.p1 && e.p2 && e.visible !== false);
+                /* 2 px pour « le même sommet » : deux côtés d'une figure se
+                   touchent au point exact ou à l'accrochage près. */
+                const SOMMET = 2;
+                let poses = 0;
+                for (let i = 0; i < segs.length; i++) {
+                    for (let j = i + 1; j < segs.length; j++) {
+                        const A = segs[i], B = segs[j];
+                        for (const [s, a] of [[A.p1, A.p2], [A.p2, A.p1]]) {
+                            for (const [t, b] of [[B.p1, B.p2], [B.p2, B.p1]]) {
+                                if (!s || !t || !a || !b) continue;
+                                if (Math.hypot(s.x - t.x, s.y - t.y) > SOMMET) continue;
+                                const marque = new Angle(a, s, b);
+                                if (Math.abs(marque.getAngleValue() - 90) > 0.1) continue;
+                                marque.isRightAngle = true;
+                                /* Signé, pour que « Tout décoder » sache retirer
+                                   CE QU'IL A POSÉ et pas les angles de la
+                                   maîtresse. */
+                                marque.gmCodageAuto = true;
+                                /* addEntity refuse déjà un second angle au même
+                                   coin le long des mêmes côtés : on le laisse
+                                   trancher, et on compte ce qui est VRAIMENT
+                                   entré dans la figure. */
+                                const avant = this.entities.length;
+                                this.addEntity(marque);
+                                if (this.entities.length > avant) poses++;
+                            }
+                        }
+                    }
+                }
+                this.fermerOptionsCodage();
+                if (poses) { this.saveState(); this.render(); }
+                this.showToast(poses
+                    ? (poses === 1 ? 'Un angle droit marqué.' : poses + ' angles droits marqués.')
+                    : 'Aucun angle droit à marquer.');
+            }
+            /* ÉCRIRE TOUTES LES LONGUEURS, SAUF CE QUI EST DÉJÀ DIT. Un segment
+               qui porte une marque d'égalité parle déjà de sa longueur : écrire
+               le nombre par-dessus ferait dire deux fois la même chose à la
+               figure, de deux façons. Un milieu codé parle pour les deux
+               moitiés du trait qu'il coupe, et compte donc comme une marque. */
+            ecrireToutesLongueurs() {
+                const segs = this.entities.filter(e => e instanceof Segment
+                    && e.p1 && e.p2 && e.visible !== false);
+                let ecrites = 0, sautees = 0;
+                segs.forEach(s => {
+                    const code = s.coding && s.coding !== 'mark-none';
+                    const parLeMilieu = (typeof this.milieuCodeDe === 'function')
+                        && !!this.milieuCodeDe(s);
+                    if (code || parLeMilieu) { sautees++; return; }
+                    if (s.showLength) return;
+                    this.montrerLongueur(s);
+                    ecrites++;
+                });
+                this.fermerOptionsCodage();
+                if (ecrites) { this.saveState(); this.render(); }
+                this.showToast(ecrites
+                    ? ecrites + (ecrites === 1 ? ' longueur écrite' : ' longueurs écrites')
+                        + (sautees ? ', ' + sautees + ' déjà codée' + (sautees > 1 ? 's' : '') : '') + '.'
+                    : (sautees ? 'Tout est déjà codé.' : 'Aucune longueur à écrire.'));
+            }
+            /* TOUT DÉCODER. L'aller-retour de chaque option aurait demandé à
+               chacune de se souvenir de ce qu'elle avait posé ; une seule
+               commande qui rend la figure nue suffit, et elle se défait aussi
+               d'un Ctrl-Z. Elle retire les marques, les longueurs écrites et les
+               angles droits POSÉS PAR CETTE COMMANDE — jamais un angle construit
+               ou placé à la main : on ne défait pas le travail de quelqu'un
+               d'autre. */
+            toutDecoder() {
+                let touche = 0;
+                this.entities.forEach(e => {
+                    if (e instanceof Segment) {
+                        if (e.coding && e.coding !== 'mark-none') { e.coding = 'mark-none'; touche++; }
+                        if (e.showLength) { e.showLength = false; touche++; }
+                    } else if (e instanceof Angle) {
+                        if (e.coding && e.coding !== 'mark-none') { e.coding = 'mark-none'; touche++; }
+                    } else if (e instanceof Point && e.codageMilieu
+                               && e.codageMilieu !== 'mark-none') {
+                        e.codageMilieu = 'mark-none'; touche++;
+                    }
+                });
+                const avant = this.entities.length;
+                this.entities = this.entities.filter(e => !(e instanceof Angle && e.gmCodageAuto));
+                touche += avant - this.entities.length;
+                this.fermerOptionsCodage();
+                if (touche) { this.selectedObject = null; this.saveState(); this.render(); }
+                this.showToast(touche ? 'Figure décodée.' : 'Il n\'y avait rien à décoder.');
+            }
+            ouvrirOptionsCodage(btn) {
+                const pan = document.getElementById('codageOptions');
+                if (!pan || !btn) return;
+                pan.style.display = 'block';
+                const b = btn.getBoundingClientRect(), p = pan.getBoundingClientRect();
+                let x = b.right + 8, y = b.top;
+                if (x + p.width > window.innerWidth - 6) x = Math.max(6, b.left - p.width - 8);
+                y = Math.max(6, Math.min(y, window.innerHeight - p.height - 6));
+                pan.style.left = Math.round(x) + 'px';
+                pan.style.top = Math.round(y) + 'px';
+            }
+            fermerOptionsCodage() {
+                const pan = document.getElementById('codageOptions');
+                if (pan) pan.style.display = 'none';
+            }
             autoCodeSegments() {
                 const segments = this.entities.filter(e => e instanceof Segment);
                 if (segments.length < 2) return;
@@ -29225,6 +29390,31 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         pan.style.display = 'none';
                     }, true);
                     this.majBoutonSegment();
+                }
+                const btnCo = document.getElementById('btnCodageAuto');
+                if (btnCo) {
+                    let minCo = null;
+                    const armerCo = () => {
+                        this._codageAppuiLong = false;
+                        clearTimeout(minCo);
+                        minCo = setTimeout(() => {
+                            minCo = null;
+                            this._codageAppuiLong = true;
+                            this.ouvrirOptionsCodage(btnCo);
+                        }, 500);
+                    };
+                    const desCo = () => { clearTimeout(minCo); minCo = null; };
+                    btnCo.addEventListener('pointerdown', armerCo);
+                    ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => btnCo.addEventListener(t, desCo));
+                    btnCo.addEventListener('contextmenu', (e) => {
+                        e.preventDefault(); desCo(); this.ouvrirOptionsCodage(btnCo);
+                    });
+                    document.addEventListener('pointerdown', (e) => {
+                        const pan = document.getElementById('codageOptions');
+                        if (!pan || pan.style.display === 'none') return;
+                        if (pan.contains(e.target) || btnCo.contains(e.target)) return;
+                        this.fermerOptionsCodage();
+                    }, true);
                 }
                 const btnCr = document.getElementById('btnCroquis');
                 if (btnCr) {
@@ -55002,7 +55192,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-14 · 01h';
+        window.GM_VERSION = '2026-12-14 · 02h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
