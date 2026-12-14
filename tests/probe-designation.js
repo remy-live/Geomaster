@@ -583,6 +583,7 @@ for (const [, entrees] of GROUPES)
                 nommePluriel: await essai(socle.concat(["Nommer A et B les points d'intersection des cercles C1 et C2."])),
                 unSeul: await essai(socle.concat(["Nommer A le point d'intersection de C1 et C2."])),
                 inconnu: await essai(socle.concat(["Nommer A et B les points d'intersection de C7 et C8."])),
+                placeI: await essai(socle.concat(["Place le point I intersection de C1 et C2"])),
                 pv: await essai(['Tracer un segment [QA] de 5 cm.',
                                  'Tracer le segment [QA] ; placer dessus le point G tel que QG = 3 cm.'])
             };
@@ -612,16 +613,31 @@ for (const [, entrees] of GROUPES)
            poser deux points partout où il y a deux solutions. */
         ck('« Nommer A le point d\'intersection » n\'en pose qu\'UN',
             !!nom.unSeul.pt.A && !nom.unSeul.pt.B, JSON.stringify(Object.keys(nom.unSeul.pt)));
-        /* UN DÉFAUT ÉPINGLÉ, PAS UN DÉFAUT IGNORÉ. Cette phrase pose aussi un
-           point parasite nommé C — le « C » a été pris dans « C1 », où il ne
-           nomme pas un point mais un cercle. C'est la même famille de défaut
-           que le faux Q de la feuille du panda : un nom lu là où il n'y a pas
-           de nom à poser. Je l'épingle au lieu de laisser la sonde verte sur un
-           objet parasite : le jour où l'on réparera, CETTE assertion rougira,
-           et il faudra la réécrire — c'est exactement ce qu'on veut. */
-        ck('défaut épinglé : un C parasite naît du nom du cercle C1',
-            Object.keys(nom.unSeul.pt).sort().join('') === 'ACOQ',
+        /* L'ÉPINGLE A SAUTÉ, ET C'EST ELLE QUI L'A DIT. Cette phrase posait
+           aussi un point parasite nommé C — le « C » était pris dans « C1 », où
+           il ne nomme pas un point mais un cercle. Le défaut était épinglé ici,
+           avec sa promesse : « le jour où l'on réparera, CETTE assertion
+           rougira, et il faudra la réécrire ». Elle a rougi toute seule, au
+           premier lot qui suivait la réparation, en rendant ["A","O","Q"] là où
+           elle exigeait A C O Q. C'est le seul rouge qu'on espère.
+
+           MESURÉ, les deux versions côte à côte, même socle (segment [OQ] de
+           6 cm, cercle C1 de centre O et 6 cm, cercle C2 de centre Q et 7 cm) :
+
+               phrase                                      avant      après
+               Nommer A le point d'intersection de C1 et C2  A C O Q   A O Q
+               Place le point I intersection de C1 et C2     C I O Q   I O Q
+               Nomme M le point d'intersection de C1 et C2   C M O Q   M O Q
+
+           LES DEUX CHEMINS COMPTENT. « Nommer » et « Place » n'entrent pas par
+           la même porte ; une sonde qui n'en mesurerait qu'un resterait verte
+           avec la moitié du parasite en place. */
+        ck('plus aucun C parasite : le nom du cercle C1 ne pose plus de point',
+            Object.keys(nom.unSeul.pt).sort().join('') === 'AOQ',
             JSON.stringify(Object.keys(nom.unSeul.pt).sort()));
+        ck('et pas davantage par « Place le point I » — l\'autre chemin',
+            Object.keys(nom.placeI.pt).sort().join('') === 'IOQ',
+            JSON.stringify(Object.keys(nom.placeI.pt).sort()));
         ck('et des cercles qui n\'existent pas se refusent au lieu de s\'inventer',
             !nom.inconnu.pt.A && !nom.inconnu.pt.B && nom.inconnu.rep.ok === false,
             nom.inconnu.rep.message.slice(0, 70) + ' · ' + JSON.stringify(Object.keys(nom.inconnu.pt)));

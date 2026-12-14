@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent cinquante-sept entrées à ce jour, et presque autant de
+Cent cinquante-huit entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -7128,3 +7128,68 @@ signé « automatique », 2 rouges — « Tout décoder » l'emporte alors ; coi
 à trois côtés, 1 rouge.
 
 **Leçon** : un sabotage qui ne rougit pas accuse la sonde, jamais le code.
+
+### 158. Montrer n'est pas nommer
+
+Deux plaintes de la même liste, et la même cause : la feuille porte un objet, la
+phrase le désigne sans le décrire, et le lecteur ne le reconnaît pas.
+
+**« Place les points d'intersection des deux cercles » refusait** — « De quoi et
+de quoi ? » — alors que les deux cercles étaient sur la feuille et qu'il n'y en
+avait pas d'autres. Le lecteur connaissait « le cercle de centre A » et « C1» ;
+il ne connaissait pas « les deux cercles », qui ne nomme rien mais MONTRE. C'est
+la tournure du manuel, et tant qu'il n'y a que deux cercles elle est sans
+ambiguïté. À trois, on refuse toujours : deviner, ce serait poser un point que
+personne n'a voulu.
+
+**Le pluriel est une demande.** Même une fois la phrase comprise, elle ne posait
+qu'UN point et annonçait « celui du haut est pris ». Deux cercles sécants se
+coupent en deux points ; la phrase en demandait deux, la feuille en recevait un,
+et la moitié du travail passait pour le tout. Au singulier, rien ne change.
+
+**« Trace l'hexagone inscrit dans le cercle C1 » en fabriquait un SECOND**, de
+centre G et de rayon 3 cm, à côté du C1 qu'on venait de tracer. La figure portait
+deux cercles, et l'hexagone n'était inscrit dans aucun de ceux qu'on avait
+demandés. Mesuré après : un seul cercle, centre O, rayon 4 cm, et les six sommets
+à 0,00 px du cercle. On ne reconnaît que ce qui DÉSIGNE — « le cercle C1 », « le
+cercle de centre O », et « le cercle » tout court s'il n'y en a qu'un. Jamais
+« UN cercle » : l'article indéfini demande qu'on le trace, et cette phrase-là est
+au catalogue.
+
+**UN SABOTAGE QUI NE MORD PAS ACCUSE LA SONDE.** Celui qui faisait passer « un »
+pour une désignation restait vert : la phrase d'essai portait « de rayon 3 cm »,
+et une autre garde la retenait avant d'arriver à l'article. La règle était écrite
+dans le code et dans aucune mesure. Une phrase sans rayon — « inscrit dans un
+cercle », un cercle déjà sur la feuille — et le sabotage rougit.
+
+**ET LE C FANTÔME, trouvé en chemin.** « Place le point I intersection de C1 et
+C2 » posait DEUX points : I, et un C que personne n'avait demandé. Le C de « C1 »
+était lu comme un nom de point libre, et la branche « deux noms, deux points » le
+prenait pour le second. Le défaut est ANTÉRIEUR à tout ce qui précède — mesuré
+identique sur la version commitée d'avant, et c'est le C épinglé depuis des
+semaines. Une majuscule suivie d'un chiffre nomme un cercle : c'est déjà la
+convention de `cslNomDeCercle`, qui lit exactement `[A-Z][0-9]{1,2}`. Un point
+nommé A1 n'a jamais existé ici — il aurait été lu comme un cercle bien avant
+d'atteindre ce motif. Les 232 phrases du catalogue repassent sans dérive.
+
+**ET L'ÉPINGLE A SAUTÉ TOUTE SEULE.** Ce C-là était épinglé depuis des semaines
+dans `probe-designation.js`, avec sa promesse écrite à côté : « je l'épingle au lieu
+de laisser la sonde verte sur un objet parasite ; le jour où l'on réparera, CETTE
+assertion rougira, et il faudra la réécrire ». Le lot d'après a rendu un rouge, un
+seul, exactement là : elle exigeait A C O Q et mesurait ["A","O","Q"]. Une sonde
+qui annonce d'avance le rouge qu'elle rendra le jour de la réparation vaut mieux
+qu'une sonde verte qui ne dit rien. Réécrite, elle mesure maintenant la
+réparation sur LES DEUX CHEMINS — « Nommer A le point d'intersection de C1 et
+C2 » donne A O Q (c'était A C O Q) et « Place le point I intersection de C1 et
+C2 » donne I O Q (c'était C I O Q) : les deux tournures n'entrent pas par la même
+porte, et n'en mesurer qu'une laisserait la moitié du parasite en place.
+
+**Sabotages mesurés** : « les deux cercles » débranché, 2 rouges ; pluriel
+débranché, 2 rouges ; hexagone refabriquant son cercle, 3 rouges ; « un » accepté
+comme désignation, 1 rouge ; C1 relu comme un point, 3 rouges ; la majuscule
+suivie d'un chiffre rendue à nouveau nommable — l'épingle remise — 2 rouges, les
+deux chemins.
+
+**Leçon** : une plainte sur une phrase est rarement une plainte sur un mot. Les
+trois défauts d'aujourd'hui tiennent au même manque — la phrase montre, le
+lecteur attend qu'on nomme.

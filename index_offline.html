@@ -40340,8 +40340,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                L'apostrophe compte dans le refus, sans quoi le L de « L'angle ABC »
                passait pour un point : la majuscule n'était pas suivie d'une
                minuscule mais d'une apostrophe, et la règle laissait passer. */
+            /* UNE MAJUSCULE SUIVIE D'UN CHIFFRE NOMME UN CERCLE, PAS UN POINT.
+               « Place le point I intersection de C1 et C2 » posait DEUX points :
+               I, et un C fantôme que personne n'avait demandé — le C de « C1 »
+               était lu comme un nom de point libre, et la branche « deux noms,
+               deux points » le prenait pour le second. C'est la convention du
+               logiciel lui-même : cslNomDeCercle lit exactement [A-Z][0-9]{1,2}.
+               Un point nommé A1 n'a jamais existé ici : il aurait été lu comme
+               un cercle bien avant d'arriver jusqu'à ce motif. */
             cslNoms(t) {
-                const m = String(t).match(/[A-Z]'{0,2}(?!['’]?[a-zàâçéèêëîïôûùüÿ])/g) || [];
+                const m = String(t).match(/[A-Z]'{0,2}(?![0-9])(?!['’]?[a-zàâçéèêëîïôûùüÿ])/g) || [];
                 const sortie = [];
                 m.forEach(n => { if (!sortie.includes(n)) sortie.push(n); });
                 return sortie;
@@ -42984,6 +42992,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         objets.push({ t: 'droite', a, b });
                     }
                 }
+                /* « LES DEUX CERCLES », QUAND IL N'Y EN A QUE DEUX. « Place les
+                   points d'intersection des deux cercles » refusait — « De quoi
+                   et de quoi ? » — alors que les deux cercles étaient sur la
+                   feuille et qu'il n'y en avait pas d'autres. La phrase ne les
+                   NOMME pas, elle les MONTRE : c'est la tournure du manuel, et
+                   la feuille la rend sans ambiguïté tant qu'il n'y a que ces
+                   deux-là. À trois cercles, on continue de demander lesquels —
+                   deviner serait tracer un point que personne n'a voulu. */
+                if (objets.length < 2 && /\b(?:les|des|ces)\s+deux\s+cercles\b/i.test(brut)) {
+                    const tous = this.entities.filter(e => e instanceof Circle && e.p1 && e.p2);
+                    if (tous.length === 2) {
+                        const formes = tous.map(c => this.cslCroiseDeLObjet(c)).filter(Boolean);
+                        if (formes.length === 2) return formes;
+                    }
+                }
                 return objets.length >= 2 ? objets.slice(0, 2) : null;
             }
             /* Le point où deux objets se croisent. */
@@ -43076,6 +43099,22 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     && MathUtils.dist(sols[0].x, sols[0].y, sols[1].x, sols[1].y) > 2;
                 if (deux && libres.length >= 2) {
                     const [n1, n2] = libres;
+                    this.addEntity(new Point(sols[0].x, sols[0].y, n1));
+                    this.addEntity(new Point(sols[1].x, sols[1].y, n2));
+                    return fait(`${n1} et ${n2} — les deux intersections ${dire(o1)} et ${dire(o2)}`);
+                }
+                /* LE PLURIEL EST UNE DEMANDE, MÊME SANS NOMS. « Place LES POINTS
+                   d'intersection des deux cercles » n'en posait qu'un et
+                   annonçait « celui du haut est pris » : la phrase en demandait
+                   deux, la feuille en recevait un, et la moitié du travail
+                   passait pour le tout. Deux noms libres sont pris quand la
+                   phrase n'en donne pas — c'est ce que fait déjà « Place les
+                   milieux ». Au singulier, rien ne change : « Place le point I
+                   intersection de (AB) et (CD) » pose un point et le dit. */
+                const pluriel = /\b(?:les|des)\s+(?:deux\s+)?points\b/i.test(brut);
+                if (deux && pluriel) {
+                    const n1 = libres[0] || this.cslNomLibre([]);
+                    const n2 = libres[1] || this.cslNomLibre([n1]);
                     this.addEntity(new Point(sols[0].x, sols[0].y, n1));
                     this.addEntity(new Point(sols[1].x, sols[1].y, n2));
                     return fait(`${n1} et ${n2} — les deux intersections ${dire(o1)} et ${dire(o2)}`);
@@ -48351,6 +48390,39 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                               7: 'Heptagone', 8: 'Octogone' }[sommets] || 'Polygone';
                 return fait(`${nom} ${p.join('')}`);
             }
+            /* LE CERCLE DANS LEQUEL ON INSCRIT, QUAND IL EST DÉJÀ TRACÉ.
+               « Trace l'hexagone inscrit dans le cercle C1 » en fabriquait un
+               SECOND, de centre G et de rayon 3 cm, à côté du C1 qu'on venait de
+               tracer : la figure portait deux cercles, et l'hexagone n'était
+               inscrit dans aucun de ceux qu'on avait demandés.
+               ON NE RECONNAÎT QUE CE QUI DÉSIGNE : « le cercle C1 », « le cercle
+               de centre O », et « le cercle » tout court s'il n'y en a qu'un.
+               JAMAIS « UN cercle » — « un hexagone régulier inscrit dans UN
+               cercle de rayon 3 cm » demande qu'on le trace, et cette phrase-là
+               est au catalogue. */
+            cslCercleInscripteur(brut) {
+                const dans = String(brut).match(/\bdans\s+(?:le|ce)\s+cercle\b[^.,;]*/i);
+                if (!dans) return null;
+                const bout = dans[0];
+                const nomC = (bout.match(/\bcercle\s+([A-Z][0-9]{1,2})\b/) || [])[1];
+                if (nomC) {
+                    const mem = this.cslMemoire();
+                    const c = mem.cercles && mem.cercles[nomC];
+                    if (c && this.entities.includes(c) && c.p1 && c.p2) return { cercle: c, nom: nomC };
+                    return null;
+                }
+                const ctr = (bout.match(/de\s+centre\s+([A-Z]'{0,2})/) || [])[1];
+                if (ctr) {
+                    const o = this.cslPointNomme(ctr);
+                    const tous = o ? this.entities.filter(e => e instanceof Circle && e.p1 === o && e.p2) : [];
+                    return tous.length ? { cercle: tous[tous.length - 1], nom: null } : null;
+                }
+                /* « dans le cercle » sans plus : s'il n'y en a qu'un sur la
+                   feuille, c'est celui-là ; à deux, on ne devine pas. */
+                if (/de\s+rayon|de\s+diam[èe]tre/i.test(bout)) return null;
+                const tous = this.entities.filter(e => e instanceof Circle && e.p1 && e.p2);
+                return tous.length === 1 ? { cercle: tous[0], nom: null } : null;
+            }
             cslPolygoneInscrit(brut, t, quoi, sommets, noms, fait) {
                 const ray = brut.match(/rayon\s*(?:de\s*|=\s*|:\s*)?(\d+(?:[.,]\d+)?\s*(?:mm|cm|dm|m))/i);
                 const dia = brut.match(/diam[èe]tre\s*(?:de\s*|=\s*|:\s*)?(\d+(?:[.,]\d+)?\s*(?:mm|cm|dm|m))/i);
@@ -48361,14 +48433,26 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     rayon = q ? this.cslLongueurPx(q[1]) : 150;
                 }
                 if (!(rayon > 0)) return null;
-                const o = this.cslPlaceLibre(0, 0);
-                const nomO = this.cslNomLibre(noms);
-                const centre = new Point(o.x, o.y, nomO);
-                this.addEntity(centre);
-                const bord = new Point(o.x + rayon, o.y, ''); bord.visible = false;
-                this.addEntity(bord);
-                const cercle = this.cslPoserStyle(new Circle(centre, bord));
-                this.addEntity(cercle);
+                let centre, bord, cercle, ditCercle;
+                const dejaLa = this.cslCercleInscripteur(brut);
+                if (dejaLa) {
+                    cercle = dejaLa.cercle;
+                    centre = cercle.p1;
+                    bord = cercle.p2;
+                    rayon = MathUtils.dist(centre.x, centre.y, bord.x, bord.y);
+                    ditCercle = dejaLa.nom ? `le cercle ${dejaLa.nom}`
+                                           : `le cercle de centre ${centre.label || '·'}`;
+                } else {
+                    const o = this.cslPlaceLibre(0, 0);
+                    const nomO = this.cslNomLibre(noms);
+                    centre = new Point(o.x, o.y, nomO);
+                    this.addEntity(centre);
+                    bord = new Point(o.x + rayon, o.y, ''); bord.visible = false;
+                    this.addEntity(bord);
+                    cercle = this.cslPoserStyle(new Circle(centre, bord));
+                    this.addEntity(cercle);
+                    ditCercle = `le cercle de centre ${nomO}`;
+                }
                 /* INSCRIT VEUT DIRE CONSTRUIT SUR LE CERCLE. Les sommets ont
                    d'abord été des points libres qui tombaient juste ; on les a
                    rattachés au cercle pour qu'ils y glissent ; mais leur place
@@ -48388,7 +48472,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     + `2 × R × sin(180°/${sommets}) = ${String(cm(cote)).replace('.', ',')} cm. `
                     + this.cslDirePartage(sommets, part));
                 return fait(`${quoi.charAt(0).toUpperCase() + quoi.slice(1)} ${noms.join('')} `
-                    + `inscrit dans le cercle de centre ${nomO} et de rayon `
+                    + `inscrit dans ${ditCercle} et de rayon `
                     + `${String(cm(rayon)).replace('.', ',')} cm`);
             }
             /* LE CENTRE D'UN QUADRILATÈRE EST LE CROISEMENT DE SES DIAGONALES —
@@ -55256,7 +55340,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-14 · 03h';
+        window.GM_VERSION = '2026-12-14 · 04h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
