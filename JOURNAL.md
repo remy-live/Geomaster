@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent cinquante-six entrées à ce jour, et presque autant de
+Cent cinquante-sept entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -7084,3 +7084,47 @@ débranché, 11 rouges.
 déjà écrit six fois dans l'application, et le reprendre a coûté quinze lignes —
 sauf une, celle du clic fantôme, que les six autres n'avaient jamais eu besoin
 d'écrire parce que chez elles il ne faisait rien de grave.
+
+### 157. Trois points pour un petit carré
+
+« Pour tracer un angle droit — le petit carré — il faut forcément mettre trois
+points. »
+
+**C'était exact.** L'outil Angle attend `anglePoints.length === 3` : trois clics,
+et trois points posés si la figure n'en a pas. Or sur une figure déjà tracée les
+trois sommets sont DÉJÀ là, et le coin sait tout ce qu'il faut : le sommet, c'est
+lui ; les deux côtés sont les deux segments qui en partent.
+
+**La rangée vit dans le menu de l'objet**, parce que c'est là qu'un segment
+affiche déjà sa longueur — on ne rajoute pas un vocabulaire pour dire ce que
+l'application dit déjà d'une autre façon. Elle ne paraît que sur un coin où DEUX
+côtés se rejoignent : à trois, l'angle à marquer n'est plus deviné mais choisi,
+et c'est l'outil Angle qui le fait dire. Absente plutôt que grise — un bouton
+gris se clique quand même et ne répond pas.
+
+**Pourquoi pas l'outil Angle lui-même.** Terminer dès le premier clic sur un coin
+aurait cassé le geste ordinaire : sur un triangle, chaque sommet est un coin de
+deux côtés, et « angle ABC » commence par cliquer A. Le raccourci aurait volé le
+premier clic de tous les angles à trois points.
+
+**Mesuré** : sur le coin, rangée présente, bouton de 34 px, un angle posé à
+90,00°, marqué droit. Sur un bout de segment isolé, sur un segment, et sur le
+même coin une fois une diagonale ajoutée — rangée absente. L'angle posé n'est pas
+signé « automatique » : « Tout décoder » l'épargne, comme il épargne tout ce que
+la maîtresse a placé.
+
+**La sonde m'a repris deux fois, et la seconde fois c'était un vert pour rien.**
+Le menu de l'objet s'ouvre au clic DROIT, pas au clic gauche — ma première mesure
+cliquait à gauche et ne sélectionnait rien. Puis, le menu restant ouvert, il
+avalait le clic suivant : la deuxième ouverture rendait encore le premier objet,
+et j'ai failli écrire que le logiciel ne changeait pas de sélection. C'était mon
+menu, pas lui. Et le sabotage « coin accepté à trois côtés » ne mordait pas,
+parce que la figure d'essai n'avait aucun coin à trois côtés : la règle était
+écrite dans le code et dans aucune mesure. Une diagonale ajoutée exprès, et le
+sabotage rougit.
+
+**Sabotages mesurés** : rangée montrée sur tout point, 2 rouges ; angle du coin
+signé « automatique », 2 rouges — « Tout décoder » l'emporte alors ; coin accepté
+à trois côtés, 1 rouge.
+
+**Leçon** : un sabotage qui ne rougit pas accuse la sonde, jamais le code.

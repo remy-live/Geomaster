@@ -12626,6 +12626,27 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                      rangées plus haut, au milieu des tailles de texte ; il est
                      maintenant avec la lettre, et la rangée des tailles a
                      disparu avec le reste. -->
+                <!-- MARQUER L'ANGLE D'UN COIN. « Pour tracer un angle droit —
+                     le petit carré — il faut forcément mettre 3 points. » C'était
+                     vrai : l'outil Angle attend trois clics, et sur une figure
+                     déjà tracée les trois sommets sont déjà là. Le coin sait tout
+                     ce qu'il faut — le sommet, c'est lui, et les deux côtés sont
+                     les deux segments qui en partent. La rangée ne paraît que sur
+                     un coin où DEUX côtés se rejoignent : ailleurs, l'angle à
+                     marquer ne se devine pas, et c'est l'outil Angle qui le fait
+                     dire. Elle vit dans le menu de l'objet parce que c'est là
+                     qu'un segment affiche déjà sa longueur. -->
+                <div id="rowAngleIci" class="menu-row justify-center" style="display:none;">
+                    <div class="icon-btn" id="btnAngleIci" onclick="app.marquerAngleIci()"
+                        data-libelle="Marquer l'angle"
+                        data-tooltip="Marquer l'angle de ce coin &#8212; le carré s'il est droit">
+                        <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 4v16h16" />
+                            <path d="M4 15h5v5" />
+                        </svg>
+                    </div>
+                </div>
                 <div id="rowRenamer" style="display:none; align-items:center; gap:6px;">
                     <div id="btnToggleLabel" class="icon-btn" onclick="app.styleObject('toggleLabel')"
                         data-tooltip="Nom" style="flex:0 0 34px;">
@@ -28422,6 +28443,44 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (this._codageAppuiLong) { this._codageAppuiLong = false; return; }
                 this.autoCodeAll();
             }
+            /* LE COIN OÙ DEUX CÔTÉS SE REJOIGNENT, et le second bout de chacun.
+               DEUX et pas trois : à trois côtés, l'angle qu'on voudrait marquer
+               n'est plus deviné mais choisi, et c'est l'outil Angle qui le fait
+               dire. Deux pixels pour « le même point » : les côtés d'une figure
+               se touchent au point exact, ou à l'accrochage près. */
+            coinDeuxSegments(P) {
+                if (!P || !(P instanceof Point) || typeof P.x !== 'number') return null;
+                const bouts = [];
+                this.entities.forEach(e => {
+                    if (!(e instanceof Segment) || !e.p1 || !e.p2 || e.visible === false) return;
+                    if (Math.hypot(e.p1.x - P.x, e.p1.y - P.y) <= 2) bouts.push(e.p2);
+                    else if (Math.hypot(e.p2.x - P.x, e.p2.y - P.y) <= 2) bouts.push(e.p1);
+                });
+                return bouts.length === 2 ? bouts : null;
+            }
+            /* « Pour tracer un angle droit, le petit carré, il faut forcément
+               mettre 3 points. » Sur une figure déjà tracée, les trois sommets
+               sont déjà là : le coin suffit. L'angle n'est PAS signé gmCodageAuto
+               — il est posé à la main, et « Tout décoder » doit l'épargner comme
+               il épargne tout ce que la maîtresse a placé. */
+            marquerAngleIci() {
+                const P = this.selectedObject;
+                const bouts = this.coinDeuxSegments(P);
+                if (!bouts) { this.showToast('Choisissez un coin où deux côtés se rejoignent.'); return; }
+                const marque = new Angle(bouts[0], P, bouts[1]);
+                marque.color = this.globalStyle.color;
+                marque.lineWidth = this.globalStyle.width;
+                const valeur = marque.getAngleValue();
+                const droit = Math.abs(valeur - 90) < 0.5;
+                if (droit) marque.isRightAngle = true;
+                const avant = this.entities.length;
+                this.addEntity(marque);
+                if (this.entities.length === avant) { this.showToast('Ce coin est déjà marqué.'); return; }
+                this.saveState();
+                this.render();
+                this.showToast(droit ? 'Angle droit marqué.'
+                                     : 'Angle marqué : ' + Math.round(valeur) + '\u00b0.');
+            }
             /* MARQUER TOUS LES ANGLES DROITS. Une perpendiculaire CONSTRUITE
                peint déjà son carré ; un coin droit obtenu à l'équerre, ou juste
                par chance, reste nu — c'est ce trou-là qu'on comble. On balaie
@@ -31063,7 +31122,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 document.querySelectorAll('.icon-btn, .switch-btn, .mark-btn').forEach(b => b.classList.remove('active'));
 
                 // 2. Masquage systématique des lignes contextuelles pour éviter les superpositions
-                const hideIds = ['rowFill', 'sepFill', 'rowPolyOpacity', 'rowMeasure', 'rowCoding', 'rowAngle', 'rowArcCount', 'rowRenamer', 'rowPointStyle', 'rowTextProps', 'rowLabelPos'];
+                const hideIds = ['rowFill', 'sepFill', 'rowPolyOpacity', 'rowMeasure', 'rowCoding', 'rowAngle', 'rowArcCount', 'rowRenamer', 'rowPointStyle', 'rowTextProps', 'rowLabelPos', 'rowAngleIci'];
                 hideIds.forEach(id => {
                     const el = document.getElementById(id);
                     if (el) el.style.display = 'none';
@@ -31197,6 +31256,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                        LA TAILLE DU NOM : la palette la règle pour tous les noms.
                        C'est la seule perte assumée de ce ménage. */
                     document.getElementById('rowRenamer').style.display = 'flex';
+                    /* Le coin décide : deux côtés qui s'y rejoignent, la rangée
+                       paraît ; sinon elle reste absente plutôt que grise, parce
+                       qu'un bouton gris se clique quand même et ne répond pas. */
+                    const coin = document.getElementById('rowAngleIci');
+                    if (coin) coin.style.display = this.coinDeuxSegments(this.selectedObject) ? 'flex' : 'none';
                     if (this.selectedObject.showLabel) document.getElementById('btnToggleLabel').classList.add('active');
                     document.getElementById('renamerDisplay').innerText = this.selectedObject.label;
                     /* les deux rangées du pli : elles n'existent que pour un point,
@@ -55192,7 +55256,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-14 · 02h';
+        window.GM_VERSION = '2026-12-14 · 03h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

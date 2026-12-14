@@ -256,6 +256,120 @@ const ck = (nom, ok, detail) => {
        nu.mains + ' angle(s) de la main');
     ck('les segments de la figure sont intacts', nu.segments === 4, nu.segments + ' segment(s)');
 
+    // ==================================================================
+    console.log('\n=== 7. marquer l\'angle d\'un coin sans poser trois points ===');
+    /* « Pour tracer un angle droit — le petit carré — il faut forcément mettre
+       3 points. » L'outil Angle attend trois clics ; sur une figure déjà tracée,
+       les trois sommets sont déjà là. Le menu de l'objet est l'endroit juste :
+       c'est là qu'un segment affiche déjà sa longueur. LE MENU S'OUVRE AU CLIC
+       DROIT (ou à l'appui long au doigt), et il faut le REFERMER entre deux
+       mesures : laissé ouvert, il avale le clic suivant — mesuré, la deuxième
+       ouverture rendait encore le premier objet, et c'était le menu, pas le
+       logiciel. */
+    const cadre = await page.evaluate(() => {
+        const a = window.app, r = a.canvas.getBoundingClientRect();
+        return { g: r.left, h: r.top, x: a.view.x, y: a.view.y, z: a.view.zoom };
+    });
+    const ecran = (x, y) => ({ x: cadre.g + x * cadre.z + cadre.x, y: cadre.h + y * cadre.z + cadre.y });
+    const ouvrirMenu = async (x, y) => {
+        await page.evaluate(() => {
+            const m = document.getElementById('contextMenu');
+            if (m) m.style.display = 'none';
+            window.app.selectedObject = null;
+        });
+        const q = ecran(x, y);
+        await page.mouse.move(q.x, q.y);
+        await page.waitForTimeout(140);
+        await page.mouse.click(q.x, q.y, { button: 'right' });
+        await page.waitForTimeout(300);
+        return page.evaluate(() => {
+            const a = window.app;
+            const r = document.getElementById('rowAngleIci');
+            const b = document.getElementById('btnAngleIci');
+            const q = b ? b.getBoundingClientRect() : null;
+            return {
+                choisi: a.selectedObject ? (a.selectedObject.label || a.selectedObject.constructor.name) : 'rien',
+                rangee: !!r && r.style.display !== 'none',
+                cliquable: !!(q && q.width > 4 && q.height > 4),
+            };
+        });
+    };
+    const cliquerAngleIci = async () => {
+        const b = await page.evaluate(() => {
+            const el = document.getElementById('btnAngleIci');
+            if (!el) return null;
+            const r = el.getBoundingClientRect();
+            return (r.width > 4 && r.height > 4) ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+        });
+        if (!b) return false;
+        await page.mouse.click(b.x, b.y);
+        await page.waitForTimeout(280);
+        return true;
+    };
+
+    await planter();
+    const surB = await ouvrirMenu(200, 300);
+    ck('le menu du coin B s\'ouvre et propose de marquer l\'angle',
+       surB.choisi === 'B' && surB.rangee && surB.cliquable,
+       `objet « ${surB.choisi} », rangée ${surB.rangee ? 'présente' : 'ABSENTE'}`);
+    const fait = await cliquerAngleIci();
+    ck('le bouton se clique', fait, fait ? 'cliqué' : 'BOUTON ABSENT');
+    const unSeul = await page.evaluate(() => {
+        const an = window.app.entities.filter(e => e instanceof Angle);
+        return { n: an.length, v: an[0] ? +an[0].getAngleValue().toFixed(2) : null,
+                 auto: an[0] ? !!an[0].gmCodageAuto : null };
+    });
+    ck('un angle est posé sur le coin, et il est droit',
+       unSeul.n === 1 && Math.abs(unSeul.v - 90) < 0.1,
+       `${unSeul.n} angle(s), ${unSeul.v}°`);
+    ck('  et il n\'est pas signé « posé par la commande » : il est de la main',
+       unSeul.auto === false, unSeul.auto ? 'signé auto' : 'non signé');
+
+    await ouvrirMenu(200, 300);
+    await cliquerAngleIci();
+    const encore = await page.evaluate(() => window.app.entities.filter(e => e instanceof Angle).length);
+    ck('recommencer sur le même coin n\'en pose pas un second', encore === 1, encore + ' angle(s)');
+
+    const surA = await ouvrirMenu(200, 500);
+    ck('un bout de segment qui n\'est pas un coin ne propose rien',
+       surA.choisi === 'A' && !surA.rangee,
+       `objet « ${surA.choisi} », rangée ${surA.rangee ? 'PRÉSENTE' : 'absente'}`);
+    const surSeg = await ouvrirMenu(300, 300);
+    ck('  ni un segment', surSeg.rangee === false,
+       `objet « ${surSeg.choisi} », rangée ${surSeg.rangee ? 'PRÉSENTE' : 'absente'}`);
+
+    /* UN COIN À TROIS CÔTÉS NE SE DEVINE PAS. On ajoute une diagonale à B :
+       trois segments y arrivent, trois angles s'y rencontrent, et lequel marquer
+       n'est plus une question de géométrie mais de choix — c'est l'outil Angle
+       qui le fait dire. La rangée doit donc DISPARAÎTRE du même coin qui la
+       proposait à l'instant. Sans cette mesure, la règle « deux et pas trois »
+       ne mordait pas : sabotée en « deux ou plus », la sonde restait verte. */
+    await page.evaluate(() => {
+        const a = window.app;
+        const B = a.entities.find(e => e instanceof Point && e.label === 'B');
+        const T = new Point(360, 520, 'T');
+        a.addEntity(T);
+        if (B) a.addEntity(new Segment(B, T));
+        a.render();
+    });
+    const surB3 = await ouvrirMenu(200, 300);
+    ck('un coin où TROIS côtés se rejoignent ne propose plus rien',
+       surB3.choisi === 'B' && !surB3.rangee,
+       `objet « ${surB3.choisi} », rangée ${surB3.rangee ? 'PRÉSENTE' : 'absente'}`);
+
+    /* ET « TOUT DÉCODER » L'ÉPARGNE : il est posé à la main. */
+    await page.evaluate(() => {
+        const m = document.getElementById('contextMenu');
+        if (m) m.style.display = 'none';
+        window.app.selectedObject = null;
+    });
+    await ouvrirPalette();
+    await appuiLong(700);
+    await cliquerRangee('optToutDecoder');
+    const apresDecodage = await page.evaluate(() => window.app.entities.filter(e => e instanceof Angle).length);
+    ck('« Tout décoder » épargne l\'angle marqué à la main', apresDecodage === 1,
+       apresDecodage + ' angle(s) après décodage');
+
     ck('aucune erreur de page', erreurs.length === 0, erreurs.slice(0, 2).join(' | ') || 'rien');
     await nav.close();
     console.log(fail === 0 ? '\n\x1b[32mTOUT VERT\x1b[0m' : `\n\x1b[31m${fail} ÉCHEC(S)\x1b[0m`);
