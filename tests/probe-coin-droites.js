@@ -398,6 +398,216 @@ const ck = (nom, ok, detail) => {
         gardes.relu.length === 1 && gardes.relu[0].peinte === 'black',
         gardes.relu.map((x) => x.color + ' → ' + x.peinte).join(' · ') || 'AUCUN ANGLE RELU');
 
+    console.log('\n10. LE MODE : on trace, et le carré se pose — sans rien presser');
+    /* « Mais du coup, il ne code toujours pas automatiquement avec l'équerre. »
+       Les rangées du panneau sont des ACTIONS : il faut les presser. Ce qui était
+       demandé est un MODE — « en codage auto et appui long ». On l'allume donc par
+       la VRAIE case du panneau, ouvert par un VRAI appui long, puis on refait le
+       geste de la capture sans toucher à rien d'autre. Le mode est retenu d'une
+       séance à l'autre : il doit donc SE VOIR sur le bouton, sans quoi on rouvre
+       le logiciel et l'on code sa figure sans l'avoir voulu — c'est la leçon de
+       la pointe du vecteur sur le bouton segment. */
+    const ouvrirPanneau = async () => {
+        const b = await page.evaluate(() => {
+            const a = window.app;
+            const pan = document.getElementById('stylePalettePanel');
+            if (pan && getComputedStyle(pan).display === 'none' && a.toggleStylePalette) a.toggleStylePalette();
+            if (a.basculerPliagePalette) a.basculerPliagePalette(false);
+            const el = document.getElementById('btnCodageAuto');
+            if (!el) return null;
+            const r = el.getBoundingClientRect();
+            if (r.width < 4 || r.height < 4) return null;
+            return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        });
+        if (!b) return false;
+        await page.mouse.move(b.x, b.y);
+        await page.mouse.down();
+        await page.waitForTimeout(700);
+        await page.mouse.up();
+        await page.waitForTimeout(150);
+        return await page.evaluate(() => {
+            const pan = document.getElementById('codageOptions');
+            return !!pan && pan.style.display === 'block';
+        });
+    };
+    const basculerCase = async (valeur) => {
+        const ok = await ouvrirPanneau();
+        if (!ok) return false;
+        const b = await page.evaluate(() => {
+            const el = document.getElementById('optCodageEnTracant');
+            if (!el) return null;
+            const r = el.getBoundingClientRect();
+            if (r.width < 4) return null;
+            return { x: r.left + r.width / 2, y: r.top + r.height / 2,
+                coche: el.checked };
+        });
+        if (!b || b.coche === valeur) {
+            await page.evaluate(() => { const a = window.app; a.fermerOptionsCodage(); });
+            return !!b && b.coche === valeur;
+        }
+        await page.mouse.click(b.x, b.y);
+        await page.waitForTimeout(200);
+        return true;
+    };
+
+    /* ON POSE D'ABORD UN COIN DROIT, puis on allume : allumer un mode ne doit
+       pas faire attendre la figure qui est déjà là. */
+    await page.evaluate(() => {
+        const a = window.app;
+        a.entities = []; a.historyPast = [];
+        a.view = { zoom: 1, x: 0, y: 0 };
+        ['ruler', 'setsquare', 'protractor', 'compass'].forEach((t) => {
+            if (a.activeWidgets[t]) a.toggleWidget(t);
+        });
+        a.currentTool = 'line';
+        const P = (x, y, n) => { const p = new Point(x, y, n); a.addEntity(p); return p; };
+        const S = P(300, 600, 'S'), U = P(550, 600, 'U'), V = P(300, 350, 'V');
+        a.addEntity(new Segment(S, U));
+        a.addEntity(new Segment(S, V));
+        a.render();
+    });
+    const dejaLa = await page.evaluate(() =>
+        window.app.entities.filter((e) => e instanceof Angle).length);
+    const vuEteint = await page.evaluate(() => {
+        const a = window.app;
+        a.codageEnTracant = false;
+        const pan = document.getElementById('stylePalettePanel');
+        if (pan && getComputedStyle(pan).display === 'none' && a.toggleStylePalette) a.toggleStylePalette();
+        if (a.basculerPliagePalette) a.basculerPliagePalette(false);
+        const b = document.getElementById('btnCodageAuto');
+        const cs = b ? getComputedStyle(b) : null;
+        return { actif: !!b && b.classList.contains('active'),
+            fond: cs ? cs.backgroundColor : '', bulle: b ? b.getAttribute('data-tooltip') : '' };
+    });
+    ck('mode éteint, la baguette est une baguette comme une autre',
+        vuEteint.actif === false, vuEteint.fond + ' — ' + vuEteint.bulle);
+    const allume = await basculerCase(true);
+    const auReveil = await page.evaluate(() =>
+        window.app.entities.filter((e) => e instanceof Angle).length);
+    ck('allumer le mode code la figure DÉJÀ tracée, sans attendre un geste de plus',
+        dejaLa === 0 && auReveil === 1, dejaLa + ' → ' + auReveil + ' angle(s)');
+    await page.evaluate(() => { const a = window.app; a.entities = []; a.historyPast = []; });
+    const vuMode = await page.evaluate(() => {
+        const b = document.getElementById('btnCodageAuto');
+        const cs = b ? getComputedStyle(b) : null;
+        return { mode: window.app.codageEnTracant,
+            marque: !!b && b.classList.contains('gm-code-en-tracant'),
+            actif: !!b && b.classList.contains('active'),
+            fond: cs ? cs.backgroundColor : '', encre: cs ? cs.color : '',
+            bulle: b ? b.getAttribute('data-tooltip') : '' };
+    });
+    ck('la case « Coder en traçant » se coche dans le panneau', allume && vuMode.mode === true,
+        allume ? 'cochée, mode ' + vuMode.mode : 'PANNEAU OU CASE ABSENTS');
+    /* « Mais on ne sait pas si c'est activé ou non. » Mon premier signal était de
+       mon invention — l'étoile qui se remplit — et trop discret. La palette a
+       son vocabulaire : la classe « active », fond bleu clair, que portent déjà
+       la grille, le mode peinture et le trait pointillé. On mesure donc la
+       COULEUR RÉELLEMENT PEINTE, et pas seulement le nom d'une classe. */
+    ck('  et le bouton le dit comme les AUTRES interrupteurs de la palette',
+        vuMode.actif && vuMode.fond !== vuEteint.fond, vuMode.fond + ' sur ' + vuMode.encre);
+    ck('  avec l\'infobulle qui le nomme', String(vuMode.bulle).includes('en traçant'),
+        vuMode.bulle);
+
+    /* LE GESTE, à la main, sans rien presser ensuite. */
+    const base = await page.evaluate(() => {
+        const r = window.app.canvas.getBoundingClientRect();
+        return { left: r.left, top: r.top };
+    });
+    const pt = (x, y) => ({ x: base.left + x, y: base.top + y });
+    let h = pt(300, 620);
+    await page.mouse.move(h.x, h.y); await page.mouse.down();
+    h = pt(800, 480);
+    await page.mouse.move(h.x, h.y, { steps: 10 }); await page.mouse.up();
+    await page.waitForTimeout(200);
+    const seul = await page.evaluate(() =>
+        window.app.entities.filter((e) => e instanceof Angle).length);
+    ck('un seul trait ne fabrique aucun angle', seul === 0, String(seul));
+    const pose2 = await page.evaluate(() => {
+        const a = window.app;
+        if (!a.activeWidgets.setsquare) a.toggleWidget('setsquare');
+        const w = a.setSquareWidget;
+        const t = a.entities.find((e) => e instanceof Line || e instanceof Segment);
+        if (!t) return null;
+        const co = MathUtils.getLineCoords(t);
+        w.angle = Math.atan2(co.p2.y - co.p1.y, co.p2.x - co.p1.x);
+        w.width = 400; w.height = 250;
+        w.x = (co.p1.x + co.p2.x) / 2; w.y = (co.p1.y + co.p2.y) / 2;
+        return { A: w.toGlobal(-3, 40), B: w.toGlobal(-3, 200) };
+    });
+    if (!pose2) { ck('l\'équerre se pose sur le trait', false, 'PAS DE TRAIT'); }
+    else {
+        h = pt(pose2.A.x, pose2.A.y);
+        await page.mouse.move(h.x, h.y); await page.mouse.down();
+        h = pt(pose2.B.x, pose2.B.y);
+        await page.mouse.move(h.x, h.y, { steps: 12 }); await page.mouse.up();
+        await page.waitForTimeout(300);
+        const seul2 = await page.evaluate(() => {
+            const a = window.app;
+            const ang = a.entities.filter((e) => e instanceof Angle);
+            return { carres: ang.filter((x) => Math.abs(x.getAngleValue() - 90) < 0.5).length,
+                valeurs: ang.map((x) => +x.getAngleValue().toFixed(3)),
+                pointsVus: a.entities.filter((e) => e instanceof Point && e.visible !== false).length };
+        });
+        ck('LE CARRÉ SE POSE AU RELÂCHEMENT, sans qu\'on presse quoi que ce soit',
+            seul2.carres === 1, seul2.carres + ' carré(s), ' + JSON.stringify(seul2.valeurs));
+        ck('  et toujours sans une croix de plus', seul2.pointsVus === 4,
+            seul2.pointsVus + ' point(s) visible(s)');
+    }
+
+    /* DÉCODER AVEC LE MODE ALLUMÉ serait impossible si le mode restait : les
+       carrés reviendraient à l'enregistrement suivant, dans la même seconde. */
+    const decodage = await page.evaluate(() => {
+        const a = window.app;
+        const avant = a.entities.filter((e) => e instanceof Angle).length;
+        const dits = [];
+        const vrai = a.showToast.bind(a);
+        a.showToast = (m) => { dits.push(String(m)); return vrai(m); };
+        a.toutDecoder();
+        const apres = a.entities.filter((e) => e instanceof Angle).length;
+        a.saveState();
+        const plusTard = a.entities.filter((e) => e instanceof Angle).length;
+        a.showToast = vrai;
+        return { avant, apres, plusTard, mode: a.codageEnTracant, dits };
+    });
+    ck('« Tout décoder » enlève le carré ET ÉTEINT LE MODE', decodage.apres === 0
+        && decodage.mode === false, decodage.avant + ' → ' + decodage.apres
+        + ', mode ' + decodage.mode);
+    ck('  sans quoi il reviendrait à l\'enregistrement suivant', decodage.plusTard === 0,
+        String(decodage.plusTard));
+    ck('  et le message le dit', decodage.dits.join(' ').includes('désactivé'),
+        decodage.dits.join(' | '));
+
+    /* LE MODE ÉTEINT, LE LOGICIEL EST CELUI D'AVANT : c'est la moitié qui coûte. */
+    const muet = await page.evaluate(() => {
+        const a = window.app;
+        a.entities = []; a.historyPast = [];
+        const P = (x, y, n) => { const p = new Point(x, y, n); a.addEntity(p); return p; };
+        const S = P(300, 600, 'S'), U = P(550, 600, 'U'), V = P(300, 350, 'V');
+        a.addEntity(new Segment(S, U));
+        a.addEntity(new Segment(S, V));
+        a.saveState();
+        return a.entities.filter((e) => e instanceof Angle).length;
+    });
+    ck('mode éteint, un coin droit reste nu', muet === 0, String(muet));
+
+    /* RETENU D'UNE SÉANCE À L'AUTRE : on recharge vraiment la page. */
+    await basculerCase(true);
+    await page.evaluate(() => { try { localStorage.removeItem('geoMaster_backup'); } catch (e) { void e; } });
+    await page.reload();
+    await page.waitForFunction(() => window.app && Array.isArray(window.app.entities),
+        null, { timeout: 30000 });
+    await page.waitForTimeout(800);
+    const apresRechargement = await page.evaluate(() => {
+        const b = document.getElementById('btnCodageAuto');
+        return { mode: window.app.codageEnTracant,
+            marque: !!b && b.classList.contains('gm-code-en-tracant') };
+    });
+    ck('le mode survit au rechargement', apresRechargement.mode === true,
+        String(apresRechargement.mode));
+    ck('  et le bouton le montre encore', apresRechargement.marque,
+        String(apresRechargement.marque));
+    await page.evaluate(() => { window.app.codageEnTracant = false; });
+
     ck('aucune erreur de page', erreurs.length === 0, erreurs.slice(0, 2).join(' | ') || 'rien');
     await nav.close();
     console.log(fail === 0 ? '\n\x1b[32mTOUT VERT\x1b[0m' : `\n\x1b[31m${fail} ÉCHEC(S)\x1b[0m`);

@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent soixante-deux entrées à ce jour, et presque autant de
+Cent soixante-trois entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -7498,3 +7498,73 @@ portent déjà un codage » et décrivait fidèlement une règle fausse. Un libe
 juste ne garantit pas un comportement juste — mais un comportement qui dément
 son libellé se voit tout de suite, pour peu qu'on aille regarder à l'écran
 plutôt que dans le code.
+
+### 163. Une action n'est pas un mode
+
+« Mais du coup, il ne code toujours pas automatiquement avec l'équerre. »
+
+**Et c'était vrai, trois fois de suite.** L'entrée 161 a donné aux croisements le
+sommet qui leur manquait ; l'entrée 162 a fait poser les angles droits par le
+clic de la baguette. Après quoi il fallait toujours PRESSER quelque chose. Les
+quatre rangées du panneau sont des ACTIONS. Ce qui était demandé dès le départ —
+« en codage auto et appui long » — est un INTERRUPTEUR. J'avais lu « mets la
+commande dans les options » là où il fallait lire « fais que ça se code tout
+seul ». Trois allers-retours pour une préposition.
+
+**Le mode se branche sur `saveState()`**, et pas ailleurs : c'est le seul endroit
+qui voie passer TOUS les changements, quel que soit l'outil — le commentaire qui
+le dit était déjà là, écrit pour la rédaction de l'énoncé. Le marquage se fait
+donc au relâchement du trait, jamais à chaque pixel du glissement. Mesuré : 2,6
+ms sur une figure de 120 objets, 0,9 ms sur une de 60. Le geste de la capture,
+refait à la main — droite tracée, équerre collée, bord longé — pose le carré sans
+qu'on presse quoi que ce soit.
+
+**Quatre moitiés, et c'est là que le travail est.**
+
+Allumer le mode code la figure DÉJÀ tracée : un interrupteur qui ne vaudrait que
+pour les gestes suivants demanderait de retracer ce qu'on a sous les yeux.
+
+Le mode éteint, le logiciel est exactement celui d'avant : un coin droit reste
+nu. C'est la moitié qui coûte, et celle qu'on oublie de mesurer.
+
+**Le mode est retenu d'une séance à l'autre, donc il SE VOIT.** L'étoile de la
+baguette se remplit et son infobulle le dit. C'est la leçon de la pointe du
+vecteur sur le bouton segment : un mode qui persiste sans se montrer, c'est
+rouvrir le logiciel le lendemain et coder sa figure sans l'avoir voulu.
+
+**Et « Tout décoder » éteint le mode.** Sans cela, décoder deviendrait
+IMPOSSIBLE : les carrés reviendraient à l'enregistrement suivant, dans la même
+seconde, et l'utilisateur presserait la rangée en boucle devant une figure qui ne
+se dénude pas. Décoder, c'est dire qu'on ne veut pas de ces marques ; le message
+le dit — « Figure décodée. Codage en traçant désactivé. »
+
+**Un verrou ne rougit sous aucun sabotage, et je l'écris plutôt que de le
+cacher.** Le marquage posé depuis `saveState()` est protégé contre une récursion
+que rien ne déclenche aujourd'hui : `addEntity` n'enregistre pas. Le sabotage du
+verrou laisse donc la sonde verte. Je le garde quand même, et le code dit
+pourquoi : le jour où `addEntity` enregistrera, son absence ne donnera pas un
+défaut mais un logiciel figé — et une sonde qui tourne en rond ne rougit pas non
+plus, elle pend.
+
+**ET LE SIGNAL ÉTAIT DE MON INVENTION.** « Mais on ne sait pas si c'est activé
+ou non. » J'avais fait se remplir l'étoile de l'icône et bleuir son trait —
+inventé, et trop discret. Or la palette a son vocabulaire : la classe « active »
+donne un FOND BLEU CLAIR, une bordure bleue et l'icône bleue, et c'est ainsi que
+se disent déjà la grille, le mode peinture et le trait pointillé. Un mode qui
+s'annonce autrement que les autres ne s'annonce pas. La sonde mesure maintenant
+la couleur RÉELLEMENT PEINTE dans les deux états — rgb(248, 250, 252) éteint,
+rgb(224, 242, 254) allumé — et non le nom d'une classe, qu'on peut poser sans
+que rien ne change à l'écran.
+
+**Sabotages mesurés** : le mode débranché de l'enregistrement, 1 rouge ; le
+décodage qui laisse le mode allumé, 4 ; le mode invisible sur le bouton, 2 ; le
+mode non retenu d'une séance à l'autre, 6 ; l'allumage qui n'agit que sur les
+gestes suivants, 1 ; le fond bleu ôté du bouton, 1 ; le verrou anti-récursion,
+0 — et c'est écrit dans le code.
+
+**Leçon** : « il faudrait l'option codage automatique » ne demandait pas une
+option DE codage automatique mais le codage automatique LUI-MÊME. Quand une
+demande revient trois fois sur le même mot, ce n'est pas que la correction est
+incomplète : c'est que je n'ai pas compris la phrase. Il aurait suffi de lui
+demander de refaire son geste devant moi — et c'est exactement ce que fait
+désormais la sonde, qui trace, colle l'équerre et ne presse rien.

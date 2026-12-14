@@ -2891,6 +2891,11 @@
            dans le coin l'aurait dit, mais comme une étiquette sur un objet qui ne
            change pas ; la croix du second point cède la place à une POINTE, et le
            bouton dessine alors ce qu'il trace. */
+        /* LE CODAGE EN TRAÇANT SE VOIT SUR SA BAGUETTE, pour la même raison que
+           la pointe du vecteur : il est retenu d'une séance à l'autre. L'étoile
+           de l'icône se remplit — le bouton montre alors qu'il travaille. */
+        #btnCodageAuto.gm-code-en-tracant { color: #0369a1; }
+        #btnCodageAuto.gm-code-en-tracant svg path:first-child { fill: currentColor; }
         .gm-bout-vecteur { display: none; }
         .tool-btn.gm-mode-vecteur .gm-bout-vecteur { display: inline; }
         .tool-btn.gm-mode-vecteur .gm-bout-segment { display: none; }
@@ -13112,6 +13117,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     <div id="codageOptions"
         style="display:none; position:fixed; z-index:10300; background:#fff; border:1px solid #e2e8f0; border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,0.18); padding:8px; min-width:248px; font-family:'Segoe UI', sans-serif; font-size:13px;">
         <div style="font-weight:700; color:#0369a1; padding:2px 6px 6px;">Codage automatique</div>
+        <!-- L'INTERRUPTEUR D'ABORD, LES ACTIONS ENSUITE. « Il ne code toujours pas
+             automatiquement avec l'équerre » : les trois rangées du dessous sont des
+             ACTIONS, qu'il faut presser. Celle-ci est un MODE — on trace, et le carré
+             se pose. Il est retenu d'une séance à l'autre et se voit sur le bouton. -->
+        <label class="croquis-opt"><input type="checkbox" id="optCodageEnTracant"
+                onchange="app.reglerCodageEnTracant(this.checked)"><span>Coder en traçant<i>les angles droits se marquent tout seuls</i></span></label>
+        <div class="magic-divider"></div>
         <button class="croquis-opt" id="optAnglesDroits" onclick="app.marquerAnglesDroits()">
             <svg viewBox="0 0 24 24"><path d="M4 4v16h16" /><path d="M4 15h5v5" /></svg>
             <span>Marquer tous les angles droits<i>les coins à 90&#176; pile, de 89,9 à 90,1</i></span></button>
@@ -28822,6 +28834,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     }
                 });
                 const avant = this.entities.length;
+                /* DÉCODER AVEC LE MODE ALLUMÉ LE RENDRAIT IMPOSSIBLE : les carrés
+                   reviendraient à l'enregistrement qui suit, dans la même seconde.
+                   Décoder, c'est dire qu'on ne veut pas de ces marques — le mode
+                   s'éteint donc, et le message le dit. */
+                const modeEteint = this.codageEnTracant;
+                if (modeEteint) this.codageEnTracant = false;
                 /* ET LES SOMMETS CACHÉS QU'IL A POSÉS s'en vont avec leurs carrés :
                    un point invisible qui reste ne se voit pas, ne se supprime pas
                    à la main, et s'enregistre quand même. */
@@ -28830,11 +28848,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 touche += avant - this.entities.length;
                 this.fermerOptionsCodage();
                 if (touche) { this.selectedObject = null; this.saveState(); this.render(); }
-                this.showToast(touche ? 'Figure décodée.' : 'Il n\'y avait rien à décoder.');
+                this.showToast((touche ? 'Figure décodée.' : 'Il n\'y avait rien à décoder.')
+                    + (modeEteint ? ' Codage en traçant désactivé.' : ''));
             }
             ouvrirOptionsCodage(btn) {
                 const pan = document.getElementById('codageOptions');
                 if (!pan || !btn) return;
+                const cb = document.getElementById('optCodageEnTracant');
+                if (cb) cb.checked = this.codageEnTracant;
                 pan.style.display = 'block';
                 const b = btn.getBoundingClientRect(), p = pan.getBoundingClientRect();
                 let x = b.right + 8, y = b.top;
@@ -29678,6 +29699,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     }, true);
                     this.majBoutonSegment();
                 }
+                this.majBoutonCodage();
                 const btnCo = document.getElementById('btnCodageAuto');
                 if (btnCo) {
                     let minCo = null;
@@ -32056,6 +32078,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
             }
             saveState() {
+                /* LE SEUL ENDROIT QUI VOIE PASSER TOUS LES CHANGEMENTS, quel que
+                   soit l'outil — c'est déjà pour cela que l'énoncé se rédige ici.
+                   Le codage en traçant s'y branche donc aussi : au relâchement du
+                   trait, pas à chaque pixel du glissement. Mesuré : 2,6 ms sur une
+                   figure de 120 objets. LE VERROU NE SERT À RIEN AUJOURD'HUI —
+                   addEntity n'enregistre pas — et c'est pour cela qu'aucun sabotage
+                   ne le fait rougir : il est là pour le jour où elle enregistrera,
+                   où son absence ne donnerait pas un défaut mais un logiciel figé. */
+                if (this.codageEnTracant && !this._codageEnCours) {
+                    this._codageEnCours = true;
+                    try {
+                        if (this.marquerAnglesDroits(true) > 0) this.render();
+                    } catch (e) { void e; } finally { this._codageEnCours = false; }
+                }
                 const currentState = this.serialize();
                 if (this.historyPast.length > 0) {
                     const lastState = this.historyPast[this.historyPast.length - 1];
@@ -33228,6 +33264,54 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             }
             reglerSegment(quoi, valeur) {
                 if (quoi === 'fleche') this.segmentFleche = !!valeur;
+            }
+            /* LE CODAGE EN TRAÇANT. « Si je trace une perpendiculaire avec
+               l'équerre, il ne code toujours pas automatiquement. » Le bouton
+               pose les angles droits quand on le presse ; ici on ne presse rien.
+               Le mode est RETENU d'une séance à l'autre, donc il doit SE VOIR :
+               un mode qui persiste sans se montrer, c'est rouvrir le logiciel et
+               coder sa figure sans l'avoir voulu — la même raison que la pointe
+               du vecteur sur le bouton segment. */
+            get codageEnTracant() {
+                try { return localStorage.getItem('gm_codage_en_tracant') === '1'; }
+                catch (e) { void e; return false; }
+            }
+            set codageEnTracant(v) {
+                try { localStorage.setItem('gm_codage_en_tracant', v ? '1' : '0'); } catch (e) { void e; }
+                this.majBoutonCodage();
+            }
+            majBoutonCodage() {
+                const b = document.getElementById('btnCodageAuto');
+                if (!b) return;
+                const v = this.codageEnTracant;
+                /* LE VOCABULAIRE DE LA PALETTE, pas le mien. « Mais on ne sait pas
+                   si c'est activé ou non » : j'avais inventé un signal — l'étoile
+                   qui se remplit — alors que tout interrupteur de cette palette
+                   porte déjà la classe « active », qui lui donne un fond bleu
+                   clair, une bordure bleue et l'icône bleue. Le trait pointillé,
+                   le mode peinture et la grille le disent ainsi ; un mode qui
+                   s'annonce autrement que les autres ne s'annonce pas. */
+                b.classList.toggle('active', v);
+                b.classList.toggle('gm-code-en-tracant', v);
+                b.setAttribute('data-tooltip', v
+                    ? 'Codage Auto — il code en traçant · appui long : options'
+                    : 'Codage Auto — appui long : options');
+                const cb = document.getElementById('optCodageEnTracant');
+                if (cb) cb.checked = v;
+            }
+            reglerCodageEnTracant(valeur) {
+                this.codageEnTracant = !!valeur;
+                if (valeur) {
+                    /* On ne fait pas attendre la figure déjà tracée : allumer le
+                       mode code ce qui est là, tout de suite. */
+                    const poses = this.marquerAnglesDroits(true);
+                    if (poses) { this.saveState(); }
+                    this.render();
+                    this.showToast(poses
+                        ? 'Codage en traçant : ' + (poses === 1 ? 'un angle droit marqué.'
+                            : poses + ' angles droits marqués.')
+                        : 'Codage en traçant activé.');
+                } else this.showToast('Codage en traçant désactivé.');
             }
             majBoutonSegment() {
                 const b = document.getElementById('btn-segment');
@@ -55562,7 +55646,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-14 · 17h';
+        window.GM_VERSION = '2026-12-14 · 21h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
