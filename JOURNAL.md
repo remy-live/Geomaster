@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent cinquante-quatre entrées à ce jour, et presque autant de
+Cent cinquante-cinq entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -6969,3 +6969,56 @@ nouveau 18.
 **Leçon** : « je ne reproduis pas » n'est jamais une conclusion, c'est une
 mesure incomplète. Il manquait un geste, et c'était celui que la plainte ne
 nommait pas.
+
+### 155. L'aimant qui lâchait juste là où l'on commence
+
+« J'ai l'impression que quand je trace un segment, le crayon s'aimante bien sur
+le début de la règle puis ne s'aimante plus sur le côté. »
+
+**Le défaut était là, et il tenait à un bord qu'on oubliait de retenir.** Sur
+une feuille, le crayon pressé contre la règle ne peut pas la quitter : le trait
+EST le bord. C'est cette règle-là qui est écrite dans le logiciel — à l'appui on
+retient le bord longé, et le second bout y est ramené par projection aussi loin
+que la main s'en écarte. Mais le zéro de la règle, comme le coin de l'angle
+droit de l'équerre, avait sa propre branche à l'appui : elle accordait
+l'accroche, posait le point exactement sur la graduation zéro, et **ne retenait
+aucun bord**. Or la garde écrite juste à côté dit qu'un geste sans bord retenu
+est un geste parti hors de l'instrument, et qu'il doit rester à main levée. Un
+trait commencé sur le zéro accrochait donc son premier point, puis se voyait
+couper l'aimant pour tout le reste — exactement ce que décrit la phrase.
+
+**Mesure avant**, règle couchée à 20°, outil segment, départ à moins de 10 px du
+zéro, main dérivant de 6, 10 puis 14 px : le crayon s'écartait du bord de **6
+puis 10 puis 14 px** — le tremblement demandé tout entier, aucune accroche. Le
+même trait parti de 40 px du zéro restait à **0**. Sur l'équerre, départ sur le
+coin, les deux côtés de l'angle droit : **−6, −10, −14** également.
+
+**La première mesure avait conclu à tort que tout allait bien**, parce qu'elle
+avait posé la règle à plat. À 0°, le guide d'alignement horizontal tient le
+trait à la place de la règle : l'écart reste à 0 et le défaut est invisible. Il
+ne se voit que l'instrument couché. Et le tout premier essai visait le zéro
+exactement, qui est la poignée de ROTATION — l'appui y fait tourner la règle et
+ne trace rien du tout. Le cas de l'utilisateur est l'appui *près* du zéro, à
+trois ou quatre pixels, pas dessus.
+
+**Le coin de l'équerre porte deux bords, et l'appui ne sait pas encore lequel.**
+Le grand côté et le petit commencent au même point. Trancher au moment de
+l'appui se tromperait une fois sur deux. Les deux sont donc gardés, et c'est le
+premier vrai mouvement qui choisit, par le bord dont il s'approche ; tant que le
+doigt n'a pas quitté le coin on ne tranche pas, parce qu'à cette distance les
+deux bords rendent le même point et qu'un choix figé trop tôt enfermerait le
+trait sur le mauvais côté. La règle, elle, n'a qu'un bord à tracer : on le pose
+tout de suite.
+
+**Mesure après** : 0 px d'écart partout, sur la règle comme sur les deux côtés
+de l'équerre, au départ collé au bord comme au départ à 4 px.
+
+**Sabotages mesurés** : le bord du zéro de la règle retiré, 2 rouges — le trait
+sort de 3,09° de travers ; les deux candidats du coin retirés, 4 rouges ; et le
+premier mouvement empêché de trancher, figé sur le grand côté, 2 rouges à **90°
+exactement** — le trait longe l'autre côté que celui qu'on demande.
+
+**Leçon** : une sonde qui longe tout l'instrument sauf son bout ne mesure pas
+l'instrument. Les six gestes de la sonde d'origine partaient tous à 40 ou 60 px
+du bord — c'est-à-dire exactement là où le défaut n'est pas. L'endroit le plus
+naturel pour commencer un trait était le seul qui n'était pas mesuré.

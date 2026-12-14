@@ -36795,10 +36795,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                        s'éloignant de l'instrument, on commence le trait ailleurs
                        que sur son bord. */
                     let bordTrace = null;
+                    let bordsCandidats = null;
                     const snapDist = 10;
                     if (this.activeWidgets.setsquare && this.setSquareWidget) {
                         const w = this.setSquareWidget; const l = w.toLocal(mousePos.x, mousePos.y);
-                        if (Math.abs(l.x) < snapDist && Math.abs(l.y) < snapDist) toolSnap = w.toGlobal(0, 0);
+                        if (Math.abs(l.x) < snapDist && Math.abs(l.y) < snapDist) {
+                            /* LE COIN EST SUR LES DEUX BORDS A LA FOIS. C'est le
+                               coin de l'angle droit : le grand cote ET le petit y
+                               commencent. A l'appui le geste n'a pas encore de
+                               direction, et trancher pour lui se tromperait une
+                               fois sur deux. On garde les deux, le premier vrai
+                               mouvement choisira. */
+                            toolSnap = w.toGlobal(0, 0);
+                            bordsCandidats = [
+                                [w.toGlobal(0, 0), w.toGlobal(w.width, 0), 'setsquare'],
+                                [w.toGlobal(0, 0), w.toGlobal(0, w.height), 'setsquare']
+                            ];
+                        }
                         else if (l.x > 0 && l.x < w.width && Math.abs(l.y) < snapDist) {
                             toolSnap = w.toGlobal(l.x, 0);
                             bordTrace = [w.toGlobal(0, 0), w.toGlobal(w.width, 0), 'setsquare'];
@@ -36810,7 +36823,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     }
                     if (!toolSnap && this.activeWidgets.ruler && this.rulerWidget) {
                         const w = this.rulerWidget; const l = w.toLocal(mousePos.x, mousePos.y);
-                        if (Math.abs(l.x) < snapDist && Math.abs(l.y) < snapDist) toolSnap = w.toGlobal(0, 0);
+                        /* LE ZERO EST SUR LE BORD, LUI AUSSI. Partir du zero est le
+                           geste le plus courant de tous - la croix rouge invite a
+                           viser la. Il accrochait, puis le trait quittait la regle :
+                           sans bord, la garde plus bas prenait le geste pour un
+                           depart hors bande et coupait l'aimant pour tout le reste
+                           du trait. Mesure : regle a 20 degres, depart sur le zero,
+                           le crayon s'ecartait de 27,5 puis 55 puis 82,4 px du bord.
+                           La regle n'a qu'un bord a tracer : on le pose. */
+                        if (Math.abs(l.x) < snapDist && Math.abs(l.y) < snapDist) {
+                            toolSnap = w.toGlobal(0, 0);
+                            bordTrace = [w.toGlobal(0, 0), w.toGlobal(w.width, 0), 'ruler'];
+                        }
                         else if (Math.abs(l.y) < snapDist && l.x > -50) {
                             toolSnap = w.toGlobal(l.x, 0);
                             bordTrace = [w.toGlobal(0, 0), w.toGlobal(w.width, 0), 'ruler'];
@@ -36826,6 +36850,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     }
                     if (toolSnap) { finalX = toolSnap.x; finalY = toolSnap.y; }
                     this._gmBordTrace = toolSnap ? bordTrace : null;
+                    this._gmBordsCandidats = toolSnap ? bordsCandidats : null;
                 }
                 /* L'aimant coupé coupe aussi les points CALCULÉS. Le déplacement
                    respectait déjà le bouton, l'appui non : intersections et milieux
@@ -37591,6 +37616,27 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                        e.buttons dit si le doigt appuie encore. Sans cette garde,
                        le simple survol d'après le tracé resterait collé au bord et
                        l'aperçu du trait suivant naîtrait faux. */
+                    /* LE PREMIER MOUVEMENT TRANCHE. Parti du coin de l'equerre, le
+                       geste porte enfin une direction : on garde le bord dont il
+                       s'approche et on oublie l'autre. Tant que le doigt n'a pas
+                       quitte le coin on ne tranche pas - a cette distance les deux
+                       bords rendent le meme point, et un choix fige trop tot
+                       enfermerait le trait sur le mauvais cote. */
+                    if (!this._gmBordTrace && this._gmBordsCandidats && e && e.buttons) {
+                        const C = this._gmBordsCandidats[0][0];
+                        if (MathUtils.dist(smartPos.x, smartPos.y, C.x, C.y) > snapDist) {
+                            let choisi = null, dmin = Infinity;
+                            this._gmBordsCandidats.forEach(bord => {
+                                const [P, Q] = bord;
+                                const ux = Q.x - P.x, uy = Q.y - P.y, L2 = ux * ux + uy * uy;
+                                if (L2 < 1e-9) return;
+                                const k = ((smartPos.x - P.x) * ux + (smartPos.y - P.y) * uy) / L2;
+                                const d = MathUtils.dist(smartPos.x, smartPos.y, P.x + ux * k, P.y + uy * k);
+                                if (d < dmin) { dmin = d; choisi = bord; }
+                            });
+                            if (choisi) { this._gmBordTrace = choisi; this._gmBordsCandidats = null; }
+                        }
+                    }
                     if (this._gmBordTrace && e && e.buttons) {
                         /* UN POINT DÉJÀ POSÉ PASSE AVANT LE BORD. « Trace [AB] »
                            avec A sur la règle et B ailleurs sur la feuille est un
@@ -54956,7 +55002,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-10 · 01h';
+        window.GM_VERSION = '2026-12-14 · 01h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

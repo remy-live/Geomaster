@@ -42,6 +42,20 @@
  *     symétrique du défaut : déplacer le bout déjà posé serait pire, alors le
  *     trait reste à main levée — et il en a l'air.
  *
+ * ET LE DEPART SUR LE COIN EST UN CAS A PART, trouve apres coup : « le crayon
+ * s'aimante bien sur le debut de la regle puis ne s'aimante plus sur le cote ».
+ * Les gestes ci-dessus partent tous a 40 ou 60 px du bout, et le defaut se
+ * cachait la. Le zero de la regle et le coin de l'angle droit de l'equerre
+ * avaient leur propre branche a l'appui : elle accordait l'accroche sans
+ * retenir de bord, et la garde du geste-hors-bande prenait alors tout le reste
+ * du trait pour un depart a main levee. Mesure AVANT, regle couchee a 20°,
+ * depart a moins de 10 px du zero : le crayon s'ecartait du bord de 6 puis 10
+ * puis 14 px, exactement le tremblement demande — aucune accroche. Le meme
+ * trait parti de 40 px du zero restait a 0. A plat le defaut ne se voyait pas,
+ * le guide d'alignement horizontal tenant le trait a la place de la regle.
+ * Le coin de l'equerre porte DEUX bords : on garde les deux a l'appui et c'est
+ * le premier vrai mouvement qui tranche.
+ *
  * CE QUI SE MESURE ICI EST LE TRAIT OBTENU, jamais le seuil ni la fonction
  * d'accroche : c'est l'angle du Segment sur la feuille et la distance de ses
  * bouts au bord. Et LE CANEVAS N'EST PAS LA PAGE — il est décalé de la barre
@@ -168,6 +182,28 @@ const POSE = 20;
             const e = d + (tremble * i) / 18;
             const g = w.toGlobal(t, -e); o.push([g.x, g.y]); } return o;`;
 
+    /* LES MEMES GESTES, MAIS PARTIS DU BOUT. Ceux d'en haut commencent a 40 ou
+       60 px du bout de l'instrument ; ceux-ci partent a 3 ou 4 px du zero de la
+       regle et du coin de l'equerre, la ou la branche de l'appui est une autre.
+       Sur l'equerre on longe les DEUX cotes depuis le meme coin : si le code
+       tranchait au hasard entre eux, l'un des deux traits sortirait a 90° de ce
+       qu'on demande. */
+    const DU_ZERO_REGLE = `
+        const w = app.rulerWidget, o = [];
+        for (let i = 0; i <= 18; i++) { const t = 3 + (330 * i) / 18;
+            const e = d + (tremble * i) / 18;
+            const g = w.toGlobal(t, -e); o.push([g.x, g.y]); } return o;`;
+    const DU_COIN_GRAND = `
+        const w = app.setSquareWidget, o = [];
+        for (let i = 0; i <= 18; i++) { const t = 4 + (300 * i) / 18;
+            const e = d + (tremble * i) / 18;
+            const g = w.toGlobal(t, -e); o.push([g.x, g.y]); } return o;`;
+    const DU_COIN_PETIT = `
+        const w = app.setSquareWidget, o = [];
+        for (let i = 0; i <= 18; i++) { const t = 4 + (180 * i) / 18;
+            const e = d + (tremble * i) / 18;
+            const g = w.toGlobal(-e, t); o.push([g.x, g.y]); } return o;`;
+
     // ==================================================================
     console.log('\n=== 1. les deux côtés de l\'angle droit de l\'équerre ===');
     const dims = await poser('setsquare');
@@ -258,6 +294,38 @@ const POSE = 20;
     const eD = ecart(dehors, POSE);
     ck('il n\'est pas collé au bord, et il ne le prétend pas',
        eD !== null && eD > 0.5, dehors.quoi ? dehors.quoi : 'écart ' + eD + '° (il en faut plus de 0,5)');
+
+    // ==================================================================
+    console.log('\n=== 5. le trait qui part du zéro, et du coin de l\'angle droit ===');
+    /* Le bout de l'instrument est l'endroit le plus naturel pour commencer, et
+       c'est celui qui n'accrochait pas. On repart donc de 3 ou 4 px du zéro et
+       du coin, main dérivant jusqu'à 18 px : le trait doit épouser le bord
+       comme les autres, et sur l'équerre épouser CELUI QU'ON LONGE. */
+    const dimZ = await poser('ruler');
+    ck('la règle est ressortie', !!dimZ, dimZ ? dimZ.grand + ' px de long' : 'PAS DE RÈGLE');
+    if (dimZ) {
+        for (const d of [0, 4]) {
+            const r = await longer(DU_ZERO_REGLE, d, 18);
+            const e = ecart(r, POSE);
+            ck(`règle, mine posée à ${d} px du bord juste après le zéro`,
+               e !== null && e <= 0.1,
+               r.quoi ? r.quoi : 'écart ' + e + '° (il en faut au plus 0,1)');
+        }
+    }
+    const dimC = await poser('setsquare');
+    ck('l\'équerre est ressortie', !!dimC, dimC ? dimC.grand + ' × ' + dimC.petit + ' px' : 'PAS D\'ÉQUERRE');
+    if (dimC) {
+        for (const [nom, calc, att] of [['grand côté', DU_COIN_GRAND, POSE],
+                                        ['petit côté', DU_COIN_PETIT, POSE + 90]]) {
+            for (const d of [0, 4]) {
+                const r = await longer(calc, d, 18);
+                const e = ecart(r, att);
+                ck(`équerre, du coin le long du ${nom}, mine à ${d} px`,
+                   e !== null && e <= 0.1,
+                   r.quoi ? r.quoi : 'écart ' + e + '° (il en faut au plus 0,1)');
+            }
+        }
+    }
 
     ck('aucune erreur de page', erreurs.length === 0, erreurs.slice(0, 2).join(' | ') || 'rien');
     await nav.close();
