@@ -1457,6 +1457,13 @@
         /* Les favoris de la barre de texte : le même fond chaud que leur
            rangée au clavier, pour qu'on voie du premier coup d'œil que c'est
            la même chose à deux endroits. */
+        /* LES FAVORIS EN DERNIER. Sans « order », la zone des favoris
+           part seule à la ligne et pousse la coche de validation sur une
+           quatrième rangée, seule elle aussi : mesuré à 380 px avec dix
+           favoris, 140 px de barre sur un écran qui en a 820. En dernier,
+           la coche reste avec les boutons de contrôle — 108 px, et elle
+           n'est seule dans aucune largeur mesurée. */
+        #favorisTexte { order: 2; flex-wrap: wrap; }
         .fav-txt {
             height: 26px;
             min-width: 26px;
@@ -12294,10 +12301,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                          Page suiv./préc. et les flèches font la même chose — ce sont
                          les touches qu'envoie une télécommande de présentation. -->
                     <button class="replay-btn" id="btnStepPrev" onclick="app.allerEtape(-1)"
-                        data-tooltip="Étape précédente (Page préc. ou ←)">⏴</button>
+                        data-tooltip="Étape précédente (Page préc. ou ←)">◀</button>
                     <button class="replay-btn" id="btnPlay" onclick="app.playFromStart()" data-tooltip="Lire">▶</button>
                     <button class="replay-btn" id="btnStepNext" onclick="app.allerEtape(1)"
-                        data-tooltip="Étape suivante (Page suiv., Espace ou →)">⏵</button>
+                        data-tooltip="Étape suivante (Page suiv., Espace ou →)">▶</button>
                     <button class="replay-btn" id="btnStop" onclick="app.stopAnimation()" data-tooltip="Stop">■</button>
                     <button class="replay-btn" id="btnLoop" onclick="app.toggleLoop()" data-tooltip="Boucle (OFF)">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
@@ -16221,11 +16228,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             policeMorceau(m) {
                 return (m.i ? 'italic ' : '') + (m.g ? 'bold ' : '') + this.fontSize + 'px ' + this.famillePolice();
             }
-            /* Le préfixe de style, dans l'ordre qu'impose la propriété raccourcie
-               « font » : style, puis graisse, puis taille, puis famille. */
-            prefixePolice() {
-                return (this.italique ? 'italic ' : '') + (this.gras ? 'bold ' : '');
-            }
             // marge de l'encadré autour du texte, nulle sans encadré
             margeCadre() {
                 return this.cadre ? Math.max(6, this.fontSize * 0.45) : 0;
@@ -18130,7 +18132,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
             },
             trend2025: {
-                name: "Trend 2025 🎨",
+                name: "Terre & Sauge 🎨",
                 compass: {
                     colors: {
                         metalLight: '#A8B8B0',
@@ -26360,18 +26362,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 return url;
             }
-            /* ON TIRE LE CURSEUR, LA FIGURE SUIT. Une lecture en cours se met en
-               pause : on ne se bat pas avec le doigt qui tire. */
-            curseurTableau(valeur) {
-                const n = this.entities.length;
-                const i = Math.max(0, Math.min(n, valeur | 0));
-                if (this.isPlaying) { this.arretTableau = null; this.pauseAnimation(); }
-                this.replayIndex = i;
-                this.fastForward(i);
-                this.majTableau(true);
-                this.render();
-                return i;
-            }
             /* POSER LA LECTURE À UN ENDROIT. Le glissement sur la piste et le
                bouton « À la fin » y passent tous les deux : une lecture qu'on
                déplace éteint l'animation en cours, sans quoi `applyInterpolation`
@@ -26445,9 +26435,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     n++;
                 });
                 return n;
-            }
-            basculerSansPoints() {
-                return this.boutsDuTrait(!this.sansPoints);
             }
             /* \u00ab Sans points \u00bb a quitt\u00e9 la barre pour la modale du trait :
                la bascule devient un CHOIX entre deux, comme le plein, le
@@ -28594,30 +28581,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             fermerOptionsCodage() {
                 const pan = document.getElementById('codageOptions');
                 if (pan) pan.style.display = 'none';
-            }
-            autoCodeSegments() {
-                const segments = this.entities.filter(e => e instanceof Segment);
-                if (segments.length < 2) return;
-                segments.forEach(s => s.coding = null);
-                const groups = {};
-                segments.forEach(seg => {
-                    const len = MathUtils.dist(seg.p1.x, seg.p1.y, seg.p2.x, seg.p2.y);
-                    const key = Math.round(len * 10) / 10;
-                    if (!groups[key]) groups[key] = [];
-                    groups[key].push(seg);
-                });
-                const marks = ['mark-1', 'mark-2', 'mark-3', 'mark-o', 'mark-oo', 'mark-x', 'mark-xx'];
-                let markIndex = 0;
-                for (const key in groups) {
-                    const group = groups[key];
-                    if (group.length > 1) {
-                        const currentMark = marks[markIndex % marks.length];
-                        group.forEach(seg => seg.coding = currentMark);
-                        markIndex++;
-                    }
-                }
-                this.saveState();
-                this.render();
             }
             /**
              * Affiche la modale personnalisée.
@@ -53524,20 +53487,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.showToast('Programme recopié dans « Mon énoncé » — à vous de le retoucher');
                 return lignes;
             }
-            /* Compatibilité : l'ancien nom, gardé parce qu'il est simple à
-               appeler et qu'il sert aux sondes. */
-            ecrireProgramme(avecOutils) {
-                this._ongletEnonce = avecOutils ? 'outils' : 'figure';
-                return this.copierProgrammeDansEnonce();
-            }
-            /* Le bouton « Énoncé libre ▾ » n'existe plus : c'est un onglet. Le
-               nom reste, parce qu'il est appelé depuis la recherche de
-               commandes et depuis les sondes, et il fait ce qu'il promet —
-               montrer le texte libre, ou revenir aux consignes. */
-            basculerEnonceLibre() {
-                this.ongletEnonce(this._ongletEnonce === 'consignes' || !this._ongletEnonce
-                    ? 'mien' : 'consignes');
-            }
             basculerAideConsigne() {
                 const a = document.getElementById('consigneAide');
                 if (!a) return;
@@ -54059,12 +54008,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.transfoOutil = outil;
                 this.transfoPoints = [];
                 this.transfoEtape = 'figure';
-                this.majBarreTransfo();
-            }
-            arreterTransformation() {
-                this.transfoOutil = null;
-                this.transfoPoints = [];
-                this.transfoEtape = null;
                 this.majBarreTransfo();
             }
             majBarreTransfo() {
@@ -55340,7 +55283,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-14 · 04h';
+        window.GM_VERSION = '2026-12-14 · 06h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
@@ -59503,9 +59446,9 @@ var qrcode = function() {
                     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round"><path
                         d="M4 9h10.5a5.5 5.5 0 0 1 0 11H9"/><path d="M8.5 4.5L4 9l4.5 4.5"/></svg></button>
-            <button type="button" id="gmTbPrev" onclick="app.allerEtape(-1)" aria-label="Étape précédente">⏴</button>
+            <button type="button" id="gmTbPrev" onclick="app.allerEtape(-1)" aria-label="Étape précédente">◀</button>
             <span id="gmTableauRang"></span>
-            <button type="button" id="gmTbNext" onclick="app.allerEtape(1)" aria-label="Étape suivante">⏵</button>
+            <button type="button" id="gmTbNext" onclick="app.allerEtape(1)" aria-label="Étape suivante">▶</button>
             <button type="button" id="gmTbPlay"
                 aria-label="Lire — et ouvrir les réglages du rejeu">▶</button>
             <!-- LE 🔗 ÉTAIT UN EMOJI, et un emoji n'a pas la largeur d'une

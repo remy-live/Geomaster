@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent cinquante-huit entrées à ce jour, et presque autant de
+Cent cinquante-neuf entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -7193,3 +7193,71 @@ deux chemins.
 **Leçon** : une plainte sur une phrase est rarement une plainte sur un mot. Les
 trois défauts d'aujourd'hui tiennent au même manque — la phrase montre, le
 lecteur attend qu'on nomme.
+### 159. Quatre dettes, et les deux correctifs mesurés faux
+
+Rien d'héroïque ici : quatre petites choses, chacune trop petite pour mériter son
+commit, et toutes ensemble une interface qui se laisse aller.
+
+**La coche de validation était seule sur une quatrième rangée.** Mesuré à 380 px
+avec dix favoris : la barre du texte faisait quatre rangées et 140 px — rangée 1
+les réglages, rangée 2 le bouton « ∉ ≤ » tout seul, rangée 3 les dix favoris et
+« x² », rangée 4 la coche toute seule. Sur un téléphone de 820 px de haut, 17 %
+de la feuille, dont une rangée entière pour un bouton de 34 px.
+
+**ET J'AI ESSAYÉ DEUX CORRECTIFS FAUX AVANT LE BON.** Le premier — laisser la
+zone des favoris se replier — ne changeait RIEN : mesure identique avant et
+après, parce que la zone n'est pas comprimée du tout ; elle est renvoyée seule à
+la ligne et y tient largement. Le second — la faire rétrécir pour qu'elle partage
+sa ligne — gagnait 34 px à 380 px et en PERDAIT 56 à 320, où elle se repliait en
+colonne : un correctif qui répare le téléphone de l'un en cassant celui de
+l'autre. Sans la mesure aux deux largeurs, je commitais le second en toute bonne
+foi. Le bon tient en une déclaration : les favoris passent EN DERNIER, et la
+coche reste avec les boutons de contrôle. Mesuré après : 380 px et dix favoris,
+3 rangées et 108 px ; 0, 3 et 6 favoris inchangés ; jamais pire à 320 px ; et la
+coche n'est seule dans aucun des sept cas.
+
+**ET LES RANGÉES SE COMPTENT PAR CHEVAUCHEMENT.** Ma première mesure groupait les
+boutons par leur « top » exact et annonçait CINQ rangées là où la capture d'écran
+en montrait quatre : deux boutons de hauteurs différentes sur une même rangée
+n'ont pas le même haut. Je mesurais ma méthode, pas la barre. La capture a
+tranché en une seconde ce que trois chiffres n'arrivaient pas à dire.
+
+**Deux flèches deux fois plus petites que leur voisine.** La barre de rejeu
+écrivait ses boutons d'étape avec ⏴ et ⏵ (U+23F4, U+23F5), qu'Arial n'a pas :
+mesuré dans la barre, même police 18 px, ils avançaient de 9 px quand le ▶ d'à
+côté en prend 16,5. Les vingt-cinq autres flèches de l'application écrivent déjà
+◀ et ▶. Je ne prétends pas mesurer « le caractère manque à la police » — on ne
+peut pas le savoir d'ici — je mesure ce qui se voit : une flèche de la même barre
+ne doit pas se dessiner moitié moins large que sa voisine. Un caractère changé à
+quatre endroits, pas un bloc de SVG de plus.
+
+**Un nom d'habillage ne porte pas de millésime.** « Trend 2025 🎨 », en décembre
+2026, c'est la tendance de l'an dernier. ET MON PREMIER ARGUMENT ÉTAIT FAUX :
+j'allais écrire que le nom détonnait parce qu'il était en anglais au milieu de
+noms français — la mesure montre neuf habillages dont « Pop Art 🍭 » et « Blue
+Lagoon 🌊 ». Ce n'est pas l'anglais, c'est la date : les deux autres ne
+vieillissent pas. Seul le nom affiché change ; la clé `trend2025` est ce qui dort
+dans le localStorage des élèves, et la sonde exige qu'elle choisisse encore le
+bon habillage.
+
+**Sept méthodes mortes ôtées — et trois candidats sur dix n'en étaient pas.** Mon
+repérage automatique en désignait dix. `versRepere` est appelé par
+`probe-repere.js`, `trous` par `probe-designation.js` : des API de sonde,
+invisibles à un comptage d'appels dans `index.html` seul. Et `applyCrop` est bien
+mort, mais un commentaire de l'application le dit déjà — « le code de découpe
+reste en place, simplement plus appelé » — et l'ôter voudrait dire ôter aussi son
+dessin de poignées, son test de clic et ses six modes de glissement, à quatre
+endroits : c'est une autre opération, pas une petite dette. Restent sept
+méthodes, 64 lignes avec les commentaires qui les décrivaient. MON PREMIER SCRIPT
+LAISSAIT CES COMMENTAIRES DERRIÈRE : le projet écrit ses commentaires multilignes
+sans astérisque de continuation, et ma remontée s'arrêtait à la première ligne.
+Un essai à blanc sur une copie l'a montré — quatre orphelins sur sept — avant que
+rien ne soit écrit dans le vrai fichier.
+
+**Sabotages mesurés** : la règle des favoris ôtée, 4 rouges ; le vieux glyphe
+remis sur « précédent », 2 ; le millésime remis dans le nom, 1 ; une méthode
+morte remise, 1 ; un gardé supprimé pour de bon, 1.
+
+**Leçon** : un correctif qu'on n'a mesuré qu'à une largeur n'est pas un
+correctif, c'est un pari. Les deux premiers d'aujourd'hui auraient été commités
+sans broncher.
