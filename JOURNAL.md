@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent soixante-trois entrées à ce jour, et presque autant de
+Cent soixante-quatre entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -7568,3 +7568,75 @@ demande revient trois fois sur le même mot, ce n'est pas que la correction est
 incomplète : c'est que je n'ai pas compris la phrase. Il aurait suffi de lui
 demander de refaire son geste devant moi — et c'est exactement ce que fait
 désormais la sonde, qui trace, colle l'équerre et ne presse rien.
+
+### 164. Le troisième bord, et le bord qui survivait au geste
+
+« J'ai deux bugs : quand on dessine au crayon sur le côté droit de l'équerre, il
+y a un côté inaccessible. J'ai tracé le dessin là, et quand je veux tracer depuis
+le point K un segment, l'autre extrémité se colle à la perpendiculaire. C'est
+grave. »
+
+**Deux plaintes, un seul sujet : la mémoire du bord.**
+
+**LE CÔTÉ INACCESSIBLE ÉTAIT REFUSÉ EXPRÈS, ET LE CODE LE DISAIT.** Une équerre a
+trois bords et l'on trace le long des trois. Mesuré avant : l'instrument était
+reconnu en cinq points sur cinq le long de chacun des deux côtés de l'angle
+droit, et en ZÉRO sur cinq le long de l'hypoténuse — à toute distance d'elle, de
+dix pixels dedans à dix pixels dehors. Aucune cible fantôme n'y paraissait,
+aucun trait n'y était ramené : le bord n'existait pas. Et un commentaire écrit
+lors d'une tentative précédente expliquait pourquoi : « le crayon part dans le
+vide et le Segment ne naît JAMAIS ». Ce n'était pas un oubli, c'était une dette
+inscrite au clair, avec son prix : « il faut d'abord donner sa portée au
+troisième côté ».
+
+**Tout le long d'un instrument se compte en abscisse depuis son origine**, et les
+deux côtés de l'angle droit partent justement de là. L'hypoténuse, elle, commence
+au sommet (width, 0) et mesure √(width² + height²). C'est tout ce qui manquait :
+une portée et une origine à elle.
+
+**ET LA DETTE PAYÉE A DÉCOUVERT UNE SECONDE FAUTE QUE RIEN N'AURAIT PU MONTRER
+AVANT.** Une fois le bord accroché et le trait né, le crayon du rejeu courait à
+212 px du trait, aux trois instants mesurés, parallèlement à lui. Une seule
+fonction, `point(s)`, servait à deux choses différentes qui ne se confondent que
+sur deux côtés : placer le crayon sur le TRAIT, et poser l'ORIGINE de
+l'instrument. Pour les côtés de l'angle droit, c'est le même point. Pour
+l'hypoténuse, les deux repères sont distants de la hauteur issue de l'angle
+droit — et 400 × 250 / 471,7 = 212,0, exactement le chiffre relevé. Un écart
+CONSTANT ne se voit dans aucun compte d'abscisses : il fallait regarder où le
+crayon est peint.
+
+**LE SECOND BUG N'ÉTAIT PAS UN ÉTAT, C'ÉTAIT UNE SÉQUENCE.** Trois reproductions
+ont échoué d'abord : droite simple, perpendiculaire construite, aimant allumé
+puis éteint, trois outils, douze cibles, un balayage du rayon de 2 à 60 px —
+écart nul partout, rien ne collait. « Je ne reproduis pas » n'est pas une
+conclusion, c'est une mesure incomplète : je cherchais un ÉTAT là où il fallait
+refaire l'ENCHAÎNEMENT. Tracer d'abord à l'équerre, puis partir d'un point. Le
+défaut a sauté du premier coup.
+
+Le bord suivi est retenu à l'appui, et le second bout y est ramené par projection
+aussi loin que la main s'en écarte : c'est voulu, un crayon pressé contre la
+règle ne la quitte pas. Mais le bloc qui décide ce bord était sauté quand l'appui
+tombait SUR UN POINT DÉJÀ POSÉ — exactement « depuis le point K ». Le bord du
+trait précédent restait donc en mémoire, et tous les segments suivants y étaient
+rabattus : partant d'un point à 494 px de l'instrument, les quatre essais
+arrivaient sur l'ancien bord, à 294, 194, 94 et 106 px de l'endroit visé. Un
+geste ne doit rien au geste d'avant : le bord se remet à zéro AVANT d'être
+décidé, à chaque appui.
+
+**LES DEUX SOMMETS LOINTAINS RESTENT DES POIGNÉES.** On fait tourner l'équerre en
+les attrapant : mesuré, `getHitZone` y rend « rotate ». Un bord de plus ne doit
+pas voler une poignée. On trace donc à CÔTÉ d'eux — et là, deux bords se
+rejoignent, un côté de l'angle droit et l'hypoténuse. Le mécanisme existait déjà
+pour le coin de l'angle droit : on garde les deux, et le premier vrai mouvement
+choisit. Mesuré, hypoténuse 0,00° contre grand côté 32,01°.
+
+**Et le bord s'arrête à ses sommets.** La droite qui le porte continue, pas
+l'équerre : au-delà, plus rien ne s'accroche.
+
+**Sabotages mesurés** : le troisième bord ôté de la reconnaissance, 3 rouges ; la
+cible fantôme privée de son axe, 2 ; le troisième côté ôté du plan du crayon, 2 ;
+les deux repères reconfondus, 1 — et celui-là réimprime les 212 px au pixel ;
+l'accroche ôtée de l'appui, 3 ; les deux sommets privés de leur choix, 1 ; le
+bord qui ne s'arrête plus à ses sommets, 1 ; la remise à zéro du bord supprimée,
+1 — et celui-là réimprime les quatre écarts de la plainte, 294, 194, 94 et
+106 px.

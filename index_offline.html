@@ -29953,19 +29953,40 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    celui qui lui est parallèle, et si les deux se valent (un
                    trait à 45°), le plus proche de lui. Chaque bord a sa propre
                    portée : le grand fait width, le petit height. */
+                /* ET LE TROISIÈME CÔTÉ EN EST UN AUSSI.
+                   « Quand on dessine au crayon sur le côté droit de l'équerre, il
+                     y a un côté inaccessible. »
+                   L'hypoténuse était tenue dehors faute de portée : les deux
+                   autres partent du coin de l'angle droit, elle non. Elle
+                   commence au sommet (width, 0) et court jusqu'à (0, height),
+                   donc √(width² + height²) de long — et toute abscisse le long
+                   d'elle se compte DEPUIS CE SOMMET, pas depuis l'origine de
+                   l'instrument. C'est tout ce qui manquait : la pose, elle, reste
+                   l'origine translatée de la même abscisse, l'écart entre le
+                   sommet et l'origine étant fixe. Mesuré au rejeu, équerre
+                   400 × 250 posée en (300,600) : le crayon part du sommet et
+                   arrive à l'autre, à 0 px du trait à chaque image. */
+                let Oabs = O;
                 if (anim.widgetType === 'setsquare' && w && w.height) {
                     const dx = bout.x - cible.p1.x, dy = bout.y - cible.p1.y;
                     const dl = Math.hypot(dx, dy) || 1;
+                    const ux0 = ux, uy0 = uy;
+                    const hyp = Math.hypot(w.width, w.height) || 1;
                     const note = (c) =>
                         Math.abs((dx * c.ux + dy * c.uy) / dl) * 1000
-                        - Math.abs((cible.p1.x - O.x) * c.uy - (cible.p1.y - O.y) * c.ux);
-                    const cotes = [{ ux, uy, portee: w.width },
-                                   { ux: -uy, uy: ux, portee: w.height }];
-                    const choisi = note(cotes[1]) > note(cotes[0]) ? cotes[1] : cotes[0];
-                    ux = choisi.ux; uy = choisi.uy; portee = choisi.portee;
+                        - Math.abs((cible.p1.x - c.O.x) * c.uy - (cible.p1.y - c.O.y) * c.ux);
+                    const cotes = [{ ux: ux0, uy: uy0, portee: w.width, O },
+                                   { ux: -uy0, uy: ux0, portee: w.height, O },
+                                   { ux: (-w.width * ux0 - w.height * uy0) / hyp,
+                                     uy: (-w.width * uy0 + w.height * ux0) / hyp,
+                                     portee: hyp,
+                                     O: { x: O.x + ux0 * w.width, y: O.y + uy0 * w.width } }];
+                    let choisi = cotes[0];
+                    for (const c of cotes) if (note(c) > note(choisi)) choisi = c;
+                    ux = choisi.ux; uy = choisi.uy; portee = choisi.portee; Oabs = choisi.O;
                 }
                 /* Tout se compte en abscisse le long du trait, depuis la pose. */
-                const absc = (p) => (p.x - O.x) * ux + (p.y - O.y) * uy;
+                const absc = (p) => (p.x - Oabs.x) * ux + (p.y - Oabs.y) * uy;
                 const infinie = !(cible instanceof Segment);
                 /* LE CRAYON REFAIT LE GESTE, PAS LES GRADUATIONS.
                    « J'ai dessiné un segment AB en utilisant la règle, j'ai
@@ -30005,8 +30026,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const avance = Math.max(40, portee - CHEVAUCHEMENT);
                 const passes = (L <= portee + 0.5) ? 1
                     : 1 + Math.ceil((L - portee) / avance);
+                /* DEUX REPÈRES, ET ILS NE SE CONFONDENT QUE SUR DEUX CÔTÉS.
+                   « point » rend le point du TRAIT à l'abscisse s : c'est lui qui
+                   place le crayon et les deux bouts de ce qui est déjà tracé.
+                   « pointPose » rend où l'ORIGINE de l'instrument doit aller pour
+                   que son bord couvre cette abscisse-là. Pour les deux côtés de
+                   l'angle droit le bord part de l'origine et les deux repères sont
+                   le même ; pour l'hypoténuse ils sont distants de la hauteur
+                   issue de l'angle droit, et les confondre faisait courir le
+                   crayon sur une parallèle au trait — mesuré, à 212 px de lui à
+                   chaque image, pour une équerre de 400 × 250 (400 × 250 / 471,7 =
+                   212,0 : la hauteur, exactement). */
                 return { O, ux, uy, sA, sB, sens, sDebut, sFin, L, portee, passes, infinie,
-                         point: (s) => ({ x: O.x + ux * s, y: O.y + uy * s }) };
+                         point: (s) => ({ x: Oabs.x + ux * s, y: Oabs.y + uy * s }),
+                         pointPose: (s) => ({ x: O.x + ux * s, y: O.y + uy * s }) };
             }
             /* Où en est-on à l'instant t : quelle pose pour l'instrument, et
                jusqu'où le crayon est-il arrivé. Chaque passe prend une part égale
@@ -30114,7 +30147,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     const plan = this.planRegle(anim, cible);
                     if (plan && plan.passes > 1) {
                         const et = this.etapeRegle(plan, ease);
-                        const q = plan.point(et.pose);
+                        const q = plan.pointPose(et.pose);
                         w.x = q.x; w.y = q.y;
                         w.angle = lerpAngle(s.angle, e.angle, ease);
                         return;
@@ -34258,15 +34291,24 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                        décider que l'équerre est là : s'il en choisissait un autre,
                        la cible montrerait un bord et le trait en suivrait un
                        autre. */
+                    const hyp = Math.hypot(w.width, w.height) || 1;
+                    const tH = ((l.x - w.width) * (-w.width) + l.y * w.height) / hyp;
                     const dH = (l.x >= 0 && l.x <= w.width) ? Math.abs(l.y) : Infinity;
                     const dV = (l.y >= 0 && l.y <= w.height) ? Math.abs(l.x) : Infinity;
-                    if (dH === Infinity && dV === Infinity) return null;
-                    if (dH <= dV) { axe = 'x'; portee = w.width; u = l.x; }
-                    else { axe = 'y'; portee = w.height; u = l.y; }
+                    const dO = (tH >= 0 && tH <= hyp)
+                        ? Math.abs(w.height * l.x + w.width * l.y - w.width * w.height) / hyp
+                        : Infinity;
+                    if (dH === Infinity && dV === Infinity && dO === Infinity) return null;
+                    if (dH <= dV && dH <= dO) { axe = 'x'; portee = w.width; u = l.x; }
+                    else if (dV <= dO) { axe = 'y'; portee = w.height; u = l.y; }
+                    /* Le troisième bord se parcourt depuis le sommet (width, 0). */
+                    else { axe = 'h'; portee = hyp; u = tH; }
                 }
                 const DEMI = 38;
                 const borne = (t) => Math.max(0, Math.min(portee, t));
-                const versMonde = (t) => (axe === 'x') ? w.toGlobal(t, 0) : w.toGlobal(0, t);
+                const versMonde = (t) => (axe === 'x') ? w.toGlobal(t, 0)
+                    : (axe === 'y') ? w.toGlobal(0, t)
+                    : w.toGlobal(w.width * (1 - t / portee), w.height * (t / portee));
                 return {
                     type, widget: w, axe,
                     bord: [versMonde(borne(u - DEMI)), versMonde(borne(u + DEMI))],
@@ -34373,6 +34415,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     if (l.x >= 0 && l.x <= w.width && Math.abs(l.y) < minDist) {
                         minDist = Math.abs(l.y);
                         best = 'setsquare';
+                    }
+                    /* ET LE TROISIÈME, de (width,0) à (0,height). Mesuré avant :
+                       l'équerre était reconnue en cinq points sur cinq le long de
+                       chaque côté de l'angle droit, et en zéro point sur cinq le
+                       long de l'hypoténuse, à toute distance d'elle. */
+                    const hyp = Math.hypot(w.width, w.height) || 1;
+                    const tH = ((l.x - w.width) * (-w.width) + l.y * w.height) / hyp;
+                    if (tH >= 0 && tH <= hyp) {
+                        const dH = Math.abs(w.height * l.x + w.width * l.y - w.width * w.height) / hyp;
+                        if (dH < minDist) { minDist = dH; best = 'setsquare'; }
                     }
                 }
                 return best;
@@ -37338,6 +37390,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     }
                 }
                 const allCreationTools = ['point', 'segment', 'line', 'ray', 'circle', 'polygon', 'line_clean', 'perpendicular', 'parallel', 'midpoint', 'angle', 'sym_central', 'sym_axial'];
+                /* LE BORD SE DÉCIDE À CHAQUE APPUI, SINON IL SURVIT AU GESTE.
+                   « Quand je veux tracer depuis le point K un segment, l'autre
+                     extrémité se colle à la perpendiculaire. »
+                   Le bord retenu à l'appui projette le second bout aussi loin que
+                   la main s'en écarte — c'est voulu, un crayon pressé contre la
+                   règle ne la quitte pas. Mais le bloc qui le décide est sauté
+                   quand l'appui tombe SUR UN POINT DÉJÀ POSÉ : le bord du trait
+                   précédent restait alors en mémoire, et tous les segments
+                   suivants y étaient rabattus. Mesuré après un trait tracé à
+                   l'équerre : partant d'un point à 494 px de l'instrument, les
+                   quatre segments suivants arrivaient sur l'ancien bord, jusqu'à
+                   294 px de l'endroit visé. On remet donc à zéro AVANT de
+                   décider — un geste ne doit rien au geste d'avant. */
+                this._gmBordTrace = null;
+                this._gmBordsCandidats = null;
                 if (allCreationTools.includes(this.currentTool) && !closestPoint) {
                     let toolSnap = null;
                     /* LE BORD OÙ LE TRAIT COMMENCE EST RETENU, et le second bout y
@@ -37364,6 +37431,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     const snapDist = 10;
                     if (this.activeWidgets.setsquare && this.setSquareWidget) {
                         const w = this.setSquareWidget; const l = w.toLocal(mousePos.x, mousePos.y);
+                        const hyp = Math.hypot(w.width, w.height) || 1;
+                        /* Abscisse et écart le long du TROISIÈME côté, compté
+                           depuis le sommet (width, 0) vers le sommet (0, height). */
+                        const tH = ((l.x - w.width) * (-w.width) + l.y * w.height) / hyp;
+                        const dH = Math.abs(w.height * l.x + w.width * l.y - w.width * w.height) / hyp;
+                        const cLong = [w.toGlobal(0, 0), w.toGlobal(w.width, 0), 'setsquare'];
+                        const cCourt = [w.toGlobal(0, 0), w.toGlobal(0, w.height), 'setsquare'];
                         if (Math.abs(l.x) < snapDist && Math.abs(l.y) < snapDist) {
                             /* LE COIN EST SUR LES DEUX BORDS A LA FOIS. C'est le
                                coin de l'angle droit : le grand cote ET le petit y
@@ -37372,18 +37446,36 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                                fois sur deux. On garde les deux, le premier vrai
                                mouvement choisira. */
                             toolSnap = w.toGlobal(0, 0);
-                            bordsCandidats = [
-                                [w.toGlobal(0, 0), w.toGlobal(w.width, 0), 'setsquare'],
-                                [w.toGlobal(0, 0), w.toGlobal(0, w.height), 'setsquare']
-                            ];
+                            bordsCandidats = [cLong, cCourt];
+                        }
+                        /* LES DEUX AUTRES SOMMETS SONT DES COINS EUX AUSSI, depuis
+                           que le troisième côté se trace : un côté de l'angle droit
+                           et l'hypoténuse s'y rejoignent. Le départage d'après lit
+                           le sommet partagé dans le PREMIER point du premier
+                           candidat — on écrit donc chaque bord en partant de lui. */
+                        else if (Math.hypot(l.x - w.width, l.y) < snapDist) {
+                            const V = w.toGlobal(w.width, 0);
+                            toolSnap = V;
+                            bordsCandidats = [[V, w.toGlobal(0, 0), 'setsquare'],
+                                              [V, w.toGlobal(0, w.height), 'setsquare']];
+                        }
+                        else if (Math.hypot(l.x, l.y - w.height) < snapDist) {
+                            const V = w.toGlobal(0, w.height);
+                            toolSnap = V;
+                            bordsCandidats = [[V, w.toGlobal(0, 0), 'setsquare'],
+                                              [V, w.toGlobal(w.width, 0), 'setsquare']];
                         }
                         else if (l.x > 0 && l.x < w.width && Math.abs(l.y) < snapDist) {
                             toolSnap = w.toGlobal(l.x, 0);
-                            bordTrace = [w.toGlobal(0, 0), w.toGlobal(w.width, 0), 'setsquare'];
+                            bordTrace = cLong;
                         }
                         else if (l.y > 0 && l.y < w.height && Math.abs(l.x) < snapDist) {
                             toolSnap = w.toGlobal(0, l.y);
-                            bordTrace = [w.toGlobal(0, 0), w.toGlobal(0, w.height), 'setsquare'];
+                            bordTrace = cCourt;
+                        }
+                        else if (dH < snapDist && tH > 0 && tH < hyp) {
+                            toolSnap = w.toGlobal(w.width * (1 - tH / hyp), w.height * (tH / hyp));
+                            bordTrace = [w.toGlobal(w.width, 0), w.toGlobal(0, w.height), 'setsquare'];
                         }
                     }
                     if (!toolSnap && this.activeWidgets.ruler && this.rulerWidget) {
@@ -38166,17 +38258,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                        supprime le presque-juste de la bande des 8 px : il n'y a
                        plus de seuil à franchir en cours de geste.
 
-                       L'HYPOTÉNUSE RESTE DEHORS, ET CE N'EST PAS UN OUBLI. Une
-                       équerre a trois bords et l'on trace le long des trois ;
-                       mesuré, le troisième ne guide rien (0,63° à toute distance,
-                       soit le tremblement de la main seul). Mais l'accrocher ne
-                       suffit pas : l'animation du crayon calcule son abscisse le
-                       long de l'instrument avec la portée du GRAND côté (width)
-                       ou du PETIT (height) — l'hypoténuse n'a ni l'une ni
-                       l'autre. Essayé et mesuré : le crayon part dans le vide et
-                       le Segment ne naît JAMAIS, la feuille ne garde qu'un point.
-                       Un bord qui avale le trait est pire que pas de bord. Il
-                       faut d'abord donner sa portée au troisième côté.
+                       L'HYPOTÉNUSE GUIDE, DEPUIS QU'ELLE A SA PORTÉE. Une équerre
+                       a trois bords et l'on trace le long des trois ; le troisième
+                       ne guidait rien (mesuré : 0,63° d'écart à toute distance,
+                       soit le tremblement de la main seul, et l'équerre n'était
+                       même pas reconnue le long de lui). L'accrocher ne suffisait
+                       pas : l'animation du crayon calculait son abscisse avec la
+                       portée du GRAND côté (width) ou du PETIT (height), et
+                       l'hypoténuse n'a ni l'une ni l'autre — le crayon partait
+                       dans le vide. Elle a maintenant la sienne, √(w² + h²),
+                       comptée depuis le sommet (width, 0) : voir planRegle.
 
                        e.buttons dit si le doigt appuie encore. Sans cette garde,
                        le simple survol d'après le tracé resterait collé au bord et
@@ -55646,7 +55737,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-14 · 21h';
+        window.GM_VERSION = '2026-12-15 · 11h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
