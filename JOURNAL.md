@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent soixante-quatre entrées à ce jour, et presque autant de
+Cent soixante-cinq entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -7640,3 +7640,87 @@ l'accroche ôtée de l'appui, 3 ; les deux sommets privés de leur choix, 1 ; le
 bord qui ne s'arrête plus à ses sommets, 1 ; la remise à zéro du bord supprimée,
 1 — et celui-là réimprime les quatre écarts de la plainte, 294, 194, 94 et
 106 px.
+
+### 165. Trois quarts, et la main qui ne change pas de pas
+
+« Pour la construction des médiatrices, le compas prend la longueur du segment
+alors qu'il faut juste plus grand que la moitié (3/4 par exemple). Et le compas
+parfois tourne vite parfois doucement. »
+
+**J'AVAIS ÉCRIT LE CONTRAIRE, ET POUR UNE RAISON QUI SE TENAIT.** Le commentaire
+était là, en toutes lettres : pointe sur A, mine sur B, c'est un écartement que la
+figure PORTE, alors que « sept dixièmes de AB » est une longueur que rien ne
+montre et qu'aucun élève ne saurait régler. La règle était juste ; c'est son
+application qui était fausse. L'ouverture de la médiatrice ne se règle pas, elle
+se juge : il suffit qu'elle DÉPASSE la moitié de [AB], sans quoi les deux arcs ne
+se rencontrent pas, et au-delà de cette condition sa valeur n'a aucune importance.
+C'est le seul endroit de toute la géométrie du collège où l'œil suffit — et c'est
+justement là que j'avais exigé une longueur exacte.
+
+**LE SABOTAGE QUI OUVRE À EXACTEMENT LA MOITIÉ dit pourquoi la condition est une
+condition.** Les deux croisements se confondent, la médiatrice tombe à 0° de [AB]
+au lieu de 90°, et six assertions rougissent ensemble. On ne mesure pas une
+préférence, on mesure une impossibilité. Et la figure y gagne par-dessus le
+marché : à AB tout entier, les arcs se croisent aux sommets des triangles
+équilatéraux, à 0,866 × AB du milieu ; aux trois quarts, à 0,559. Deux fois plus
+basse, comme au cahier.
+
+**L'AUDIT DES ÉCARTEMENTS A ROUGI LE PREMIER, QUATRE FOIS, ET IL AVAIT RAISON DE
+POSER LA QUESTION.** Sa règle — on ne reporte que ce qu'on a d'abord pris — est
+l'une des plus importantes du logiciel : un compas qui s'ouvre tout seul fait
+apparaître une longueur venue de nulle part, c'est un tour de passe-passe et non
+une construction. Il connaissait deux gestes légitimes : la prise d'un point à un
+autre, et l'ouverture à une mesure que l'énoncé donne, qui doit se DÉCLARER. Il
+en manquait un troisième. La mine, aux trois quarts, ne tombe sur aucun point
+nommé — mais elle se pose SUR le segment, entre son milieu et son bout : la
+longueur vient bien de la figure, c'est l'œil qui en fixe la valeur. Ce geste se
+déclare donc lui aussi, et l'audit le VÉRIFIE au lieu de le croire — pointe sur un
+point de la figure, mine sur la demi-droite d'un autre, distance entre la moitié
+et la totalité, direction à 8° près. Sans déclaration, la règle exacte continue de
+valoir partout ailleurs.
+
+**ET UNE DÉCLARATION QUI NE S'ENREGISTRE PAS NE DÉCLARE RIEN.** Mesuré : le
+drapeau était posé (1) et valait 0 après un aller-retour d'enregistrement. La
+figure relue redevenait donc une longueur sortie de nulle part — l'audit, qui
+construit par consignes et passe par l'enregistrement, continuait de rougir et
+c'était lui qui disait vrai.
+
+**LA VITESSE, MAINTENANT, ET ELLE SE MESURE IMAGE PAR IMAGE.** Relevé sur un vrai
+rejeu, la mine suivie à la pointe du compas :
+
+    il trace un arc        →  115 px/s
+    il se replace          → 1437 px/s      (douze fois plus)
+    arc de 1,45 rad        → 0,48 rad/s
+    arc de 0,80 rad        → 0,27 rad/s     (presque moitié)
+
+Rien ne reliait la durée au chemin. Tout tracé durait cinq unités de temps quel
+que soit son arc ; tout déplacement durait son ANGLE, sans égard pour le rayon —
+or c'est le rayon qui décide de la distance que la mine couvre. Deux arcs de même
+angle et de rayons différents prenaient donc le même temps, c'est-à-dire deux
+vitesses différentes. La durée se déduit maintenant du chemin de la mine : elle
+TRACE à une vitesse et VOYAGE à trois fois celle-là, parce qu'une main lève son
+compas plus vite qu'elle ne dessine, mais pas douze fois.
+
+**LE CHEMIN SE SUIT, IL NE S'ESTIME PAS.** J'ai d'abord additionné les trois
+composantes — rotation autour du pivot, déplacement du pivot, ouverture — et deux
+replacements sur quatre sont sortis du rang, à 240 et 294 px/s au lieu de 450.
+Quand le pivot avance pendant que la mine tourne à contresens, les deux
+mouvements se compensent en partie : 1208 px annoncés pour 684 réellement
+parcourus, 77 % de trop. On échantillonne donc l'interpolation exactement comme le
+rejeu la jouera, et l'on additionne les déplacements de la pointe.
+
+**ET LE CURSEUR DE VITESSE DEVAIT SURVIVRE.** Une vitesse fixe en pixels par
+seconde confisquerait le réglage. Mesuré : à 250 au lieu de 500, le même arc se
+trace à 300 px/s, le double exact.
+
+**TROIS ROUGES ACCUSAIENT MA SONDE.** Deux noms devinés au lieu d'être lus — la
+fonction du cercle circonscrit, et `deserialize` appelé sur un JSON brut. Puis un
+troisième, plus instructif : mon compteur d'arcs partait de 1, si bien qu'avec
+zéro arc relevé il en annonçait déjà un, et la sonde lisait 0,33 s après le départ
+— 22 images, aucun arc, et le rouge accusait le code.
+
+**Sabotages mesurés** : l'ouverture revenue à AB, 3 rouges ; à exactement la
+moitié, 6 ; la durée débranchée du chemin, 3 ; le chemin estimé au lieu d'être
+suivi, 1 ; le replacement rendu douze fois plus rapide, 1 ; la déclaration non
+enregistrée, 1 et 3 à l'audit ; la déclaration non posée, 3 et 4 à l'audit ; le
+facteur des arcs du cercle circonscrit remis à 1, 2.

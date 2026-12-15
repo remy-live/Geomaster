@@ -20663,14 +20663,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 
                 let baseAngle = Math.atan2(pB.y - pA.y, pB.x - pA.x);
                 let dist = Math.hypot(pB.x - pA.x, pB.y - pA.y);
-                /* L'ÉCARTEMENT EST AB, ET IL SE PREND. On ouvrait « sept dixièmes
-                   de AB » — une longueur que rien sur la feuille ne porte, et
-                   qu'aucun élève ne saurait régler. Pointe sur A, mine sur B :
-                   c'est la longueur du segment lui-même, elle convient toujours
-                   (elle dépasse la moitié), et les deux arcs se croisent aux
-                   sommets des deux triangles équilatéraux de [AB]. */
-                let radius = dist;
-                this.priseEcartement(pA, pB, radius, null);
+                /* Un peu plus que la moitié : voir ecartementMediatrice. */
+                let radius = this.ecartementMediatrice(dist);
+                this.priseEcartement(pA, pB, radius, null, true);
                 
                 let midX = pA.x + (pB.x - pA.x)/2;
                 let midY = pA.y + (pB.y - pA.y)/2;
@@ -21493,10 +21488,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 let pMid1 = new Point(0, 0, "", [pB, center]); pMid1.update();
                 let pMid2 = new Point(0, 0, "", [pC, center]); pMid2.update();
                 
-                /* L'écartement de la médiatrice est la corde elle-même — ici le
-                   rayon, puisqu'on cherche le milieu d'un demi-diamètre. */
-                let rMed = radius;
-                this.priseEcartement(center, pB, rMed, null);
+                /* La médiatrice d'un demi-diamètre : la corde est le rayon, et
+                   l'ouverture en dépasse la moitié comme partout ailleurs. */
+                let rMed = this.ecartementMediatrice(radius);
+                this.priseEcartement(center, pB, rMed, null, true);
                 // Mediatrice 1 (center-pB)
                 let arcM1_c = new CompassArc(center, rMed, angleAB - 1.2, angleAB + 1.2, false); arcM1_c.color = "rgba(255,0,0,0.3)";
                 let animM1_c = new ToolAnimation('trace', {x: center.x, y: center.y, angle: angleAB - 1.2, radius: rMed}, {x: center.x, y: center.y, angle: angleAB + 1.2, radius: rMed});
@@ -22111,9 +22106,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
                 const drawMediatriceHelper = (P1, P2, arcColor) => {
                     const dist = Math.hypot(P2.x - P1.x, P2.y - P1.y);
-                    /* Même écartement que la médiatrice magique : la corde
-                       elle-même, prise entre ses deux extrémités. */
-                    const rMed = dist;
+                    /* Même écartement que la médiatrice magique. */
+                    const rMed = this.ecartementMediatrice(dist);
                     const h = Math.sqrt(Math.max(0.01, rMed * rMed - (dist / 2) ** 2));
                     const midX = (P1.x + P2.x) / 2;
                     const midY = (P1.y + P2.y) / 2;
@@ -22122,10 +22116,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     const cA = { x: midX + nx * h, y: midY + ny * h };
                     const cB = { x: midX - nx * h, y: midY - ny * h };
 
-                    this.priseEcartement(P1, P2, rMed, null);
+                    this.priseEcartement(P1, P2, rMed, null, true);
                     const aAC = Math.atan2(cA.y - P1.y, cA.x - P1.x);
                     const arc1 = new CompassArc(P1, rMed, aAC - 0.4, aAC + 0.4, false); arc1.color = arcColor;
-                    arc1.rayonPaire = { a: P1, b: P2, k: 1 };
+                    arc1.rayonPaire = { a: P1, b: P2, k: 0.75 };
                     const anim1 = new ToolAnimation('trace', {x: P1.x, y: P1.y, angle: aAC - 0.4, radius: rMed}, {x: P1.x, y: P1.y, angle: aAC + 0.4, radius: rMed});
                     anim1.widgetType = 'compass'; anim1.counterClockwise = false;
                     this.addEntity(anim1); this.addEntity(arc1);
@@ -22136,7 +22130,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     this.addEntity(moveToAD);
 
                     const arc3 = new CompassArc(P1, rMed, aAD - 0.4, aAD + 0.4, false); arc3.color = arcColor;
-                    arc3.rayonPaire = { a: P1, b: P2, k: 1 };
+                    arc3.rayonPaire = { a: P1, b: P2, k: 0.75 };
                     const anim3 = new ToolAnimation('trace', {x: P1.x, y: P1.y, angle: aAD - 0.4, radius: rMed}, {x: P1.x, y: P1.y, angle: aAD + 0.4, radius: rMed});
                     anim3.widgetType = 'compass'; anim3.counterClockwise = false;
                     this.addEntity(anim3); this.addEntity(arc3);
@@ -22147,7 +22141,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     this.addEntity(moveToB);
 
                     const arc2 = new CompassArc(P2, rMed, aBC + 0.4, aBC - 0.4, true); arc2.color = arcColor;
-                    arc2.rayonPaire = { a: P1, b: P2, k: 1 };
+                    arc2.rayonPaire = { a: P1, b: P2, k: 0.75 };
                     const anim2 = new ToolAnimation('trace', {x: P2.x, y: P2.y, angle: aBC + 0.4, radius: rMed}, {x: P2.x, y: P2.y, angle: aBC - 0.4, radius: rMed});
                     anim2.widgetType = 'compass'; anim2.counterClockwise = true;
                     this.addEntity(anim2); this.addEntity(arc2);
@@ -22158,7 +22152,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     this.addEntity(moveToBD);
 
                     const arc4 = new CompassArc(P2, rMed, aBD + 0.4, aBD - 0.4, true); arc4.color = arcColor;
-                    arc4.rayonPaire = { a: P1, b: P2, k: 1 };
+                    arc4.rayonPaire = { a: P1, b: P2, k: 0.75 };
                     const anim4 = new ToolAnimation('trace', {x: P2.x, y: P2.y, angle: aBD + 0.4, radius: rMed}, {x: P2.x, y: P2.y, angle: aBD - 0.4, radius: rMed});
                     anim4.widgetType = 'compass'; anim4.counterClockwise = true;
                     this.addEntity(anim4); this.addEntity(arc4);
@@ -30986,6 +30980,44 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         const plan = this.planRegle(anim, this.entities[this.replayIndex + 1]);
                         if (plan && plan.passes > 1) duration *= plan.passes;
                     }
+                    /* LE COMPAS AVANCE À LA VITESSE DE LA MAIN, PAS DE L'HORLOGE.
+                       « Le compas parfois tourne vite parfois doucement. »
+                       Et c'était mesuré au rejeu d'une médiatrice, mine suivie
+                       image par image :
+
+                           il trace un arc        →  115 px/s
+                           il se replace          → 1437 px/s   (douze fois plus)
+                           arc de 1,45 rad        → 0,48 rad/s
+                           arc de 0,80 rad        → 0,27 rad/s  (presque moitié)
+
+                       Rien ne reliait la durée au chemin parcouru : tout tracé
+                       durait cinq unités de temps quel que soit son arc, et tout
+                       déplacement durait son ANGLE, sans égard pour le rayon —
+                       or c'est le rayon qui décide de la distance que la mine
+                       couvre. Deux arcs de même angle et de rayons différents
+                       prenaient le même temps, donc deux vitesses différentes.
+                       On mesure donc le chemin de la mine — la rotation autour du
+                       pivot, le déplacement du pivot, l'ouverture — et l'on en
+                       déduit le temps à vitesse fixe. La mine TRACE à une vitesse
+                       et VOYAGE à trois fois celle-là : une main lève son compas
+                       plus vite qu'elle ne dessine, mais pas douze fois. Les
+                       bornes empêchent qu'un geste minuscule clignote ou qu'un
+                       geste énorme s'éternise. */
+                    if (anim && anim.widgetType === 'compass'
+                        && anim.startState && anim.endState
+                        && typeof anim.startState.angle === 'number'
+                        && typeof anim.endState.angle === 'number') {
+                        const chemin = this.cheminDeLaMine(anim);
+                        const VITESSE_MINE = 150;              /* px par seconde */
+                        const vitesse = (anim.originalType === 'trace')
+                            ? VITESSE_MINE : VITESSE_MINE * 3;
+                        /* playbackSpeed est l'unité de temps du rejeu : le curseur
+                           de vitesse doit continuer à tout ralentir ensemble. */
+                        const echelle = (this.playbackSpeed || 500) / 500;
+                        duration = (chemin / vitesse) * 1000 * echelle;
+                        const bas = 200 * echelle, haut = 4000 * echelle;
+                        duration = Math.max(bas, Math.min(haut, duration));
+                    }
                     if (duration < 150) duration = 150;
                     let t = elapsed / duration;
                     if (t > 1) t = 1;
@@ -31658,7 +31690,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                             /* « cet écartement a été réglé sur la règle graduée » :
                                une déclaration, pas un détail d'affichage. */
                             ecartementMesure: e.ecartementMesure || undefined,
-                            ecartementDeclare: e.ecartementDeclare || undefined
+                            ecartementDeclare: e.ecartementDeclare || undefined,
+                            /* Une déclaration qui ne s'enregistre pas n'existe
+                               que le temps de la construction : mesuré, le
+                               drapeau était bien posé (1) et valait 0 après un
+                               aller-retour, si bien que la figure relue redevenait
+                               une longueur sortie de nulle part. */
+                            ecartementAVue: e.ecartementAVue || undefined
                         };
                     }
                     const data = {
@@ -31833,6 +31871,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         if (data.gestes) obj.gestes = true;
                         if (data.ecartementMesure) obj.ecartementMesure = true;
                         if (data.ecartementDeclare) obj.ecartementDeclare = data.ecartementDeclare;
+                        if (data.ecartementAVue) obj.ecartementAVue = true;
                     } else if (data.type === 'Point') {
                         obj = new Point(data.x, data.y, data.label, [], data.id, data.subType);
                         if (typeof data.transParam === 'number') obj.transParam = data.transParam;
@@ -32701,7 +32740,64 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                seul geste, mais c'est LUI qui autorise tous les reports qui
                suivent — sans lui, la longueur sort de nulle part. Rend la pose du
                compas, pour enchaîner sans saut. */
-            priseEcartement(P, Q, rayon, precedent) {
+            /* LE CHEMIN QUE LA MINE VA PARCOURIR. On ne l'estime pas, on le
+               SUIT : l'interpolation est échantillonnée exactement comme le rejeu
+               la jouera, et l'on additionne les déplacements de la pointe.
+               Additionner les trois composantes — rotation autour du pivot,
+               déplacement du pivot, ouverture — surestime, car elles se
+               compensent en partie quand le pivot avance pendant que la mine
+               tourne à contresens : mesuré, 1208 px annoncés pour 684 réellement
+               parcourus, soit un replacement joué à 240 px/s au lieu de 450.
+               L'angle suit la même règle que l'interpolation : brut pendant un
+               TRACÉ (un arc peut dépasser le demi-tour et doit se dessiner
+               entier), le plus court chemin pendant un déplacement. */
+            cheminDeLaMine(anim) {
+                const d = anim.startState, f = anim.endState;
+                if (!d || !f || typeof d.angle !== 'number' || typeof f.angle !== 'number') return 0;
+                const trace = (anim.originalType === 'trace');
+                const entre = (a, b, t) => a + (b - a) * t;
+                const entreAngles = (a, b, t) => {
+                    if (trace) return entre(a, b, t);
+                    let ec = b - a;
+                    while (ec > Math.PI) ec -= Math.PI * 2;
+                    while (ec < -Math.PI) ec += Math.PI * 2;
+                    return a + ec * t;
+                };
+                const mine = (t) => {
+                    const ang = entreAngles(d.angle, f.angle, t);
+                    const r = entre(d.radius || 0, f.radius || 0, t);
+                    return { x: entre(d.x || 0, f.x || 0, t) + r * Math.cos(ang),
+                             y: entre(d.y || 0, f.y || 0, t) + r * Math.sin(ang) };
+                };
+                let L = 0, p = mine(0);
+                for (let k = 1; k <= 16; k++) {
+                    const q = mine(k / 16);
+                    L += Math.hypot(q.x - p.x, q.y - p.y);
+                    p = q;
+                }
+                return L;
+            }
+            /* L'OUVERTURE DE LA MÉDIATRICE : UN PEU PLUS QUE LA MOITIÉ.
+               « Pour la construction des médiatrices, le compas prend la longueur
+                 du segment alors qu'il faut juste plus grand que la moitié
+                 (3/4 par exemple). »
+               On avait écrit l'inverse, et pour une raison qui se tenait : pointe
+               sur A, mine sur B, c'est un écartement que la figure PORTE, alors
+               que « sept dixièmes de AB » est une longueur que rien ne montre.
+               Mais ce n'est pas le geste qu'on enseigne. La règle tient en une
+               phrase — l'ouverture doit DÉPASSER la moitié de [AB], sans quoi les
+               deux arcs ne se rencontrent pas — et elle se règle À VUE, pas à la
+               mesure : on ouvre un peu plus que le milieu, ce que l'œil fait très
+               bien. Prendre AB tout entier marche, mais enseigne autre chose, et
+               la figure y perd : les arcs se croisent aux sommets des triangles
+               équilatéraux, à 0,87 × AB du milieu, soit une figure deux fois plus
+               haute que celle du cahier. Aux trois quarts, les croisements
+               tombent à 0,56 × AB. Le nombre vit ici, et nulle part ailleurs :
+               les trois médiatrices du logiciel l'appellent. */
+            ecartementMediatrice(longueurDuSegment) {
+                return longueurDuSegment * 0.75;
+            }
+            priseEcartement(P, Q, rayon, precedent, aVue) {
                 const a = Math.atan2(Q.y - P.y, Q.x - P.x);
                 const r = (typeof rayon === 'number') ? rayon
                                                       : Math.hypot(Q.x - P.x, Q.y - P.y);
@@ -32713,7 +32809,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const prise = new ToolAnimation('move',
                     { x: P.x, y: P.y, angle: a, radius: 0 },
                     { x: P.x, y: P.y, angle: a, radius: r });
-                prise.widgetType = 'compass'; this.addEntity(prise);
+                prise.widgetType = 'compass';
+                /* UN TROISIÈME GESTE LÉGITIME : L'OUVERTURE PRISE À VUE.
+                   On en connaissait deux — prendre l'écartement d'un point à un
+                   autre, ou l'ouvrir à une mesure que l'énoncé donne et qui se
+                   DÉCLARE. La médiatrice en demande un troisième : la mine se
+                   pose SUR le segment, au-delà de son milieu, et la longueur
+                   exacte n'a aucune importance pourvu qu'elle dépasse la moitié.
+                   C'est le seul cas où l'œil suffit, et c'est pour cela qu'il se
+                   déclare lui aussi : l'audit vérifie alors que la mine tombe
+                   bien sur le segment de la figure, entre son milieu et son bout.
+                   Sans cette déclaration, la règle exacte continue de valoir. */
+                if (aVue) prise.ecartementAVue = true;
+                this.addEntity(prise);
                 return { x: P.x, y: P.y, angle: a, radius: r };
             }
             /* OUVRIR LE COMPAS, DE L'UNE DES DEUX FAÇONS. Soit on PREND
@@ -55737,7 +55845,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-15 · 11h';
+        window.GM_VERSION = '2026-12-15 · 14h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

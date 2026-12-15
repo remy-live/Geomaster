@@ -19,6 +19,24 @@
  *
  * Garder l'écartement pour reporter dix fois est légitime — c'est même tout
  * l'intérêt. Ce qui ne l'est pas, c'est de l'obtenir sans le prendre.
+ *
+ * TROIS GESTES LÉGITIMES, DONC, ET PAS DEUX. Il y avait la prise d'un point à un
+ * autre, et l'ouverture à une mesure donnée par l'énoncé, qui se DÉCLARE. La
+ * médiatrice en demande un troisième :
+ *
+ *   « Pour la construction des médiatrices, le compas prend la longueur du
+ *     segment alors qu'il faut juste plus grand que la moitié (3/4 par
+ *     exemple). »
+ *
+ * C'est le seul cas où l'œil suffit : l'ouverture doit DÉPASSER la moitié de
+ * [AB], sans quoi les deux arcs ne se rencontrent pas, et au-delà de cette
+ * condition sa valeur exacte n'a aucune importance. La longueur vient donc bien
+ * de la figure — la mine se pose SUR le segment, entre son milieu et son bout —
+ * mais elle ne tombe sur aucun point nommé. L'audit l'accepte à trois conditions
+ * réunies : que le geste se déclare (`ecartementAVue`), que la pointe soit sur un
+ * point de la figure, et que la mine tombe sur la demi-droite d'un AUTRE point de
+ * la figure, à une distance comprise entre la moitié et la totalité. Sans la
+ * déclaration, la règle exacte continue de valoir pour tout le reste.
  */
 const { chromium } = require('playwright');
 const path = require('path');
@@ -59,7 +77,13 @@ const PAGE = 'file://' + path.resolve(__dirname, '..', 'index.html');
                     pris = pts.some((q) => {
                         if (q === pointe) return false;
                         const d = Math.hypot(q.x - pointe.x, q.y - pointe.y);
-                        if (Math.abs(d - r) > 1.5) return false;
+                        /* Une ouverture prise À VUE sur le segment : la mine est
+                           entre le milieu et le bout, et la direction compte
+                           autant que la distance — ouvrir aux trois quarts de
+                           [AB] dans une autre direction ne serait plus une prise
+                           sur la figure. */
+                        const surLeSegment = e.ecartementAVue && r > d / 2 + 0.5 && r <= d + 1.5;
+                        if (!surLeSegment && Math.abs(d - r) > 1.5) return false;
                         if (typeof fin.angle !== 'number') return true;
                         const a = Math.atan2(q.y - pointe.y, q.x - pointe.x);
                         const ec = Math.abs(((a - fin.angle) * 180 / Math.PI + 540) % 360 - 180);
