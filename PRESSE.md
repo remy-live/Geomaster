@@ -142,6 +142,78 @@ feuille.
 
 ---
 
+## Une publication Facebook toute faite
+
+Huit images dans `vitrine/facebook/`. Elles sont **prises dans le logiciel
+lui-même**, à la taille carrée des fils (1200 × 1200, en double densité) :
+aucune n'est une maquette, aucune n'est retouchée. Pour les refaire quand
+l'interface aura bougé :
+
+```
+node vitrine/facebook.js            # les huit
+node vitrine/facebook.js compas     # une seule
+```
+
+### Le texte, à recopier tel quel
+
+> **GéoMaster, nouvelle version — et quelques images pour montrer ce qu'il
+> sait faire.**
+>
+> C'est le logiciel de géométrie que j'utilise avec mes classes. On écrit la
+> consigne en français, la figure se construit — et, si on le demande, elle se
+> refait **aux instruments**, étape par étape, comme au tableau.
+>
+> Un seul fichier HTML : rien à installer, aucun compte, aucune donnée
+> envoyée, et ça marche hors connexion. Gratuit.
+>
+> 👉 https://remy-live.github.io/Geomaster/
+>
+> **Ce qu'il savait déjà faire**
+> ✏️ On tape « Trace un triangle ABC tel que AB = 7 cm, AC = 6 cm et BC = 5 cm »,
+> puis « Trace les médiatrices », puis « Trace le cercle circonscrit ». Il le fait.
+> 📐 La règle, l'équerre, le compas et le rapporteur se manipulent vraiment :
+> on les pose, on les fait pivoter, on trace le long du bord.
+> ▶️ Le rejeu : la figure finie se rembobine et se refait toute seule, la règle
+> se pose et le crayon suit.
+> 🧊 Les solides en perspective, arêtes cachées en pointillé — et leurs patrons,
+> codés, prêts à découper.
+> 🌸 Les rosaces, les hexagones : le compas s'en charge.
+> 🔗 Le partage d'une figure par un simple lien.
+>
+> **Ce qui est nouveau**
+> ✅ Le codage automatique : l'angle droit se marque tout seul au moment où on
+> relâche le trait — et l'interrupteur se voit allumé, on sait où on en est.
+> 📐 L'équerre a enfin ses trois bords : on trace le long de l'hypoténuse, qui
+> était jusqu'ici inaccessible.
+> 🧭 La médiatrice se construit avec un écartement aux **trois quarts** du
+> segment — « plus grand que la moitié », comme on l'apprend — et non plus la
+> longueur entière.
+> 🧭 Le compas tourne à vitesse constante : un grand arc prend plus de temps
+> qu'un petit, comme une vraie main.
+> 🔎 Les 232 phrases que le logiciel comprend sont maintenant cherchables.
+> 🏷️ Les étiquettes des points se déplacent à la main quand elles se gênent.
+>
+> Si vous l'essayez en classe, dites-moi ce qui coince : c'est comme ça qu'il
+> avance.
+
+### Les images, dans l'ordre, et leur légende
+
+| Image | Légende |
+|---|---|
+| `consigne.png` | Cinq phrases en français dans le panneau, et la figure en dessous : le triangle, ses médiatrices, son cercle circonscrit, les longueurs codées. |
+| `compas.png` | **Nouveau** — pour la médiatrice, le compas s'ouvre aux trois quarts du segment. Plus grand que la moitié, comme on l'apprend. |
+| `rejeu.png` | ▶️ La figure se refait toute seule : la règle vient se poser, le crayon suit le bord. |
+| `codage.png` | **Nouveau** — l'angle droit se code tout seul au relâchement du trait. Quatre traits, quatre petits carrés, rien à cliquer. |
+| `equerre.png` | **Nouveau** — l'équerre a trois bords. On trace enfin le long de l'hypoténuse. |
+| `rosace.png` | Une rosace de 4 cm, en une phrase. Le compas fait le reste. |
+| `cube.png` | Un cube en perspective, arêtes cachées en pointillé et arêtes égales codées. |
+| `patron.png` | Son patron, plis en pointillé, prêt à imprimer et à découper. |
+
+Pour un fil Facebook, les trois premières suffisent à faire comprendre le
+logiciel ; les cinq autres font l'album.
+
+---
+
 ## À ne pas oublier
 
 - Les images **et les vidéos** de `vitrine/` sont libres de reprise pour en

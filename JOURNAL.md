@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent soixante-cinq entrées à ce jour, et presque autant de
+Cent soixante-six entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -7724,3 +7724,42 @@ moitié, 6 ; la durée débranchée du chemin, 3 ; le chemin estimé au lieu d'�
 suivi, 1 ; le replacement rendu douze fois plus rapide, 1 ; la déclaration non
 enregistrée, 1 et 3 à l'audit ; la déclaration non posée, 3 et 4 à l'audit ; le
 facteur des arcs du cercle circonscrit remis à 1, 2.
+
+
+### 166. Une démonstration ne se maquette pas, elle se photographie
+
+« J'aimerai présenter la nouvelle version sur Facebook, tu me fais une jolie
+démo avec des screenshots et les meilleures fonctionnalités (de ce qui existe
+déjà et ce qui est nouveau). »
+
+**HUIT PHOTOS, PRISES DANS LE LOGICIEL.** `vitrine/facebook.js` ouvre la vraie
+page, joue chaque scène pour de bon — il tape les consignes, il trace à la
+souris le long de l'équerre, il arrête le rejeu au milieu d'un geste — puis
+photographie. Rien n'est dessiné à côté, rien n'est retouché : ce qu'on voit
+est ce que le logiciel fait. Le script sait refaire les huit en une commande,
+sans quoi ces images vieilliraient en silence à la première refonte de
+l'interface.
+
+**LA VUE NE SE COMPTE PAS DEPUIS LA FENÊTRE.** Mon cadreur visait le creux
+laissé libre entre la colonne d'outils, la barre du haut et la palette, et il
+manquait sa cible de 106 pixels à droite et 64 en bas : le cercle circonscrit
+sortait par le bas de chaque photo. Mesuré, le canevas commence à (107, 51)
+dans la fenêtre — la barre et la colonne sont AU-DESSUS de lui, pas dedans. Un
+`getBoundingClientRect()` retiré du calcul, et les huit cadrages tombent juste.
+
+**TROIS PHOTOS NE MONTRAIENT RIEN.** La première consigne était tronquée à
+« AC = 6 cm et » : le panneau a été élargi à 660 px pour que la plus longue
+tienne sur une ligne. Le trait de l'hypoténuse, noir sous un bord noir,
+disparaissait dans l'équerre : il est passé à l'encre bleue, épaisseur 5. Et
+l'hexagone ET la rosace sur la même feuille se mangeaient l'un l'autre, comme
+le cube et son patron — une figure par photo, désormais, et les points de
+construction de la rosace sont éteints.
+
+**Ce qui est montré** : l'énoncé en français et sa figure ; la médiatrice au
+compas ouvert aux trois quarts ; le rejeu, règle posée et crayon qui suit ; le
+codage automatique de l'angle droit, interrupteur allumé à l'image ; le tracé
+le long de l'hypoténuse ; la rosace ; le cube en perspective ; son patron. Le
+texte à recopier est dans `PRESSE.md`, avec une légende par image.
+
+**Aucune ligne d'`index.html` n'a changé** : ni version, ni suite — il n'y
+avait rien à mesurer dans le logiciel, seulement à le photographier.
