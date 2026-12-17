@@ -207,6 +207,37 @@ node vitrine/facebook.js compas     # une seule
 > Si vous l'essayez en classe, dites-moi ce qui coince : c'est comme ça qu'il
 > avance.
 
+### Pour des collègues qui le connaissent déjà
+
+Quand le logiciel n'est plus à présenter, le texte ne doit parler que des
+progrès — et tenir en un écran de téléphone.
+
+> **GéoMaster, nouvelle version.** Pour ceux qui l'utilisent déjà, voilà ce
+> qui a changé :
+>
+> ✅ L'angle droit se code **tout seul** quand on relâche le trait — et
+> l'interrupteur se voit allumé, on sait où on en est.
+> 📐 L'équerre a enfin ses **trois** bords : on trace le long de
+> l'hypoténuse, qui était inaccessible.
+> 🧭 Pour la médiatrice, le compas s'ouvre aux **trois quarts** du segment —
+> « plus grand que la moitié », comme on l'apprend — et non plus à la
+> longueur entière.
+> 🧭 Il tourne maintenant à vitesse constante : un grand arc prend plus de
+> temps qu'un petit, comme une vraie main.
+> 🔎 Les 232 phrases qu'il comprend sont **cherchables**.
+> 🏷️ Les étiquettes des points se **déplacent au doigt** quand elles se gênent.
+>
+> Le reste n'a pas bougé : un fichier, pas de compte, hors connexion.
+> https://remy-live.github.io/Geomaster/
+>
+> Dites-moi ce qui coince en classe, c'est comme ça qu'il avance.
+
+Encore plus court, si la publication n'est qu'une image et une ligne :
+
+> Nouvelle version : l'angle droit se code tout seul, l'équerre a enfin ses
+> trois bords, et le compas s'ouvre aux trois quarts pour la médiatrice.
+> https://remy-live.github.io/Geomaster/
+
 ### Les images, dans l'ordre, et leur légende
 
 | Image | Légende |
