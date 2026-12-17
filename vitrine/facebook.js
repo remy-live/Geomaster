@@ -64,6 +64,16 @@ const cadrer = async (page, o = {}) => { const r = await page.evaluate((o) => {
                 const g = w.toGlobal(lx, ly); ajouter(g.x, g.y);
             });
         });
+        /* LE COMPAS AUSSI PREND DE LA PLACE. Oublié du cadrage, il sortait par
+           le bas de l'image : la pointe est en (0,0), mais la tête monte de
+           toute la longueur des branches et la mine est à l'écartement. */
+        const c = a.compassWidget;
+        if (c && a.activeWidgets.compass) {
+            const jambe = Math.max(c.legLength || 320, (c.radius / 2) + 20);
+            const h = Math.sqrt(Math.max(1, jambe * jambe - (c.radius / 2) ** 2));
+            [[0, 0], [c.radius / 2, -h - 30], [c.radius, 4], [c.radius + 45, -35]]
+                .forEach(([lx, ly]) => { const g = c.toGlobal(lx, ly); ajouter(g.x, g.y); });
+        }
     }
     if (pts.length < 2) return { cadre: false, n: pts.length };
     const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
@@ -296,6 +306,82 @@ const SCENES = {
             a.selectedObject = null; a.hoveredEntities = []; a.render(); })()`);
         await cadrer(page, { marge: 80 });
     },
+
+    /* 9 et 10. LE MODE TABLEAU — l'écran nu, pour la classe. Ces deux-là ne
+       sont pas carrées : une barre d'outils large de seize touches ne tient
+       pas dans un carré sans devenir illisible. 1600 × 900, le format d'un
+       vidéoprojecteur. */
+    tableau: {
+        vue: [1600, 900],
+        jouer: async (page) => {
+            await page.evaluate(() => {
+                const a = window.app;
+                ["Trace un triangle ABC tel que AB = 7 cm, AC = 6 cm et BC = 5 cm",
+                 "Trace la médiatrice du segment [AB]"].forEach(p => {
+                    try { a.executerConsigneAvec(p, true); } catch (e) { void e; }
+                });
+            });
+            await page.waitForTimeout(1400);
+            await page.evaluate(`(() => { const a = window.app; ${NETTOYER}
+                const b = document.getElementById('instructionBox');
+                if (b) b.style.display = 'none';
+                a.entrerTableau();
+                a.showPencil = true; a.showTools = true;
+                /* LE COMPAS EN TRAIN DE TRACER. Un mode tableau photographié
+                   au repos ne montre qu'une feuille vide de boutons ; ce
+                   qu'on vient y voir, c'est l'instrument dans la main et la
+                   barre en bas, les deux sur la même image. */
+                let i = -1;
+                a.entities.forEach((e, k) => {
+                    if (e.originalType === 'trace' && e.widgetType === 'compass') i = k;
+                });
+                if (i >= 0) {
+                    a.isReplaying = true; a.isToolAnimating = true;
+                    a.replayIndex = i; a.currentAnimProgress = 0.62;
+                    a.applyInterpolation(a.entities[i], 0.62);
+                }
+                a.selectedObject = null; a.hoveredEntities = []; a.render(); })()`);
+            /* le creux du tableau : tout l'écran, moins la barre du bas */
+            await cadrer(page, { gauche: 0, haut: 0, droite: 1600, bas: 800,
+                                 marge: 50, instruments: true, zoomMax: 2.4 });
+            await page.evaluate(() => {
+                const t = document.getElementById('toast-notification');
+                if (t) t.style.display = 'none';
+            });
+        },
+    },
+
+    lecteur: {
+        vue: [1600, 900],
+        jouer: async (page) => {
+            await page.evaluate(() => {
+                const a = window.app;
+                ["Trace un triangle ABC tel que AB = 7 cm, AC = 6 cm et BC = 5 cm",
+                 "Trace les médiatrices du triangle ABC",
+                 "Trace le cercle circonscrit au triangle ABC"].forEach(p => {
+                    try { a.executerConsigneAvec(p, true); } catch (e) { void e; }
+                });
+            });
+            await page.waitForTimeout(1600);
+            await page.evaluate(`(() => { const a = window.app; ${NETTOYER}
+                const b = document.getElementById('instructionBox');
+                if (b) b.style.display = 'none';
+                a.entrerTableau();
+                a.selectedObject = null; a.hoveredEntities = []; a.render(); })()`);
+            await cadrer(page, { gauche: 0, haut: 0, droite: 1600, bas: 800,
+                                 marge: 110, zoomMax: 2.4 });
+            /* LE LECTEUR S'OUVRE AU-DESSUS DE SA TOUCHE, pas au milieu de
+               l'écran : c'est tout l'intérêt de ce réglage-là, et une photo
+               qui le montrerait centré mentirait sur le geste. */
+            await page.evaluate(() => {
+                const a = window.app;
+                a.ouvrirModaleRejeu();
+                const t = document.getElementById('toast-notification');
+                if (t) t.style.display = 'none';
+            });
+            await page.waitForTimeout(400);
+        },
+    },
 };
 
 (async () => {
@@ -305,7 +391,13 @@ const SCENES = {
     const nav = await chromium.launch({ executablePath: process.env.GM_CHROME || undefined });
     for (const nom of noms) {
         if (!SCENES[nom]) { console.log('  scène inconnue : ' + nom); continue; }
-        const ctx = await nav.newContext({ viewport: { width: 1200, height: 1200 },
+        /* UNE SCÈNE PEUT DEMANDER SON FORMAT. Le carré va aux figures ; le
+           mode tableau, lui, porte une barre de seize touches qu'un carré
+           écraserait — il la réclame en 16/9. */
+        const scene = SCENES[nom];
+        const jouer = typeof scene === 'function' ? scene : scene.jouer;
+        const [LARG, HAUT] = (scene.vue || [1200, 1200]);
+        const ctx = await nav.newContext({ viewport: { width: LARG, height: HAUT },
                                            deviceScaleFactor: 2 });
         const page = await ctx.newPage();
         const boum = []; page.on('pageerror', e => boum.push(e.message));
@@ -314,7 +406,7 @@ const SCENES = {
                                    null, { timeout: 25000 });
         await page.waitForTimeout(900);
         await prelude(page);
-        await SCENES[nom](page);
+        await jouer(page);
         await page.waitForTimeout(500);
         await page.screenshot({ path: OUT + nom + '.png' });
         const n = await page.evaluate(() => window.app.entities.length);

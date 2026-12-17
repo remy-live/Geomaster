@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent soixante-six entrées à ce jour, et presque autant de
+Cent soixante-sept entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -7763,3 +7763,30 @@ texte à recopier est dans `PRESSE.md`, avec une légende par image.
 
 **Aucune ligne d'`index.html` n'a changé** : ni version, ni suite — il n'y
 avait rien à mesurer dans le logiciel, seulement à le photographier.
+
+### 167. Le mode tableau manquait à l'album
+
+« Et la version qu'on a codée qui est un peu plein écran et montre l'usage des
+outils et du player. »
+
+**DEUX PHOTOS DE PLUS, ET ELLES NE SONT PAS CARRÉES.** La barre du mode
+tableau porte seize touches — quatre instruments, sept crayons, le lecteur et
+« Quitter » — et un carré de 1200 px les écrase jusqu'à l'illisible. Ces
+deux-là sont prises en 1600 × 900, le format d'un vidéoprojecteur, qui est
+justement l'écran auquel ce mode est destiné. Le lanceur accepte désormais
+qu'une scène réclame son propre gabarit ; les huit autres restent carrées.
+
+**CE QU'ELLES MONTRENT.** `tableau.png` : l'écran nu, le compas dans la main
+en train de tracer son arc, et la barre du bas où les instruments sont à
+gauche et le lecteur à droite — l'instrument et les commandes sur la même
+image, ce qu'un mode tableau photographié au repos ne dirait pas.
+`lecteur.png` : les réglages du rejeu ouverts, et ouverts AU-DESSUS DE LEUR
+TOUCHE, parce que c'est là tout l'intérêt de ce panneau-là et qu'une photo qui
+le montrerait centré mentirait sur le geste.
+
+**LE COMPAS SORTAIT DU CADRE.** Le cadreur connaissait la règle et l'équerre,
+pas lui : la pointe est bien en (0, 0), mais la tête monte de toute la
+longueur des branches et la mine s'écarte du rayon. Quatre points de plus —
+pointe, tête, mine, pastille d'ouverture — et l'instrument entier rentre.
+
+**Aucune ligne d'`index.html` n'a changé** : ni version, ni suite.

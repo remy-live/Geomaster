@@ -144,9 +144,12 @@ feuille.
 
 ## Une publication Facebook toute faite
 
-Huit images dans `vitrine/facebook/`. Elles sont **prises dans le logiciel
-lui-même**, à la taille carrée des fils (1200 × 1200, en double densité) :
-aucune n'est une maquette, aucune n'est retouchée. Pour les refaire quand
+Dix images dans `vitrine/facebook/`. Elles sont **prises dans le logiciel
+lui-même** : aucune n'est une maquette, aucune n'est retouchée. Les huit
+premières sont carrées (1200 × 1200, le format qui ne se fait pas rogner dans
+un fil) ; les deux dernières, celles du mode tableau, sont en **16/9**
+(1600 × 900) — une barre de seize touches ne tient pas dans un carré sans
+devenir illisible. Toutes en double densité. Pour les refaire quand
 l'interface aura bougé :
 
 ```
@@ -180,6 +183,14 @@ node vitrine/facebook.js compas     # une seule
 > 🌸 Les rosaces, les hexagones : le compas s'en charge.
 > 🔗 Le partage d'une figure par un simple lien.
 >
+> **Et devant la classe**
+> 🧑‍🏫 Le mode tableau : l'écran se vide, il ne reste que la figure et une
+> barre de grosses touches en bas — les instruments d'un côté, le lecteur de
+> l'autre. Fait pour le vidéoprojecteur et le TNI, et le plein écran est sur
+> la barre, là où la main se pose.
+> ⏯️ Le lecteur se règle au doigt : de quelle étape à quelle étape, en boucle
+> ou jusqu'à la fin, à 0,5×, 1× ou 2×.
+>
 > **Ce qui est nouveau**
 > ✅ Le codage automatique : l'angle droit se marque tout seul au moment où on
 > relâche le trait — et l'interrupteur se voit allumé, on sait où on en est.
@@ -208,9 +219,12 @@ node vitrine/facebook.js compas     # une seule
 | `rosace.png` | Une rosace de 4 cm, en une phrase. Le compas fait le reste. |
 | `cube.png` | Un cube en perspective, arêtes cachées en pointillé et arêtes égales codées. |
 | `patron.png` | Son patron, plis en pointillé, prêt à imprimer et à découper. |
+| `tableau.png` | 🧑‍🏫 Mode tableau : l'écran est nu, le compas est dans la main, et tout tient dans une barre en bas — les instruments à gauche, le lecteur à droite. |
+| `lecteur.png` | ⏯️ Le lecteur, ouvert juste au-dessus de sa touche : de quelle étape à quelle étape, en boucle, et la vitesse. |
 
 Pour un fil Facebook, les trois premières suffisent à faire comprendre le
-logiciel ; les cinq autres font l'album.
+logiciel ; les sept autres font l'album. Si la publication s'adresse à des
+collègues qui enseignent au tableau, `tableau.png` mérite de passer devant.
 
 ---
 
