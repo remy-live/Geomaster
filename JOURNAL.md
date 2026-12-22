@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quatre-vingt-cinq entrées à ce jour, et presque autant de
+Cent quatre-vingt-huit entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -27,6 +27,111 @@ semaines à mesurer le vide en affichant un ✓.
 
 ---
 
+### « A et B se sont retrouvés au même endroit »
+
+Trois phrases de la classe, le même jour, le même défaut dessous. *« J'ai
+demandé de mettre un point A sur le cercle puis de tracer un rayon de ce cercle.
+A et B se sont retrouvés au même endroit. »* — *« Idem, le diamètre est dans la
+continuité du rayon. »* — *« Idem, quand je veux tracer un rectangle, si j'en
+demande un autre c'est au même endroit. »*
+
+**Mesuré avant d'écrire une ligne.** Les trois bâtisseurs du cercle partaient
+d'un angle écrit en dur, −0,6 radian : le point posé, le rayon, le diamètre et
+la corde commençaient tous à **−34°**. Et le centre d'un rectangle de 150 px sur
+93 est à 88 px de ses coins et à 46 px de ses côtés — au-dessus des 55 et 42 px
+que la place libre gardait. La place passait donc pour vide, et la seconde
+figure se couchait sur la première.
+
+**« Il faut une part d'aléatoire, je pense ? »** C'est la tentation, et on ne la
+prend pas. Ces consignes se rejouent : une figure tirée au sort se redessinerait
+autrement à chaque relecture, et la leçon préparée chez soi ne donnerait pas
+celle du tableau. On prend donc **mieux que le hasard : le plus grand espace
+libre**. Pour un cercle, on regarde les points déjà posés dessus et l'on se place
+au milieu du plus grand arc vide. C'est reproductible, et c'est **toujours** le
+plus loin possible de ce qui existe — ce que le hasard ne promet jamais.
+Mesuré : trois exécutions de la même leçon, un seul dessin, au pixel près.
+
+**Le plus grand espace libre se retourne contre lui-même sur la corde.** Quand
+le premier bout vient d'être posé, le plus grand arc vide est exactement en face
+de lui : toute corde serait sortie en diamètre. Cette direction-là est donc
+interdite, et seulement celle-là.
+
+**Pour les figures, l'écart n'est pas deviné : il est déclaré.** Un point n'a
+besoin que de ne toucher personne ; une figure a une taille. Elle la calcule sur
+sa propre boîte et la passe en argument — si bien que les **trente autres
+appelants** de la place libre, qui posent des points, ne bougent pas d'un cheveu.
+La sonde tient les deux bouts : les figures ne se recouvrent plus (0 % pour deux
+rectangles, deux carrés, un rectangle et un carré), et deux points libres
+consécutifs restent à 104 px, comme avant.
+
+**Un sabotage n'a pas rougi, et c'était la sonde.** « Un point reste un point »
+mesurait l'étendue des trois points avec un seuil deviné à 420 px ; l'écart
+appliqué à tout le monde les écartait de 128 à 176 px et passait dessous. On ne
+mesure plus l'étendue, qui ne dit rien, mais **le pas** : un point refusé se
+décale d'un cran, pas de trois. 104 px contre 152 au sabotage.
+
+Cinq sabotages, cinq rouges.
+
+---
+
+### « Il n'a pas respecté les lettres »
+
+*« Quand j'ai demandé de tracer un triangle MNP, il n'a pas respecté les
+lettres. »*
+
+**La mesure désigne un coupable inattendu : la casse.** Au clavier, « Trace un
+triangle MNP » donne MNP ; « Trace un triangle mnp » donne ABC. Le moteur écrit
+exige des majuscules. Or la reconnaissance du navigateur **ne rend que des
+minuscules**. Le défaut n'était donc ni dans l'oreille ni dans le moteur, mais
+dans le passage de l'une à l'autre.
+
+Le nom des sommets se met en majuscules **à la seule place où l'on sait que les
+lettres qui suivent sont des sommets** : juste après le nom de la forme. Un mot
+qui porte tout (« triangle mnp »), ou un mot par sommet (« triangle m n p »,
+« triangle aime haine pé »). Six formes mesurées, six justes.
+
+**Et les pièges comptent autant.** « Trace un carré de côté 5 cm » : « côté »
+fait quatre lettres, comme un quadrilatère a de sommets, et « de » porte un D
+dans la table des homophones. **Un petit mot ne commence jamais une liste de
+sommets** — c'est la leçon des rivaux, déjà apprise sur « le milieu de CE ».
+Quatre pièges mesurés, aucun ne mord.
+
+---
+
+### « Qu'il enregistre toutes les phrases loupées »
+
+*« Il faut aussi qu'il enregistre toutes les phrases loupées et les stocke, et
+donne-moi un chemin pour les récupérer. »* C'est la demande la plus utile de la
+série : ces phrases sont la matière qui manque. Mes trente-cinq formes du
+mot-clé sont une liste **raisonnée**, pas un relevé de classe.
+
+**Rien n'a été bâti : le logiciel comptait déjà les phrases écrites qu'il ne
+comprend pas**, borné à cent, en clair, sur la machine seule. La voix s'y range,
+dans un rayon à elle.
+
+**Ce qui se mesure ici n'est pas ce qu'on garde, mais ce qu'on ne garde pas.**
+Le micro reste allumé dans une salle de classe ; garder tout ce qui passe devant
+lui serait tenir le journal des conversations de vingt enfants. Deux cas, deux
+seulement : **une consigne refusée**, gardée telle qu'entendue — car la liste
+des incomprises, elle, garde la phrase *réécrite*, et c'est l'écart entre les
+deux qui instruit — et **une phrase de veille qui porte un son de « géo »** sans
+que le mot-clé s'y accroche. Et de celle-là, **les quatre premiers mots
+seulement** : un essai de mot-clé est au commencement de ce qu'on dit ; au-delà
+on ne consignerait plus un essai mais une phrase de classe.
+
+Mesuré : « sortez vos cahiers », « arrêtez de parler au fond », « il est quelle
+heure » — rien n'entre. « geo machin place le point A sur le cercle de centre
+O » entre, et s'arrête à « geo machin place le ».
+
+**Le chemin pour les récupérer existait déjà** : la porte dérobée — code Konami,
+ou sept clics sur la date de version dans l'aide — ouvre le relevé, qui imprime
+maintenant un bloc *VOIX — CE QUI N'EST PAS PASSÉ*, avec le bouton « Copier ».
+Et `GM_VOIX.ratees()` les rend à la console pour qui sait l'ouvrir. Rien ne part
+sur le réseau, ici comme ailleurs.
+
+Six sabotages, six rouges.
+
+---
 ### « Il faut vraiment que le mot GéoMaster soit bien reconnu »
 
 C'est la seule chose qui compte : un mot-clé qui rate une fois sur deux vaut

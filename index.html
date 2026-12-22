@@ -16502,6 +16502,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     if (!m) {
                         const autre = finale ? AUTRES.exec(propre) : null;
                         if (autre) return corriger(autre[1]);
+                        /* ON NE GARDE QUE LE DÉBUT. Un mot-clé manqué est au
+                           commencement de ce qu'on a dit ; quatre mots suffisent
+                           à le lire, et au-delà on ne consignerait plus un essai
+                           mais une phrase de classe. */
+                        if (finale && GEOISH.test(propre)) {
+                            noterVoix('mot-clé manqué',
+                                propre.split(/\s+/).slice(0, 4).join(' '));
+                        }
                         return { etat: etat };
                     }
                     const reste = propre.slice(m.index + m[0].length).trim();
@@ -16515,6 +16523,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (!sansMot) { return { etat: etat }; }
                 return faire(sansMot);
             }
+            /* ON NE NOTE PAS TOUT CE QU'ON ENTEND. Le micro reste allumé dans une
+               salle de classe : enregistrer les phrases qui passent devant lui
+               serait tenir le journal des conversations de vingt enfants. On ne
+               garde donc que les deux cas où QUELQU'UN A PARLÉ À LA MACHINE : une
+               consigne qu'elle a refusée, et une phrase de veille qui porte un son
+               de « géo » sans que le mot-clé se soit accroché. Rien d'autre,
+               quatre-vingts caractères au plus, et c'est le compteur d'usages qui
+               s'en charge — donc borné à cent, local, et muet si l'on a refusé
+               d'être compté. */
+            const GEOISH = /(g|j)e?(o|au|eau)/;
+            function noterVoix(quoi, texte) {
+                try {
+                    const a = window.app;
+                    if (!a || !a.compterUsage) return;
+                    a.compterUsage('voix', quoi + ' · ' + String(texte || '').slice(0, 80));
+                } catch (e) { void e; }
+            }
             function faire(phrase) {
                 clearTimeout(minuteur); minuteur = null;
                 const app = window.app;
@@ -16525,6 +16550,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    c'est la phrase écrite qui dit si l'on a été bien entendu */
                 peindre(r.ok ? 'fait' : 'rate', (r.ok ? '✓ ' : '') + (r.message || 'je n\'ai pas compris'),
                     r.texte || phrase);
+                if (!r.ok) noterVoix('consigne refusée', phrase);
                 attendrePuisVeiller();
                 return { etat: etat, fait: r.ok, message: r.message, phrase: phrase, texte: r.texte };
             }
@@ -16711,7 +16737,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     document.body.appendChild(z);
                 }
             }
+            /* LE CHEMIN COURT POUR LES RELIRE. La porte dérobée les montre déjà
+               dans le relevé ; celui qui sait ouvrir une console les a ici. */
+            function ratees() {
+                try {
+                    const u = window.app && window.app.usageLire ? window.app.usageLire() : null;
+                    const v = (u && u.voix) || {};
+                    return Object.keys(v).map(k => ({ phrase: k, fois: v[k] }))
+                        .sort((a, b) => b.fois - a.fois);
+                } catch (e) { void e; return []; }
+            }
             return { demarrer: demarrer, arreter: arreter, basculer: basculer, poser: poser,
+                ratees: ratees,
                 entendu: entendu, dispo: dispo, etat: () => etat, mot: MOT,
                 barres: barres, niveau: niveau, peint: () => dernierV,
                 piques: PIQUES.length,
@@ -17025,9 +17062,39 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                NEUF nommé A à côté du C qui était sur la feuille. On ne garde
                donc que ce mot-là, et la sonde le mesure — sans quoi on aurait
                gardé les deux moitiés en croyant les mesurer. */
+            /* COMBIEN DE SOMMETS PORTE CE MOT-LÀ. « J'ai demandé de tracer un
+               triangle MNP, il n'a pas respecté les lettres » : mesuré, le moteur
+               écrit respecte MNP en majuscules et perd mnp en minuscules — or la
+               dictée ne rend que des minuscules. Le nom des sommets se met donc en
+               majuscules ICI, à la seule place où l'on SAIT que les lettres qui
+               suivent sont des sommets : juste après le nom de la forme. */
+            const SOMMETS = { triangle: 3, rectangle: 4, carre: 4, losange: 4,
+                parallelogramme: 4, quadrilatere: 4, trapeze: 4, pentagone: 5,
+                hexagone: 6 };
             function lettrer(mots, connues) {
                 const out = mots.slice();
                 for (let i = 0; i < out.length - 1; i++) {
+                    const n = SOMMETS[out[i]];
+                    if (n) {
+                        const suite = out[i + 1];
+                        /* « triangle mnp » : un seul mot qui porte tout */
+                        if (suite && suite.length === n && /^[a-z]+$/.test(suite)) {
+                            out[i + 1] = suite.toUpperCase(); continue;
+                        }
+                        /* « triangle m n p » : un mot par sommet. UN PETIT MOT NE
+                           COMMENCE PAS UNE LISTE DE SOMMETS — sans quoi « trace un
+                           carré de côté 5 cm » verrait un D dans « de ». */
+                        if (PETITS.indexOf(suite) >= 0) continue;
+                        const lus = [];
+                        for (let j = i + 1; j < out.length && lus.length < n; j++) {
+                            const l = /^[A-Za-z]$/.test(out[j]) ? out[j].toUpperCase()
+                                : lettreDe(out[j], connues);
+                            if (!l) break;
+                            lus.push([j, l]);
+                        }
+                        if (lus.length === n) lus.forEach(c => { out[c[0]] = c[1]; });
+                        continue;
+                    }
                     if (out[i] !== 'centre') continue;
                     const suivant = out[i + 1];
                     if (!suivant || /^[A-Z]$/.test(suivant) || !HOMO[suivant]) continue;
@@ -22510,12 +22577,22 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         instruments: u.instruments || {}, exports: u.exports || {},
                         consignes: u.consignes || { ok: 0, rate: 0 },
                         incomprises: u.incomprises || {},
+                        /* CE QUE LA VOIX N'A PAS ATTRAPÉ. Demandé par la classe :
+                           « il faut qu'il enregistre toutes les phrases loupées ».
+                           Deux choses s'y rangent, et deux seulement : le mot-clé
+                           manqué (on a parlé à la machine, elle n'a pas entendu son
+                           nom) et la consigne refusée, GARDÉE TELLE QU'ENTENDUE —
+                           car « incomprises », juste au-dessus, garde la phrase
+                           RÉÉCRITE, et c'est l'écart entre les deux qui instruit.
+                           Même maison que le reste : compté ici, borné, et rien ne
+                           part sur le réseau. */
+                        voix: u.voix || {},
                         visite: u.visite || 0,
                         ecrans: u.ecrans || {},
                     };
                 } catch (e) { void e; return { outils: {}, magies: {}, instruments: {},
                     exports: {}, consignes: { ok: 0, rate: 0 }, incomprises: {},
-                    visite: 0, ecrans: {} }; }
+                    voix: {}, visite: 0, ecrans: {} }; }
             }
             /* Un usage de plus. Le rayon « incomprises » garde le TEXTE des
                phrases refusées, en clair — c'est la matière première pour
@@ -22534,8 +22611,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         u.visite = (u.visite || 0) + combien;
                     } else if (u[rayon]) {
                         const k = String(cle).slice(0, 120);
-                        if (rayon === 'incomprises' && !u.incomprises[k]
-                            && Object.keys(u.incomprises).length >= 100) return;
+                        if ((rayon === 'incomprises' || rayon === 'voix') && !u[rayon][k]
+                            && Object.keys(u[rayon]).length >= 100) return;
                         u[rayon][k] = (u[rayon][k] || 0) + combien;
                     }
                     /* La taille de l'écran dit sur quoi le logiciel sert
@@ -22582,6 +22659,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 t += bloc('INSTRUMENTS', u.instruments);
                 t += bloc('EXPORTS', u.exports);
                 t += bloc('PHRASES NON COMPRISES', u.incomprises, 60);
+                t += bloc('VOIX — CE QUI N\'EST PAS PASSÉ', u.voix, 60);
                 return t;
             }
             /* L'IDENTIFIANT D'INSTALLATION. Tiré au hasard une fois, gardé dans le
@@ -22625,7 +22703,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     ouvertures: d.ouvertures,
                     ecrans: u.ecrans, outils: u.outils, magies: u.magies,
                     instruments: u.instruments, exports: u.exports,
-                    consignes: u.consignes, incomprises: u.incomprises,
+                    consignes: u.consignes, incomprises: u.incomprises, voix: u.voix,
                     visite: u.visite,
                     langue: (navigator.language || '').slice(0, 5),
                 };
@@ -44574,7 +44652,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 return null;
             }
-            cslPlaceLibre(dx = 0, dy = 0) {
+            /* L'ÉCART QU'IL FAUT TENIR. Signalé par la classe : « si je demande un
+               autre rectangle, c'est au même endroit ». Mesuré : le centre d'un
+               rectangle de 150 px sur 93 est à 88 px de ses coins et à 46 px de ses
+               côtés — au-dessus des 55 et 42 px que l'on gardait, donc la place
+               passait pour libre et la seconde figure se posait sur la première.
+               Un POINT n'a besoin que de ne toucher personne ; une FIGURE a une
+               taille, et doit la déclarer. L'écart est donc un argument, calculé
+               sur la boîte de la figure qu'on s'apprête à poser — et les trente
+               autres appelants, qui posent des points, ne bougent pas d'un cheveu. */
+            cslPlaceLibre(dx = 0, dy = 0, ecart = 0) {
                 const c = this.cslCentreVue();
                 /* La place demandée par la phrase s'ajoute à celle du bâtisseur. */
                 const ou = this._cslOu;
@@ -44591,7 +44678,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const traits = this.entities.filter(e => e.visible !== false
                     && (e instanceof LinearObject || e instanceof ParallelLine
                         || e instanceof PerpendicularLine));
-                const surUnTrait = (x, y) => traits.some(e => {
+                const surUnTrait = (x, y, marge = 0) => traits.some(e => {
                     let p, u;
                     if (e.p1 && e.p2) { p = e.p1; u = { x: e.p2.x - e.p1.x, y: e.p2.y - e.p1.y }; }
                     else {
@@ -44603,12 +44690,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     if (!L) return false;
                     if (e instanceof Segment) {
                         const k = Math.max(0, Math.min(1, ((x - p.x) * u.x + (y - p.y) * u.y) / (L * L)));
-                        return Math.hypot(x - (p.x + u.x * k), y - (p.y + u.y * k)) < 42;
+                        return Math.hypot(x - (p.x + u.x * k), y - (p.y + u.y * k)) < 42 + marge;
                     }
-                    return Math.abs((x - p.x) * u.y - (y - p.y) * u.x) / L < 42;
+                    return Math.abs((x - p.x) * u.y - (y - p.y) * u.x) / L < 42 + marge;
                 });
-                const pris = (x, y) => pts.some(p => Math.hypot(p.x - x, p.y - y) < 55)
-                    || surUnTrait(x, y);
+                const pris = (x, y) => pts.some(p => Math.hypot(p.x - x, p.y - y) < 55 + ecart)
+                    || surUnTrait(x, y, ecart);
                 let x = c.x + dx, y = c.y + dy;
                 for (let r = 1; r <= 14 && pris(x, y); r++) {
                     const a = r * 1.3, d = 80 + r * 24;
@@ -50379,6 +50466,38 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                une tangente. Ce sont des traits, pas des cercles — et le mot
                « cercle » de la phrase les envoyait tous au bâtisseur de cercles,
                qui en fabriquait un second, centré n'importe où. */
+            /* OÙ POSER UN POINT DE PLUS SUR UN CERCLE ?
+               Signalé par la classe : « j'ai demandé un point A sur le cercle
+               puis un rayon de ce cercle — A et B se sont retrouvés au même
+               endroit », et « le diamètre est dans la continuité du rayon ».
+               Mesuré : les trois bâtisseurs partaient du MÊME angle écrit en
+               dur, −0,6 radian. Tout se superposait.
+
+               LA TENTATION EST L'ALÉATOIRE ; ON NE LE PREND PAS. Ces consignes
+               se rejouent : une figure tirée au sort se redessinerait autrement
+               à chaque relecture, et la leçon préparée chez soi ne donnerait
+               pas celle du tableau. On prend donc mieux que le hasard — LE PLUS
+               GRAND ESPACE LIBRE : on regarde les points déjà posés sur ce
+               cercle et l'on se place au milieu du plus grand arc vide. C'est
+               reproductible, et c'est toujours le plus loin possible de ce qui
+               existe, ce que le hasard ne garantit jamais. */
+            cslAngleLibre(O, R, eviter) {
+                const pris = this.entities
+                    .filter(e => e instanceof Point && e !== O
+                        && Math.abs(MathUtils.dist(O.x, O.y, e.x, e.y) - R) < 6)
+                    .map(e => Math.atan2(e.y - O.y, e.x - O.x));
+                (eviter || []).forEach(a => pris.push(a));
+                if (!pris.length) return -0.6;
+                const tri = pris.map(a => ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2))
+                    .sort((a, b) => a - b);
+                let meilleur = tri[0] + Math.PI, large = -1;
+                for (let i = 0; i < tri.length; i++) {
+                    const a = tri[i];
+                    const b = (i + 1 < tri.length) ? tri[i + 1] : tri[0] + Math.PI * 2;
+                    if (b - a > large) { large = b - a; meilleur = (a + b) / 2; }
+                }
+                return meilleur;
+            }
             cslDansLeCercle(brut, t, fait, rate) {
                 const cer = (() => {
                     const o = this.cslObjetDe(brut);
@@ -50436,12 +50555,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     this.addEntity(p); return p;
                 };
                 if (/rayon/.test(t)) {
-                    const A = nomme.find(surLeCercle) || surCercle(-0.6, libres[0] || this.cslNomLibre([]));
+                    const A = nomme.find(surLeCercle)
+                        || surCercle(this.cslAngleLibre(O, R), libres[0] || this.cslNomLibre([]));
                     this.cslSegment(O, A);
                     return fait(`Rayon [${O.label || '·'}${A.label}]`);
                 }
                 if (/diam[èe]tre/.test(t)) {
-                    const A = nomme.find(surLeCercle) || surCercle(-0.6, libres[0] || this.cslNomLibre([]));
+                    const A = nomme.find(surLeCercle)
+                        || surCercle(this.cslAngleLibre(O, R), libres[0] || this.cslNomLibre([]));
                     const ang = Math.atan2(A.y - O.y, A.x - O.x) + Math.PI;
                     const B = nomme.filter(surLeCercle)[1]
                         || surCercle(ang, libres[1] || this.cslNomLibre([A.label]));
@@ -50449,9 +50570,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     return fait(`Diamètre [${A.label}${B.label}]`);
                 }
                 // une corde : deux points du cercle, reliés
-                const A = nomme.filter(surLeCercle)[0] || surCercle(-0.6, libres[0] || this.cslNomLibre([]));
+                const A = nomme.filter(surLeCercle)[0]
+                    || surCercle(this.cslAngleLibre(O, R), libres[0] || this.cslNomLibre([]));
+                /* UNE CORDE N'EST PAS UN DIAMÈTRE. Le plus grand espace libre,
+                   quand A est seul sur le cercle, est exactement en face de lui :
+                   la corde deviendrait un diamètre. On interdit donc cette
+                   direction-là, et le second point tombe de côté. */
                 const B = nomme.filter(surLeCercle)[1]
-                    || surCercle(-0.6 - Math.PI * 2 / 5, libres[1] || this.cslNomLibre([A.label]));
+                    || surCercle(this.cslAngleLibre(O, R,
+                        [Math.atan2(A.y - O.y, A.x - O.x) + Math.PI]),
+                    libres[1] || this.cslNomLibre([A.label]));
                 this.cslSegment(A, B);
                 return fait(`Corde [${A.label}${B.label}]`);
             }
@@ -53012,11 +53140,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const coins = forme.coins;
                 noms = forme.noms;
                 const ajuste = this.cslAjusterFigure(coins, noms);
-                const c = this.cslPlaceLibre(0, 0);
                 const boite = coins.reduce((o, s) => ({
                     x0: Math.min(o.x0, s[0]), y0: Math.min(o.y0, s[1]),
                     x1: Math.max(o.x1, s[0]), y1: Math.max(o.y1, s[1]) }),
                     { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
+                /* la figure déclare sa taille avant de demander sa place */
+                const c = this.cslPlaceLibre(0, 0,
+                    Math.max(boite.x1 - boite.x0, boite.y1 - boite.y0) / 2);
                 const ox = c.x - (boite.x0 + boite.x1) / 2, oy = c.y - (boite.y0 + boite.y1) / 2;
                 const places = (ajuste && ajuste.positions) ? ajuste.positions
                     : coins.map(s => ({ x: s[0] + ox, y: s[1] + oy }));
@@ -59567,7 +59697,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-22 · 18h';
+        window.GM_VERSION = '2026-12-22 · 19h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

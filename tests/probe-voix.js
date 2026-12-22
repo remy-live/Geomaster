@@ -47,6 +47,7 @@ const ck = (nom, ok, detail) => {
         a.checkAutoSave = () => {};
         a.entities = []; a.historyPast = [];
         a.render();
+        try { localStorage.removeItem('gm_usage'); } catch (e) { void e; }
     });
 
     /* ==============================================================
@@ -920,6 +921,97 @@ const ck = (nom, ok, detail) => {
     v = await lu();
     ck('éteint, il n\'affiche plus rien et la feuille s\'éteint',
        v.etat === 'eteint' && !v.classe && !v.halo, v.etat + ' · « ' + v.classe + ' »');
+
+    /* ======================================================================
+       10. LES LETTRES DICTÉES. « Quand j'ai demandé de tracer un triangle MNP,
+       il n'a pas respecté les lettres. » Mesuré : le moteur écrit respecte MNP
+       en MAJUSCULES et perd mnp en minuscules — or la reconnaissance du
+       navigateur ne rend que des minuscules. Le nom des sommets se met donc en
+       majuscules à la seule place où l'on SAIT que les lettres qui suivent sont
+       des sommets : juste après le nom de la forme.
+       ====================================================================== */
+    console.log('\n10. les lettres dictées après un nom de forme');
+    const dictee = (t) => page.evaluate((t) => {
+        const a = window.app;
+        a.entities = []; a.historyPast = [];
+        if (a.consignesListe) a.consignesListe().length = 0;
+        let r; try { r = a.consigneDictee(t); } catch (e) { return { boum: e.message }; }
+        return { msg: (r && r.message) || '', ok: !!(r && r.ok),
+            lettres: a.entities.filter(e => e instanceof Point && e.label)
+                .map(e => e.label).join('') };
+    }, t);
+    for (const [phrase, attendu] of [
+        ['trace un triangle mnp', 'MNP'],
+        ['trace un triangle m n p', 'MNP'],
+        ['trace un rectangle mnpq', 'MNPQ'],
+        ['trace un carre rstu', 'RSTU'],
+        ['trace un losange wxyz', 'WXYZ'],
+        ['trace un pentagone abcde', 'ABCDE']]) {
+        const r = await dictee(phrase);
+        ck('« ' + phrase + ' »', r.lettres === attendu, r.boum || (r.lettres + ' au lieu de ' + attendu));
+    }
+    /* ET LES PIÈGES, QUI COMPTENT AUTANT. « Trace un carré de côté 5 cm » :
+       « côté » fait quatre lettres comme un quadrilatère en a de sommets, et
+       « de » porte un D dans la table des homophones. Un petit mot ne commence
+       donc jamais une liste de sommets — c'est la leçon des rivaux, déjà apprise
+       sur « le milieu de CE ». */
+    for (const [phrase, interdit] of [
+        ['trace un carre de cote 5 cm', 'COTE'],
+        ['trace un triangle de a b c', 'DAB'],
+        ['trace un rectangle de 5 cm sur 3 cm', 'DCMS'],
+        ['trace un triangle rectangle en a', 'RECT']]) {
+        const r = await dictee(phrase);
+        ck('  piège : « ' + phrase + ' »', r.lettres !== interdit,
+            'lettres posées : ' + (r.lettres || '—'));
+    }
+
+    /* ======================================================================
+       11. LE JOURNAL DE CE QUI N'EST PAS PASSÉ. « Il faut aussi qu'il
+       enregistre toutes les phrases loupées et les stocke. »
+
+       CE QUI SE MESURE ICI N'EST PAS QU'ON GARDE, MAIS CE QU'ON NE GARDE PAS.
+       Le micro reste allumé dans une salle de classe : garder tout ce qui passe
+       devant lui serait tenir le journal des conversations de vingt enfants. On
+       ne garde donc que les deux cas où quelqu'un A PARLÉ À LA MACHINE.
+       ====================================================================== */
+    console.log('\n11. le journal des phrases loupées');
+    const journal = await page.evaluate(async () => {
+        const dire = (t) => GM_VOIX.entendu(t, true);
+        const dodo = (ms) => new Promise(r => setTimeout(r, ms));
+        try { localStorage.removeItem('gm_usage'); } catch (e) { void e; }
+        GM_VOIX.arreter(); await dodo(120);
+        GM_VOIX.demarrer(); await dodo(320);
+        /* la salle de classe, micro en veille */
+        ['les enfants sortez vos cahiers', 'qui peut me rappeler la formule',
+         'arretez de parler au fond', 'il est quelle heure'].forEach(dire);
+        /* un mot-clé manqué, avec toute la consigne derrière lui */
+        dire('geo machin place le point A sur le cercle de centre O');
+        await dodo(150);
+        const apresVeille = GM_VOIX.ratees();
+        /* une consigne vraiment adressée, et refusée */
+        dire('géomaster'); await dodo(200);
+        dire('fabrique moi un chateau fort'); await dodo(350);
+        const tout = GM_VOIX.ratees();
+        const releve = window.app.usageTexte ? window.app.usageTexte() : '';
+        GM_VOIX.arreter();
+        return { apresVeille, tout, releve, texte: JSON.stringify(tout) };
+    });
+    const dansLeJournal = (bout) => journal.texte.indexOf(bout) >= 0;
+    ck('la salle de classe n\'entre pas dans le journal',
+       !dansLeJournal('cahiers') && !dansLeJournal('arretez') && !dansLeJournal('quelle heure'),
+       journal.texte.slice(0, 120));
+    ck('le mot-clé manqué, lui, y entre', dansLeJournal('geo machin'),
+       (journal.apresVeille[0] || {}).phrase || '(rien)');
+    /* ON NE GARDE QUE LE DÉBUT. Un essai de mot-clé est au commencement de ce
+       qu'on a dit ; au-delà de quatre mots on ne consignerait plus un essai mais
+       une phrase de classe. */
+    ck('  et seulement son début, pas la consigne entière',
+       !dansLeJournal('cercle de centre'),
+       (journal.apresVeille[0] || {}).phrase || '(rien)');
+    ck('la consigne refusée y entre telle qu\'entendue',
+       dansLeJournal('chateau fort'));
+    ck('le relevé de la porte dérobée les imprime',
+       journal.releve.indexOf('VOIX') >= 0 && journal.releve.indexOf('chateau fort') >= 0);
 
     /* on rend la page comme on l'a trouvée */
     await page.evaluate(() => {
