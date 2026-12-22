@@ -298,6 +298,54 @@ const ck = (nom, ok, detail) => {
            rosace ? rosace.w + ' × ' + rosace.h : 'introuvable');
     }
 
+    /* LES QUATRE ANGLES DROITS DU CARRÉ ET DU RECTANGLE. Le bâtisseur en pose
+       quatre à 90,00°, avec les outils comme sans : l'icône doit en montrer
+       quatre. J'en avais laissé UN pour que le contour se lise — « mets tous
+       les angles droits pour le carré, rectangle ». Ce n'est pas la marque
+       qu'il fallait retirer, c'est le contour qu'il fallait épaissir. */
+    console.log('\n=== le carré et le rectangle montrent leurs quatre angles droits ===');
+    const droits = await page.evaluate(() => {
+        const lu = {};
+        ['magic_square', 'magic_rectangle'].forEach(nom => {
+            const it = [...document.querySelectorAll('.magic-grid-item')]
+                .find(x => (x.getAttribute('onclick') || '').includes(nom));
+            if (!it) { lu[nom] = null; return; }
+            const r = it.querySelector('rect');
+            if (!r) { lu[nom] = null; return; }
+            const x = +r.getAttribute('x'), y = +r.getAttribute('y');
+            const w = +r.getAttribute('width'), h = +r.getAttribute('height');
+            const coins = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+            /* chaque sous-tracé commence par un « M » : on relève son point de
+               départ et on regarde s'il se pose dans un coin. */
+            const departs = [];
+            it.querySelectorAll('path').forEach(pa => {
+                (pa.getAttribute('d') || '').split(/(?=M)/).forEach(m => {
+                    const n = m.match(/-?\d+(?:\.\d+)?/g);
+                    if (m.trim().startsWith('M') && n && n.length >= 2)
+                        departs.push([+n[0], +n[1]]);
+                });
+            });
+            lu[nom] = {
+                marques: coins.map(c => departs.filter(d => Math.hypot(d[0] - c[0], d[1] - c[1]) <= 4).length),
+                epaisseur: +(r.getAttribute('stroke-width') || 1),
+                departs: departs.length,
+            };
+        });
+        return lu;
+    });
+    ['magic_square', 'magic_rectangle'].forEach(nom => {
+        const d = droits[nom];
+        ck(nom === 'magic_square' ? 'le carré porte une marque à chacun de ses quatre coins'
+                                  : 'le rectangle aussi',
+           !!d && d.marques.length === 4 && d.marques.every(k => k >= 1),
+           d ? 'coins marqués : ' + d.marques.join(' · ') : 'icône introuvable');
+    });
+    ck('  et leur contour est plus épais que les marques, sinon il se hache',
+       !!droits.magic_square && !!droits.magic_rectangle
+         && droits.magic_square.epaisseur > 1 && droits.magic_rectangle.epaisseur > 1,
+       droits.magic_square ? 'contour ' + droits.magic_square.epaisseur
+         + ' / ' + droits.magic_rectangle.epaisseur : '');
+
     /* on remet la page dans l'état que la suite attend */
     await page.evaluate(() => {
         const a = window.app;

@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent soixante-huit entrées à ce jour, et presque autant de
+Cent soixante-neuf entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -7897,3 +7897,31 @@ plus aucun arc tenu pour une construction, **5**.
 
 **La suite entière** : 179 sondes vertes en 884 s. Version `2026-12-22 · 5h`,
 `index_offline.html` recopié.
+
+
+### 169. Les quatre angles droits, et non un seul
+
+« Mets tous les angles droits pour le carré, rectangle. »
+
+**J'AVAIS RETIRÉ LA MARQUE AU LIEU D'ÉPAISSIR LE TRAIT.** L'entrée précédente
+le dit : les quatre angles droits dessinés aux quatre coins coupaient le
+contour en huit morceaux, et à vingt pixels le carré ressemblait à une boîte
+en pointillés. J'en avais laissé un, au motif que le nom dit le reste. Mais le
+bâtisseur en pose **quatre à 90,00°** — mesuré sur la figure, avec les
+instruments comme sans — et une icône qui en montre un seul ment d'un quart.
+
+Ce n'est pas la marque qu'il fallait retirer. Les quatre variantes ont été
+rendues côte à côte à 20, 34 et 60 px : coins d'origine, coins plus courts,
+coins rentrés, et **contour épaissi à 1,5 pendant que les marques restent à
+1**. La dernière se lit à vingt pixels — le contour redevient continu parce
+qu'il est plus gras que ce qui le coupe —, et les quatre angles droits sont
+là. Le carré et le rectangle la prennent tous les deux.
+
+**La sonde ne compte pas des marques, elle regarde OÙ elles se posent** :
+chaque sous-tracé de l'icône donne son point de départ, et il doit y en avoir
+un à moins de 4 unités de chacun des quatre coins du rectangle — les quatre
+marques d'égalité, qui partent du milieu des côtés, sont à 7 unités du coin le
+plus proche et ne peuvent pas être comptées à leur place. Sabotages : trois
+coins ôtés, **1 rouge** ; contour ramené à 1, **1 rouge**.
+
+**La suite entière** : 179 sondes vertes en 857 s. Version `2026-12-22 · 6h`.

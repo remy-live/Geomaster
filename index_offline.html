@@ -11464,25 +11464,25 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                                 </svg>
                             </div>
                             <div class="magic-grid-item" onclick="app.setTool('magic_square')" data-libelle="Carré" data-tooltip="Carré">
-                                <!-- UN CARRÉ QUI N'A PLUS L'AIR D'UN CARRÉ. Les quatre
-                                     angles droits dessinés aux quatre coins coupaient le
-                                     contour en huit morceaux : à vingt pixels, rendu côte
-                                     à côte avec les autres essais, cela donnait une boîte
-                                     en pointillés. Un seul coin marqué — ce qu'on fait sur
-                                     une figure quand le nom dit le reste — et les quatre
-                                     marques d'égalité laissent le carré se lire. -->
+                                <!-- LES QUATRE ANGLES DROITS, COMME SUR LA FIGURE. Le
+                                     bâtisseur en pose quatre à 90,00° — mesuré, avec les
+                                     outils comme sans —, l'icône en montre quatre. Ils
+                                     coupent le contour en huit morceaux et donnaient une
+                                     boîte en pointillés à vingt pixels : c'est le CONTOUR
+                                     qui s'épaissit, pas les marques qui s'en vont. Les
+                                     quatre variantes ont été rendues côte à côte à 20, 34
+                                     et 60 px avant de choisir celle-ci. -->
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                    <rect x="5" y="5" width="14" height="14" />
-                                    <path d="M5 8.5h3.5v-3.5" />
+                                    <rect x="5" y="5" width="14" height="14" stroke-width="1.5" />
+                                    <path d="M5 8h3v-3 M16 5v3h3 M19 16h-3v3 M8 19v-3h-3" />
                                     <path d="M12 4v2 M12 18v2 M4 12h2 M18 12h2" />
                                 </svg>
                             </div>
                             <div class="magic-grid-item" onclick="app.setTool('magic_rectangle')" data-libelle="Rectangle" data-tooltip="Rectangle">
-                                <!-- Même mal, même remède que le carré : quatre coins
-                                     marqués hachaient le contour. -->
+                                <!-- Mêmes quatre angles droits, même contour épaissi. -->
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                    <rect x="3" y="7" width="18" height="10" />
-                                    <path d="M3 10.5h3.5v-3.5" />
+                                    <rect x="3" y="7" width="18" height="10" stroke-width="1.5" />
+                                    <path d="M3 10h3v-3 M18 7v3h3 M21 14h-3v3 M6 17v-3h-3" />
                                     <path d="M11 6v2 M13 6v2 M11 16v2 M13 16v2" />
                                     <path d="M2 12h2 M20 12h2" />
                                 </svg>
@@ -55946,7 +55946,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-22 · 5h';
+        window.GM_VERSION = '2026-12-22 · 6h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
