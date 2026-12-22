@@ -476,6 +476,225 @@ const ck = (nom, ok, detail) => {
     ck('et le réglage montre celui qui est posé', retenu.choisi === 'bombee', JSON.stringify(retenu));
     await page.evaluate(() => window.choisirLeReliefDesTouches('socle'));
 
+    /* ==============================================================
+       10. LA MACHINE DE COLLÈGE : ON SORT D'UN BLOC AVEC ▶
+       ============================================================== */
+    console.log('\n10. les blocs, le tiroir, les réglages');
+    await page.click('#calcPanel .gmc-onglet[data-vue="calcul"]');
+    await page.waitForTimeout(180);
+
+    /* « √ » n'écrivait que « √( » : l'expression ne se calculait jamais. */
+    await clic('AC'); await clic('√');
+    let b = await page.evaluate(() => ({
+        texte: document.getElementById('calcInput').value,
+        curseur: document.getElementById('calcInput').selectionStart,
+        note: document.getElementById('calcApprox').textContent
+    }));
+    ck('la touche √ ouvre ET ferme son bloc', b.texte === '√()', b.texte);
+    ck('et pose le curseur dedans', b.curseur === 2, 'curseur en ' + b.curseur);
+    ck('un bloc vide le dit en citant ce qu\'on a tapé',
+       /rien dans √\(\)/.test(b.note), b.note);
+
+    await clic('AC');
+    for (const t of ['√', '3', 'x²', '+', '5', 'x²', '▶', '+', '1']) await clic(t);
+    b = await page.evaluate(() => ({
+        texte: document.getElementById('calcInput').value,
+        res: document.getElementById('calcResult').textContent
+    }));
+    ck('▶ sort de la racine, comme sur une fx-92', b.texte === '√(3²+5²)+1', b.texte);
+    ck('et le calcul tombe juste', /^6,83/.test(b.res), b.texte + ' → ' + b.res);
+
+    /* une parenthèse fermante déjà posée se franchit, elle ne se double pas */
+    await clic('AC');
+    for (const t of ['√', '9', ')', '+', '1']) await clic(t);
+    b = await page.evaluate(() => ({
+        texte: document.getElementById('calcInput').value,
+        res: document.getElementById('calcResult').textContent
+    }));
+    ck('la touche ) franchit la parenthèse au lieu d\'en ajouter une',
+       b.texte === '√(9)+1', b.texte + ' → ' + b.res);
+
+    /* l'exposant et le dénominateur ne portent pas leurs parenthèses */
+    const nu = await page.evaluate(() => {
+        const lire = (txt, sel) => {
+            document.getElementById('calcInput').value = txt;
+            window.app.calculate();
+            const e = document.querySelector('#calcRendu ' + sel);
+            return e ? e.textContent : '(absent)';
+        };
+        return { pw: lire('3^(2+5)', '.gmc-pw'), fb: lire('1/(2+3)', '.gmc-fb') };
+    });
+    ck('un exposant ne porte pas ses parenthèses', nu.pw === '2+5', '3^(2+5) montre « ' + nu.pw + ' » en haut');
+    ck('un dénominateur non plus', nu.fb === '2+3', '1/(2+3) montre « ' + nu.fb + ' » en bas');
+
+    /* LA REMARQUE N'EST PLUS ROUGE — et reste lisible */
+    for (const habit of ['', 'nuit']) {
+        const c = await page.evaluate((h) => {
+            if (h) document.body.setAttribute('data-theme-fenetre', h);
+            else document.body.removeAttribute('data-theme-fenetre');
+            document.getElementById('calcInput').value = '√()';
+            window.app.calculate();
+            const d = document.getElementById('calcApprox');
+            const lu = (s) => (s.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(Number);
+            return { encre: lu(getComputedStyle(d).color), fond: lu(getComputedStyle(d.closest('.gmc-ecran')).backgroundColor) };
+        }, habit);
+        const rouge = c.encre[0] > c.encre[1] + 55 && c.encre[0] > c.encre[2] + 55;
+        const L = (v) => { const x = v.map(n => { const u = n / 255; return u <= 0.03928 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4); });
+            return 0.2126 * x[0] + 0.7152 * x[1] + 0.0722 * x[2]; };
+        const a = L(c.encre), d2 = L(c.fond);
+        const ct = (Math.max(a, d2) + 0.05) / (Math.min(a, d2) + 0.05);
+        ck(`la remarque n'est pas rouge · habillage ${habit || 'par défaut'}`, !rouge, 'rgb(' + c.encre.join(',') + ')');
+        ck(`et reste lisible · habillage ${habit || 'par défaut'} (≥ 4,5:1)`, ct >= 4.5, ct.toFixed(2) + ':1');
+    }
+    await page.evaluate(() => document.body.removeAttribute('data-theme-fenetre'));
+
+    /* LE TIROIR SE REFERME, ET NE COUVRE PLUS LES PASTILLES */
+    const tir = await page.evaluate(() => {
+        window.app.calcFxOuvert = false; window.app.calcTouche('fx');
+        const sorties = [...document.querySelectorAll('#calcFx button')]
+            .filter(b => !b.dataset.ins && !b.dataset.ex).map(b => b.textContent.trim());
+        const ch = document.getElementById('calcChercher');
+        const etat = {
+            sorties,
+            hauteurChamp: Math.round(ch.getBoundingClientRect().height),
+            pastilles: getComputedStyle(document.getElementById('calcFigurines')).display,
+            aide: (document.querySelector('#calcFx .gmc-aide') || {}).textContent || ''
+        };
+        const s = sorties.length ? [...document.querySelectorAll('#calcFx button')]
+            .find(b => !b.dataset.ins && !b.dataset.ex) : null;
+        if (s) s.click();
+        etat.clavierRevenu = getComputedStyle(document.getElementById('calcClavier')).display;
+        etat.tiroirParti = getComputedStyle(document.getElementById('calcFx')).display;
+        return etat;
+    });
+    ck('le tiroir fx porte sa propre sortie', tir.sorties.length >= 1, tir.sorties.join(' · ') || 'aucune');
+    ck('et elle ramène vraiment le clavier',
+       tir.clavierRevenu !== 'none' && tir.tiroirParti === 'none',
+       'clavier ' + tir.clavierRevenu + ', tiroir ' + tir.tiroirParti);
+    ck('les pastilles de la figure ne passent plus sous les fonctions',
+       tir.pastilles === 'none', 'display des pastilles : ' + tir.pastilles);
+    ck('le champ de recherche ne mange plus la ligne', tir.hauteurChamp <= 26, tir.hauteurChamp + ' px de haut');
+    ck('et une aide dit comment on sort d\'un bloc', /▶/.test(tir.aide), tir.aide.slice(0, 60));
+
+    /* DES EXEMPLES, ET QUI PARLENT DE LA FEUILLE OUVERTE.
+       La section 8 a vidé la feuille pour mesurer que la liste se vide : on la
+       remeuble ici, sans quoi l'on mesurerait les exemples de repli. */
+    const ex = await page.evaluate(() => {
+        const a = window.app;
+        a.entities = [];
+        const A = new Point(400, 400, 'A'), B = new Point(600, 400, 'B'), C = new Point(600, 600, 'C');
+        a.addEntity(A); a.addEntity(B); a.addEntity(C);
+        [[A, B], [B, C], [A, C]].forEach(([x, y]) => a.addEntity(new Segment(x, y, { color: '#000', width: 2 })));
+        a.calcFxOuvert = false; a.calcTouche('fx');
+        return [...document.querySelectorAll('#calcFx button[data-ex]')].map(b => b.textContent.trim());
+    });
+    ck('le tiroir propose des exemples', ex.length >= 3, ex.join(' · '));
+    ck('et ils citent la figure ouverte, pas une figure imaginaire',
+       ex.some(e => /AB|BC|AC/.test(e)), ex.join(' · '));
+    const essai = await page.evaluate(() => {
+        const b = [...document.querySelectorAll('#calcFx button[data-ex]')].find(x => /AB/.test(x.textContent))
+            || document.querySelector('#calcFx button[data-ex]');
+        if (!b) return { saisie: '(aucun exemple)', res: '', tiroir: 'inchangé' };
+        b.click();
+        return {
+            saisie: document.getElementById('calcInput').value,
+            res: document.getElementById('calcResult').textContent,
+            tiroir: getComputedStyle(document.getElementById('calcFx')).display
+        };
+    });
+    ck('toucher un exemple l\'écrit, le calcule et referme le tiroir',
+       essai.tiroir === 'none' && essai.res !== '0' && essai.res !== '—',
+       essai.saisie + ' → ' + essai.res);
+
+    /* L'APERÇU DES TOUCHES SUIT LE RELIEF CHOISI */
+    await page.click('#calcPanel .gmc-onglet[data-vue="outils"]');
+    await page.waitForTimeout(180);
+    const ap = await page.evaluate(() => {
+        const z = document.getElementById('calcApercu');
+        const out = { nb: z ? z.children.length : 0, memes: [], vides: [] };
+        /* une sonde doit échouer, pas tomber : sans aperçu, rien à comparer */
+        if (!z || !z.firstChild) { out.memes = [false]; out.vides = ['aperçu vide']; return out; }
+        for (const st of ['socle', 'elevee', 'douce', 'bombee', 'plate']) {
+            window.choisirLeReliefDesTouches(st);
+            const a = getComputedStyle(z.firstChild).boxShadow;
+            const vrai = getComputedStyle([...document.querySelectorAll('#calcClavier .gmc-t')]
+                .find(k => k.textContent.trim() === '7')).boxShadow;
+            out.memes.push(a === vrai);
+            if (st !== 'plate' && a === 'none') out.vides.push(st);
+        }
+        window.choisirLeReliefDesTouches('socle');
+        return out;
+    });
+    ck('les réglages montrent un aperçu de touches', ap.nb === 4, ap.nb + ' touches');
+    ck('et il porte exactement le relief du clavier',
+       ap.memes.every(Boolean), ap.memes.filter(Boolean).length + '/5 reliefs identiques');
+    ck('aucun relief ne s\'y dessine à plat par erreur', !ap.vides.length, ap.vides.join(' · ') || 'aucun');
+
+    /* LE BORD */
+    const bord = await page.evaluate(() => {
+        const plaine = () => [...document.querySelectorAll('#calcClavier .gmc-t')].find(k => k.textContent.trim() === '7');
+        const lu = () => { const s = getComputedStyle(plaine()); return s.outlineStyle + ' ' + s.outlineWidth; };
+        const av = lu();
+        const on = window.basculerLeBordDesTouches();
+        const ap = lu();
+        const bouton = document.getElementById('btnBordTouches').textContent.trim();
+        const za = document.getElementById('calcApercu');
+        const apercu = (za && za.firstChild) ? getComputedStyle(za.firstChild).outlineStyle : '(aperçu vide)';
+        return { av, ap, on, bouton, apercu };
+    });
+    ck('le bord est absent par défaut', /none/.test(bord.av), bord.av);
+    ck('et le réglage le pose vraiment', /solid 1px/.test(bord.ap), bord.ap);
+    ck('le bouton dit ce qu\'il a fait', bord.bouton === 'Oui', bord.bouton);
+    ck('l\'aperçu le porte aussi', bord.apercu === 'solid', bord.apercu);
+
+    /* CE QU'ON POSE SUR LA FEUILLE SE CHOISIT */
+    const pose = await page.evaluate(() => {
+        const out = {};
+        for (const mode of ['deux', 'resultat', 'expression']) {
+            window.app.entities = window.app.entities.filter(e => !(e.formula || e.posePart));
+            document.getElementById('calcPosePart').value = mode;
+            document.getElementById('calcInput').value = 'AB+BC';
+            window.app.calculate();
+            window.app.copyResultToCanvas();
+            const t = window.app.entities[window.app.entities.length - 1];
+            out[mode] = t ? t.text : 'rien posé';
+        }
+        /* ET LE TEXTE VIVANT SUIT LA FIGURE DANS LE MODE « RÉSULTAT SEUL ».
+           On repose une étiquette de ce mode-là : la dernière de la boucle est
+           celle de « l'expression seule », qui ne porte aucun nombre et n'a
+           donc rien à suivre. */
+        window.app.entities = window.app.entities.filter(e => !(e.formula || e.posePart));
+        document.getElementById('calcPosePart').value = 'resultat';
+        document.getElementById('calcInput').value = 'AB+BC';
+        window.app.calculate();
+        window.app.copyResultToCanvas();
+        out.resultat = window.app.entities[window.app.entities.length - 1].text;
+        const pt = window.app.entities.find(e => e.label === 'B');
+        pt.x += 100; window.app.render();
+        const t = window.app.entities[window.app.entities.length - 1];
+        out.apresDeplacement = t ? t.text : 'rien';
+        pt.x -= 100; window.app.render();
+        return out;
+    });
+    ck('« les deux » écrit l\'expression et le résultat',
+       /^AB\+BC = /.test(pose.deux), pose.deux);
+    ck('« le résultat seul » n\'écrit pas la formule',
+       !/AB/.test(pose.resultat) && /cm/.test(pose.resultat), pose.resultat);
+    ck('« l\'expression seule » n\'écrit aucun nombre',
+       pose.expression === 'AB+BC', pose.expression);
+    ck('et le résultat seul suit toujours la figure',
+       pose.apresDeplacement !== pose.resultat && !/AB/.test(pose.apresDeplacement),
+       pose.resultat + ' → ' + pose.apresDeplacement);
+
+    await page.evaluate(() => {
+        window.app.entities = window.app.entities.filter(e => !(e.formula || e.posePart));
+        if (window.bordDesTouches) window.basculerLeBordDesTouches();
+        document.getElementById('calcPosePart').value = 'deux';
+        document.getElementById('calcInput').value = '';
+        window.app.calculate();
+        window.app.calcOnglet('calcul');
+    });
+
     /* on rend la page comme on l'a trouvée */
     await page.evaluate(() => {
         const a = window.app;
@@ -485,6 +704,7 @@ const ck = (nom, ok, detail) => {
         if (a.isCalculatorOpen) a.toggleCalculator();
         a.entities = []; a.historyPast = []; a.calcHistorique = [];
         try { localStorage.removeItem('geomaster_relief_touches'); } catch (e) { void e; }
+        try { localStorage.removeItem('geomaster_bord_touches'); } catch (e) { void e; }
         document.body.removeAttribute('data-theme-fenetre');
         a.render();
     });

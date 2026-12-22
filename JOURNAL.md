@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent soixante-douze entrées à ce jour, et presque autant de
+Cent soixante-treize entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -268,6 +268,99 @@ plus à l'appui, **1** ; le lustre remonté à 26 %, **4** ; le choix qui ne se
 retient plus, **2** ; « douce » qui dessine la même ombre que « socle », **1**.
 
 **La suite entière** : 181 sondes vertes en 846 s. Version `2026-12-22 · 9h`.
+
+---
+
+### Rien ne sortait de la racine : c'est la sortie qui manquait
+
+*« J'aimerais le même fonctionnement que la fx-92 : par exemple la racine
+carrée de 3² + 5², là, après avoir écrit 3², ça sort de la racine, alors qu'on
+sort avec la flèche. »*
+
+J'ai failli corriger ce qui n'était pas cassé. **Mesuré avant de toucher à
+quoi que ce soit** : rien ne sortait de la racine. `√(3²+5²` dessine bien les
+deux carrés SOUS la barre — le DOM le dit, `.gmc-rcb` contient tout. Ce qui
+manquait, c'était la **sortie**. La touche `√` n'écrivait que `√(`, une
+parenthèse que rien ne refermait : l'expression ne se calculait jamais et
+l'écran répétait « il manque une parenthèse fermante après racine » jusqu'à ce
+qu'on aille chercher la touche `)` au clavier. Sur une machine de collège le
+bloc est refermé d'avance, et l'on en sort avec ▶.
+
+Chaque bloc s'ouvre donc fermé, et le curseur se pose dedans — un signe `▮`
+dans la table dit où, et n'entre jamais dans le texte. `√ 3 x² + 5 x² ▶ + 1`
+écrit `√(3²+5²)+1` et répond 6,83. Les trente fonctions suivent la même règle.
+Deux conséquences qu'il a fallu traiter :
+
+- **La parenthèse fermante ne se double pas.** Taper `)` devant celle qui est
+  déjà là la franchit, comme sur une fx-92.
+- **Un exposant ne porte pas ses parenthèses.** Depuis que `xⁿ` ouvre un bloc,
+  `3^(2+5)` est ce qu'on tape ; l'écran montrait « 3 » surmonté de « (2+5) »,
+  parenthèses comprises. Elles délimitent, elles ne se lisent pas. Idem pour un
+  dénominateur.
+
+#### Le message était faux, et il était rouge
+
+*« Ne mets pas la remarque en rouge. »* Une racine qu'on vient d'ouvrir n'est
+pas une faute, c'est une phrase en cours ; le rouge criait à l'erreur à chaque
+touche. Reste une encre sourde, mesurée et non choisie : **6,89:1** sur
+l'écran clair, **7,96:1** sur le sombre, là où le gris des « ≈ » ne vaut que
+3,5:1.
+
+Et le texte lui-même mentait. `√` seul écrit maintenant `√()`, auquel la
+machine répondait **« une parenthèse fermante est en trop »** — il n'y en a ni
+une de trop ni une qui manque : il n'y a rien dedans. Elle dit « il n'y a rien
+dans √() », en citant le signe tel qu'il a été tapé, pas son nom interne.
+
+#### Le tiroir se refermait sur son lecteur
+
+*« On ne peut sortir de la partie Fx, l'input est vraiment grand. »* La touche
+`fx` qui ouvre le tiroir vit DANS le clavier, et le tiroir cache le clavier :
+une fois ouvert, **plus un seul bouton ne le refermait**. Il porte sa propre
+sortie, Échap la fait aussi, le champ de recherche est passé de 30 à 22 px de
+haut, et les pastilles de la figure ne défilent plus sous le titre
+TRIGONOMÉTRIE — sur la capture envoyée, « AB » et « DE » tombaient juste
+dessous, comme si c'étaient des fonctions trigonométriques.
+
+*« Il faudrait des exemples et un peu d'aide. »* Six exemples en tête du
+tiroir, tirés de **la feuille ouverte** : `√(AB²+BC²)`, `périmètre(ABC)`,
+`aire(ABC)` quand la figure les porte, et seulement sinon `PGCD(12;18)` ou
+`1/3+1/6`. Un exemple qui cite AB quand il n'y a pas de point A n'apprend rien.
+Toucher l'exemple l'écrit, le calcule et referme le tiroir.
+
+#### Trois réglages de plus, et aucun écran de plus
+
+*« Avoir l'aperçu de quelques touches, permettre un bord, et pouvoir aussi
+poser une expression. »* Quatre vraies touches `.gmc-t` sous la liste
+déroulante : choisir « Bombée » n'est plus choisir un mot. Le bord est un
+contour d'un pixel tiré vers l'intérieur — il ne déplace aucune touche et se
+pose par-dessus les cinq reliefs. Et ce qu'on pose sur la feuille se choisit
+enfin : l'expression et le résultat (comme avant), le résultat seul — pour
+l'élève qui relève une mesure — ou l'expression seule, pour le professeur qui
+écrit l'énoncé et laisse chercher.
+
+#### Deux défauts de mes outils, pas du logiciel
+
+La sonde est **tombée** deux fois au lieu d'échouer : une fois parce qu'une
+section l'avait laissée sur l'onglet Outils, une fois sur un aperçu vide passé
+à `getComputedStyle`. Pire, mon banc de sabotage ne lisait que la sortie
+standard : il annonçait tranquillement « 0 rouge » sur une sonde écroulée. Un
+sabotage qui ne rougit pas accuse la sonde — encore faut-il que le banc sache
+la voir tomber.
+
+Et deux sabotages ont dû être réécrits parce qu'ils visaient à côté : les
+exemples citent la figure par deux sources indépendantes, les longueurs ET les
+polygones ; couper l'une laisse l'autre répondre. Il faut couper les deux pour
+que l'affirmation devienne fausse.
+
+**Sabotages mesurés** : `√` qui n'ouvre plus qu'une parenthèse, **4 rouges** ;
+le curseur posé hors du bloc, **4** ; l'exposant qui reprend ses parenthèses,
+**1** ; la remarque redevenue rouge, **3** ; le tiroir privé de sortie, **2** ;
+les pastilles repassées sous les fonctions, **1** ; les exemples coupés de la
+figure (les deux sources), **1** ; l'aperçu jamais construit, **4** ; la pose
+qui écrit toujours tout, **1** ; le texte vivant qui oublie le mode choisi,
+**2**.
+
+**La suite entière** : 181 sondes vertes en 910 s. Version `2026-12-22 · 10h`.
 
 ---
 

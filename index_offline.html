@@ -5381,7 +5381,8 @@
                quelle touche ; sur un fond sombre il faut aller à 60 %, sans
                quoi la base ne se voit plus. */
             --gmc-ombre: rgba(16, 19, 26, .16);
-            --gmc-lustre: rgba(255, 255, 255, .95)
+            --gmc-lustre: rgba(255, 255, 255, .95);
+            --gmc-note: #4a5568
         }
 
         body[data-theme-fenetre="ardoise"] .calc-body,
@@ -5400,7 +5401,8 @@
             --gmc-touche: #2a313a;
             --gmc-creux: #1b2026;
             --gmc-ombre: rgba(0, 0, 0, .6);
-            --gmc-lustre: rgba(255, 255, 255, .07)
+            --gmc-lustre: rgba(255, 255, 255, .07);
+            --gmc-note: #aab6c4
         }
 
         body[data-theme-fenetre="contraste"] .calc-body {
@@ -5412,7 +5414,8 @@
             --gmc-touche: #fff;
             --gmc-creux: #fff;
             --gmc-ombre: #000;
-            --gmc-lustre: #fff
+            --gmc-lustre: #fff;
+            --gmc-note: #000
         }
 
         body[data-theme-fenetre="papier"] .calc-body,
@@ -5544,16 +5547,15 @@
             text-align: right
         }
 
+        /* ELLE N'EST PLUS ROUGE. « Ne mets pas la remarque en rouge » : une
+           racine qu'on vient d'ouvrir n'est pas une faute, c'est une phrase en
+           cours. Le rouge criait à l'erreur à chaque touche. Reste une encre
+           sourde, plus lisible que le gris des approximations — mesurée, pas
+           choisie : 7,6:1 sur l'écran clair, 9,0:1 sur l'écran sombre, là où
+           le gris pâle des « ≈ » ne vaut que 3,5:1. */
         .calc-sous.calc-erreur,
         #calcResult.calc-erreur {
-            color: #c0392b
-        }
-
-        body[data-theme-fenetre="ardoise"] .calc-sous.calc-erreur,
-        body[data-theme-fenetre="nuit"] .calc-sous.calc-erreur,
-        body[data-theme-fenetre="craie"] .calc-sous.calc-erreur,
-        body[data-theme-fenetre="encre"] .calc-sous.calc-erreur {
-            color: #ff8a80
+            color: var(--gmc-note, #4a5568)
         }
 
         #calcResult.calc-erreur {
@@ -5846,16 +5848,51 @@
             overflow-y: auto
         }
 
+        /* LE TIROIR SE REFERMAIT SUR SON LECTEUR. La touche « fx » qui l'ouvre
+           vit DANS le clavier, et le tiroir cache le clavier : une fois
+           ouvert, plus un seul bouton ne le refermait. « On ne peut sortir de
+           la partie Fx. » Il porte maintenant sa propre sortie, et Échap la
+           fait aussi. Le champ de recherche partage la ligne au lieu de
+           prendre la largeur : « l'input est vraiment grand ». */
+        .gmc-fx-tete {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            margin-bottom: 4px
+        }
+
+        .gmc-retour {
+            flex: 0 0 auto;
+            border: none;
+            cursor: pointer;
+            font: 600 11.5px 'Segoe UI', sans-serif;
+            padding: 5px 9px;
+            border-radius: 9px;
+            background: var(--gmc-accent-fond);
+            color: var(--gmc-accent)
+        }
+
         .gmc-chercher {
-            width: 100%;
+            flex: 1 1 auto;
+            min-width: 0;
             border: 1px solid var(--f-trait, #dfe6ee);
             background: 0 0;
             color: var(--f-encre, #10131a);
-            border-radius: 10px;
-            padding: 7px 10px;
-            font-size: 12.5px;
-            outline: 0;
-            margin-bottom: 6px
+            border-radius: 9px;
+            padding: 4px 8px;
+            font-size: 11.5px;
+            outline: 0
+        }
+
+        .gmc-aide {
+            font-size: 10.5px;
+            line-height: 1.4;
+            color: var(--f-pale, #9aa3b2);
+            margin: 0 2px 2px
+        }
+
+        .gmc-aide b {
+            color: var(--gmc-note, #4a5568)
         }
 
         .gmc-cat {
@@ -5890,6 +5927,36 @@
         .gmc-pastilles .gmc-past.v {
             background: var(--gmc-vert-fond);
             color: var(--gmc-vert)
+        }
+
+        /* L'APERÇU, DANS LE RÉGLAGE LUI-MÊME. Choisir « Bombée » dans une liste
+           déroulante, c'est choisir un mot : il fallait revenir à l'onglet
+           Calcul pour voir ce qu'on avait pris. Quatre vraies touches, de la
+           vraie classe .gmc-t, suivent le choix sous la liste. */
+        .gmc-apercu {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            padding: 2px 12px 10px
+        }
+
+        .gmc-apercu .gmc-t {
+            height: 30px;
+            font-size: 13px;
+            pointer-events: none
+        }
+
+        /* LE BORD, EN OPTION. Un contour fin ne change aucune mesure de place :
+           c'est un « outline » tiré vers l'intérieur, qui se pose par-dessus
+           n'importe lequel des cinq reliefs sans toucher à leur ombre. */
+        .calc-body[data-bord="1"] .gmc-t {
+            outline: 1px solid var(--f-trait, #dfe6ee);
+            outline-offset: -1px
+        }
+
+        .calc-body[data-bord="1"] .gmc-t.eq,
+        .calc-body[data-bord="1"] .gmc-t.sh {
+            outline-color: rgba(255, 255, 255, .35)
         }
 
         /* ----- les listes des onglets Figure et Outils ----- */
@@ -13962,8 +14029,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             <div class="gmc-vue" data-vue="calcul">
                 <div class="gmc-clavier" id="calcClavier"></div>
                 <div class="gmc-fx" id="calcFx" style="display:none">
-                    <input type="text" id="calcChercher" class="gmc-chercher" autocomplete="off"
-                        placeholder="chercher une fonction…" oninput="app.calcChercher(this.value)">
+                    <div class="gmc-fx-tete">
+                        <button type="button" class="gmc-retour" id="calcFxFermer"
+                            onclick="app.calcTouche('fx')">◀ clavier</button>
+                        <input type="text" id="calcChercher" class="gmc-chercher" autocomplete="off"
+                            placeholder="chercher…" oninput="app.calcChercher(this.value)"
+                            onkeydown="if(event.key==='Escape'){event.preventDefault();app.calcTouche('fx');}">
+                    </div>
+                    <p class="gmc-aide">Une fonction s'écrit avec ses parenthèses : on tape
+                        <b>dedans</b>, puis <b>▶</b> pour en sortir, comme sur une calculatrice de collège.</p>
                     <div id="calcFxListe"></div>
                 </div>
                 <div class="gmc-figurines" id="calcFigurines"></div>
@@ -13975,6 +14049,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 <p class="gmc-cat">LE RUBAN</p>
                 <div class="gmc-liste" id="calcRuban"></div>
                 <p class="gmc-cat">RÉGLAGES</p>
+                <div class="gmc-apercu" id="calcApercu"></div>
                 <div class="gmc-liste">
                     <div class="gmc-ligne"><b>Décimales</b><span>chiffres après la virgule</span>
                         <select id="calcPrecision" onchange="app.calculate()">
@@ -13991,6 +14066,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     </div>
                     <div class="gmc-ligne"><b>Touches</b><span>le relief du clavier</span>
                         <select id="calcToucheStyle" onchange="choisirLeReliefDesTouches(this.value)"></select>
+                    </div>
+                    <div class="gmc-ligne"><b>Bord</b><span>un contour fin autour des touches</span>
+                        <button type="button" id="btnBordTouches"
+                            onclick="basculerLeBordDesTouches()">Non</button>
+                    </div>
+                    <div class="gmc-ligne"><b>Poser</b><span>ce qui s'écrit sur la feuille</span>
+                        <select id="calcPosePart">
+                            <option value="deux">l'expression et le résultat</option>
+                            <option value="resultat">le résultat seul</option>
+                            <option value="expression">l'expression seule</option>
+                        </select>
                     </div>
                     <div class="gmc-ligne"><b>Figure</b><span>poser le résultat sur la feuille</span>
                         <button type="button" class="gmc-mini v" onclick="app.copyResultToCanvas()">↗ poser</button>
@@ -14949,7 +15035,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         pousse({ t: 'nom', s: s.slice(i, j), texte: s.slice(i, j) });
                         i = j; continue;
                     }
-                    if (c === '√') { pousse({ t: 'nom', s: 'racine', nu: true }); i++; continue; }
+                    /* « texte » garde le signe tel qu'il a été tapé : c'est lui
+                       que l'écran redessine, et lui que les messages citent —
+                       « il n'y a rien dans √() » plutôt que « dans racine() ». */
+                    if (c === '√') { pousse({ t: 'nom', s: 'racine', nu: true, texte: '√' }); i++; continue; }
                     if (c === '∛') { pousse({ t: 'nom', s: 'racinecubique', nu: true }); i++; continue; }
                     if (c === 'π') { pousse({ t: 'nom', s: 'pi' }); i++; continue; }
                     if (c === '∠') { pousse({ t: 'nom', s: 'angle', nu: true }); i++; continue; }
@@ -15140,7 +15229,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     const j = voir();
                     if (j.t === 'nb') { i++; if (j.dec) tr.decimal = true; return V(j.v); }
                     if (j.t === '(') {
-                        i++; const x = somme();
+                        i++;
+                        /* « √ » tout seul écrit maintenant « √() » : la machine
+                           répondait « une parenthèse fermante est en trop »,
+                           ce qui est faux — il n'en manque ni n'en traîne
+                           aucune, c'est le contenu qui n'est pas encore là. */
+                        if (!fini() && voir().t === ')') throw bug('il n\'y a rien dans cette parenthèse');
+                        const x = somme();
                         if (!mange(')')) throw bug('il manque une parenthèse fermante');
                         return x;
                     }
@@ -15169,6 +15264,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                             i++;
                             let args;
                             if (mange('(')) {
+                                /* le bloc vient d'être ouvert par la touche, et
+                                   l'on n'a encore rien écrit dedans */
+                                if (!fini() && voir().t === ')') throw bug('il n\'y a rien dans ' + (j.texte || brut) + '()');
                                 args = [somme()];
                                 while (mange('sep')) args.push(somme());
                                 if (!mange(')')) throw bug('il manque une parenthèse fermante après ' + cle);
@@ -15411,6 +15509,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     if (j.t === 'op' && (j.s === '-' || j.s === '+')) { i++; return t + SIGNES[j.s] + atome(); }
                     i++; return t + mot(j);
                 }
+                /* UN EXPOSANT NE PORTE PAS SES PARENTHÈSES, NI UN DÉNOMINATEUR.
+                   Depuis que la touche xⁿ ouvre un bloc refermé, « 3^(2+5) »
+                   est ce qu'on tape ; l'écran montrait « 3 » surmonté de
+                   « (2+5) », parenthèses comprises — ce qu'aucune machine de
+                   collège n'affiche. Elles délimitent, elles ne se lisent pas. */
+                function groupe() {
+                    if (i < J.length && J[i].t === '(') { i++; return suite(true); }
+                    return atome();
+                }
                 function suite(dedans) {
                     const bouts = [];
                     ferme = false;
@@ -15420,7 +15527,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         if (j.t === 'sep') { bouts.push(tete(j) + '<span class="gmc-sep"> ; </span>'); i++; continue; }
                         if (j.t === 'op' && j.s === '/' && bouts.length) {
                             const t = tete(j); i++;
-                            const haut = bouts.pop(), bas = atome();
+                            const haut = bouts.pop(), bas = groupe();
                             ferme = false;
                             bouts.push(t + '<span class="gmc-fr"><span class="gmc-fh">' + haut
                                 + '</span><span class="gmc-fb">' + bas + '</span></span>');
@@ -15428,7 +15535,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         }
                         if (j.t === 'op' && j.s === '^' && bouts.length) {
                             const t = tete(j); i++;
-                            bouts.push(t + '<span class="gmc-pw">' + atome() + '</span>');
+                            bouts.push(t + '<span class="gmc-pw">' + groupe() + '</span>');
+                            ferme = false;
                             continue;
                         }
                         if (j.t === 'exp') { bouts.push(tete(j) + '<span class="gmc-pw">' + j.n + '</span>'); i++; continue; }
@@ -15500,20 +15608,34 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            insère « π » et non « Math.PI », que l'ancien clavier glissait dans
            l'expression sans que personne puisse le calculer. */
         const GM_FRAC_AB = '<span class="gmc-fr"><span class="gmc-fh">a</span><span class="gmc-fb">b</span></span>';
+        /* CHAQUE BLOC S'OUVRE ET SE FERME, ET LE CURSEUR SE POSE DEDANS.
+           « J'aimerais le même fonctionnement que la fx-92 : après avoir écrit
+           3², ça sort de la racine, alors qu'on sort avec la flèche. »
+
+           Mesuré avant de corriger : rien ne sortait de la racine, tout restait
+           bien sous la barre — c'est la SORTIE qui manquait. La touche √
+           n'écrivait que « √( » ; « √(3²+5² » ne se calcule jamais et l'écran
+           répondait « il manque une parenthèse fermante » jusqu'à ce qu'on
+           trouve la touche « ) ». Sur une machine de collège, le bloc est
+           refermé d'avance et l'on en sort avec ▶.
+
+           Le signe ▮ marque où va le curseur. Il n'entre jamais dans le texte :
+           calcInsert l'enlève et pose le curseur à sa place. La parenthèse nue
+           « ( » reste nue — c'est l'élève qui l'ouvre, à lui de la fermer. */
         const GM_CLAVIER = [
             ['2nde', '2nde', 'sh'], ['fx', 'fx', 'f'], ['◀', 'gauche', 'f', '⇤', 'debut'], ['▶', 'droite', 'f', '⇥', 'fin'], ['⌫', 'back', 'o', 'AC', 'ac'],
-            [GM_FRAC_AB, 'ins:/', 'f', '%', 'ins:%'], ['√', 'ins:√(', 'f', '∛', 'ins:∛('], ['x²', 'ins:²', 'f', 'x³', 'ins:³'],
+            [GM_FRAC_AB, 'ins:/(▮)', 'f', '%', 'ins:%'], ['√', 'ins:√(▮)', 'f', '∛', 'ins:∛(▮)'], ['x²', 'ins:²', 'f', 'x³', 'ins:³'],
             ['(', 'ins:(', 'f', '[', 'ins:['], [')', 'ins:)', 'f', ']', 'ins:]'],
-            ['sin', 'ins:sin(', 'f', 'sin⁻¹', 'ins:arcsin('], ['cos', 'ins:cos(', 'f', 'cos⁻¹', 'ins:arccos('],
-            ['tan', 'ins:tan(', 'f', 'tan⁻¹', 'ins:arctan('], ['π', 'ins:π', 'f', 'e', 'ins:e'], ['∠', 'ins:∠', 'f'],
-            ['log', 'ins:log(', 'f', '10ˣ', 'ins:10^('], ['ln', 'ins:ln(', 'f', 'eˣ', 'ins:exp('],
-            ['xⁿ', 'ins:^', 'f', 'ⁿ√', 'ins:^(1/'], ['n!', 'ins:!', 'f', 'quot.', 'ins:quotient('],
+            ['sin', 'ins:sin(▮)', 'f', 'sin⁻¹', 'ins:arcsin(▮)'], ['cos', 'ins:cos(▮)', 'f', 'cos⁻¹', 'ins:arccos(▮)'],
+            ['tan', 'ins:tan(▮)', 'f', 'tan⁻¹', 'ins:arctan(▮)'], ['π', 'ins:π', 'f', 'e', 'ins:e'], ['∠', 'ins:∠', 'f'],
+            ['log', 'ins:log(▮)', 'f', '10ˣ', 'ins:10^(▮)'], ['ln', 'ins:ln(▮)', 'f', 'eˣ', 'ins:exp(▮)'],
+            ['xⁿ', 'ins:^(▮)', 'f', 'ⁿ√', 'ins:^(1/▮)'], ['n!', 'ins:!', 'f', 'quot.', 'ins:quotient(▮)'],
             ['Ans', 'ins:Ans', 'f', 'Rép', 'ins:Ans'],
-            ['7', 'ins:7', '', 'Ent', 'ins:ent('], ['8', 'ins:8', '', '|x|', 'ins:abs('], ['9', 'ins:9', '', 'arr.', 'ins:arrondi('],
+            ['7', 'ins:7', '', 'Ent', 'ins:ent(▮)'], ['8', 'ins:8', '', '|x|', 'ins:abs(▮)'], ['9', 'ins:9', '', 'arr.', 'ins:arrondi(▮)'],
             ['÷', 'ins:/', 'o'], ['AC', 'ac', 'o'],
-            ['4', 'ins:4', '', 'PGCD', 'ins:pgcd('], ['5', 'ins:5', '', 'PPCM', 'ins:ppcm('], ['6', 'ins:6', '', 'moy.', 'ins:moyenne('],
+            ['4', 'ins:4', '', 'PGCD', 'ins:pgcd(▮)'], ['5', 'ins:5', '', 'PPCM', 'ins:ppcm(▮)'], ['6', 'ins:6', '', 'moy.', 'ins:moyenne(▮)'],
             ['×', 'ins:*', 'o'], ['↗', 'figure', 'gm'],
-            ['1', 'ins:1', '', 'min', 'ins:min('], ['2', 'ins:2', '', 'max', 'ins:max('], ['3', 'ins:3', '', 'reste', 'ins:reste('],
+            ['1', 'ins:1', '', 'min', 'ins:min(▮)'], ['2', 'ins:2', '', 'max', 'ins:max(▮)'], ['3', 'ins:3', '', 'reste', 'ins:reste(▮)'],
             ['−', 'ins:-', 'o'], ['=', 'egal', 'eq'],
             ['0', 'ins:0', ''], [',', 'ins:,', ''], ['(−)', 'ins:-', ''], ['+', 'ins:+', 'o']
         ];
@@ -15522,17 +15644,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            précisément ce qui donnait l'air d'une machine de 1995. Rangé par
            thème, cherchable, et chaque entrée insère ce que le moteur lit. */
         const GM_FX = [
-            ['NOMBRES', '', [['PGCD', 'pgcd('], ['PPCM', 'ppcm('], ['quotient euclidien', 'quotient('],
-                ['reste euclidien', 'reste('], ['factorielle n!', '!'], ['valeur absolue', 'abs('],
-                ['partie entière', 'ent('], ['arrondi', 'arrondi(']]],
-            ['FRACTIONS ET PUISSANCES', 'a', [['fraction a/b', '/'], ['x²', '²'], ['x³', '³'], ['xⁿ', '^'],
-                ['racine carrée', '√('], ['racine cubique', '∛('], ['racine nième', '^(1/'],
-                ['×10ⁿ', '*10^('], ['log', 'log('], ['ln', 'ln('], ['exponentielle', 'exp('], ['pourcentage', '%']]],
-            ['TRIGONOMÉTRIE', '', [['sin', 'sin('], ['cos', 'cos('], ['tan', 'tan('], ['arcsin', 'arcsin('],
-                ['arccos', 'arccos('], ['arctan', 'arctan('], ['π', 'π']]],
-            ['LA FIGURE', 'v', [['longueur', 'longueur('], ['angle', '∠'], ['périmètre', 'périmètre('],
-                ['aire', 'aire(']]],
-            ['LISTES', '', [['moyenne', 'moyenne('], ['minimum', 'min('], ['maximum', 'max(']]]
+            ['NOMBRES', '', [['PGCD', 'pgcd(▮)'], ['PPCM', 'ppcm(▮)'], ['quotient euclidien', 'quotient(▮)'],
+                ['reste euclidien', 'reste(▮)'], ['factorielle n!', '!'], ['valeur absolue', 'abs(▮)'],
+                ['partie entière', 'ent(▮)'], ['arrondi', 'arrondi(▮)']]],
+            ['FRACTIONS ET PUISSANCES', 'a', [['fraction a/b', '/(▮)'], ['x²', '²'], ['x³', '³'], ['xⁿ', '^(▮)'],
+                ['racine carrée', '√(▮)'], ['racine cubique', '∛(▮)'], ['racine nième', '^(1/▮)'],
+                ['×10ⁿ', '*10^(▮)'], ['log', 'log(▮)'], ['ln', 'ln(▮)'], ['exponentielle', 'exp(▮)'], ['pourcentage', '%']]],
+            ['TRIGONOMÉTRIE', '', [['sin', 'sin(▮)'], ['cos', 'cos(▮)'], ['tan', 'tan(▮)'], ['arcsin', 'arcsin(▮)'],
+                ['arccos', 'arccos(▮)'], ['arctan', 'arctan(▮)'], ['π', 'π']]],
+            ['LA FIGURE', 'v', [['longueur', 'longueur(▮)'], ['angle', '∠'], ['périmètre', 'périmètre(▮)'],
+                ['aire', 'aire(▮)']]],
+            ['LISTES', '', [['moyenne', 'moyenne(▮)'], ['minimum', 'min(▮)'], ['maximum', 'max(▮)']]]
         ];
         /* Ce que chaque construction magique attend VRAIMENT. Quatre outils très
            différents partageaient auparavant un seul message — « Cliquez sur un
@@ -24738,13 +24860,28 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             }
             calcInsert(val) {
                 const input = document.getElementById('calcInput');
-                const start = input.selectionStart;
-                const end = input.selectionEnd;
-                const text = input.value;
-                const before = text.substring(0, start);
-                const after = text.substring(end, text.length);
-                input.value = before + val + after;
-                input.selectionStart = input.selectionEnd = start + val.length;
+                const brut = String(val === null || val === undefined ? '' : val);
+                /* ▮ dit où le curseur se pose ; il n'entre jamais dans le texte */
+                const marque = brut.indexOf('▮');
+                const texte = marque >= 0 ? brut.replace('▮', '') : brut;
+                const start = input.selectionStart === null ? input.value.length : input.selectionStart;
+                const end = input.selectionEnd === null ? start : input.selectionEnd;
+                /* ON NE FERME PAS DEUX FOIS. La parenthèse fermante est déjà
+                   là depuis que les blocs s'ouvrent fermés : taper « ) » devant
+                   elle doit la franchir, comme sur une machine de collège, et
+                   non en ajouter une seconde. */
+                if (texte === ')' && start === end && input.value.charAt(start) === ')') {
+                    input.selectionStart = input.selectionEnd = start + 1;
+                    input.focus();
+                    this.calculate();
+                    this.calcRendre();
+                    return;
+                }
+                const avant = input.value.substring(0, start);
+                const apres = input.value.substring(end, input.value.length);
+                input.value = avant + texte + apres;
+                const pose = start + (marque >= 0 ? marque : texte.length);
+                input.selectionStart = input.selectionEnd = pose;
                 input.focus();
                 this.calculate();
                 this.calcRendre();
@@ -24861,11 +24998,51 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (!t || !c) return;
                 t.style.display = this.calcFxOuvert ? '' : 'none';
                 c.style.display = this.calcFxOuvert ? 'none' : '';
+                /* LES PASTILLES DE LA FIGURE N'ONT RIEN À FAIRE SOUS LE TIROIR.
+                   Elles s'affichaient à la suite des fonctions : sur la capture,
+                   « AB » et « DE » tombaient juste sous le titre TRIGONOMÉTRIE,
+                   comme si c'était des fonctions trigonométriques. */
+                const f = document.getElementById('calcFigurines');
+                if (f) f.style.display = this.calcFxOuvert ? 'none' : '';
                 if (this.calcFxOuvert) {
                     this.calcChercher('');
                     const q = document.getElementById('calcChercher');
                     if (q) { q.value = ''; q.focus(); }
                 } else this.calcFocus();
+            }
+            /* DES EXEMPLES QUI PARLENT DE LA FEUILLE OUVERTE. Un exemple qui
+               cite AB quand la figure n'a pas de point A n'apprend rien : on
+               lit d'abord ce que la feuille porte, et l'on ne retombe sur les
+               exemples purement numériques que si elle est vide. */
+            calcExemples() {
+                const inv = this.calcInventaire ? this.calcInventaire() : null;
+                const L = [];
+                const lg = (inv && inv.longueurs) ? inv.longueurs : [];
+                const po = (inv && inv.polys) ? inv.polys : [];
+                if (lg.length >= 2) {
+                    const r = '√(' + lg[0].e + '²+' + lg[1].e + '²)';
+                    L.push([r, r]);
+                    L.push([lg[0].e + '+' + lg[1].e, lg[0].e + '+' + lg[1].e]);
+                }
+                if (po.length) L.push(['périmètre(' + po[0] + ')', 'périmètre(' + po[0] + ')']);
+                if (po.length) L.push(['aire(' + po[0] + ')', 'aire(' + po[0] + ')']);
+                L.push(['PGCD(12;18)', 'pgcd(12;18)']);
+                L.push(['1/3+1/6', '1/3+1/6']);
+                L.push(['arrondi(π;2)', 'arrondi(π;2)']);
+                L.push(['2^10', '2^10']);
+                return L.slice(0, 6);
+            }
+            /* Un exemple remplace la ligne et se calcule : on voit tout de suite
+               ce qu'il donne, au lieu de le voir s'insérer au milieu du reste. */
+            calcExemple(expr) {
+                const i = document.getElementById('calcInput');
+                if (!i) return;
+                i.value = String(expr);
+                this.calcFxOuvert = false;
+                this.calcFxAffiche();
+                i.focus();
+                i.setSelectionRange(i.value.length, i.value.length);
+                this.calculate();
             }
             calcChercher(q) {
                 const z = document.getElementById('calcFxListe');
@@ -24874,6 +25051,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     .replace(/[éèê]/g, 'e').replace(/[àâ]/g, 'a').replace(/[îï]/g, 'i').replace(/[ôö]/g, 'o').replace(/[ûü]/g, 'u');
                 const cle = net(q || '').trim();
                 let html = '', trouve = 0;
+                if (!cle) {
+                    const ex = this.calcExemples();
+                    if (ex.length) {
+                        html += '<p class="gmc-cat">EXEMPLES — touchez pour essayer</p><div class="gmc-pastilles">'
+                            + ex.map(e => '<button type="button" class="gmc-past v" data-ex="'
+                                + GM_CALC.echapper(e[1]).replace(/"/g, '&quot;')
+                                + '" onclick="app.calcExemple(this.dataset.ex)">' + GM_CALC.echapper(e[0])
+                                + '</button>').join('') + '</div>';
+                        trouve += ex.length;
+                    }
+                }
                 for (const [titre, classe, entrees] of GM_FX) {
                     const gardees = entrees.filter(e => !cle || net(e[0]).indexOf(cle) >= 0 || net(e[1]).indexOf(cle) >= 0);
                     if (!gardees.length) continue;
@@ -25114,10 +25302,22 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const worldX = ((container.clientWidth / 2) - (this.view ? this.view.x : 0)) / viewZ;
                 const worldY = ((container.clientHeight / 2) - (this.view ? this.view.y : 0)) / viewZ;
                 const displayExpr = this.formatExponents(expr);
-                const txt = new TextLabel(worldX - 40, worldY, `${displayExpr} = ${texte}${this.calcUni(r)}`);
+                /* CE QU'ON POSE SE CHOISIT. On posait toujours « expression =
+                   résultat ». Un professeur qui écrit √(AB²+BC²) au tableau
+                   veut parfois l'énoncé seul, à faire chercher ; un élève qui
+                   relève une mesure veut le nombre seul, sans la formule. */
+                const quoi = (document.getElementById('calcPosePart') || {}).value || 'deux';
+                const unite = this.calcUni(r);
+                const ligne = quoi === 'resultat' ? `${texte}${unite}`
+                    : quoi === 'expression' ? displayExpr
+                        : `${displayExpr} = ${texte}${unite}`;
+                const txt = new TextLabel(worldX - 40, worldY, ligne);
                 txt.formula = expr;
                 txt.displayFormula = displayExpr;
-                txt.isDynamic = true;
+                txt.posePart = quoi;
+                /* L'expression seule ne porte aucun nombre : rien à recalculer
+                   quand la figure bouge, et rien qui doive changer sous l'œil. */
+                txt.isDynamic = quoi !== 'expression';
                 txt.precision = prec;
                 txt.fontSize = 20;
                 txt.color = this.currentColor || '#000000';
@@ -37461,14 +37661,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         if (!ctxCalc) ctxCalc = this.contexteCalcul();
                         const r = this.evaluerDetail(ent.formula, ctxCalc);
                         const label = ent.displayFormula || ent.formula;
+                        const part = ent.posePart || 'deux';
                         if (r.erreur || r.valeur === null || isNaN(r.valeur)) {
-                            ent.text = `${label} = ?`;
+                            ent.text = part === 'resultat' ? '?' : `${label} = ?`;
                         } else {
                             const prec = (ent.precision !== undefined) ? ent.precision : 2;
                             /* La forme exacte n'est écrite sur la figure que si
                                personne n'a demandé un nombre de décimales. */
                             const t = (prec === -1 && r.exactTexte) ? r.exactTexte : this.calcNombre(r.valeur, prec);
-                            ent.text = `${label} = ${t}${this.calcUni(r)}`;
+                            ent.text = part === 'resultat' ? `${t}${this.calcUni(r)}`
+                                : `${label} = ${t}${this.calcUni(r)}`;
                         }
                     }
                 });
@@ -57177,6 +57379,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     .map(r => `<option value="${r.id}" title="${r.dit}">${r.nom}</option>`).join('');
             }
             choix.value = reliefDesTouches;
+            poserLeBordDesTouches();
+            majLApercuDesTouches();
         }
 
         function choisirLeReliefDesTouches(id) {
@@ -57187,6 +57391,43 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             return reliefDesTouches;
         }
         window.choisirLeReliefDesTouches = choisirLeReliefDesTouches;
+
+        /* LE BORD, ET L'APERÇU. « Avoir l'aperçu de quelques touches, et
+           permettre un bord. » Choisir « Bombée » dans une liste déroulante,
+           c'est choisir un mot : quatre vraies touches, posées sous le réglage,
+           montrent ce que le mot donne sans qu'on ait à changer d'onglet. Le
+           bord est un contour d'un pixel, tiré vers l'intérieur pour ne
+           déplacer aucune touche, et il se pose par-dessus les cinq reliefs. */
+        const CLE_BORD_CALC = 'geomaster_bord_touches';
+        let bordDesTouches = false;
+        try { bordDesTouches = localStorage.getItem(CLE_BORD_CALC) === '1'; }
+        catch (e) { /* stockage refusé */ }
+
+        function poserLeBordDesTouches() {
+            const corps = document.querySelector('#calcPanel .calc-body');
+            if (corps) corps.dataset.bord = bordDesTouches ? '1' : '0';
+            const b = document.getElementById('btnBordTouches');
+            if (b) {
+                b.textContent = bordDesTouches ? 'Oui' : 'Non';
+                b.setAttribute('aria-pressed', bordDesTouches ? 'true' : 'false');
+            }
+        }
+
+        function basculerLeBordDesTouches() {
+            bordDesTouches = !bordDesTouches;
+            try { localStorage.setItem(CLE_BORD_CALC, bordDesTouches ? '1' : '0'); } catch (e) { /* refusé */ }
+            poserLeBordDesTouches();
+            return bordDesTouches;
+        }
+        window.basculerLeBordDesTouches = basculerLeBordDesTouches;
+
+        function majLApercuDesTouches() {
+            const z = document.getElementById('calcApercu');
+            if (!z) return;
+            z.innerHTML = [['7', ''], ['√', 'f'], ['×', 'o'], ['=', 'eq']]
+                .map(t => '<button type="button" tabindex="-1" aria-hidden="true" class="gmc-t '
+                    + t[1] + '">' + t[0] + '</button>').join('');
+        }
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', poserLeReliefDesTouches);
         } else poserLeReliefDesTouches();
@@ -57502,7 +57743,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-22 · 9h';
+        window.GM_VERSION = '2026-12-22 · 10h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
