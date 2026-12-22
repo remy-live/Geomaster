@@ -16996,6 +16996,24 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (unDe(RICHES) || qualifie(mots)) return null;
                 if (unDe(['efface', 'effacer', 'supprime', 'nettoie', 'enleve'])
                     && unDe(['tout', 'toute'])) return { texte: 'Efface tout' };
+                /* LA JUMELLE D'« ANNULE ». Le logiciel sait rétablir depuis
+                   toujours — Ctrl+Y, la flèche de la barre — mais aucune phrase
+                   n'y menait : « refais », « rétablis » tombaient dans « je n'ai
+                   pas compris ». Dire « annule » et ne pas pouvoir dire le
+                   contraire est une porte qui ne s'ouvre que dans un sens.
+
+                   ELLE PASSE AVANT « ANNULE », et trois gardes la tiennent, toutes
+                   nées d'une collision mesurée : « REMETS ce que tu viens
+                   d'ANNULER » partait annuler, car le mot y est ; « REMETS à cent
+                   pour cent » est une commande de VUE ; et « REFAIS le carré »
+                   trace un carré. « Remets » ne rétablit donc qu'accompagné de
+                   l'annulation, et « refais » qu'en phrase courte et sans figure. */
+                const figure = unDe(RICHES)
+                    || unDe(['cercle', 'segment', 'droite', 'point', 'milieu', 'arc']);
+                const veutRetablir = unDe(['retablis', 'retablir', 'refaire'])
+                    || (unDe(['refais']) && mots.length <= 3 && !figure && !qualifie(mots))
+                    || (unDe(['remets', 'remettre']) && unDe(['annule', 'annuler', 'annulation']));
+                if (veutRetablir && !unDe(['boucle', 'animation'])) return { retablir: true };
                 if (unDe(['annule', 'annuler', 'reviens', 'retour'])) return { annuler: true };
 
                 if (ou('cercle') >= 0) {
@@ -17043,7 +17061,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 if (unDe(['perpendiculaire', 'parallele'])) {
                     const quoi = ou('perpendiculaire') >= 0 ? 'perpendiculaire' : 'parallele';
-                    const ip = ou('passant') >= 0 ? ou('passant') : ou('par');
+                    /* « PERPENDICULAIRE À (AB) EN A » : la tournure de l'école.
+                       On accepte « en » comme on accepte « passant » — et si ce qui
+                       suit n'est pas une lettre, collecter ne rend rien et la phrase
+                       repart en erreur, comme avant. */
+                    const ip = ou('passant') >= 0 ? ou('passant')
+                        : (ou('par') >= 0 ? ou('par') : ou('en'));
                     const ref = collecter(mots, ou(quoi) + 1, ip, 2, su);
                     const par = ip >= 0 ? collecter(mots, ip + 1, -1, 1, su)[0] : null;
                     if (ref.length < 2) return { erreur: quoi === 'parallele' ? 'parallèle à quoi ?' : 'perpendiculaire à quoi ?' };
@@ -17195,6 +17218,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    phrase corrigée ensuite repartait sans ses outils. */
                 if (f && f.erreur) return { erreur: f.erreur, instruments: instruments };
                 if (f && f.annuler) return { annuler: true, instruments: instruments };
+                if (f && f.retablir) return { retablir: true, instruments: instruments };
                 if (f && f.texte) return { texte: f.texte, instruments: instruments, via: 'dictee' };
                 return { texte: chiffrer(lettrer(mots, connues).join(' ')),
                     instruments: instruments, via: 'direct' };
@@ -36158,6 +36182,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const d = GM_CONSIGNE.ecrire(phrase, this.consigneLettres());
                 if (d.erreur) return { ok: false, message: d.erreur, texte: null };
                 if (d.annuler) { this.undo(); this.render(); return { ok: true, message: 'annulé', texte: null }; }
+                if (d.retablir) {
+                    const avant = this.entities.length;
+                    this.redo(); this.render();
+                    return { ok: true, texte: null,
+                        message: this.entities.length === avant ? 'il n\u2019y a rien à rétablir' : 'rétabli' };
+                }
                 const liste = this.consignesListe();
                 let i = liste.findIndex(c => !(c.texte || '').trim());
                 if (i < 0) { liste.push(this.consigneNeuve()); i = liste.length - 1; }
@@ -44367,8 +44397,64 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             /* Une consigne écrite dans un énoncé porte son numéro ou sa puce :
                « 1. Trace [AB] », « • Place le point O ». Ni l'un ni l'autre ne fait
                partie de ce qu'il y a à faire. */
+            /* CE QU'ON DIT POUR CE QU'ON ÉCRIT. Mesuré sur cent vingt-quatre
+               phrases dites à voix haute devant une classe : quatre tournures
+               parfaitement ordinaires n'étaient comprises sous AUCUNE forme.
+               Elles ne demandent pas un bâtisseur de plus — elles demandent
+               d'être traduites dans celle que le moteur connaît déjà.
+
+                 « le cercle de centre O QUI PASSE PAR A »  → passant par A
+                 « la perpendiculaire à (AB) EN A »         → passant par A
+                 « trace LE RAYON OA »                      → le segment [OA]
+                 « trace AB = 5 cm »                        → le segment [AB] de 5 cm
+
+               « EN A » NE SE TRADUIT QUE LÀ OÙ IL NE PEUT RIEN VOULOIR DIRE
+               D'AUTRE. « Triangle rectangle EN A », « isocèle EN A », « l'angle
+               EN A » le gardent : la phrase doit parler d'une perpendiculaire ou
+               d'une parallèle, et de rien d'autre. */
+            cslOral(t) {
+                let x = String(t || '');
+                x = x.replace(/\bqui\s+passe(?:nt)?\s+par\b/gi, 'passant par');
+                /* « TRACE LE RAYON OA » est un segment dit autrement — mais
+                   « trace le cercle de centre A DE RAYON [AC] » est une MESURE,
+                   et la réécriture la mangeait : la phrase devenait « … de le
+                   segment [AC] » et le cercle réclamait son rayon. Mesuré par
+                   probe-consigne. Un rayon ne se réécrit donc qu'en l'absence de
+                   cercle dans la phrase ; avec un cercle, c'est cslDansLeCercle
+                   qui tranche, et il sait ce qu'est un rayon de CE cercle-là. */
+                if (!/\bcercles?\b|\bcentre\b|\bdiam[èe]tre\b/i.test(x)) {
+                    x = x.replace(/\b(?:le\s+|un\s+)?rayons?\s+\[?([A-Za-z])\s*([A-Za-z])\]?(?!\s*\w)/i,
+                        (m, a, b) => 'le segment [' + a.toUpperCase() + b.toUpperCase() + ']');
+                }
+                x = x.replace(/^(\s*(?:trace[rz]?|dessine[rz]?|construis)\s+)\[?([A-Za-z])\s*([A-Za-z])\]?\s*=\s*(\d+(?:[.,]\d+)?)\s*(mm|cm|dm|m)\b/i,
+                    (m, v, a, b, n2, u) => v + 'le segment [' + a.toUpperCase() + b.toUpperCase() + '] de ' + n2 + ' ' + u);
+                /* « COMBIEN MESURE L'ANGLE ABC ? » est une question, et le lecteur
+                   la classait en remarque — « rien à tracer sur cette ligne ».
+                   C'est pourtant le même ordre que « mesure l'angle ABC », qui
+                   passe. */
+                x = x.replace(/^\s*(?:et\s+)?combien\s+(?:mesure|font|vaut|valent|mesurent)\s+/i, 'mesure ');
+                /* LES VERBES QU'ON DIT POUR LES TRANSFORMATIONS. « Tourne le
+                   triangle ABC de 90 degrés autour de A » traçait le triangle et
+                   RIEN D'AUTRE, en répondant « Triangle ABC » — le pire des cas :
+                   faire autre chose sans le dire. Le moteur sait tout faire, mais
+                   sous la seule forme « trace l'image de … par la … ». */
+                const image = (quoi, par) => ('trace l\'image de ' + String(quoi).trim() + ' par ' + par)
+                    .replace(/\bimage de le\b/i, 'image du').replace(/\bimage de les\b/i, 'image des');
+                x = x.replace(/\b(?:fais\s+)?tourne[rz]?\s+(.+?)\s+(?:de\s+|d'un\s+angle\s+(?:de\s+)?)?(\d+(?:[.,]\d+)?)\s*(?:°|degr[ée]s?)\s*(?:autour\s+(?:de|du)\s+|de\s+centre\s+)([A-Za-z]'{0,2})\b/i,
+                    (m, quoi, ang, c) => image(quoi, 'la rotation de centre ' + c.toUpperCase()
+                        + ' et d\'angle ' + ang + ' degrés'));
+                x = x.replace(/\btranslate[rz]?\s+(.+?)\s+qui\s+transforme\s+([A-Za-z])\s+en\s+([A-Za-z])\b/i,
+                    (m, quoi, a, b2) => image(quoi, 'la translation qui transforme '
+                        + a.toUpperCase() + ' en ' + b2.toUpperCase()));
+                /* ET LA TRANSLATION SANS VECTEUR DOIT LE DIRE. Rendue au moteur
+                   sous sa forme écrite, elle reçoit son vrai refus — « je n'ai lu
+                   aucune mesure » — au lieu de tracer la figure comme si de rien
+                   n'était. */
+                x = x.replace(/^\s*translate[rz]?\s+(.+)$/i, (m, quoi) => image(quoi, 'la translation'));
+                return x;
+            }
             cslNettoyer(t) {
-                return this.cslDictee(String(t || '').replace(/[’‘]/g, "'").replace(/\s+/g, ' ')
+                return this.cslDictee(this.cslOral(String(t || '')).replace(/[’‘]/g, "'").replace(/\s+/g, ' ')
                     .replace(/^\s*(?:\d+\s*[).°]|[-–—•*])\s*/, '')
                     .replace(/\s*[.;,]\s*$/, '').trim());
             }
@@ -44621,7 +44707,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const rendu = (m) => ({ ok: true, message: m, astuce: '', vue: true });
                 const refus = (m) => ({ ok: false, message: m, astuce: '', vue: true });
                 const debut = tn.replace(/^(?:s il (?:te|vous) plait ,? ?|peux[- ]tu |tu peux |merci de |geomaster ,? ?)?/, '');
-                const QUOI = '(?:l animation|l anim|la construction|le trace|le dessin|la figure|tout)';
+                const QUOI = '(?:(?:le |la |l )?(?:animation|anim|construction|trace|dessin|figure)|tout)';
                 const MOT_BOUCLE = /\b(?:en boucle|en continu|en rond|la boucle|le mode boucle)\b/;
 
                 /* on arrête — la boucle seule, ou la lecture */
@@ -44645,15 +44731,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     return rendu('Une seule fois — la boucle est enlevée.');
                 }
                 /* la boucle qu'on met, sans rien relancer */
-                if (/^(?:mets?|met|mettre|passe|active|mets le mode)[rz]? ?(?:le |la |en )?(?:mode )?boucle\b/.test(debut)
+                if (/^(?:remets?|remet|mets?|met|mettre|passe|active)[rz]? ?(?:le |la |en |moi )*(?:mode )?boucle\b/.test(debut)
                     || /^(?:en boucle|boucle)$/.test(debut)) {
                     if (!this.isLooping) this.toggleLoop();
                     return rendu('En boucle — l\'animation se répétera.');
                 }
                 /* on rejoue */
+                /* « MONTRE » APPARTIENT À LA VUE, PAS AU LECTEUR. Mesuré :
+                   « montre-moi tout » partait rejouer l'animation. Le lecteur garde
+                   « remontre », qui ne veut dire que cela. */
                 const REJOUE = new RegExp('^(?:rejoue[rz]?|relance[rz]?|repasse[rz]?|remontre[rz]?'
-                    + '|rembobine[rz]?)\\b|^(?:refais|refaites|recommence[rz]?|montre[rz]?(?: moi)?'
-                    + '|joue[rz]?|lis|lance[rz]?) ' + QUOI);
+                    + '|rembobine[rz]?)\\b|^(?:refais|refaites|recommence[rz]?|remets|remet'
+                    + '|joue[rz]?|lance[rz]?) ' + QUOI);
                 if (REJOUE.test(debut)) {
                     const quoi = this.entities.filter(e => e && e.visible !== false);
                     if (!quoi.length) return refus('Il n\'y a rien à rejouer : la feuille est vide.');
@@ -44680,8 +44769,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const RE_SORTIR = /\b(sors?\s+du\s+plein|sortir\s+du\s+plein|quitte[rz]?\s+le\s+plein|petit\s+ecran|sors?\s+du\s+(?:mode\s+)?tableau|quitte[rz]?\s+le\s+(?:mode\s+)?tableau)\b/;
                 const RE_PLEIN = /\b(plein\s+ecran|en\s+grand|agrandis\s+l['’]?ecran)\b/;
                 const RE_TABLEAU = /\b((?:mode|vue)\s+tableau|au\s+tableau)\b/;
-                const RE_TOUT = /\b(montre[rz]?\s+tout|tout\s+(?:voir|montrer)|voir\s+tout|toute\s+la\s+figure|vue\s+d['’\s]?ensemble)\b/;
-                const RE_CENT = /\b(taille\s+(?:normale|reelle)|zoom\s+normal|cent\s+pour\s+cent|100\s*%)\b/;
+                /* « MONTRE-MOI TOUT » EST LA FORME QU'ON DIT. Mesuré sur un
+                   corpus de phrases orales : « montre tout » passait, « montre-moi
+                   tout » tombait — et depuis que le lecteur existe, elle tombait
+                   DANS LE LECTEUR, qui rejouait l'animation. Deux mots de trop et
+                   la phrase change de maison. */
+                const RE_TOUT = /\b(montre[rz]?(?:[\s-]+moi)?\s+tout|tout\s+(?:voir|montrer)|voir\s+tout|toute\s+la\s+figure|vue\s+d['’\s]?ensemble)\b/;
+                /* « CENT POUR CENT » ARRIVE CHIFFRÉ : la dictée écrit les
+                   nombres, et « remets à cent pour cent » devient « 100 pour 100 ». */
+                const RE_CENT = /\b(taille\s+(?:normale|reelle)|zoom\s+normal|cent\s+pour\s+cent|100\s+pour\s+100|100\s*%)\b/;
                 const RE_MOINS = /\b(dezoome?[rz]?|zoom\s+arriere)\b/;
                 const RE_PLUS = /\b(zoome?[rz]?|zoom\s+avant)\b/;
                 /* UN IMPÉRATIF NU N'EN EST UN QU'EN TÊTE DE PHRASE. Mesuré par
@@ -44695,7 +44791,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const debut = tn.replace(/^\s*(?:s'?il\s+(?:te|vous)\s+pla[iî]?t\s*,?\s*|peux[- ]tu\s+|tu\s+peux\s+|merci\s+de\s+|peux[- ]tu\s+)?/, '');
                 const RE_T_PLUS = /^(agrandis|grossis|rapproche)\b/;
                 const RE_T_MOINS = /^(reduis|eloigne|recule)\b/;
-                const RE_T_TOUT = /^(cadre[rz]?|recentre[rz]?|ajuste[rz]?)\b/;
+                const RE_T_TOUT = /^(recadre[rz]?|cadre[rz]?|recentre[rz]?|ajuste[rz]?)\b/;
                 const rendu = (m) => ({ ok: true, message: m, astuce: '', vue: true });
 
                 const boite = (this.canvas.parentElement || this.canvas).getBoundingClientRect();
@@ -46379,7 +46475,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                        centré sur A : le mot « cercle » suffisait à envoyer la
                        phrase au bâtisseur de cercles. Un rayon, un diamètre, une
                        corde et une tangente sont des TRAITS. */
-                    if (/\btangente|\brayon\s+(?:de|du|de\s+ce)\b|\bun\s+rayon\b|\bdiam[èe]tre\s+(?:de|du|de\s+ce)\b|\bun\s+diam[èe]tre\b|\bcorde\b/.test(t)
+                    /* L'ARC AUSSI EST UN TRAIT DE CE CERCLE-LÀ. Mesuré sur le
+                       corpus oral : « trace une corde de ce cercle » passait,
+                       « trace un arc de ce cercle » réclamait un rayon — la phrase
+                       repartait fabriquer un second cercle. Seul « arc DE CE
+                       cercle » vient ici : « trace un arc de cercle de centre O et
+                       de rayon 5 cm » garde son bâtisseur, qui sait lire ses
+                       mesures. */
+                    if ((/\btangente|\brayon\s+(?:de|du|de\s+ce)\b|\bun\s+rayon\b|\bdiam[èe]tre\s+(?:de|du|de\s+ce)\b|\bun\s+diam[èe]tre\b|\bcorde\b/.test(t)
+                        || /\barc\s+(?:de\s+ce|du)\s+cercle\b/.test(t))
                         && !/de\s+rayon|de\s+diam[èe]tre|rayon\s*=|\brayon\s+\d/.test(t)) {
                         const dans = this.cslDansLeCercle(brut, t, fait, rate);
                         if (dans) return dans;
@@ -46517,7 +46621,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                        point d'intersection » ni « un point sur [AB] ». */
                     const versPlacer = /^(place|placer|pose|poser|marque|marquer|soit|soient|nomme|nommer|appelle|appeler|note|noter|prends|prendre)\b/.test(t)
                         || /\bpoints?\b/.test(t);
+                    /* « RELIE LES POINTS A ET B » RELIE. Mesuré : le mot
+                       « points » envoyait la phrase au poseur de points, qui
+                       répondait « A, B existent déjà ». Le verbe commande, pas le
+                       complément. */
                     if (versPlacer
+                        && !/^(?:relie|relier|joins|joindre)\b/.test(t)
                         && !/segment|droite|cercle|carr|triangle|rectangle|losange|parall|trap[èe]ze|pentagone|hexagone|polygone/.test(t)) {
                         return this.cslPlacer(brut, t, fait, rate);
                     }
@@ -46528,7 +46637,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         return this.cslPolygone(brut, t, figure[0], fait, rate);
                     }
                     void polygoneInscrit;
-                    if (/affiche|montre|indique/.test(t) && /longueur|mesure/.test(t)) {
+                    /* « ÉCRIS TOUTES LES LONGUEURS » — les mots de la classe, et
+                       ceux du bouton. Le lecteur ne connaissait qu'« affiche »,
+                       « montre » et « indique ». */
+                    if (/affiche|montre|indique|[ée]cri|note|inscri/.test(t) && /longueur|mesure/.test(t)) {
                         return this.cslAfficherLongueur(brut, t, fait, rate);
                     }
                     if (/^code\b|codage|coder\b/.test(t)) {
@@ -47903,6 +48015,29 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 return fait(`${noms.join('–')} reliés`);
             }
+            /* LA PHRASE QUI NOMME DEUX POINTS INCONNUS LES POSE.
+               « Trace le segment [AB] » sur une feuille vide crée A et B ; « Place
+               le milieu de [AB] » répondait « Je ne connais pas A ». Mesuré sur un
+               corpus de phrases dites à voix haute : la même feuille, la même
+               paire de lettres, deux réponses opposées selon le bâtisseur. Un
+               professeur qui dicte sa figure depuis la page blanche tombe dessus
+               à la première phrase.
+
+               LA RÈGLE EST CELLE QUE CE FICHIER S'EST DÉJÀ DONNÉE pour « trace
+               les bissectrices du triangle KLM » : on ne pose que si AUCUN des
+               deux n'existe. Si l'un est là, inventer l'autre déplacerait la
+               figure de quelqu'un — ou, pire, couvrirait une lettre mal entendue,
+               ce qui est le défaut que « le milieu de CE » nous a déjà coûté. Et
+               l'on DIT ce qu'on a posé, pour que personne ne croie les points
+               tombés du ciel. */
+            cslPaireAbsente(n1, n2) {
+                if (!n1 || !n2) return null;
+                if (this.cslPointNomme(n1) || this.cslPointNomme(n2)) return null;
+                const a = this.cslPoint(n1), b = this.cslPoint(n2);
+                if (!a || !b) return null;
+                this.cslDire(`${n1} et ${n2} n'étaient pas sur la feuille : ils viennent d'y être posés.`);
+                return [a, b];
+            }
             cslMilieu(brut, t, fait, rate) {
                 /* LE MILIEU EST DONNÉ, C'EST UN BOUT QUI MANQUE.
                    « Placer le point V tel que T soit le milieu de [UV] »
@@ -48010,7 +48145,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 if (!p) return rate("De quoi ? Écrivez « Place le milieu I de [AB] ».");
                 const s = [null, p.a, p.b];
-                const a = this.cslPointNomme(s[1]), b = this.cslPointNomme(s[2]);
+                const neufs = this.cslPaireAbsente(s[1], s[2]);
+                const a = neufs ? neufs[0] : this.cslPointNomme(s[1]);
+                const b = neufs ? neufs[1] : this.cslPointNomme(s[2]);
                 if (!a || !b) return rate(`Je ne connais pas ${!a ? s[1] : s[2]}.`);
                 const autres = this.cslNoms(brut).filter(n => n !== s[1] && n !== s[2]);
                 const nom = autres[0] || this.cslNomLibre([]);
@@ -50293,6 +50430,30 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                             + `${noms.join('')}, et l'on montre dessus.`);
                     }
                     if (noms.length < 3) return rate("De quel angle ? Écrivez « Trace la bissectrice de l'angle ABC ».");
+                    /* L'ANGLE QUE LA PHRASE NOMME, ON LE POSE. « Trace la
+                       bissectrice de l'angle ABC » sur une feuille vide répondait
+                       « Je ne connais pas tous ces points » — exact, et inutile :
+                       la phrase dit exactement quel angle elle veut. C'est la
+                       règle que ce fichier s'est déjà donnée pour « trace les
+                       bissectrices du triangle KLM », et pour « place le milieu de
+                       [AB] » : on ne pose QUE si aucun des trois n'existe, sans
+                       quoi l'on déplacerait la figure de quelqu'un — et on le DIT,
+                       car si une lettre a été mal entendue, c'est cette ligne-là
+                       qui le fera voir. */
+                    if (noms.slice(0, 3).every(n => !this.cslPointNomme(n))) {
+                        const o = this.cslPlaceLibre(0, 0, 160);
+                        const R = 230;
+                        const B = new Point(o.x - 60, o.y + 110, noms[1]);
+                        this.addEntity(B);
+                        const A = new Point(B.x + R, B.y, noms[0]);
+                        this.addEntity(A);
+                        const C = new Point(B.x + Math.cos(-1.05) * R, B.y + Math.sin(-1.05) * R, noms[2]);
+                        this.addEntity(C);
+                        this.cslSegment(B, A); this.cslSegment(B, C);
+                        this.addEntity(new Angle(A, B, C));
+                        this.cslDire(`L'angle ${noms.slice(0, 3).join('')} n'était pas sur la feuille : `
+                            + `on le pose, puis on trace sa bissectrice.`);
+                    }
                     const [a, b, c] = noms.map(n => this.cslPointNomme(n));
                     if (!a || !b || !c) return rate("Je ne connais pas tous ces points.");
                     if (this.cslDetaille()) this.cslBatir(null, () => this.buildBisector(a, b, c));
@@ -50734,6 +50895,27 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     this.cslSegment(A, B);
                     return fait(`Diamètre [${A.label}${B.label}]`);
                 }
+                if (/\barc\b/.test(t)) {
+                    /* UN ARC EST UNE CORDE QU'ON NE COUPE PAS : mêmes deux points
+                       du cercle, mais c'est le chemin COURT entre eux qu'on trace.
+                       On prend donc le petit arc — celui qu'on montre au tableau
+                       quand on dit « l'arc AB ». */
+                    const A = nomme.filter(surLeCercle)[0]
+                        || surCercle(this.cslAngleLibre(O, R), libres[0] || this.cslNomLibre([]));
+                    const B = nomme.filter(surLeCercle)[1]
+                        || surCercle(this.cslAngleLibre(O, R,
+                            [Math.atan2(A.y - O.y, A.x - O.x) + Math.PI]),
+                        libres[1] || this.cslNomLibre([A.label]));
+                    let a1 = Math.atan2(A.y - O.y, A.x - O.x);
+                    let a2 = Math.atan2(B.y - O.y, B.x - O.x);
+                    let ecart = a2 - a1;
+                    while (ecart <= -Math.PI) ecart += Math.PI * 2;
+                    while (ecart > Math.PI) ecart -= Math.PI * 2;
+                    if (ecart < 0) { const g = a1; a1 = a2; a2 = g; }
+                    const arc = new Arc(O, R, a1, a2);
+                    this.addEntity(arc);
+                    return fait(`Arc ${A.label}${B.label} du cercle de centre ${O.label || '·'}`);
+                }
                 // une corde : deux points du cercle, reliés
                 const A = nomme.filter(surLeCercle)[0]
                     || surCercle(this.cslAngleLibre(O, R), libres[0] || this.cslNomLibre([]));
@@ -51035,7 +51217,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (r === null) {
                     const par = brut.match(/(?:passant|qui\s+passe)\s+par\s+(?:le\s+point\s+)?([A-Z]'{0,2})/);
                     if (par) {
-                        const b = this.cslPoint(par[1], false);
+                        /* LE CENTRE VIENT D'ÊTRE INVENTÉ TROIS LIGNES PLUS HAUT.
+                           « Trace le cercle de centre O passant par A » sur une
+                           feuille vide posait O sans hésiter, puis refusait A :
+                           « Je ne connais pas A. » Deux poids dans la même phrase.
+                           On pose donc le second comme on a posé le premier — ET
+                           ON LE DIT, car si la lettre a été mal entendue, c'est
+                           cette ligne-là qui le fera voir. */
+                        let b = this.cslPoint(par[1], false);
+                        if (!b) {
+                            b = this.cslPoint(par[1]);
+                            if (b) this.cslDire(`${par[1]} n'était pas sur la feuille : `
+                                + `il vient d'y être posé.`);
+                        }
                         if (!b) return rate(`Je ne connais pas ${par[1]}.`);
                         r = MathUtils.dist(centre.x, centre.y, b.x, b.y);
                         dit = `passant par ${par[1]}`;
@@ -59862,7 +60056,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-22 · 20h';
+        window.GM_VERSION = '2026-12-22 · 21h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

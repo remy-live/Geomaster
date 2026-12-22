@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quatre-vingt-douze entrées à ce jour, et presque autant de
+Cent quatre-vingt-treize entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -26,6 +26,126 @@ une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
 
 ---
+
+### Ce qu'on dit vraiment à voix haute
+
+*« Je vais te laisser avec tes agents, essaie de penser à beaucoup de cas de
+figure de phrases qu'on dit naturellement à l'oral. »*
+
+Travail fait seul : deux agents se seraient disputé le même navigateur et le
+même fichier. À la place, un **relevé de parole** — cent soixante et onze
+phrases écrites comme elles sortent d'une bouche devant un tableau, avec les
+« bon », les « alors », les « attends », les « tu peux me mettre », les nombres
+dits en lettres, et les dix manières de demander la même chose.
+
+**Le premier relevé a donné 96 sur 124.** Ce n'étaient presque jamais des
+fonctions manquantes : le moteur savait déjà tracer tout ce qu'on lui demandait.
+C'étaient des **tournures** qu'il ne reconnaissait pas — et une phrase qu'on ne
+devine pas n'existe pas, pour celui qui la prononce.
+
+| ce qu'on dit | ce qu'il répondait |
+|---|---|
+| « le cercle de centre O **qui passe par** A » | *Je ne connais pas A.* |
+| « la perpendiculaire à (AB) **en A** » | un autre point |
+| « trace **le rayon OA** » | *Quel rayon ?* |
+| « **montre-moi** tout » | il rejouait l'animation |
+| « **écris** les longueurs » | *Je n'ai pas compris* |
+| « **combien mesure** l'angle ABC » | *rien à tracer sur cette ligne* |
+| « **tourne** le triangle ABC de 90° autour de A » | *Triangle ABC* — et rien d'autre |
+| « **relie les points** A et B » | *A existe déjà* |
+| « **rétablis** » | *Je n'ai pas compris* |
+
+**Trois bâtisseurs refusaient ce que leurs voisins acceptaient.**
+
+Le défaut le plus net n'était pas une tournure, mais une **incohérence interne**,
+mesurée sur une feuille vide, au clavier, sans aucune voix :
+
+```
+  fait   « Trace le segment [AB] »                        → Segment [AB]
+  fait   « Trace la médiatrice de [AB] »                  → Médiatrice de [AB]
+  fait   « Trace la perpendiculaire à (AB) passant par C » → … passant par C
+  RATÉ   « Place le milieu de [AB] »                      → Je ne connais pas A.
+  RATÉ   « Trace le cercle de centre O passant par A »    → Je ne connais pas A.
+  RATÉ   « Trace la bissectrice de l'angle ABC »          → Je ne connais pas tous ces points.
+```
+
+Même feuille, mêmes lettres, deux réponses opposées selon le bâtisseur qui
+reçoit la phrase. Un professeur qui dicte sa figure depuis la page blanche tombe
+dessus à la **première** phrase. Pour le cercle, l'incohérence tenait dans trois
+lignes de code consécutives : le centre O était inventé sans hésiter, puis A
+était refusé.
+
+La règle appliquée n'est pas neuve : **ce fichier se l'était déjà donnée** pour
+« trace les bissectrices du triangle KLM ». *On ne pose que si AUCUN des points
+nommés n'existe.* Si l'un est là, inventer l'autre déplacerait la figure de
+quelqu'un — ou, pire, couvrirait une lettre mal entendue, ce qui est exactement
+le défaut que « le milieu de CE » nous a déjà coûté. **Et on le dit** :
+« A et B n'étaient pas sur la feuille : ils viennent d'y être posés. » Vérifié
+dans les trois états : aucun des deux → posés ; un seul → refus ; les deux →
+lecture ordinaire.
+
+**Ce qui a été ajouté.**
+
+- **L'arc de ce cercle.** « Une corde de ce cercle » passait, « un arc de ce
+  cercle » réclamait un rayon et repartait fabriquer un second cercle. L'arc est
+  un trait de ce cercle-là, comme le rayon, le diamètre et la corde ; on trace le
+  **petit** arc entre deux points, celui qu'on montre au tableau en disant
+  « l'arc AB ».
+- **« Rétablis ».** Le logiciel savait refaire depuis toujours — Ctrl+Y, la
+  flèche de la barre — mais aucune phrase n'y menait. Pouvoir dire « annule » et
+  pas le contraire, c'est une porte qui ne s'ouvre que dans un sens. Trois
+  collisions mesurées ont donné ses trois gardes : « **remets** ce que tu viens
+  d'**annuler** » partait annuler, car le mot y est ; « **remets** à cent pour
+  cent » est une commande de vue ; « **refais** le carré » trace un carré. Donc
+  « remets » ne rétablit qu'accompagné de l'annulation, et « refais » qu'en
+  phrase courte et sans figure. Les neuf cas sont vérifiés un à un.
+- **Les verbes qu'on dit pour les transformations.** « Tourne le triangle ABC de
+  90 degrés autour de A » traçait le triangle et **rien d'autre**, en répondant
+  « Triangle ABC » : le pire des cas, faire autre chose sans le dire. Le moteur
+  savait pourtant le faire, sous la seule forme écrite « trace l'image de … par
+  la rotation de centre … ». Et « translate » sans vecteur reçoit désormais son
+  vrai refus au lieu d'un tracé muet.
+- **« Écris les longueurs »** — le mot du bouton lui-même, que le lecteur de
+  consignes ne connaissait pas ; il n'avait qu'« affiche », « montre » et
+  « indique ».
+
+**Deux de mes propres réécritures ne servaient à rien.**
+
+Le sabotage les a trouvées, pas la lecture du code. Deux lignes écrites la
+veille — « en A » et « translate de vecteur DE » — ne changeaient **aucune**
+réponse : la dictée traitait la première avant elles, et le moteur lisait la
+seconde tout seul. Retirées. Dans un fichier de cinq mégaoctets et demi, une
+réécriture qu'aucune mesure ne distingue est du poids mort, pas une sécurité.
+
+**Et la sonde s'est trompée trois fois.**
+
+Elle a d'abord compté comme défauts ses propres mises en scène : « place un
+point sur le cercle » et « relie les points A et B » étaient **faits**, mais le
+message ne tombait pas dans le motif attendu ; « place le milieu de AB » et
+« rejoue » recevaient une feuille vide, où ces phrases n'ont pas de sens. Elle
+donne maintenant à chaque phrase le contexte qu'elle suppose, et rien de plus.
+
+Puis elle a laissé passer un sabotage : « perpendiculaire » seul suffisait à son
+motif, si bien que la tournure « en A » pouvait être cassée sans qu'elle bronche.
+Le motif **nomme le point** désormais.
+
+Enfin elle ne regardait **qu'une porte sur deux**. La dictée réécrit la phrase
+avant le moteur ; un sabotage de la réécriture du moteur ne faisait donc bouger
+aucune des cent soixante et onze phrases dites. Neuf tournures sont maintenant
+éprouvées aussi **au clavier**, car le professeur parle, mais il tape aussi.
+
+**Et la suite complète en a pris une au passage.** « Trace le cercle de centre A
+**de rayon [AC]** » ne marchait plus : ma réécriture de « trace le rayon OA »
+mangeait la mesure, et la phrase devenait « … de le segment [AC] » — le cercle
+réclamait alors son rayon. Un rayon ne se réécrit donc qu'en l'absence de cercle
+dans la phrase ; avec un cercle, c'est `cslDansLeCercle` qui tranche, et lui sait
+ce qu'est un rayon de CE cercle-là. Le catalogue embarqué, lui, a été réengendré
+— **232 phrases, aucune en échec** — car plusieurs réponses avaient changé et un
+tableau engendré n'est honnête que réengendré.
+
+**Sondes : 185, toutes vertes en 934 s.** La nouvelle, `probe-phrases-orales.js`, a rougi à quatorze
+sabotages. Trois autres l'ont laissée verte : un accusait son motif, deux ont
+mis au jour le code mort dit plus haut.
 
 ### Les vingt-six lettres, dictées une par une
 
