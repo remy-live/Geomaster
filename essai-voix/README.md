@@ -1,32 +1,57 @@
-# Une copie d'essai, et rien d'autre
+# Copie d'essai — le mode vocal
 
-Ce dossier contient **une copie figée de GéoMaster avec la consigne vocale**,
-pour pouvoir l'essayer sur une vraie adresse en `https` — ce qu'exige le micro —
-**sans toucher à la page publiée**.
+Cette page est une **copie figée** de GéoMaster, faite pour essayer le micro
+sans toucher à la page de tous les jours.
 
-→ **[remy-live.github.io/Geomaster/essai-voix/](https://remy-live.github.io/Geomaster/essai-voix/)**
+- **ici** : https://remy-live.github.io/Geomaster/essai-voix/
+- la page de tous les jours, inchangée : https://remy-live.github.io/Geomaster/
 
-La page de tous les jours, elle, reste
-[remy-live.github.io/Geomaster](https://remy-live.github.io/Geomaster/) et ne
-contient pas le micro.
+## Comment on essaie
 
-- Version de cette copie : **2026-12-22 · 14h** (lisible dans le logiciel).
-- Elle vient de la branche `claude/voix-geomaster`.
-- Elle ne reçoit **aucune mise à jour** : c'est une photographie, pas une
-  seconde version à maintenir. Deux copies qu'on tient à jour toutes les deux,
-  c'est deux fois le travail et une occasion de les voir diverger.
-- **Ce dossier est fait pour être supprimé** une fois l'essai terminé —
-  que le micro soit gardé ou non.
+1. Cliquer sur le **bouton micro** dans la barre du haut. Le navigateur demande
+   l'autorisation : il faut l'accorder une fois.
+2. Un point rouge bat en haut de l'écran : il **attend le mot « GéoMaster »**.
+3. Dire **« GéoMaster »**. La feuille se borde de rouge et une **onde** remplace
+   le point : la consigne est en train d'être écoutée.
+4. Dire la consigne. Elle est **écrite dans la case des consignes**, puis
+   exécutée par le même moteur que si elle avait été tapée.
 
-## Ce qu'il faut pour que le micro fonctionne
+Si rien ne se passe au mot-clé, dire « GéoMaster » **séparément**, attendre le
+rouge, puis la consigne : certains navigateurs coupent la phrase en deux.
 
-- **Chrome, Edge ou Safari.** Firefox ne sait pas écouter : le bouton s'y
-  retire tout seul de la barre.
-- **Une connexion.** La reconnaissance appartient au navigateur et passe par
-  son service ; tout le reste de GéoMaster marche hors ligne, pas celle-là.
-- **Autoriser le micro** quand le navigateur le demande.
+## Ce qu'on peut dire
 
-Et ce qu'il faut savoir avant d'allumer : tant que le micro est allumé, le son
-de la salle part en continu chez l'éditeur du navigateur. C'est pour cela qu'il
-est **éteint au départ**, qu'il faut un geste pour l'allumer, et que le
-logiciel le dit en toutes lettres la première fois.
+**Construire** : tout ce que la case « Écrivez ce que vous voulez tracer »
+comprend déjà — « trace le segment AB », « cercle de centre A et de rayon 5 cm »,
+« place le point A en haut à gauche », « triangle ABC en bleu », « la médiatrice
+de [AB] », « efface tout », « annule ».
+
+**Regarder** : « zoome », « dézoome », « agrandis », « réduis », « éloigne »,
+« rapproche », « taille normale », « montre tout », « vue d'ensemble », « cadre
+la figure », « recentre », « mode tableau », « quitte le tableau », « montre en
+plein écran », « sors du plein écran ».
+
+Les commandes de regard ne restent pas dans l'énoncé : elles déplacent la vue
+et la ligne se vide.
+
+## Deux choses à savoir
+
+- **Le plein écran est réservé à un geste de l'utilisateur.** Le navigateur ne
+  l'accorde pas à une phrase dite. « Montre en plein écran » bascule donc en
+  pratique sur la **vue tableau**, qui remplit la fenêtre, et le dit. Le bouton
+  ⛶ de la barre, lui, donne le vrai plein écran.
+- **L'onde suit le vrai niveau du micro.** S'il n'y a pas de son lisible
+  (autorisation refusée, micro coupé), il n'y a **pas d'onde** : le point qui bat
+  reprend sa place. C'est voulu — une onde qui s'agiterait sans rien entendre
+  serait un mensonge.
+
+## Navigateurs
+
+La reconnaissance vocale du navigateur n'existe que sur **Chrome, Edge et les
+navigateurs de la même famille**. Sur Firefox, le bouton micro **se retire tout
+seul** de la barre : le reste du logiciel est identique.
+
+---
+
+**Ce dossier est fait pour être supprimé** une fois l'essai terminé. Rien
+d'autre dans le dépôt n'en dépend.
