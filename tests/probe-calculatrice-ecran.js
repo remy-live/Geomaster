@@ -333,6 +333,149 @@ const ck = (nom, ok, detail) => {
     ck('retirer les segments vide la liste et le dit',
        /aucun segment/i.test(sansSegments), sansSegments.slice(0, 70));
 
+    /* ==============================================================
+       9. LE RELIEF DES TOUCHES SE CHOISIT, ET SE RETIENT
+       ============================================================== */
+    console.log('\n9. le relief des touches');
+    await page.click('#calcPanel .gmc-onglet[data-vue="outils"]');
+    await page.waitForTimeout(200);
+    const choix = await page.evaluate(() => {
+        const s = document.getElementById('calcToucheStyle');
+        return s ? [...s.options].map(o => o.value) : null;
+    });
+    ck('le réglage existe dans Outils', !!choix && choix.length === 5, (choix || []).join(' · '));
+    ck('et propose les quatre reliefs plus la plate',
+       !!choix && ['socle', 'elevee', 'douce', 'bombee', 'plate'].every(x => choix.indexOf(x) >= 0),
+       (choix || []).join(' · '));
+
+    /* le dessin POSÉ par le navigateur, relief par relief */
+    const dessin = {};
+    for (const style of ['socle', 'elevee', 'douce', 'bombee', 'plate']) {
+        dessin[style] = await page.evaluate((st) => {
+            window.choisirLeReliefDesTouches(st);
+            const k = [...document.querySelectorAll('#calcClavier .gmc-t')].find(b => b.textContent.trim() === '7');
+            const eq = document.querySelector('#calcClavier .gmc-t.eq');
+            /* ce que le navigateur peint EN HAUT d'une touche pleine : le
+               premier arrêt du dégradé, composé sur sa couleur de fond. */
+            const hautDe = (el) => {
+                const s = getComputedStyle(el);
+                const fond = (s.backgroundColor.match(/[\d.]+/g) || [0, 0, 0]).map(Number);
+                const img = s.backgroundImage;
+                const m = img && img !== 'none' ? img.match(/rgba?\(([^)]+)\)/) : null;
+                if (!m) return fond.slice(0, 3);
+                const v = m[1].split(',').map(x => parseFloat(x));
+                const a = v.length > 3 ? v[3] : 1;
+                return [0, 1, 2].map(i => Math.round(v[i] * a + fond[i] * (1 - a)));
+            };
+            return {
+                ombre: getComputedStyle(k).boxShadow,
+                fondu: getComputedStyle(k).backgroundImage !== 'none',
+                hautEgal: hautDe(eq),
+                encreEgal: (getComputedStyle(eq).color.match(/[\d.]+/g) || []).slice(0, 3).map(Number),
+                pose: document.querySelector('#calcPanel .calc-body').dataset.touches
+            };
+        }, style);
+        await page.waitForTimeout(120);
+        ck(`« ${style} » est posé sur le panneau`, dessin[style].pose === style, dessin[style].pose);
+    }
+    ck('« plate » ne porte aucune ombre', dessin.plate.ombre === 'none', dessin.plate.ombre);
+    for (const style of ['socle', 'elevee', 'douce', 'bombee']) {
+        ck(`« ${style} » dessine une ombre`, dessin[style].ombre !== 'none', dessin[style].ombre.slice(0, 54));
+    }
+    const ombres = new Set(['socle', 'elevee', 'douce', 'bombee'].map(x => dessin[x].ombre));
+    ck('et les quatre ne se ressemblent pas', ombres.size === 4, ombres.size + ' dessins distincts');
+    ck('« élevée » et « bombée » ajoutent un lustre', dessin.elevee.fondu && dessin.bombee.fondu);
+    /* LE LUSTRE DÉLAVAIT LE « = » : blanc sur blanc, 1,4:1 */
+    const lum2 = (c) => {
+        const v = c.map(x => {
+            const n = x / 255;
+            return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+    };
+    for (const habit of ['', 'nuit', 'papier', 'craie', 'contraste']) {
+        await page.evaluate((h) => {
+            if (h) document.body.setAttribute('data-theme-fenetre', h);
+            else document.body.removeAttribute('data-theme-fenetre');
+        }, habit);
+        let pire = 99, oux = '';
+        for (const style of ['socle', 'elevee', 'douce', 'bombee', 'plate']) {
+            const d = await page.evaluate((st) => {
+                window.choisirLeReliefDesTouches(st);
+                /* les deux touches pleines : « = » et « 2nde » */
+                return ['.eq', '.sh'].map((q) => {
+                    const t = document.querySelector('#calcClavier .gmc-t' + q);
+                    const s = getComputedStyle(t);
+                    const fond = (s.backgroundColor.match(/[\d.]+/g) || [0, 0, 0]).map(Number);
+                    const m = s.backgroundImage !== 'none' ? s.backgroundImage.match(/rgba?\(([^)]+)\)/) : null;
+                    let haut = fond.slice(0, 3);
+                    if (m) {
+                        const v = m[1].split(',').map(x => parseFloat(x));
+                        const a = v.length > 3 ? v[3] : 1;
+                        haut = [0, 1, 2].map(i => Math.round(v[i] * a + fond[i] * (1 - a)));
+                    }
+                    return { q, haut, encre: (s.color.match(/[\d.]+/g) || []).slice(0, 3).map(Number) };
+                });
+            }, style);
+            for (const t of d) {
+                const a = lum2(t.haut), b = lum2(t.encre);
+                const c = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+                if (c < pire) { pire = c; oux = style + ' ' + t.q + ' sur rgb(' + t.haut.join(',') + ')'; }
+            }
+        }
+        ck(`touches pleines lisibles jusqu'en haut · habillage ${habit || 'par défaut'} (≥ 4,5:1)`,
+           pire >= 4.5, 'le pire des cinq reliefs : ' + pire.toFixed(2) + ':1 — ' + oux);
+    }
+    await page.evaluate(() => document.body.removeAttribute('data-theme-fenetre'));
+
+    /* UNE TOUCHE QUI NE BOUGE PAS SOUS LE DOIGT EST UN DESSIN, PAS UNE TOUCHE.
+       On tient vraiment la souris enfoncée dessus. */
+    await page.click('#calcPanel .gmc-onglet[data-vue="calcul"]');
+    await page.waitForTimeout(200);
+    for (const style of ['socle', 'elevee', 'douce', 'bombee']) {
+        await page.evaluate((st) => window.choisirLeReliefDesTouches(st), style);
+        await page.waitForTimeout(110);
+        const cible = await page.evaluateHandle(() =>
+            [...document.querySelectorAll('#calcClavier .gmc-t')].find(b => b.textContent.trim() === '8'));
+        const el = cible.asElement();
+        const boite = el ? await el.boundingBox() : null;
+        if (!boite) { ck(`« ${style} » : la touche change d'aspect sous le doigt`, false, 'touche 8 introuvable ou masquée'); continue; }
+        const etat = () => page.evaluate(() => {
+            const b = [...document.querySelectorAll('#calcClavier .gmc-t')].find(x => x.textContent.trim() === '8');
+            const s = getComputedStyle(b);
+            return s.boxShadow + ' | ' + s.transform;
+        });
+        const repos = await etat();
+        await page.mouse.move(boite.x + boite.width / 2, boite.y + boite.height / 2);
+        await page.mouse.down();
+        await page.waitForTimeout(110);
+        const appuye = await etat();
+        await page.mouse.up();
+        await page.waitForTimeout(80);
+        ck(`« ${style} » : la touche change d'aspect sous le doigt`, repos !== appuye,
+           repos === appuye ? 'identique : ' + repos.slice(0, 40) : 'repos ≠ appui');
+    }
+
+    /* ET LE CHOIX SE RETIENT D'UNE SÉANCE À L'AUTRE */
+    await page.evaluate(() => window.choisirLeReliefDesTouches('bombee'));
+    await page.waitForTimeout(120);
+    await page.reload();
+    await page.waitForFunction(() => window.app && Array.isArray(window.app.entities), null, { timeout: 25000 });
+    await page.waitForTimeout(700);
+    const retenu = await page.evaluate(() => {
+        const m = document.getElementById('customModal');
+        if (m) m.style.display = 'none';
+        window.app.checkAutoSave = () => {};
+        if (!window.app.isCalculatorOpen) window.app.toggleCalculator();
+        return {
+            pose: document.querySelector('#calcPanel .calc-body').dataset.touches,
+            choisi: (document.getElementById('calcToucheStyle') || {}).value
+        };
+    });
+    ck('le relief choisi survit au rechargement', retenu.pose === 'bombee', JSON.stringify(retenu));
+    ck('et le réglage montre celui qui est posé', retenu.choisi === 'bombee', JSON.stringify(retenu));
+    await page.evaluate(() => window.choisirLeReliefDesTouches('socle'));
+
     /* on rend la page comme on l'a trouvée */
     await page.evaluate(() => {
         const a = window.app;
@@ -341,6 +484,7 @@ const ck = (nom, ok, detail) => {
         a.calcOnglet('calcul');
         if (a.isCalculatorOpen) a.toggleCalculator();
         a.entities = []; a.historyPast = []; a.calcHistorique = [];
+        try { localStorage.removeItem('geomaster_relief_touches'); } catch (e) { void e; }
         document.body.removeAttribute('data-theme-fenetre');
         a.render();
     });

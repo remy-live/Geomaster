@@ -5373,7 +5373,15 @@
             --gmc-vert: #0f7a46;
             --gmc-vert-fond: #e8f6ee;
             --gmc-touche: #eef1f6;
-            --gmc-creux: #f3f5f9
+            --gmc-creux: #f3f5f9;
+            /* L'OMBRE ET LA LUMIÈRE, EN DEUX JETONS. Les quatre reliefs ne
+               connaissent que ceux-là : ils marchent donc sur les neuf
+               habillages sans qu'aucun ne soit écrit quatre fois. Sur un fond
+               clair, un noir à 16 % fabrique la teinte foncée de n'importe
+               quelle touche ; sur un fond sombre il faut aller à 60 %, sans
+               quoi la base ne se voit plus. */
+            --gmc-ombre: rgba(16, 19, 26, .16);
+            --gmc-lustre: rgba(255, 255, 255, .95)
         }
 
         body[data-theme-fenetre="ardoise"] .calc-body,
@@ -5382,11 +5390,17 @@
         body[data-theme-fenetre="encre"] .calc-body {
             --gmc-accent: #7cb6ff;
             --gmc-accent-fond: #1d2b40;
-            --gmc-plein: #2f6fe4;
+            /* Assombri depuis #2f6fe4 : la touche « = » reçoit maintenant un
+               lustre, et le bleu d'avant tenait à 4,65:1 — tout reflet le
+               faisait passer sous la barre. Mesuré ici : 6,58:1 nue, 5,33:1
+               sous le lustre, sur les quatre habillages sombres. */
+            --gmc-plein: #1f55c8;
             --gmc-vert: #57d08e;
             --gmc-vert-fond: #143425;
             --gmc-touche: #2a313a;
-            --gmc-creux: #1b2026
+            --gmc-creux: #1b2026;
+            --gmc-ombre: rgba(0, 0, 0, .6);
+            --gmc-lustre: rgba(255, 255, 255, .07)
         }
 
         body[data-theme-fenetre="contraste"] .calc-body {
@@ -5396,7 +5410,9 @@
             --gmc-vert: #000;
             --gmc-vert-fond: #fff;
             --gmc-touche: #fff;
-            --gmc-creux: #fff
+            --gmc-creux: #fff;
+            --gmc-ombre: #000;
+            --gmc-lustre: #fff
         }
 
         body[data-theme-fenetre="papier"] .calc-body,
@@ -5689,12 +5705,17 @@
             font-size: 15px
         }
 
+        /* LA TOUCHE « = » NE CONNAÎT PLUS SA HAUTEUR. Elle valait 72 px en dur,
+           c'est-à-dire deux rangées plus l'écart — un nombre à refaire à chaque
+           fois qu'un relief change l'une ou l'autre. Une case de grille
+           s'étire d'elle-même sur les deux rangées qu'elle occupe. */
         .gmc-t.eq {
             background: var(--gmc-plein, #1d4ed8);
             color: #fff;
             font-size: 16px;
             grid-row: span 2;
-            height: 72px
+            height: auto;
+            align-self: stretch
         }
 
         body[data-theme-fenetre="contraste"] .gmc-t.eq {
@@ -5722,6 +5743,71 @@
         .gmc-t .gmc-fr {
             font-size: .72em;
             margin: 0
+        }
+
+        /* ================= LES QUATRE RELIEFS =================
+           « Je trouve que les touches ça fait un peu vieux », puis, les quatre
+           maquettes plates envoyées : « ça manque un peu de relief ». Les deux
+           remarques ne se contredisent pas : ce qui datait était le LISERÉ et
+           le biseau, pas l'épaisseur. On peut donner de la profondeur sans un
+           seul filet gris, et de quatre façons qui ne se ressemblent pas.
+
+           Le choix se fait dans Outils → Réglages et se retient. Aucune ne
+           connaît une couleur : toutes dessinent avec --gmc-ombre et
+           --gmc-lustre, donc toutes suivent les neuf habillages.
+
+           ET CHACUNE DIT L'APPUI. Un relief qui ne bouge pas sous le doigt est
+           un dessin, pas une touche : socle s'enfonce de 3 px dans sa base,
+           bombée de 2, élevée et douce se creusent. */
+        .calc-body[data-touches="socle"] .gmc-t {
+            box-shadow: 0 3px 0 var(--gmc-ombre)
+        }
+
+        .calc-body[data-touches="socle"] .gmc-t:active {
+            transform: translateY(3px);
+            box-shadow: none
+        }
+
+        .calc-body[data-touches="elevee"] .gmc-t {
+            background-image: linear-gradient(180deg, var(--gmc-lustre), transparent 62%);
+            box-shadow: 0 1px 1px var(--gmc-ombre), 0 3px 7px var(--gmc-ombre)
+        }
+
+        .calc-body[data-touches="elevee"] .gmc-t:active {
+            background-image: none;
+            box-shadow: inset 0 2px 4px var(--gmc-ombre)
+        }
+
+        /* LE LUSTRE DÉLAVAIT LES TOUCHES PLEINES. Sur fond clair il vaut un
+           blanc à 95 % — ce qu'il faut pour bomber une touche grise, et bien
+           trop pour une touche bleue : le haut du « = » virait au blanc et son
+           signe, blanc lui aussi, disparaissait. Mesuré : 1,4:1 contre le haut
+           de la touche. Les touches qui portent déjà une couleur pleine
+           reçoivent donc un lustre fixe et faible, celui d'un vrai capuchon. */
+        .calc-body[data-touches="elevee"] .gmc-t.eq,
+        .calc-body[data-touches="elevee"] .gmc-t.sh,
+        .calc-body[data-touches="bombee"] .gmc-t.eq,
+        .calc-body[data-touches="bombee"] .gmc-t.sh {
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .1), transparent 58%)
+        }
+
+        .calc-body[data-touches="douce"] .gmc-t {
+            box-shadow: 4px 4px 9px var(--gmc-ombre), -4px -4px 9px var(--gmc-lustre)
+        }
+
+        .calc-body[data-touches="douce"] .gmc-t:active {
+            box-shadow: inset 4px 4px 8px var(--gmc-ombre), inset -4px -4px 8px var(--gmc-lustre)
+        }
+
+        .calc-body[data-touches="bombee"] .gmc-t {
+            background-image: linear-gradient(180deg, var(--gmc-lustre), transparent 48%);
+            box-shadow: 0 2px 0 var(--gmc-ombre), 0 4px 9px var(--gmc-ombre), inset 0 -2px 3px var(--gmc-ombre)
+        }
+
+        .calc-body[data-touches="bombee"] .gmc-t:active {
+            background-image: none;
+            transform: translateY(2px);
+            box-shadow: inset 0 2px 5px var(--gmc-ombre)
         }
 
         /* ----- les pastilles de la figure ----- */
@@ -13903,6 +13989,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     <div class="gmc-ligne"><b>Angles</b><span>degrés ou radians</span>
                         <button type="button" id="btnDegRad" onclick="app.toggleAngleMode()">DEG</button>
                     </div>
+                    <div class="gmc-ligne"><b>Touches</b><span>le relief du clavier</span>
+                        <select id="calcToucheStyle" onchange="choisirLeReliefDesTouches(this.value)"></select>
+                    </div>
                     <div class="gmc-ligne"><b>Figure</b><span>poser le résultat sur la feuille</span>
                         <button type="button" class="gmc-mini v" onclick="app.copyResultToCanvas()">↗ poser</button>
                     </div>
@@ -20647,6 +20736,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         this.calcFxOuvert = false;
                         this.calcVue = this.calcVue || 'calcul';
                         this.calcClavier();
+                        if (typeof poserLeReliefDesTouches === 'function') poserLeReliefDesTouches();
                         this.calcFxAffiche();
                         this.calcOnglet(this.calcVue);
                         this.calcSignature = null;
@@ -57053,6 +57143,54 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            mêmes libellés : qui règle une des deux applications sait régler
            l'autre, et une correction se transpose en recopiant.
            ================================================================ */
+        /* ================================================================
+           LE RELIEF DES TOUCHES DE LA CALCULATRICE
+
+           Posé ici, et non dans app, pour la raison écrite plus bas à propos
+           du thème : un réglage qui ne touche à aucune figure n'a rien à faire
+           dans l'objet qui porte déjà 777 méthodes. Même forme que le thème —
+           une clé, une table, un « poser », un « choisir » — pour qu'on sache
+           lire l'un en connaissant l'autre.
+           ================================================================ */
+        const CLE_TOUCHES_CALC = 'geomaster_relief_touches';
+        const RELIEFS_DE_TOUCHE = [
+            { id: 'socle', nom: 'Socle', dit: "elle repose sur sa base, et s'y enfonce" },
+            { id: 'elevee', nom: 'Élevée', dit: 'une ombre portée, un dégradé très court' },
+            { id: 'douce', nom: 'Douce', dit: 'le relief ne vient que de la lumière' },
+            { id: 'bombee', nom: 'Bombée', dit: 'une touche vue de dessus, épaisse' },
+            { id: 'plate', nom: 'Plate', dit: 'sans relief' }
+        ];
+        let reliefDesTouches = 'socle';
+        try {
+            const r = localStorage.getItem(CLE_TOUCHES_CALC);
+            if (r && RELIEFS_DE_TOUCHE.some(x => x.id === r)) reliefDesTouches = r;
+        } catch (e) { /* stockage refusé : on reste sur « socle » */ }
+
+        function poserLeReliefDesTouches() {
+            const corps = document.querySelector('#calcPanel .calc-body');
+            if (corps) corps.dataset.touches = reliefDesTouches;
+            const choix = document.getElementById('calcToucheStyle');
+            if (!choix) return;
+            if (!choix.dataset.remplie) {
+                choix.dataset.remplie = '1';
+                choix.innerHTML = RELIEFS_DE_TOUCHE
+                    .map(r => `<option value="${r.id}" title="${r.dit}">${r.nom}</option>`).join('');
+            }
+            choix.value = reliefDesTouches;
+        }
+
+        function choisirLeReliefDesTouches(id) {
+            if (!RELIEFS_DE_TOUCHE.some(x => x.id === id)) return reliefDesTouches;
+            reliefDesTouches = id;
+            try { localStorage.setItem(CLE_TOUCHES_CALC, id); } catch (e) { /* refusé */ }
+            poserLeReliefDesTouches();
+            return reliefDesTouches;
+        }
+        window.choisirLeReliefDesTouches = choisirLeReliefDesTouches;
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', poserLeReliefDesTouches);
+        } else poserLeReliefDesTouches();
+
         const CLE_THEME_FENETRE = 'geomaster_theme_fenetre';
         const THEMES_DE_FENETRE = [
             { id: 'auto', nom: 'Comme avant', dit: "l'habit d'aujourd'hui, inchangé" },
@@ -57364,7 +57502,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-22 · 8h';
+        window.GM_VERSION = '2026-12-22 · 9h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

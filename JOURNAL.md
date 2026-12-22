@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent soixante et onze entrées à ce jour, et presque autant de
+Cent soixante-douze entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -199,6 +199,75 @@ qui réinsère `Math.PI`, 1 ; 2nde qui reste enfoncée, 3 ; la recherche qui ne
 filtre plus, 3 ; la parenthèse fermante toujours dessinée, 1 ; la barre de titre
 en dur, 3 ; la vue Calcul bornée à 300 px, 2 ; le panneau qui ne suit plus la
 figure, 4.
+
+---
+
+### Ce n'était pas l'épaisseur qui datait, c'était le liseré
+
+*« Je trouve que les touches ça fait un peu vieux, tu peux me faire des
+maquettes ? »* — puis, les quatre maquettes plates envoyées : *« Ça manque un
+peu de relief. »*
+
+Les deux phrases n'en font qu'une. Trois jours plus tôt, les touches en relief
+avaient été jugées « vieillottes » et j'en avais conclu : plus de relief du
+tout. C'était la mauvaise moitié de la leçon. Ce qui datait, c'était le
+**liseré** — le filet gris d'un pixel autour de chaque touche, le biseau clair
+en haut, le biseau foncé en bas, la recette des boîtes à boutons de 1995. Pas
+l'épaisseur. On peut poser une touche sur une base de trois pixels sans
+dessiner un seul trait.
+
+Quatre reliefs, donc, au choix dans **Outils → Réglages**, et le choix se
+retient d'une séance à l'autre : **Socle** (la touche repose sur une base et
+s'y enfonce), **Élevée** (une ombre portée, un dégradé très court, la touche
+se creuse à l'appui), **Douce** (le relief ne vient que de la lumière, pas un
+seul trait) et **Bombée** (le dessus capte la lumière, le bas garde son
+ombre). La **Plate** d'avant reste dans la liste. Socle par défaut : c'est le
+seul dont le relief survit au vidéoprojecteur, où une ombre à 16 % s'écrase.
+
+#### Deux jetons plutôt que trente-six règles
+
+Quatre reliefs sur neuf habillages, écrits à la main, font trente-six blocs à
+corriger un par un. Ils n'en font aucun : les quatre ne connaissent que
+`--gmc-ombre` et `--gmc-lustre`, deux jetons posés une fois par famille de
+thème — un noir à 16 % sur fond clair, à 60 % sur fond sombre, le blanc en
+regard. Chaque relief se dessine avec ces deux-là et suit les neuf habillages
+sans les nommer.
+
+Au passage, la touche « = » **ne connaît plus sa hauteur**. Elle valait 72 px
+en dur, c'est-à-dire deux rangées plus l'écart — un nombre à refaire à chaque
+relief qui change l'un ou l'autre. Une case de grille s'étire d'elle-même sur
+les deux rangées qu'elle occupe.
+
+#### Le reflet qui effaçait le signe « = »
+
+Le lustre qui bombe une touche grise est un blanc à 95 %. Posé sur une touche
+**bleue**, il en blanchit le haut — et le signe « = », blanc lui aussi,
+disparaissait dans son propre reflet. Vu à l'œil sur la planche de contrôle,
+puis mesuré : **3,89:1** contre le haut de la touche. Les touches qui portent
+déjà une couleur pleine ont donc reçu un lustre fixe et faible, 26 % d'abord.
+
+La sonde a refusé celui-là aussi : **3,94:1 sur les habillages sombres**. Le
+bleu plein y valait 4,65:1 nu — exactement la barre — et le moindre reflet le
+faisait passer dessous. Ce n'est pas le lustre qu'il fallait éteindre, c'est le
+bleu qu'il fallait assombrir : `#2f6fe4` est devenu `#1f55c8`, 6,58:1 nu. Avec
+le lustre ramené à 10 % : **5,45:1 sur les habillages clairs, 5,33:1 sur les
+sombres, 17,40:1 en fort contraste**, le pire des cinq reliefs à chaque fois.
+
+#### Une sonde qui tombe n'est pas une sonde qui échoue
+
+Pour mesurer qu'une touche répond au doigt, la sonde tient vraiment la souris
+enfoncée dessus et relit son dessin. Première version : elle est **tombée** —
+`Cannot read properties of null` — parce que la section d'avant l'avait laissée
+sur l'onglet Outils, où la touche « 8 » n'a plus de boîte. Une sonde doit
+échouer, pas tomber : elle revient maintenant sur l'onglet Calcul, et si la
+touche reste introuvable elle le dit en rouge au lieu de casser la suite.
+
+**Sabotages mesurés** : le réglage retiré des Outils, **3 rouges** ; le relief
+choisi qui n'est plus posé sur le panneau, **12** ; « socle » qui ne réagit
+plus à l'appui, **1** ; le lustre remonté à 26 %, **4** ; le choix qui ne se
+retient plus, **2** ; « douce » qui dessine la même ombre que « socle », **1**.
+
+**La suite entière** : 181 sondes vertes en 846 s. Version `2026-12-22 · 9h`.
 
 ---
 
