@@ -34,6 +34,30 @@ plein écran », « sors du plein écran ».
 Les commandes de regard ne restent pas dans l'énoncé : elles déplacent la vue
 et la ligne se vide.
 
+## Ce qui vient d'être ajouté (version 21h)
+
+Cent soixante et onze phrases dites à voix haute ont été relevées et mesurées
+une à une. **Nouvelles tournures comprises :**
+
+- « le cercle de centre O **qui passe par** A », « la perpendiculaire à (AB)
+  **en A** », « trace **le rayon OA** », « trace **un arc de ce cercle** »
+- « **écris** les longueurs », « **combien mesure** l'angle ABC »
+- « **tourne** le triangle ABC de 90 degrés autour de A », « **translate** le
+  triangle ABC de vecteur DE »
+- « **relie les points** A et B », « **rétablis** » (le contraire d'« annule »,
+  qui n'existait pas), « **rejoue** », « **rejoue en boucle** »
+- « **montre-moi** tout », « **recadre** », « **remets à cent pour cent** »
+- les hésitations : « bon, on va faire un triangle ABC », « attends, trace
+  plutôt un carré ABCD », « tu peux me mettre le milieu de AB »
+- les nombres dits : « de rayon **cinq centimètres** », « de **quatre virgule
+  cinq** cm »
+
+**Et sur une feuille vide**, « place le milieu de AB » ou « trace la bissectrice
+de l'angle ABC » posent maintenant les points qu'ils nomment, au lieu de
+répondre « je ne connais pas A » — **mais seulement si aucun n'existe déjà**, et
+en le disant. Si A est là et pas B, le logiciel demande : inventer B
+déplacerait votre figure, ou couvrirait une lettre mal entendue.
+
 ## Deux choses à savoir
 
 - **Le plein écran est réservé à un geste de l'utilisateur.** Le navigateur ne
