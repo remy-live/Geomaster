@@ -414,22 +414,9 @@ const ck = (nom, ok, detail) => {
         ck('  et à plein niveau elle a la forme d\'une onde (le milieu plus haut)',
             h[5][3] > h[5][0] && h[5][3] > h[5][6], h[5].join('/'));
 
-        /* ET LA BOUCLE PEINT BIEN LE NIVEAU MESURÉ. Les hauteurs peuvent être
-           une belle fonction du niveau sans que personne ne la nourrisse : il
-           faut relire CE QUI A ÉTÉ PEINT. Le micro de synthèse donne un niveau
-           faible mais non nul — c'est tout ce qu'il faut pour distinguer « on
-           écoute » de « on peint zéro ». */
-        const vivant = await page.evaluate(async () => {
-            await new Promise((r) => setTimeout(r, 250));
-            const n = GM_VOIX.niveau();
-            const p = GM_VOIX.peint();
-            return { niveau: n, peint: p };
-        });
-        ck('le micro de synthèse donne un niveau non nul', vivant.niveau > 0,
-            'niveau ' + vivant.niveau.toFixed(4));
-        ck('  et c\'est CE niveau-là que l\'onde peint',
-            vivant.peint > 0 && Math.abs(vivant.peint - vivant.niveau) < 0.25,
-            'peint ' + vivant.peint.toFixed(4) + ' contre niveau ' + vivant.niveau.toFixed(4));
+        /* « La boucle peint-elle le niveau mesuré ? » se mesure plus bas, en
+           8 ter : ici le micro de synthèse peut être muet, et deux zéros qui se
+           ressemblent ne prouvent rien. Il y faut un vrai son. */
 
         /* AUCUNE HYPOTHÈSE À L'ÉCRAN. C'est la demande même. */
         /* ON LIT LA PASTILLE APRÈS CHAQUE HYPOTHÈSE. La première version ne
@@ -485,6 +472,92 @@ const ck = (nom, ok, detail) => {
             sourde.onde === false && sourde.ondeVisible === 'none',
             'onde ' + sourde.onde + ' · display ' + sourde.ondeVisible);
         ck('  et le point qui bat reprend sa place', sourde.rondVisible !== 'none', sourde.rondVisible);
+    }
+
+    /* ==============================================================
+       8 ter. UN SON PLUS FORT DONNE UN NIVEAU PLUS HAUT
+
+       La section précédente prouve que les barres sont une fonction du niveau,
+       et que c'est bien le niveau mesuré qui est peint. Reste la question du
+       bout de la chaîne, celle qui compte vraiment : LE NIVEAU SUIT-IL LE SON ?
+       Une fonction impeccable nourrie par une constante ferait une onde morte.
+
+       On envoie donc un VRAI son dans le micro du navigateur — un fichier joué
+       à la place du microphone — et l'on compare le silence à une voix. C'est
+       cette mesure qui a montré que le réglage d'origine était inutilisable :
+       le navigateur applique par défaut à tout flux de micro la réduction de
+       bruit et le gain automatique, réglages de visioconférence qui écrasaient
+       le signal cinq fois ; un son émis à 0,03 était lu 0,006, et l'onde
+       restait collée au fond quoi qu'on dise. */
+    console.log('\n8 ter. le niveau suit le son (un vrai son dans le micro)');
+    {
+        const fs = require('fs');
+        const os = require('os');
+        const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'gm-onde-'));
+        /* un petit son de voix : deux harmoniques et une enveloppe lente */
+        const onduler = (rms, fichier) => {
+            const sr = 48000, n = sr, A = rms * Math.SQRT2;
+            const pcm = Buffer.alloc(n * 2);
+            for (let i = 0; i < n; i++) {
+                const t = i / sr;
+                const env = 0.75 + 0.25 * Math.sin(2 * Math.PI * 3.5 * t);
+                const v = A * env * (0.7 * Math.sin(2 * Math.PI * 170 * t)
+                    + 0.3 * Math.sin(2 * Math.PI * 430 * t));
+                pcm.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(v * 32767))), i * 2);
+            }
+            const t = Buffer.alloc(44);
+            t.write('RIFF', 0); t.writeUInt32LE(36 + pcm.length, 4); t.write('WAVE', 8);
+            t.write('fmt ', 12); t.writeUInt32LE(16, 16); t.writeUInt16LE(1, 20);
+            t.writeUInt16LE(1, 22); t.writeUInt32LE(sr, 24); t.writeUInt32LE(sr * 2, 28);
+            t.writeUInt16LE(2, 32); t.writeUInt16LE(16, 34);
+            t.write('data', 36); t.writeUInt32LE(pcm.length, 40);
+            fs.writeFileSync(fichier, Buffer.concat([t, pcm]));
+            return fichier;
+        };
+        const son = onduler(0.09, path.join(dossier, 'voix.wav'));   /* une voix ordinaire */
+
+        const ecouter = async (fichier) => {
+            const args = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
+            if (fichier) args.push('--use-file-for-fake-audio-capture=' + fichier);
+            const n2 = await chromium.launch({ executablePath: process.env.GM_CHROME, args });
+            try {
+                const p2 = await n2.newPage({ viewport: { width: 1000, height: 800 } });
+                await p2.goto(PAGE);
+                await p2.waitForTimeout(1500);
+                await p2.evaluate(async () => {
+                    const m = document.getElementById('customModal');
+                    if (m) m.style.display = 'none';
+                    window.app.checkAutoSave = () => {};
+                    GM_VOIX.demarrer();
+                    await new Promise((r) => setTimeout(r, 800));
+                    GM_VOIX.entendu('géomaster', true);
+                });
+                await p2.waitForTimeout(500);
+                return await p2.evaluate(() => ({
+                    niveau: GM_VOIX.niveau(),
+                    peint: GM_VOIX.peint(),
+                    hauts: [...document.querySelectorAll('#voixPastille .voix-onde i')]
+                        .map((e) => parseInt(e.style.height, 10) || 0)
+                }));
+            } finally { await n2.close(); }
+        };
+
+        const muet = await ecouter(null);          /* le micro de synthèse, sans fichier */
+        const parle = await ecouter(son);
+        ck('le silence se lit tout en bas', muet.niveau < 0.08, 'niveau ' + muet.niveau.toFixed(3));
+        ck('une voix ordinaire se lit vers le MILIEU de l\'onde',
+            parle.niveau > 0.3 && parle.niveau < 0.85, 'niveau ' + parle.niveau.toFixed(3));
+        ck('  et les barres montent avec elle, pour de vrai',
+            Math.max(...parle.hauts) > Math.max(...muet.hauts) + 4,
+            muet.hauts.join('/') + '  contre  ' + parle.hauts.join('/'));
+        /* ET C'EST BIEN CE NIVEAU-LÀ QUE LA BOUCLE PEINT. Les hauteurs
+           peuvent être une belle fonction du niveau sans que personne ne la
+           nourrisse : il faut relire CE QUI A ÉTÉ PEINT, et le relire là où le
+           son existe — deux zéros qui se ressemblent ne prouvent rien. */
+        ck('  et la boucle peint CE niveau-là, pas un autre',
+            parle.peint > 0.2 && Math.abs(parle.peint - parle.niveau) < 0.3,
+            'peint ' + parle.peint.toFixed(3) + ' contre niveau ' + parle.niveau.toFixed(3));
+        try { fs.rmSync(dossier, { recursive: true, force: true }); } catch (e) { void e; }
     }
 
     /* ==============================================================

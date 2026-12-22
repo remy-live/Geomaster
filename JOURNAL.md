@@ -50,6 +50,25 @@ second flux, un analyseur, la moyenne quadratique des échantillons.
 Si ce niveau ne peut pas être lu, **il n'y a pas d'onde du tout** : le point qui
 bat reprend sa place. On ne remplace pas une mesure manquante par une animation.
 
+**Et une onde qui ne bouge pas à l'œil ne vaut guère mieux qu'un décor.** La
+première version a été photographiée : sept pixels pour une voix ordinaire, dix-
+huit pour un cri, dans un conteneur de dix-huit — il ne se passait rien de
+visible. Deux choses clochaient, et les deux ont été mesurées.
+
+D'abord le navigateur **écrase le son**. Par défaut, il applique à tout flux de
+micro la réduction de bruit, l'annulation d'écho et le gain automatique :
+réglages faits pour la visioconférence, qui mangent exactement ce qu'on veut
+mesurer. Trois sons de synthèse envoyés dans le micro du navigateur d'essai —
+moyennes quadratiques 0,03, 0,09 et 0,25 — étaient lus cinq fois trop bas. Le
+flux est maintenant demandé **brut**. Il ne sert qu'à mesurer un niveau ; il
+n'est ni écouté, ni enregistré, ni transmis.
+
+Ensuite le **gain**, réglé sur une cible énoncée : qu'une voix ORDINAIRE
+remplisse à peu près la MOITIÉ de l'onde, ce qui laisse voir aussi bien les
+montées que les creux. Les trois voix se lisent désormais 0,17, 0,53 et 1, et
+le plafond empêche une classe bruyante de tout saturer. L'onde a reçu de la
+place : vingt-six pixels au lieu de dix-huit.
+
 **Comment mesurer une onde quand une sonde ne sait pas parler.** La hauteur des
 barres est écrite comme une **fonction du niveau**, à part du reste : on lui
 donne un niveau, on relit les hauteurs posées. Six paliers, des sommes
@@ -61,7 +80,15 @@ Et le navigateur de la sonde reçoit un **micro de synthèse** (`--use-fake-devi
 sans quoi le flux ne s'ouvre jamais et la section resterait verte en ne mesurant
 rien.
 
-**Trois sabotages ont accusé la sonde, et l'ont rendue plus dure.**
+**Et surtout : un vrai son entre dans la sonde.** Une fonction impeccable
+nourrie par une constante ferait une onde morte ; il fallait donc mesurer le
+bout de la chaîne. La sonde fabrique un petit son de voix — deux harmoniques et
+une enveloppe lente —, le fait jouer **à la place du microphone** du navigateur,
+et compare le silence à la voix : 0,000 contre 0,53, barres 4/4/4/4/4/4/4 contre
+9/12/14/15/14/12/9. C'est cette mesure, et elle seule, qui a trouvé la réduction
+de bruit.
+
+**Quatre sabotages ont accusé la sonde, et l'ont rendue plus dure.**
 
 1. « Les hypothèses reviennent à l'écran » ne rougissait pas : la sonde lisait
    la pastille **après** deux hypothèses, et la seconde avait recouvert la
@@ -69,7 +96,10 @@ rien.
 2. « L'onde ne s'anime jamais » ne rougissait pas non plus : les hauteurs
    peuvent être une belle fonction du niveau sans que personne ne la nourrisse.
    Il a fallu relire **ce qui a été peint**, et non ce qui aurait pu l'être.
-3. La section « il revient en veille tout seul » héritait de l'état laissé par
+3. « Le micro de synthèse donne un niveau non nul » tenait à un micro factice
+   qui pouvait très bien être muet : deux zéros qui se ressemblent ne prouvent
+   rien. La mesure a déménagé là où un vrai son la garantit.
+4. La section « il revient en veille tout seul » héritait de l'état laissé par
    sa voisine. Elle est restée verte tant que cet état se trouvait être le bon,
    et a rougi le jour où une section a été insérée avant elle. Une sonde qui
    dépend de l'ordre de ses voisines ne mesure pas ce qu'elle croit.
