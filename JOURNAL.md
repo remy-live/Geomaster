@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent soixante-dix-neuf entrées à ce jour, et presque autant de
+Cent quatre-vingt-deux entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -27,6 +27,99 @@ semaines à mesurer le vide en affichant un ✓.
 
 ---
 
+### « Il l'a fait. Puis je lui ai dit de placer un point A sur le cercle. Il n'a pas voulu. »
+
+Une séance réelle, à l'oral, et deux défauts de la même famille — la dictée qui
+se mêle de ce que le moteur sait déjà faire.
+
+**Le premier.** « Trace un cercle de centre O et de rayon 5 cm » marchait.
+« Place un point A sur le cercle de centre O » répondait *« un rayon, ou un
+point du cercle ? »*. La dictée voyait le mot « cercle » et croyait qu'on lui en
+commandait un.
+
+Mesuré avant d'écrire une ligne : le moteur écrit, lui, savait déjà tout faire —
+le point sur le cercle, et aussi **le rayon, la corde, le diamètre**. Et s'il n'y
+a qu'un cercle, il n'y a pas d'ambiguïté : il nomme le centre qu'il a choisi. La
+dictée n'avait qu'à se taire.
+
+Sa branche « cercle » ne sert donc plus qu'à **une** chose : résoudre la lettre
+du centre contre la figure, parce qu'un « O » dicté arrive souvent en « eau ».
+Elle ne garde la phrase que si elle peut vraiment bâtir le cercle ; partout
+ailleurs elle la rend au moteur — y compris quand une valeur manque, le moteur
+ayant de meilleures phrases d'aide que celles qui étaient écrites là. Trois
+lignes d'erreur ont ainsi disparu.
+
+**Deux garde-fous, et ce qu'il a fallu pour les mesurer.** Dans « un rayon DU
+cercle », le mot « rayon » vient AVANT « cercle » ; dans « un cercle DE rayon
+5 cm », il vient après. Sabotés, ces garde-fous ne faisaient d'abord rougir
+personne : les phrases de la sonde étaient déjà rendues au moteur par l'absence
+de centre. Il a fallu les tournures qui nomment le centre ET une partie —
+« trace une corde du cercle de centre O **passant par A** », « trace un rayon
+**de 5 cm** du cercle de centre O ». Sans les garde-fous, mesuré : la corde
+devient un cercle passant par A, et le rayon un cercle de rayon 5 cm. La sonde
+regardait « est-ce que ça passe » ; elle regarde maintenant **ce qui est tracé**.
+
+---
+
+### « J'ai dit : place le milieu de CE. Il a fait DE. »
+
+Reproduit du premier coup, et même sur une figure où D n'existait pas : la
+machine réclamait un point D qu'elle ne connaissait pas.
+
+La lecture des lettres se fait en deux tours. Le premier saute les petits mots —
+dans « milieu de A B », « de » est une préposition. Le second les relit comme
+des lettres, pour que « le segment DE » donne bien [DE]. Mais au second tour,
+« de » était épelé D puis E et **prenait les deux places** avant que « ce » ne
+soit seulement lu.
+
+Deux règles, mesurées l'une après l'autre :
+
+1. **En français, le nom vient après la préposition.** « Le milieu DE ce » : le
+   premier petit mot relie, le second nomme. Quand plusieurs peuvent se lire
+   comme des lettres, c'est donc le **dernier** qui les porte. « Le segment de »,
+   qui n'en a qu'un, continue de donner [DE].
+2. **Et les lettres doivent être sur la feuille.** À égalité, on préfère le mot
+   dont toutes les lettres existent déjà. C'est le miroir exact du défaut : une
+   figure qui porte D et E, un « de [DE] » entendu « de ce » — le dernier mot
+   donnerait [CE], que la figure ignore, et les lettres connues ramènent au [DE]
+   voulu. Si aucun ne convient, le dernier l'emporte tout de même : une feuille
+   vide ne doit rien interdire.
+
+Une première version de cette règle **a été jetée** : elle empêchait « de »
+d'épeler, mais le laissait glisser un D tout seul dans la liste — on obtenait le
+milieu de [DC], et « le milieu de [DE] » cessait de marcher. La bonne règle ne
+porte pas sur les petits mots en général, mais sur les **rivaux** : ceux qui
+pourraient s'épeler. Un seul a le droit ; les autres restent des prépositions et
+ne donnent même pas leur première lettre.
+
+---
+
+### « Ce qui serait drôle, c'est que si on dit Alexa, il nous corrige »
+
+Un élève qui a une enceinte à la maison dira « Alexa » devant la classe : c'est
+sûr. La machine répond elle-même, gentiment, et cela dit en une phrase qu'on
+parle à GéoMaster — ce qu'aucun écriteau n'apprendra aussi bien.
+
+Trois réponses qui tournent, dans un ordre **fixe** : une sonde ne mesure pas le
+hasard. « Ici, c'est GéoMaster. » « Alexa ne sait pas tracer de médiatrice —
+moi, si. » « Vous confondez : moi, je fais de la géométrie. »
+
+Ce qui est mesuré n'est pas la plaisanterie, c'est son **innocuité** : elle ne
+pose aucun objet, n'écrit aucune consigne, ne change pas l'état, et la veille
+reprend d'elle-même au bout de trois secondes et demie. Elle ne répond qu'**en
+veille** et qu'à une phrase arrêtée — jamais au milieu d'une consigne, où le mot
+serait peut-être une vraie demande.
+
+**Un garde-fou a été retiré.** La fonction vérifiait elle-même qu'on était bien
+en veille ; saboté, ce contrôle ne faisait rougir aucune sonde, puisqu'elle n'est
+appelée que depuis la branche de veille. Un garde que rien ne peut franchir
+n'est pas une sécurité, c'est du décor — et du décor qui laisse croire que la
+question a été traitée deux fois. C'est la troisième fois cette semaine qu'un
+sabotage sans rouge fait **retirer** du code plutôt qu'ajouter une mesure.
+
+Douze sabotages, douze rouges.
+
+---
 ### « Ne serait-ce pas mieux de mettre une onde sonore ? Là on voit bien le n'importe quoi qui s'affiche »
 
 La pastille affichait la transcription en direct. Ce n'était pas ce qu'on

@@ -189,6 +189,139 @@ const ck = (nom, ok, detail) => {
     /* ==============================================================
        6. CE QU'ELLE NE CONNAÎT PAS, ELLE LE PASSE AU MOTEUR
        ============================================================== */
+    /* ==============================================================
+       5 bis. PARLER D'UN CERCLE N'EST PAS EN DEMANDER UN
+
+       Trouvé en classe, à l'oral : « trace un cercle de centre O et de rayon
+       5 cm » marchait, puis « place un point A sur le cercle de centre O »
+       répondait « un rayon, ou un point du cercle ? ». La dictée voyait le mot
+       « cercle » et croyait qu'on lui en commandait un.
+
+       Le moteur écrit, lui, savait déjà tout faire — mesuré avant d'écrire une
+       ligne : le point sur le cercle, le rayon, la corde, le diamètre. La
+       dictée n'avait qu'à se taire. C'est la même règle que pour la couleur et
+       la place : QUAND LE MOTEUR EN SAIT PLUS, ON NE S'EN MÊLE PAS.
+
+       Et il n'y a pas d'ambiguïté quand il n'y a qu'un cercle : c'est le
+       moteur qui le dit, en nommant le centre qu'il a choisi. */
+    console.log('\n5 bis. parler d\'un cercle n\'est pas en demander un');
+    {
+        const seance = await page.evaluate(() => {
+            const a = window.app;
+            a.entities = []; a.consignesListe().length = 0;
+            return ['trace un cercle de centre o et de rayon 5 cm',
+                'place un point a sur le cercle de centre o',
+                'place le point b sur le cercle',
+                'trace un rayon de ce cercle',
+                'trace une corde de ce cercle',
+                'trace un diametre de ce cercle']
+                .map((t) => { const r = a.consigneDictee(t) || {}; return { t: t, ok: !!r.ok, m: r.message || '' }; });
+        });
+        seance.forEach((x) => ck('« ' + x.t + ' »', x.ok, x.m));
+
+        /* LES TOURNURES QUI NOMMENT LE CENTRE *ET* UNE PARTIE. Celles-ci sont
+           les seules qui mettent vraiment à l'épreuve les deux garde-fous :
+           « un rayon DU cercle de centre O » porte « rayon » ET « centre », et
+           sans eux la dictée en ferait un cercle de rayon inconnu. Sabotés, ils
+           ne rougissaient pas tant que la sonde ne disait que « de ce cercle »,
+           où l'absence de centre suffisait déjà à rendre la phrase au moteur. */
+        const partie = await page.evaluate(() => {
+            const a = window.app;
+            return [['trace un rayon du cercle de centre o', 'Rayon'],
+                ['trace une corde du cercle de centre o', 'Corde'],
+                ['trace un diametre du cercle de centre o', 'Diam'],
+                /* CELLES-CI ATTEIGNENT VRAIMENT LES GARDE-FOUS. Les autres
+                   étaient déjà rendues au moteur par l'absence de centre : les
+                   saboter ne faisait rougir personne. Ici le centre EST nommé,
+                   et le reste de la phrase ressemble à s'y méprendre à une
+                   commande de cercle — « passant par A », « de 5 cm ». Sans les
+                   garde-fous, mesuré : la corde et le diamètre deviennent un
+                   cercle passant par A, et le rayon un cercle de rayon 5 cm. */
+                ['trace une corde du cercle de centre o passant par a', 'Corde'],
+                ['trace un diametre du cercle de centre o passant par a', 'Diam'],
+                ['trace un rayon de 5 cm du cercle de centre o', 'Rayon']]
+                .map(([t, attendu]) => {
+                    a.entities = []; a.consignesListe().length = 0;
+                    a.consigneDictee('trace un cercle de centre o et de rayon 5 cm');
+                    const r = a.consigneDictee(t) || {};
+                    return { t: t, attendu: attendu, m: r.message || '',
+                        bon: !!r.ok && (r.message || '').indexOf(attendu) === 0 };
+                });
+        });
+        /* ON REGARDE CE QUI EST TRACÉ, pas seulement que « ça passe » : la
+           phrase détournée réussissait, elle traçait simplement autre chose. */
+        partie.forEach((x) => ck('« ' + x.t + ' » donne bien un(e) ' + x.attendu, x.bon, x.m));
+
+        /* ET LA BRANCHE QUI RESTE SERT ENCORE : elle n'existe que pour résoudre
+           la lettre du centre, un « O » dicté arrivant souvent en « eau ». */
+        const centre = await page.evaluate(() => {
+            const a = window.app;
+            a.entities = []; a.consignesListe().length = 0;
+            const r = a.consigneDictee('trace un cercle de centre eau et de rayon 4 cm') || {};
+            return { texte: r.texte || '', ok: !!r.ok, m: r.message || '' };
+        });
+        ck('« de centre eau » donne toujours le centre O',
+            centre.ok && /centre O/.test(centre.texte), centre.texte + ' · ' + centre.m);
+    }
+
+    /* ==============================================================
+       5 ter. LE DERNIER PETIT MOT PORTE LES LETTRES
+
+       Trouvé en classe aussi : « place le milieu de CE » posait le milieu de
+       [DE]. Au second tour de lecture, le mot « de » était épelé D puis E et
+       prenait les deux places avant que « ce » ne soit seulement lu — et cela
+       même sur une figure où D n'existait pas.
+
+       Deux règles, mesurées ici l'une après l'autre : en français le nom vient
+       APRÈS la préposition, donc c'est le DERNIER petit mot qui porte les
+       lettres ; et à égalité, on préfère celui dont toutes les lettres sont
+       déjà sur la feuille. Une feuille vide, elle, ne doit rien interdire :
+       « trace le segment de » donne encore [DE]. */
+    console.log('\n5 ter. « le milieu de CE » n\'est pas « le milieu de DE »');
+    {
+        const lettres = await page.evaluate(() => {
+            const C = GM_CONSIGNE;
+            return [
+                ['place le milieu de ce', ['C', 'E'], 'C,E'],
+                ['place le milieu de ce', ['C', 'D', 'E'], 'C,E'],
+                /* LE MIROIR DU DÉFAUT, et la raison d'être de la règle des
+                   lettres connues : la feuille porte D et E, on a dit « de
+                   [DE] » et la machine a entendu « de ce ». Le dernier petit
+                   mot donnerait [CE], que la figure ignore ; les lettres
+                   connues ramènent au [DE] voulu. Sans cette ligne, saboter
+                   cette règle ne faisait rougir personne. */
+                ['place le milieu de ce', ['D', 'E'], 'D,E'],
+                ['place le milieu de de', [], 'D,E'],
+                ['place le milieu de de', ['D', 'E'], 'D,E'],
+                ['trace le segment de', [], 'D,E'],
+                ['place le milieu du segment ce', ['C', 'E'], 'C,E'],
+                ['place le milieu de a b', ['A', 'B'], 'A,B'],
+                ['trace la mediatrice de en pe', ['N', 'P'], 'N,P'],
+                ['trace la droite de a a b', ['A', 'B'], 'A,B']
+            ].map(([t, connues, attendu]) => {
+                const mots = t.split(' ');
+                const cle = mots.findIndex((w) => /^(milieu|segment|mediatrice|droite)$/.test(w));
+                const got = C.collecter(mots, cle + 1, -1, 2, connues).join(',');
+                return { t: t, co: connues.join(',') || 'feuille vide', got: got, attendu: attendu };
+            });
+        });
+        lettres.forEach((x) => ck('« ' + x.t + ' »  [' + x.co + ']',
+            x.got === x.attendu, '[' + x.got + ']' + (x.got === x.attendu ? '' : ' au lieu de [' + x.attendu + ']')));
+
+        /* et le défaut d'origine, de bout en bout */
+        const bout = await page.evaluate(() => {
+            const a = window.app;
+            a.entities = []; a.consignesListe().length = 0;
+            a.addEntity(new Point(300, 300, 'C'));
+            a.addEntity(new Point(600, 420, 'E'));
+            a.render();
+            const r = a.consigneDictee('place le milieu de ce') || {};
+            return { ok: !!r.ok, m: r.message || '' };
+        });
+        ck('et sur une figure qui porte C et E, le milieu est bien celui de [CE]',
+            bout.ok && /\[CE\]/.test(bout.m), bout.m);
+    }
+
     console.log('\n6. ce qu\'elle ne connaît pas, elle le passe au moteur');
     const losange = await ecrit('trace un losange');
     ck('« trace un losange » passe tel quel', losange.via === 'direct' && losange.texte === 'trace un losange',
@@ -558,6 +691,72 @@ const ck = (nom, ok, detail) => {
             parle.peint > 0.2 && Math.abs(parle.peint - parle.niveau) < 0.3,
             'peint ' + parle.peint.toFixed(3) + ' contre niveau ' + parle.niveau.toFixed(3));
         try { fs.rmSync(dossier, { recursive: true, force: true }); } catch (e) { void e; }
+    }
+
+    /* ==============================================================
+       8 quater. LES AUTRES ASSISTANTS
+
+       Un élève qui a une enceinte à la maison dira « Alexa » devant la classe :
+       c'est sûr. La machine répond elle-même, gentiment — cela dit en une
+       phrase qu'on parle à GéoMaster, ce qu'aucun écriteau n'apprendra aussi
+       bien.
+
+       Ce qui se mesure ici n'est pas la plaisanterie, c'est son INNOCUITÉ :
+       elle ne pose rien, n'écrit aucune consigne, ne change pas l'état, ne
+       répond qu'en veille et qu'à une phrase arrêtée — jamais au milieu d'une
+       consigne, où le mot serait peut-être une vraie demande. Et la veille
+       reprend d'elle-même. */
+    console.log('\n8 quater. « Alexa » reçoit une réponse, et rien d\'autre ne bouge');
+    {
+        const farce = await page.evaluate(async () => {
+            const a = window.app;
+            a.entities = []; a.consignesListe().length = 0;
+            GM_VOIX.arreter(); GM_VOIX.demarrer();
+            await new Promise((r) => setTimeout(r, 120));
+            const z = () => document.getElementById('voixPastille').textContent.trim();
+            const vus = [];
+            for (const t of ['alexa', 'dis alexa éteins la lumière', 'ok google il est quelle heure']) {
+                GM_VOIX.entendu(t, true);
+                vus.push({ etat: GM_VOIX.etat(), texte: z() });
+            }
+            return { vus: vus, objets: a.entities.length,
+                consignes: a.consignesListe().filter((c) => (c.texte || '').trim()).length,
+                tours: GM_VOIX.piques };
+        });
+        ck('il répond quelque chose', farce.vus.every((v) => v.texte && !/dites/.test(v.texte)),
+            farce.vus.map((v) => '« ' + v.texte + ' »').join(' '));
+        ck('  et la réponse TOURNE, elle ne se répète pas',
+            new Set(farce.vus.map((v) => v.texte)).size === Math.min(3, farce.tours),
+            new Set(farce.vus.map((v) => v.texte)).size + ' réponses différentes sur ' + farce.tours);
+        ck('  il reste en veille', farce.vus.every((v) => v.etat === 'veille'),
+            farce.vus.map((v) => v.etat).join(' '));
+        ck('  il ne pose RIEN et n\'écrit aucune consigne',
+            farce.objets === 0 && farce.consignes === 0,
+            farce.objets + ' objet(s), ' + farce.consignes + ' consigne(s)');
+
+        /* EN CONSIGNE, ON NE PLAISANTE PAS : le mot pourrait être une demande. */
+        const serieux = await page.evaluate(async () => {
+            const a = window.app;
+            a.entities = []; a.consignesListe().length = 0;
+            GM_VOIX.arreter(); GM_VOIX.demarrer();
+            GM_VOIX.entendu('géomaster', true);
+            const avant = GM_VOIX.etat();
+            GM_VOIX.entendu('alexa', true);
+            await new Promise((r) => setTimeout(r, 80));
+            return { avant: avant, texte: document.getElementById('voixPastille').textContent.trim() };
+        });
+        ck('en pleine consigne, « alexa » n\'est pas une plaisanterie mais une phrase',
+            serieux.avant === 'consigne' && !/GéoMaster\.|confondez|médiatrice —/.test(serieux.texte),
+            serieux.texte.slice(0, 70));
+
+        /* et la veille se remet d'elle-même */
+        const apres = await page.evaluate(async () => {
+            GM_VOIX.arreter(); GM_VOIX.demarrer();
+            GM_VOIX.entendu('alexa', true);
+            await new Promise((r) => setTimeout(r, 3600));
+            return document.getElementById('voixPastille').textContent.trim();
+        });
+        ck('  puis la pastille redemande le mot-clé', /dites/.test(apres), '« ' + apres + ' »');
     }
 
     /* ==============================================================
