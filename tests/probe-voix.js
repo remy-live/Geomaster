@@ -205,6 +205,117 @@ const ck = (nom, ok, detail) => {
     void avant;
 
     /* ==============================================================
+       6 bis. CE QUE LA RECOMPOSITION FAISAIT TOMBER
+       « Il comprend la couleur et la localisation des points pour des points
+       qui n'existent pas encore ? » — la question a trouvé trois défauts d'un
+       coup, et deux étaient ici.
+
+       La dictée réécrit la phrase sous sa forme canonique. Tout ce qu'elle ne
+       modélise pas tombait donc au passage, SANS UN MOT :
+
+         « trace le segment ab EN ROUGE »      → « Trace le segment [AB] »
+         « place le point a EN HAUT À GAUCHE » → « Place le point N »  (!)
+
+       Le second est le plus vilain : le « a » du nom était sauté comme s'il
+       était le « à » d'une tournure, puis « en » était lu comme la lettre N.
+       Le moteur, lui, comprend les deux phrases entières — il pose un segment
+       rouge, et un point en haut à gauche. Recomposer était une PERTE SÈCHE.
+
+       ON MESURE LA FIGURE, PAS LA PHRASE. Une sonde qui comparerait seulement
+       le texte écrit resterait verte si le moteur cessait de comprendre la
+       couleur. On relit donc la couleur POSÉE sur l'objet et la position du
+       point en pixels. */
+    console.log('\n6 bis. la couleur et la place ne tombent plus en route');
+    {
+        const dit = (phrase, connues) => page.evaluate(async (o) => {
+            const a = window.app;
+            a.entities = [];
+            if (a.cslOublier) a.cslOublier();
+            a.consignesListe().length = 0;
+            (o.c || []).forEach((L, i) => a.addEntity(new Point(300 + 60 * i, 300, L)));
+            const n0 = a.entities.length;
+            GM_VOIX.demarrer();
+            GM_VOIX.entendu('géomaster ' + o.t, true);
+            await new Promise((r) => setTimeout(r, 60));
+            const neufs = a.entities.slice(n0);
+            const pts = neufs.filter((e) => e instanceof Point);
+            const autres = neufs.filter((e) => !(e instanceof Point));
+            const c = a.canvas.parentElement.getBoundingClientRect();
+            return {
+                ecrit: (a.consignesListe()[0] || {}).texte || '',
+                couleurs: autres.map((e) => e.color || '').filter(Boolean),
+                sortes: autres.map((e) => e.constructor.name),
+                labels: pts.map((e) => e.label).join(''),
+                x: pts.length ? Math.round(pts[0].x) : null,
+                y: pts.length ? Math.round(pts[0].y) : null,
+                cx: Math.round(c.width / 2), cy: Math.round(c.height / 2)
+            };
+        }, { t: phrase, c: connues });
+
+        const rouge = await dit('trace le segment ab en rouge', ['A', 'B']);
+        ck('« le segment AB en rouge » est VRAIMENT rouge',
+            rouge.sortes.indexOf('Segment') >= 0 && /^#e5/.test(rouge.couleurs[0] || ''),
+            rouge.sortes.join(',') + ' ' + rouge.couleurs.join(' ') + ' · écrit : ' + rouge.ecrit);
+        const bleu = await dit('trace un cercle de centre a et de rayon 3 cm en bleu', ['A']);
+        ck('« le cercle … en bleu » aussi',
+            bleu.sortes.indexOf('Circle') >= 0 && /^#1e/.test(bleu.couleurs[0] || ''),
+            bleu.sortes.join(',') + ' ' + bleu.couleurs.join(' '));
+        const vert = await dit('trace la droite ab en vert', ['A', 'B']);
+        ck('et la droite en vert', /^#43/.test(vert.couleurs[0] || ''), vert.couleurs.join(' '));
+
+        const hg = await dit('place le point a en haut à gauche', []);
+        ck('« place le point A en haut à gauche » pose bien A — et non N',
+            hg.labels === 'A', 'point ' + hg.labels + ' · écrit : ' + hg.ecrit);
+        ck('  et il est vraiment en haut à gauche',
+            hg.x < hg.cx && hg.y < hg.cy, '(' + hg.x + ',' + hg.y + ') contre (' + hg.cx + ',' + hg.cy + ')');
+        /* L'HOMOPHONE APRÈS « POINT » EST RÉSOLU PAR LE MOTEUR LUI-MÊME —
+           mesuré en retirant notre propre résolution : « ce », « ces » et
+           « se » donnent tous C sans elle. On garde la mesure parce qu'elle
+           tient toute la chaîne, de la voix à la figure ; ce qu'elle ne mesure
+           pas, c'est notre code. */
+        const bd = await dit('place le point ce en bas à droite', ['A', 'B']);
+        ck('« place le point CE en bas à droite » pose C, pas le nom libre suivant',
+            bd.labels === 'C', 'point ' + bd.labels + ' · écrit : ' + bd.ecrit);
+        ck('  et il est vraiment en bas à droite',
+            bd.x > bd.cx && bd.y > bd.cy, '(' + bd.x + ',' + bd.y + ')');
+
+        /* APRÈS « CENTRE », EN REVANCHE, LE MOTEUR NE RÉSOUT PAS. Mesuré :
+           « de centre CES » posait un centre NEUF nommé A à côté du C qui
+           était sur la feuille — un point inventé pendant qu'on avait le bon
+           sous les yeux. C'est la seule lettre que la dictée résout encore
+           dans le passe-plat, et c'est ici qu'on le vérifie. */
+        const ces = await dit('trace un cercle de centre ces et de rayon 3 cm en vert', ['C']);
+        ck('« de centre CES » prend le C de la feuille, sans inventer de point',
+            ces.labels === '' && ces.sortes.indexOf('Circle') >= 0,
+            'points neufs : « ' + ces.labels + ' » · écrit : ' + ces.ecrit);
+
+        /* ET IL FAUT UN HOMOPHONE AMBIGU POUR MESURER LA FIGURE. « Ces » n'a
+           qu'une lettre possible : la sonde restait verte même quand on
+           cessait de regarder ce qui est sur la feuille. « Se » peut être C ou
+           S — c'est lui qui le prouve. */
+        const se = await dit('trace un cercle de centre se et de rayon 3 cm en vert', ['S']);
+        ck('  et « de centre SE » prend le S de la feuille, pas le C',
+            se.labels === '' && se.sortes.indexOf('Circle') >= 0,
+            'points neufs : « ' + se.labels + ' » · écrit : ' + se.ecrit);
+
+        /* LA RECOMPOSITION SERT ENCORE là où rien ne se perd : c'est elle qui
+           écrit les crochets et les parenthèses du cours. */
+        const nu = await dit('trace le segment ab', ['A', 'B']);
+        ck('sans couleur ni place, la phrase est toujours RÉÉCRITE au propre',
+            nu.ecrit === 'Trace le segment [AB]', nu.ecrit);
+
+        /* ET LES DEUX ENSEMBLE, SUR DES POINTS QUI N'EXISTENT PAS ENCORE —
+           c'est la question telle qu'elle a été posée. Avec A et B déjà sur la
+           feuille il n'y a plus rien à placer : la place ne peut agir que sur
+           ce qui naît avec la phrase. Première version de cette mesure, qui
+           donnait A et B d'avance et lisait (null, null). */
+        const deux = await dit('trace le segment ab en rouge en bas à droite', []);
+        ck('« en rouge EN BAS À DROITE » : les deux à la fois',
+            /^#e5/.test(deux.couleurs[0] || '') && deux.x > deux.cx && deux.y > deux.cy,
+            deux.couleurs.join(' ') + ' en (' + deux.x + ',' + deux.y + ')');
+    }
+
+    /* ==============================================================
        7. UNE SEULE PORTE : LA MÊME LISTE QUE LES CONSIGNES ÉCRITES
        ============================================================== */
     console.log('\n7. la consigne dictée entre dans la liste des consignes écrites');

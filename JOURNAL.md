@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent soixante-seize entrées à ce jour, et presque autant de
+Cent soixante-dix-sept entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -27,6 +27,111 @@ semaines à mesurer le vide en affichant un ✓.
 
 ---
 
+### « Il comprend la couleur et la localisation des points pour des points qui n'existent pas encore ? »
+
+Une question, trois défauts, et deux d'entre eux venaient d'être écrits la
+veille. Aucun n'aurait été trouvé en relisant le code : il a fallu poser les
+phrases à la machine et regarder la figure.
+
+**Ce qui marchait déjà.** Le moteur des consignes écrites comprend la couleur
+et le style — « Trace le segment [AB] en rouge » donne un segment `#e53935`,
+« en pointillés » donne des tirets — et les places de la feuille : « en haut à
+gauche » pose le point à (310, 238) au lieu de (646, 425). Il place même « à
+3 cm de B ». La réponse à la question était donc oui, et le travail a consisté
+à trouver pourquoi elle était non en pratique.
+
+**Premier défaut, et le plus vilain : « à droite » traçait une droite.**
+
+| phrase | ce qu'on obtenait |
+|---|---|
+| `Place le point A en bas à droite` | **une droite**, au bon endroit, et aucun point A |
+| `Place le point A à droite` | **une droite** |
+| `Trace le segment [AB] à droite` | la **droite** (AB), alors que les crochets disaient le contraire |
+| `Place le point A au milieu` | « De quoi ? » |
+| `Place le point A en haut à **gauche**` | ✓ un point |
+
+La gauche marchait, la droite non. Le mot « gauche » ne désigne aucun objet de
+géométrie ; « droite », si. C'est une réponse fausse qui a l'air juste — la
+pire espèce, et celle que ce dépôt poursuit depuis cent soixante-dix entrées.
+
+**La cause était un désaccord entre deux lecteurs de place.** Le logiciel en a
+deux. `GM_DESIGNATION.places` exige **les deux moitiés**, la tournure ET le
+support — « au milieu de la **page** » — et le commentaire qui l'accompagne
+explique pourquoi : sans le support, le seul mot « milieu » mangerait « le
+milieu de [AB] ». C'est juste. Mais `cslOu`, lui, accepte la tournure **nue** —
+« en bas à droite », sans support — parce que c'est ainsi qu'on parle, et son
+propre commentaire dit déjà : *« À droite demande de la prudence : en géométrie,
+une droite est un objet. »*
+
+La prudence n'avait été appliquée qu'au côté PLACE. La place nue était comprise
+comme une place, **puis son mot restait dans la phrase** et nommait un objet.
+
+La réparation tient en une ligne, posée là où la place vient d'être lue et
+rangée : une place lue n'est plus un mot. « À droite de A » n'en est pas une —
+elle situe par rapport à un objet — et reste intacte.
+
+**Et une expression régulière fausse, trouvée par la mesure.** La première
+version de cette ligne n'a rien changé : `/\b[àa]\s+droite\b/` ne s'accroche
+**jamais** à un « à » accentué, parce que la frontière de mot de JavaScript ne
+connaît que `[A-Za-z0-9_]`. C'est exactement pourquoi `cslOu`, vingt lignes
+plus haut, préfixe sa chaîne d'une espace au lieu d'employer `\b`. Le même
+piège, deux fois, dans le même fichier.
+
+**Deuxième défaut : la dictée vocale jetait ce qu'elle ne modélisait pas.**
+Elle réécrit la phrase entendue sous sa forme canonique ; tout le reste tombait
+au passage, sans un mot :
+
+```
+« trace le segment ab EN ROUGE »      → « Trace le segment [AB] »
+« place le point a EN HAUT À GAUCHE » → « Place le point N »   (!)
+```
+
+Le second mérite son point d'exclamation : le « a » du nom était sauté comme
+s'il était le « à » d'une tournure, puis « en » était lu comme la lettre N. Le
+point s'appelait N et se posait au centre.
+
+La règle qui existait déjà pour « tel que » s'étend donc aux couleurs, aux
+styles et aux places : **quand le moteur en sait plus que nous, on ne s'en
+mêle pas** — la phrase passe entière. La recomposition continue de servir là où
+rien ne se perd : c'est elle qui écrit les crochets et les parenthèses du cours.
+
+**Troisième défaut, et il n'a été trouvé que par un sabotage qui ne rougissait
+pas.** On avait ajouté une résolution de lettre pour le passe-plat : le mot
+suivant « point » ou « centre » devenait sa lettre. Le sabotage qui la retirait
+ne faisait rien rougir — ce qui accuse toujours la sonde. En mesurant pour de
+bon : **le moteur résout déjà « place le point CE »**. « Ce », « ces » et
+« se » donnent tous C, sans notre aide. La moitié « point » était du code mort,
+et doubler ce que le moteur sait faire est exactement la faute qui avait fait
+jeter la grammaire vocale entière la veille.
+
+Mais la moitié « centre » manquait vraiment : « cercle de centre CES » posait
+un centre **neuf** nommé A à côté du C qui était sur la feuille. On n'a donc
+gardé que ce mot-là.
+
+Et une seconde fois le sabotage a corrigé la sonde : « le centre prend
+n'importe quelle lettre » ne rougissait pas, parce que « ces » n'a qu'une
+lettre possible — la figure n'y change rien. Il faut un homophone **ambigu**
+pour mesurer qu'on regarde la feuille : « se », qui peut être C ou S.
+
+**Un ajout aussi retiré pour la même raison** : « en » avait été rangé parmi
+les petits mots pour qu'il ne soit plus lu comme la lettre N. Rien ne le
+mesurait une fois la règle des places posée — et il cassait « la médiatrice de
+[NP] » dictée « de en pé ». Un ajout qu'aucune sonde n'exerce est du poids mort,
+même quand il part d'une bonne intention.
+
+**Ce qui est dit au lieu d'être fait en douce.** « Trace un point à droite de
+A » situe par rapport à un objet ; le logiciel ne sait pas encore calculer cette
+place. Il ne trace plus de droite — mais il ne pose pas non plus le point en
+silence : il dit que cette place n'a pas été honorée et rappelle celles qu'il
+suit. Poser la figure en ignorant la demande sans rien dire serait le défaut
+que ce journal combat page après page.
+
+Onze sabotages, onze rouges — dont « la place lue reste un mot » (sept rouges),
+« la dictée recompose malgré la couleur » (huit), et « la réparation emporte
+aussi les vraies droites » (quatre), celui qui garde les droites légitimes :
+(AB), (d), [AB), les deux d'un coup et les parallèles.
+
+---
 ### « J'aimerais bien un micro allumé en continu et qui réagit au mot clef GéoMaster »
 
 La demande disait trois choses, et la troisième était la plus importante :

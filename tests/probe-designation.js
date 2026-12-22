@@ -451,6 +451,121 @@ for (const [, entrees] of GROUPES)
     ck('et la consigne gardée dans le cahier porte encore la place',
         /milieu de la page/.test(place.garde || ''), (place.garde || '').slice(0, 70));
 
+    /* 8 bis. LA PLACE NUE — CELLE QUI N'A PAS DE SUPPORT.
+       Les deux listes ci-dessus exigent LES DEUX moitiés, la tournure et le
+       support : « au milieu de la page ». C'est la bonne règle pour le LECTEUR
+       de désignation. Mais le logiciel a un second lecteur de place, cslOu, et
+       celui-là accepte la tournure NUE — « en bas à droite », « au milieu » —,
+       parce que c'est ainsi qu'on parle. Les deux ne s'accordaient pas : la
+       place nue était comprise comme une place, PUIS son mot restait dans la
+       phrase et nommait un objet.
+
+       MESURÉ AVANT LA RÉPARATION, et c'est une réponse fausse qui a l'air
+       juste — la pire espèce, celle que ce dépôt pourchasse :
+
+         « Place le point A en bas à droite »  → UNE DROITE, au bon endroit,
+                                                 et aucun point A
+         « Place le point A à droite »         → UNE DROITE
+         « Trace le segment [AB] à droite »    → la droite (AB), alors que les
+                                                 crochets disaient le contraire
+         « Place le point A au milieu »        → « De quoi ? »
+
+       La gauche marchait, la droite non : le mot « gauche » ne désigne aucun
+       objet de géométrie, « droite » si. C'est ce déséquilibre qu'on mesure.
+
+       ET IL FAUT MESURER LES DEUX CÔTÉS. Une sonde qui ne vérifierait que la
+       disparition de la fausse droite resterait verte si l'on ôtait la place
+       de la phrase AVANT de l'avoir lue — le point serait alors posé au centre,
+       sans rien dire. On relit donc aussi OÙ le point est tombé. */
+    console.log('\n8 bis. la place nue n\'est pas un objet');
+    {
+        const nue = await p.evaluate(async () => {
+            const a = window.app;
+            const essai = async (phrase) => {
+                a.entities = [];
+                if (a.cslOublier) a.cslOublier();
+                if (a.consignesListe) a.consignesListe().length = 0;
+                let msg = '', astuce = '';
+                try {
+                    const r = a.executerConsigneAvec(phrase, false) || {};
+                    msg = r.message || ''; astuce = r.astuce || '';
+                } catch (e) { return { phrase, erreur: String(e).slice(0, 80) }; }
+                await new Promise((r) => setTimeout(r, 60));
+                const pts = a.entities.filter((e) => e.constructor.name === 'Point');
+                return {
+                    phrase, msg, astuce,
+                    sortes: [...new Set(a.entities.map((e) => e.constructor.name))],
+                    labels: pts.map((e) => e.label).join(''),
+                    x: pts.length ? Math.round(pts[0].x) : null,
+                    y: pts.length ? Math.round(pts[0].y) : null
+                };
+            };
+            const c = a.canvas.parentElement.getBoundingClientRect();
+            const centre = await essai('Place le point A au centre');
+            return {
+                centre: centre,
+                largeur: Math.round(c.width),
+                bd: await essai('Place le point A en bas à droite'),
+                d: await essai('Place le point A à droite'),
+                hd: await essai('Place le point A en haut à droite'),
+                hg: await essai('Place le point A en haut à gauche'),
+                mi: await essai('Place le point A au milieu'),
+                seg: await essai('Trace le segment [AB] à droite'),
+                /* et les droites qui en sont vraiment, qu'on ne doit pas perdre */
+                dr: await essai('Trace la droite (AB)'),
+                dn: await essai('Trace la droite d'),
+                dd: await essai('Trace la demi-droite [AB)'),
+                deux: await essai('Trace les droites (AB) et (BC)'),
+                par: await essai('Trace deux droites parallèles'),
+                rel: await essai('Trace un point à droite de A')
+            };
+        });
+        const pt = (o) => o && o.sortes && o.sortes.length === 1 && o.sortes[0] === 'Point';
+        ck('« en bas à droite » pose un POINT, pas une droite',
+            pt(nue.bd) && nue.bd.labels === 'A', (nue.bd.sortes || []).join(',') + ' ' + nue.bd.labels);
+        ck('« à droite » seul aussi', pt(nue.d) && nue.d.labels === 'A',
+            (nue.d.sortes || []).join(',') + ' ' + nue.d.labels);
+        ck('« en haut à droite » aussi', pt(nue.hd) && nue.hd.labels === 'A',
+            (nue.hd.sortes || []).join(','));
+        ck('« au milieu » ne part plus chercher le milieu d\'un segment',
+            pt(nue.mi) && nue.mi.labels === 'A', nue.mi.msg);
+        ck('et « en haut à gauche », qui marchait, marche encore',
+            pt(nue.hg) && nue.hg.labels === 'A', (nue.hg.sortes || []).join(','));
+        /* LA PLACE EST TOUJOURS HONORÉE : c'est l'autre moitié de la mesure. */
+        ck('le point va VRAIMENT à droite',
+            nue.bd.x > nue.centre.x + nue.largeur * 0.1 && nue.d.x > nue.centre.x + nue.largeur * 0.1,
+            'centre ' + nue.centre.x + ' · à droite ' + nue.d.x + ' · en bas à droite ' + nue.bd.x);
+        ck('  et vraiment en bas, ou en haut', nue.bd.y > nue.centre.y && nue.hd.y < nue.centre.y,
+            'centre y ' + nue.centre.y + ' · bas ' + nue.bd.y + ' · haut ' + nue.hd.y);
+        ck('  et à gauche de l\'autre côté', nue.hg.x < nue.centre.x, nue.hg.x + ' < ' + nue.centre.x);
+        ck('« le segment [AB] à droite » reste un SEGMENT',
+            (nue.seg.sortes || []).indexOf('Segment') >= 0
+            && (nue.seg.sortes || []).indexOf('Line') < 0, (nue.seg.sortes || []).join(','));
+
+        /* ET LES VRAIES DROITES NE SONT PAS EMPORTÉES. Une réparation qui
+           ôterait le mot « droite » partout coûterait plus cher que la panne. */
+        ck('la droite (AB) est toujours une droite',
+            (nue.dr.sortes || []).indexOf('Line') >= 0, (nue.dr.sortes || []).join(','));
+        ck('la droite nommée (d) aussi', (nue.dn.sortes || []).indexOf('Line') >= 0,
+            (nue.dn.sortes || []).join(','));
+        ck('la demi-droite [AB) aussi', (nue.dd.sortes || []).indexOf('Ray') >= 0,
+            (nue.dd.sortes || []).join(','));
+        ck('les deux droites d\'un coup aussi', /2 droites/.test(nue.deux.msg || ''), nue.deux.msg);
+        ck('et « deux droites parallèles » aussi',
+            (nue.par.sortes || []).indexOf('ParallelLine') >= 0, (nue.par.sortes || []).join(','));
+
+        /* « À DROITE DE A » N'EST PAS UNE PLACE DE LA FEUILLE : elle situe par
+           rapport à un objet, et le logiciel ne sait pas encore la calculer.
+           Il ne doit ni tracer une droite, ni faire comme si de rien n'était. */
+        ck('« à droite de A » ne trace plus une droite',
+            (nue.rel.sortes || []).indexOf('Line') < 0, (nue.rel.sortes || []).join(','));
+        /* la remarque voyage dans « astuce » — la sonde la cherchait d'abord
+           dans « message », et serait restée rouge sur un logiciel correct */
+        ck('  et le logiciel DIT qu\'il ne l\'a pas honorée',
+            /situe par rapport/.test(nue.rel.astuce || ''),
+            (nue.rel.astuce || nue.rel.msg || '').slice(0, 76));
+    }
+
     /* 9. LE PLURIEL — ET LE FAUX OBJET EST PIRE QUE LE SILENCE.
        MESURÉ AVANT : « Tracer les cercles de centres E et F et de rayon 2 cm »
        traçait UN cercle, sur un point A INVENTÉ, et répondait « Cercle de

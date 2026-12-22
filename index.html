@@ -16605,6 +16605,35 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                porte une contrainte — « tel que », un triangle, un carré, un
                angle —, le moteur la comprend mieux que nous : on ne s'en mêle
                pas, on remet seulement les chiffres. */
+            /* CE QUE LA DICTÉE PERDRAIT EN RECOMPOSANT. Elle réécrit la phrase
+               sous sa forme canonique — « Trace le segment [AB] » —, et tout ce
+               qu'elle ne modélise pas tombe au passage :
+
+                 « trace le segment ab EN ROUGE »       → « Trace le segment [AB] »
+                 « place le point a EN HAUT À GAUCHE »  → « Place le point N »
+
+               Le moteur, lui, comprend les deux : il pose un segment rouge et
+               un point en haut à gauche. Recomposer était donc une PERTE SÈCHE.
+               Dès qu'une couleur, un style ou une place paraît, la phrase passe
+               entière — c'est la même règle que pour « tel que » : quand le
+               moteur en sait plus que nous, on ne s'en mêle pas. */
+            const COULEURS = ['rouge', 'rouges', 'bleu', 'bleue', 'vert', 'verte', 'noir', 'noire',
+                'orange', 'violet', 'violette', 'jaune', 'rose', 'gris', 'grise', 'marron',
+                'blanc', 'blanche', 'couleur'];
+            const STYLES = ['pointilles', 'pointille', 'tirets', 'tiret', 'gras', 'epais',
+                'epaisse', 'fin', 'fine', 'hachure', 'hachures', 'rempli', 'remplie'];
+            function qualifie(mots) {
+                for (let i = 0; i < mots.length; i++) {
+                    const m = mots[i];
+                    if (COULEURS.indexOf(m) >= 0 || STYLES.indexOf(m) >= 0) return true;
+                    /* les places nues ; « au centre » et « au milieu » exigent leur
+                       « au », sans quoi « cercle de centre A » et « le milieu de
+                       [AB] » partiraient avec elles */
+                    if (m === 'haut' || m === 'bas' || m === 'gauche') return true;
+                    if ((m === 'a' || m === 'au') && /^(droite|centre|milieu)$/.test(mots[i + 1] || '')) return true;
+                }
+                return false;
+            }
             const RICHES = ['triangle', 'carre', 'rectangle', 'losange', 'polygone', 'angle',
                 'bissectrice', 'hauteur', 'mediane', 'symetrique', 'translate', 'tourne',
                 'tel', 'telle', 'isocele', 'equilateral', 'rectangle', 'quadrilatere'];
@@ -16613,7 +16642,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const su = connues || [];
                 const ou = (m) => mots.indexOf(m);
                 const unDe = (liste) => liste.some(m => ou(m) >= 0);
-                if (unDe(RICHES)) return null;
+                if (unDe(RICHES) || qualifie(mots)) return null;
                 if (unDe(['efface', 'effacer', 'supprime', 'nettoie', 'enleve'])
                     && unDe(['tout', 'toute'])) return { texte: 'Efface tout' };
                 if (unDe(['annule', 'annuler', 'reviens', 'retour'])) return { annuler: true };
@@ -16671,6 +16700,33 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 return null;
             }
+            /* LA LETTRE DU CENTRE, ET RIEN D'AUTRE — un sabotage a tranché.
+               Il y avait ici un « lettrer » qui remplaçait le mot suivant
+               « point » OU « centre » par sa lettre. Le sabotage qui le
+               retirait ne faisait rien rougir, ce qui accuse toujours la
+               sonde : en le mesurant pour de bon, on a vu que le moteur
+               résolvait DÉJÀ « place le point CE » — « ce », « ces » et « se »
+               donnent tous C, sans notre aide. La moitié « point » était donc
+               du code mort, et doubler ce que le moteur sait faire est
+               exactement la faute qui a fait jeter la grammaire vocale
+               entière.
+
+               Mais la moitié « centre », elle, manquait vraiment : « trace un
+               cercle de centre CES et de rayon 3 cm en vert » posait un centre
+               NEUF nommé A à côté du C qui était sur la feuille. On ne garde
+               donc que ce mot-là, et la sonde le mesure — sans quoi on aurait
+               gardé les deux moitiés en croyant les mesurer. */
+            function lettrer(mots, connues) {
+                const out = mots.slice();
+                for (let i = 0; i < out.length - 1; i++) {
+                    if (out[i] !== 'centre') continue;
+                    const suivant = out[i + 1];
+                    if (!suivant || /^[A-Z]$/.test(suivant) || !HOMO[suivant]) continue;
+                    const l = lettreDe(suivant, connues);
+                    if (l) out[i + 1] = l;
+                }
+                return out;
+            }
             /* LE SEUIL PUBLIC : une phrase entendue, une phrase écrite. */
             function ecrire(phrase, connues) {
                 let txt = nettoyer(phrase);
@@ -16686,7 +16742,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (f && f.erreur) return { erreur: f.erreur };
                 if (f && f.annuler) return { annuler: true, instruments: instruments };
                 if (f && f.texte) return { texte: f.texte, instruments: instruments, via: 'dictee' };
-                return { texte: chiffrer(txt), instruments: instruments, via: 'direct' };
+                return { texte: chiffrer(lettrer(mots, connues).join(' ')),
+                    instruments: instruments, via: 'direct' };
             }
             return { ecrire: ecrire, forme: forme, chiffrer: chiffrer,
                 nettoyer: nettoyer, lettreDe: lettreDe,
@@ -44010,6 +44067,43 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 return { dx: (gauche ? -ex : 0) + (droite ? ex : 0),
                          dy: (haut ? -ey : 0) + (bas ? ey : 0) };
             }
+            /* ET LA MÊME PRUDENCE DU CÔTÉ DE L'OBJET. La remarque ci-dessus
+               ne valait que pour la PLACE : « à droite » y était reconnu comme
+               un coin de la feuille. Mais le choix de l'objet, lui, cherchait
+               le mot « droite » n'importe où dans la phrase — de sorte que
+               « Place le point A en bas à droite » traçait UNE DROITE, au bon
+               endroit, et que « Trace le segment [AB] à droite » devenait la
+               droite (AB) alors que les crochets disaient le contraire. C'est
+               mot pour mot le défaut que ce fichier se reproche plus haut :
+               « un mot suffisait à envoyer la phrase vers un bâtisseur qui ne
+               lisait pas le reste. »
+
+               Une place n'est donc plus un objet : le texte sur lequel on
+               CHOISIT l'objet est relu sans ses tournures de place. « À droite
+               de A » n'en est pas une — elle situe par rapport à un objet — et
+               reste intacte. */
+            cslSansPlace(t) {
+                if (!t) return t;
+                /* PAS DE \b DEVANT UN « À » : la frontière de mot de JavaScript
+                   ne connaît que [A-Za-z0-9_], et « à » n'en est pas — /\b[àa]/
+                   ne s'accroche donc JAMAIS à un à accentué. C'est pourquoi
+                   cslOu, juste au-dessus, préfixe sa chaîne d'une espace au lieu
+                   d'employer \b. On exige ici le caractère qui précède : une
+                   espace ou un début de phrase, ce qui laisse « la droite »
+                   tranquille — son « a » n'est pas isolé. */
+                return String(t)
+                    /* « À DROITE DE A » N'EST PAS UNE DROITE NON PLUS. Elle
+                       situe par rapport à un objet, et cslOu ne sait pas encore
+                       la calculer — mais le mot n'y désigne pas plus un objet
+                       qu'ailleurs. Il s'en va donc aussi, avec son ancre, et
+                       l'appelant DIT que cette place n'a pas été honorée :
+                       poser le point en l'ignorant sans rien dire serait le
+                       défaut que ce fichier combat page après page. */
+                    .replace(/(^|[\s(,;])[àa]\s+(?:droite|gauche)\s+d[eu]\s+[a-zàâéèêëîïôöùûüç]['’]?\d?(?=[\s,;.]|$)/gi, '$1 ')
+                    .replace(/(^|[\s(,;])[àa]\s+droite\b(?!\s+d[eu]\s)/gi, '$1 ')
+                    .replace(/(^|[\s(,;])sur\s+la\s+droite\b(?!\s+d[eu]\s)/gi, '$1 ')
+                    .replace(/(^|[\s(,;])au\s+milieu\b(?!\s+d[eu]\s)/gi, '$1 ');
+            }
             cslPlaceLibre(dx = 0, dy = 0) {
                 const c = this.cslCentreVue();
                 /* La place demandée par la phrase s'ajoute à celle du bâtisseur. */
@@ -45107,7 +45201,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    phraseEleve, entière, qui reste la consigne de l'étape. */
                 const sansPlace = this.cslOterLesPlaces(brut);
                 if (sansPlace) brut = sansPlace;
-                const t = brut.toLowerCase();
+                let t = brut.toLowerCase();
                 const fait = (quoi) => {
                     // la phrase tapée devient la consigne de l'étape, entière
                     if (this.entities.length > avant) {
@@ -45144,6 +45238,35 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     /* La place demandée vaut pour TOUTE la consigne : elle est lue
                        une fois, et cslPlaceLibre s'en sert pour chaque point posé. */
                     this._cslOu = this.cslOu(t);
+                    /* UNE PLACE LUE N'EST PLUS UN MOT. cslOterLesPlaces, plus
+                       haut, exige les DEUX moitiés — la tournure ET le support
+                       — parce que « au milieu de [AB] » est un milieu et non
+                       une place. Mais cslOu, lui, accepte la place NUE : « en
+                       bas à droite », sans « de la page ». Les deux lecteurs ne
+                       s'accordaient donc pas, et le mot restait dans la phrase
+                       après avoir été compris comme une place :
+
+                         « Place le point A en bas à droite » → UNE DROITE,
+                           tracée au bon endroit, et pas de point A ;
+                         « Trace le segment [AB] à droite »   → la droite (AB),
+                           alors que les crochets disaient le contraire ;
+                         « Place le point A au milieu »       → « De quoi ? ».
+
+                       C'est mot pour mot le défaut que ce fichier se reproche
+                       plus bas : un mot suffisait à envoyer la phrase vers un
+                       bâtisseur qui ne lisait pas le reste. La place vient
+                       d'être lue, et elle est gardée dans _cslOu : elle n'a
+                       plus rien à dire sur l'OBJET. « À droite de A » n'est pas
+                       une place — elle situe par rapport à un objet — et reste
+                       donc intacte. */
+                    const relatif = /(^|[\s(,;])[àa]\s+(?:droite|gauche)\s+d[eu]\s+[a-zàâéèêëîïôöùûüç]['’]?\d?(?=[\s,;.]|$)/i.exec(t);
+                    const sansPl = this.cslSansPlace(t);
+                    if (this._cslOu || sansPl !== t) t = sansPl;
+                    if (relatif) {
+                        this.cslDire(`Place : «\u00a0${relatif[0].trim()}\u00a0» situe par rapport à un objet, `
+                            + 'ce qui n\'est pas encore compris — la figure est posée librement. '
+                            + 'Les places de la feuille, elles, sont suivies : « en bas à droite », « au centre ».');
+                    }
                     this._cslRemplissage = this.cslLireRemplissage(t);
                     /* LE PAPIER ET LES DEUX FIGURES CACHÉES PASSENT EN PREMIER.
                        Leurs mots sont trop spécifiques pour prêter à confusion —
@@ -58964,7 +59087,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-22 · 13h';
+        window.GM_VERSION = '2026-12-22 · 14h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
