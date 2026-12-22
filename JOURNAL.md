@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent soixante-dix entrées à ce jour, et presque autant de
+Cent soixante et onze entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -114,6 +114,91 @@ nom, 1 ; texte vivant privé de son unité, 4.
 de `AB+BC`, contre 6,8 µs pour l'ancienne pile d'expressions régulières. Le
 moteur à jetons est plus rapide que ce qu'il remplace — et la feuille n'est plus
 relue une fois par texte vivant et par image, mais une fois par image.
+
+---
+
+### Ce qui faisait « vieillot » n'était pas la couleur, c'était la sérigraphie
+
+*« C'est plus joli mais ça fait vieillot. »*
+
+La première maquette avait de vraies touches : relief, liseré, biseau, et la
+seconde fonction imprimée en ambre au-dessus de chacune. J'avais pris la
+demande — « des boutons un peu plus réalistes » — au pied de la lettre, et
+obtenu une machine de 1995. Le verdict est tombé en six mots.
+
+Ce qui date n'est pas la couleur : **c'est la sérigraphie**. Quarante petits
+libellés au-dessus de quarante touches, qu'on ne lit jamais et qui remplissent
+l'écran de bruit. Une calculatrice les imprime parce qu'elle n'a pas le choix :
+le plastique ne change pas. Un écran, lui, peut changer.
+
+Alors rien n'est imprimé. Appuyer sur **2nde** remplace le libellé *sur* la
+touche — 26 touches changent de visage, mesuré — et la couche retombe après une
+seule frappe, comme sur une vraie machine. Et tout ce qui ne tient pas sur le
+clavier vit dans le tiroir **`fx`** : 34 fonctions rangées par thème et
+cherchables. « pgcd » en laisse une, « racine » en laisse trois, un mot inconnu
+le dit. C'est là que tient « un peu plus de fonctions » sans charger l'écran.
+
+#### Les couleurs ne sont pas les siennes
+
+*« Et surtout le mode en fonction du mode choisi pour GéoMaster. »*
+
+Le panneau n'a donc pas de mode clair ni de mode sombre à lui : il lit les
+jetons `--f-fond`, `--f-encre`, `--f-trait`, `--f-tete`, `--f-pale` que porte
+déjà toute fenêtre, et suit les neuf habillages. Seul l'accent est défini chez
+lui, parce qu'un bleu lisible sur du papier ne l'est plus sur une ardoise :
+neuf valeurs posées une à une, jamais calculées.
+
+Deux mesures ont corrigé mon premier jet. La touche « = » portait du blanc sur
+l'accent clair des thèmes sombres : **2,2:1**, illisible ; elle garde maintenant
+un bleu plein, 4,65:1. Et `.panel-header` — qui, vérification faite, **ne sert
+qu'à la calculatrice** — gardait son bleu nuit en dur : une barre bleu marine
+coiffait le panneau vert de « craie ». Les autres fenêtres lisaient `--f-tete`
+depuis toujours.
+
+#### La parenthèse qu'on n'avait pas tapée
+
+L'écriture naturelle est construite à partir des mêmes jetons que le moteur
+calcule : la fraction s'empile, la racine porte sa barre, l'exposant monte. Ce
+que l'élève tape reste du texte — c'est ce qui laisse marcher le clavier de
+l'ordinateur, la sélection et le copier-coller — et ce qu'il voit est dessiné
+par-dessus, le champ devenant transparent.
+
+Premier rendu, premier mensonge : « (2+3 » s'affichait **« (2+3) »**, bien
+fermée, pendant que la ligne du dessous disait qu'il manquait une parenthèse
+fermante. Le rendu fermait les groupes par confort d'écriture. L'écran
+contredisait le message d'erreur dans la même fenêtre, et c'est l'écran qu'on
+croit. Il ne dessine plus que ce qui a été tapé.
+
+Le curseur, lui, est posé **au jeton** : chaque jeton sait où il commence dans
+le texte, donc on sait devant lequel le dessiner — et à l'intérieur d'un nombre,
+entre quels chiffres.
+
+#### Deux choses que la sonde a vues et moi pas
+
+La vue « Calcul » était bornée à 300 px comme les listes des deux autres
+onglets. Le clavier en fait 312 à lui seul : **la rangée des pastilles de la
+figure tombait hors du panneau**, invisible et incliquable. La sonde mesure
+maintenant que toute commande du panneau est dans ses bords.
+
+Et la touche π insérait `Math.PI`, hérité du temps où l'expression finissait
+dans un `new Function`. Le nouveau moteur ne sait pas lire ça — il décomposerait
+« Math » en points. Une touche qui écrit du JavaScript dans une expression de
+collège : ça ne pouvait survivre qu'invisible.
+
+#### Ce qu'on n'a pas écrit : les coordonnées
+
+La maquette annonçait un bloc « POINTS : A (0 ; 0), B (4 ; 0) ». Il n'existe
+pas, et c'est volontaire : **GéoMaster n'a pas de repère**. Donner des
+coordonnées aurait demandé d'inventer une origine, et une origine inventée est
+exactement le défaut que ce journal suit de page en page. L'onglet Figure
+annonce ce que la feuille porte vraiment : longueurs, angles, périmètres,
+aires.
+
+**Sabotages mesurés** : les onglets ne cachent plus rien, 2 rouges ; la touche π
+qui réinsère `Math.PI`, 1 ; 2nde qui reste enfoncée, 3 ; la recherche qui ne
+filtre plus, 3 ; la parenthèse fermante toujours dessinée, 1 ; la barre de titre
+en dur, 3 ; la vue Calcul bornée à 300 px, 2 ; le panneau qui ne suit plus la
+figure, 4.
 
 ---
 

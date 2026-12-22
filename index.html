@@ -5318,9 +5318,13 @@
             font-family: 'Segoe UI', sans-serif
         }
 
+        /* LA SEULE BARRE DE TITRE QUI NE SUIVAIT PAS SON THÈME. « .panel-header »
+           ne sert qu'à la calculatrice, et elle restait bleu nuit sur les neuf
+           habillages : sur « craie », une barre bleu marine coiffait un panneau
+           vert. Les autres fenêtres lisent --f-tete depuis toujours. */
         .panel-header {
-            background: #2c3e50;
-            color: #fff;
+            background: var(--f-tete, #2c3e50);
+            color: var(--f-encre, #fff);
             padding: 8px 12px;
             cursor: move;
             display: flex;
@@ -5335,43 +5339,179 @@
         .close-btn {
             background: 0 0;
             border: none;
-            color: #fff;
+            color: var(--f-encre, #fff);
             font-size: 18px;
             cursor: pointer
         }
 
+        /* ================= LA CALCULATRICE =================
+           « La calculatrice est un peu désuète », puis, devant la première
+           maquette : « c'est plus joli mais ça fait vieillot ». Les deux
+           remarques portaient sur la même chose, et ce n'était pas la couleur :
+           c'était la SÉRIGRAPHIE. Imprimer la seconde fonction en ambre
+           au-dessus de chaque touche, encadrer chaque touche d'un liseré et
+           d'un biseau, c'est le dessin d'une machine de 1995.
+
+           Ici, rien n'est imprimé au-dessus des touches : la seconde fonction
+           apparaît SUR les touches quand on appuie sur 2nde, et tout ce qui ne
+           tient pas sur le clavier vit dans le tiroir « fx », cherchable.
+
+           ET LES COULEURS NE SONT PAS LES SIENNES. Elles sont celles du thème
+           de fenêtre choisi dans GéoMaster — papier, école, ardoise, nuit,
+           contraste, craie, encre, sépia — par les mêmes jetons --f-* que
+           portent toutes les fenêtres. Le panneau n'a donc pas de mode clair ni
+           de mode sombre à lui : il suit. Seul l'accent est défini ici, parce
+           qu'un bleu lisible sur du papier ne l'est plus sur une ardoise ; les
+           neuf valeurs sont posées une à une, jamais calculées. */
         .calc-body {
-            padding: 12px
+            padding: 0 0 12px;
+            display: flex;
+            flex-direction: column;
+            --gmc-accent: #1d4ed8;
+            --gmc-accent-fond: #e7eefc;
+            --gmc-plein: #1d4ed8;
+            --gmc-vert: #0f7a46;
+            --gmc-vert-fond: #e8f6ee;
+            --gmc-touche: #eef1f6;
+            --gmc-creux: #f3f5f9
         }
 
-        .calc-screen {
-            background: #f8f9fa;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-            margin-bottom: 8px;
-            padding: 8px;
-            text-align: right
+        body[data-theme-fenetre="ardoise"] .calc-body,
+        body[data-theme-fenetre="nuit"] .calc-body,
+        body[data-theme-fenetre="craie"] .calc-body,
+        body[data-theme-fenetre="encre"] .calc-body {
+            --gmc-accent: #7cb6ff;
+            --gmc-accent-fond: #1d2b40;
+            --gmc-plein: #2f6fe4;
+            --gmc-vert: #57d08e;
+            --gmc-vert-fond: #143425;
+            --gmc-touche: #2a313a;
+            --gmc-creux: #1b2026
         }
 
+        body[data-theme-fenetre="contraste"] .calc-body {
+            --gmc-accent: #000;
+            --gmc-accent-fond: #fff;
+            --gmc-plein: #000;
+            --gmc-vert: #000;
+            --gmc-vert-fond: #fff;
+            --gmc-touche: #fff;
+            --gmc-creux: #fff
+        }
+
+        body[data-theme-fenetre="papier"] .calc-body,
+        body[data-theme-fenetre="sepia"] .calc-body {
+            --gmc-touche: #f1e9db;
+            --gmc-creux: #f6efe3
+        }
+
+        body[data-theme-fenetre="ecole"] .calc-body {
+            --gmc-touche: #eaf2f9;
+            --gmc-creux: #f1f7fc
+        }
+
+        .gmc-onglets {
+            display: flex;
+            gap: 2px;
+            margin: 10px 12px;
+            padding: 3px;
+            border-radius: 12px;
+            background: var(--gmc-creux)
+        }
+
+        .gmc-onglet {
+            flex: 1;
+            border: none;
+            background: 0 0;
+            padding: 6px 0;
+            border-radius: 9px;
+            font: 600 11.5px 'Segoe UI', sans-serif;
+            color: var(--f-pale, #6b7280);
+            cursor: pointer
+        }
+
+        .gmc-onglet.on {
+            background: var(--f-fond, #fff);
+            color: var(--f-encre, #10131a);
+            box-shadow: 0 1px 2px rgba(16, 19, 26, .12)
+        }
+
+        .gmc-ecran {
+            margin: 0 12px 10px;
+            border-radius: 14px;
+            padding: 9px 12px 8px;
+            text-align: right;
+            background: var(--gmc-creux);
+            cursor: text
+        }
+
+        .gmc-etat {
+            display: flex;
+            justify-content: space-between;
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: .4px;
+            color: var(--f-pale, #9aa3b2);
+            min-height: 12px
+        }
+
+        .gmc-saisie {
+            position: relative;
+            min-height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            overflow: hidden
+        }
+
+        /* LE TEXTE RESTE LA VÉRITÉ, L'IMAGE EST DESSINÉE PAR-DESSUS. Le champ
+           garde le curseur du système, la sélection, le clavier du PC et le
+           copier-coller ; il est seulement transparent. Ce qu'on lit est le
+           rendu naturel des mêmes jetons. */
         #calcInput {
+            position: absolute;
+            inset: 0;
             width: 100%;
             border: none;
             background: 0 0;
+            color: transparent;
+            caret-color: transparent;
             font-size: 16px;
             text-align: right;
             outline: 0;
             font-family: monospace;
-            color: #333
+            padding: 0
+        }
+
+        .gmc-rendu {
+            font-size: 16.5px;
+            line-height: 1.2;
+            white-space: nowrap;
+            color: var(--f-encre, #10131a);
+            max-width: 100%;
+            overflow: hidden;
+            pointer-events: none;
+            min-height: 20px
+        }
+
+        .gmc-rendu:empty::before {
+            content: 'Ex : AB + BC';
+            color: var(--f-pale, #9aa3b2);
+            font-size: 13px
         }
 
         #calcResult {
-            font-size: 24px;
+            font-size: 25px;
             font-weight: 700;
-            color: #2c3e50;
-            min-height: 32px;
-            margin-top: 4px;
+            letter-spacing: -.3px;
+            color: var(--f-encre, #2c3e50);
+            min-height: 30px;
+            margin-top: 3px;
             overflow: hidden;
-            white-space: nowrap
+            white-space: nowrap;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center
         }
 
         /* LA LIGNE DU DESSOUS porte UNE chose à la fois : la valeur approchée
@@ -5381,9 +5521,9 @@
         .calc-sous {
             font-size: 11.5px;
             line-height: 1.35;
-            color: #7f8c8d;
+            color: var(--f-pale, #7f8c8d);
             min-height: 15px;
-            margin-top: 2px;
+            margin-top: 1px;
             white-space: normal;
             text-align: right
         }
@@ -5393,44 +5533,354 @@
             color: #c0392b
         }
 
+        body[data-theme-fenetre="ardoise"] .calc-sous.calc-erreur,
+        body[data-theme-fenetre="nuit"] .calc-sous.calc-erreur,
+        body[data-theme-fenetre="craie"] .calc-sous.calc-erreur,
+        body[data-theme-fenetre="encre"] .calc-sous.calc-erreur {
+            color: #ff8a80
+        }
+
         #calcResult.calc-erreur {
             font-size: 13px;
             font-weight: 600;
             white-space: normal
         }
 
-        .calc-toolbar {
+        /* ----- l'écriture naturelle ----- */
+        .gmc-fr {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            margin: 0 3px;
+            font-size: .82em;
+            line-height: 1.04
+        }
+
+        .gmc-fh {
             display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-            margin-bottom: 10px;
-            padding-bottom: 5px;
-            border-bottom: 1px solid #eee
+            padding: 0 4px 1px;
+            border-bottom: 1.4px solid currentColor;
+            min-width: 10px;
+            justify-content: center
         }
 
-        .calc-tool-group {
+        .gmc-fb {
             display: flex;
-            flex-direction: column
+            padding: 1px 4px 0;
+            min-width: 10px;
+            justify-content: center
         }
 
-        #calcPrecision {
-            font-size: 12px;
-            padding: 2px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            background: #fff;
-            cursor: pointer
+        .gmc-rc {
+            display: inline-flex;
+            align-items: stretch;
+            vertical-align: middle;
+            margin: 0 1px 3px
         }
 
-        #btnDegRad {
-            font-size: 11px;
-            padding: 4px 8px;
-            background: #e0e0e0;
+        .gmc-rcs {
+            display: inline-flex;
+            width: 9px;
+            flex-shrink: 0
+        }
+
+        .gmc-rcs svg {
+            width: 100%;
+            height: 100%;
+            display: block
+        }
+
+        .gmc-rcb {
+            display: inline-flex;
+            align-items: center;
+            border-top: 1.4px solid currentColor;
+            padding: 3px 3px 0 1px
+        }
+
+        .gmc-pw {
+            font-size: .62em;
+            vertical-align: super;
+            line-height: 1
+        }
+
+        .gmc-op {
+            margin: 0 3px;
+            opacity: .85
+        }
+
+        .gmc-f {
+            color: var(--gmc-accent)
+        }
+
+        .gmc-par {
+            opacity: .55
+        }
+
+        .gmc-sep {
+            opacity: .55
+        }
+
+        .gmc-cur {
+            display: inline-block;
+            width: 2px;
+            height: 1em;
+            background: var(--gmc-accent);
+            border-radius: 1px;
+            vertical-align: middle;
+            animation: gmcClign 1.1s step-end infinite
+        }
+
+        @keyframes gmcClign {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: 0
+            }
+        }
+
+        /* ----- le clavier ----- */
+        .gmc-clavier {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+            padding: 0 12px
+        }
+
+        .gmc-t {
+            height: 33px;
             border: none;
-            border-radius: 4px;
+            border-radius: 11px;
             cursor: pointer;
-            font-weight: 700;
-            color: #555
+            font: 600 13.5px/1 'Segoe UI', sans-serif;
+            color: var(--f-encre, #10131a);
+            background: var(--gmc-touche);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            padding: 0
+        }
+
+        body[data-theme-fenetre="contraste"] .gmc-t {
+            border: 1px solid #000
+        }
+
+        .gmc-t:hover {
+            filter: brightness(.95)
+        }
+
+        .gmc-t:active {
+            transform: translateY(1px)
+        }
+
+        .gmc-t.f {
+            font-size: 12.5px;
+            color: var(--gmc-accent)
+        }
+
+        .gmc-t.o {
+            background: var(--gmc-accent-fond);
+            color: var(--gmc-accent);
+            font-size: 15px
+        }
+
+        .gmc-t.eq {
+            background: var(--gmc-plein, #1d4ed8);
+            color: #fff;
+            font-size: 16px;
+            grid-row: span 2;
+            height: 72px
+        }
+
+        body[data-theme-fenetre="contraste"] .gmc-t.eq {
+            color: #fff;
+            background: #000
+        }
+
+        .gmc-t.sh {
+            background: var(--f-encre, #10131a);
+            color: var(--f-fond, #fff);
+            font-size: 12px
+        }
+
+        .gmc-t.sh.on {
+            background: var(--gmc-accent);
+            color: #fff
+        }
+
+        .gmc-t.gm {
+            background: var(--gmc-vert-fond);
+            color: var(--gmc-vert);
+            font-size: 12px
+        }
+
+        .gmc-t .gmc-fr {
+            font-size: .72em;
+            margin: 0
+        }
+
+        /* ----- les pastilles de la figure ----- */
+        .gmc-figurines {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            padding: 10px 12px 0
+        }
+
+        .gmc-past {
+            font: 600 11px 'Segoe UI', sans-serif;
+            padding: 5px 10px;
+            border-radius: 999px;
+            border: none;
+            cursor: pointer;
+            background: var(--gmc-accent-fond);
+            color: var(--gmc-accent)
+        }
+
+        .gmc-past.v {
+            background: var(--gmc-vert-fond);
+            color: var(--gmc-vert)
+        }
+
+        .gmc-figurines:empty::before {
+            content: 'Posez des points sur la figure : ils arrivent ici.';
+            font-size: 11px;
+            color: var(--f-pale, #9aa3b2)
+        }
+
+        /* ----- le tiroir des fonctions ----- */
+        .gmc-fx {
+            padding: 0 12px;
+            max-height: 268px;
+            overflow-y: auto
+        }
+
+        .gmc-chercher {
+            width: 100%;
+            border: 1px solid var(--f-trait, #dfe6ee);
+            background: 0 0;
+            color: var(--f-encre, #10131a);
+            border-radius: 10px;
+            padding: 7px 10px;
+            font-size: 12.5px;
+            outline: 0;
+            margin-bottom: 6px
+        }
+
+        .gmc-cat {
+            font: 800 9.5px 'Segoe UI', sans-serif;
+            letter-spacing: .6px;
+            color: var(--f-pale, #9aa3b2);
+            margin: 10px 14px 5px
+        }
+
+        .gmc-fx .gmc-cat {
+            margin: 9px 2px 5px
+        }
+
+        .gmc-pastilles {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px
+        }
+
+        .gmc-pastilles .gmc-past {
+            background: var(--gmc-touche);
+            color: var(--f-encre, #10131a);
+            border-radius: 9px;
+            font-size: 11.5px
+        }
+
+        .gmc-pastilles .gmc-past.a {
+            background: var(--gmc-accent-fond);
+            color: var(--gmc-accent)
+        }
+
+        .gmc-pastilles .gmc-past.v {
+            background: var(--gmc-vert-fond);
+            color: var(--gmc-vert)
+        }
+
+        /* ----- les listes des onglets Figure et Outils ----- */
+        /* SEULES LES LISTES DÉFILENT. Bornée aussi, la vue « Calcul »
+           repoussait la rangée des pastilles hors du panneau : le clavier fait
+           312 px de haut à lui seul. */
+        .gmc-vue[data-vue="figure"],
+        .gmc-vue[data-vue="outils"] {
+            max-height: 300px;
+            overflow-y: auto
+        }
+
+        .gmc-liste {
+            margin: 0 12px;
+            border: 1px solid var(--f-trait, #e3e9f1);
+            border-radius: 10px;
+            overflow: hidden
+        }
+
+        .gmc-ligne {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 9px;
+            font-size: 12px;
+            border-bottom: 1px solid var(--f-trait, #eef2f7);
+            color: var(--f-encre, #10131a)
+        }
+
+        .gmc-ligne:last-child {
+            border-bottom: none
+        }
+
+        .gmc-ligne b {
+            min-width: 46px;
+            font-weight: 700
+        }
+
+        .gmc-ligne span {
+            flex: 1;
+            color: var(--f-pale, #475569);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap
+        }
+
+        .gmc-mini {
+            font: 700 10px 'Segoe UI', sans-serif;
+            border: none;
+            border-radius: 7px;
+            padding: 4px 7px;
+            cursor: pointer;
+            background: var(--gmc-accent-fond);
+            color: var(--gmc-accent)
+        }
+
+        .gmc-mini.v {
+            background: var(--gmc-vert-fond);
+            color: var(--gmc-vert)
+        }
+
+        .gmc-vide {
+            padding: 9px;
+            font-size: 11.5px;
+            color: var(--f-pale, #9aa3b2);
+            text-align: center
+        }
+
+        .gmc-ligne select,
+        #btnDegRad {
+            font: 700 11px 'Segoe UI', sans-serif;
+            padding: 3px 7px;
+            border-radius: 7px;
+            border: 1px solid var(--f-trait, #ddd);
+            background: var(--gmc-touche);
+            color: var(--f-encre, #555);
+            cursor: pointer
         }
 
         .btn-copy {
@@ -5448,52 +5898,6 @@
 
         .btn-copy:hover {
             background: #eaf6ff
-        }
-
-        .calc-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 6px
-        }
-
-        .calc-grid button {
-            padding: 10px 0;
-            border: 1px solid #e0e0e0;
-            background: #fff;
-            border-radius: 4px;
-            font-size: 14px;
-            cursor: pointer;
-            transition: all .1s;
-            user-select: none
-        }
-
-        .calc-grid button:hover {
-            background: #f1f2f6;
-            border-color: #ccc
-        }
-
-        .calc-grid button:active {
-            transform: translateY(1px)
-        }
-
-        .btn-func {
-            color: #2980b9;
-            font-weight: 600;
-            font-size: 13px !important
-        }
-
-        .btn-op {
-            background: #fdfdfd;
-            color: #e67e22;
-            font-weight: 700;
-            font-size: 15px !important
-        }
-
-        .btn-equal {
-            background: #27ae60 !important;
-            color: #fff;
-            border: none;
-            font-weight: 700
         }
 
         #zoomWidget {
@@ -13451,67 +13855,58 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             <span>Calculatrice</span>
             <button onclick="app.toggleCalculator()" class="close-btn">&times;</button>
         </div>
-        <div class="calc-body">
-            <div class="calc-screen">
-                <input type="text" id="calcInput" placeholder="Ex: AB + CD" autocomplete="off"
-                    oninput="app.calculate()">
+        <div class="calc-body gmc">
+            <div class="gmc-onglets">
+                <button type="button" class="gmc-onglet on" data-vue="calcul" onclick="app.calcOnglet('calcul')">Calcul</button>
+                <button type="button" class="gmc-onglet" data-vue="figure" onclick="app.calcOnglet('figure')">Figure</button>
+                <button type="button" class="gmc-onglet" data-vue="outils" onclick="app.calcOnglet('outils')">Outils</button>
+            </div>
+            <div class="gmc-ecran" onmousedown="app.calcFocus(event)">
+                <div class="gmc-etat"><span id="calcEtat">DEG</span><span id="calcUniteEtat"></span></div>
+                <div class="gmc-saisie">
+                    <div id="calcRendu" class="gmc-rendu"></div>
+                    <input type="text" id="calcInput" autocomplete="off" spellcheck="false"
+                        aria-label="Expression à calculer" oninput="app.calculate()"
+                        onkeyup="app.calcRendre()" onclick="app.calcRendre()"
+                        onfocus="app.calcRendre()" onblur="app.calcRendre()">
+                </div>
                 <div id="calcResult">0</div>
                 <div id="calcApprox" class="calc-sous"></div>
             </div>
-            <div class="calc-toolbar">
-                <div class="calc-tool-group">
-                    <label for="calcPrecision" style="font-size:10px; color:#666;">Décimales</label>
-                    <select id="calcPrecision" onchange="app.calculate()">
-                        <option value="-1">Auto</option>
-                        <option value="0">0</option>
-                        <option value="1">1</option>
-                        <option value="2" selected>2</option>
-                        <option value="3">3</option>
-                        <option value="4">4</option>
-                    </select>
+            <div class="gmc-vue" data-vue="calcul">
+                <div class="gmc-clavier" id="calcClavier"></div>
+                <div class="gmc-fx" id="calcFx" style="display:none">
+                    <input type="text" id="calcChercher" class="gmc-chercher" autocomplete="off"
+                        placeholder="chercher une fonction…" oninput="app.calcChercher(this.value)">
+                    <div id="calcFxListe"></div>
                 </div>
-                <button id="btnDegRad" onclick="app.toggleAngleMode()">DEG</button>
-                <button class="btn-copy" onclick="app.copyResultToCanvas()" data-tooltip="Envoyer sur la figure">
-                    <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2">
-                        <path d="M5 12h14M12 5l7 7-7 7" />
-                    </svg>
-                    Vers Figure
-                </button>
+                <div class="gmc-figurines" id="calcFigurines"></div>
             </div>
-            <div class="calc-grid">
-                <button class="btn-func" onclick="app.calcInsert('^2')">x²</button>
-                <button class="btn-func" onclick="app.calcInsert('^')">xʸ</button>
-                <button class="btn-func" onclick="app.calcInsert('sqrt(')">√</button>
-                <button class="btn-func" onclick="app.calcInsert('Math.PI')">π</button>
-                <button class="btn-func" onclick="app.calcInsert('sin(')">sin</button>
-                <button class="btn-func" onclick="app.calcInsert('cos(')">cos</button>
-                <button class="btn-func" onclick="app.calcInsert('tan(')">tan</button>
-                <button class="btn-func" onclick="app.calcInsert('round(')"
-                    data-tooltip="Fonction Arrondi spécifique">rnd()</button>
-                <button class="btn-func" onclick="app.calcInsert('asin(')">asn</button>
-                <button class="btn-func" onclick="app.calcInsert('acos(')">acs</button>
-                <button class="btn-func" onclick="app.calcInsert('atan(')">atn</button>
-                <button class="btn-func" style="color:#e67e22" onclick="app.calcInsert('Angle(')">∠</button>
-                <button class="btn-func" onclick="app.calcInsert('(')">(</button>
-                <button class="btn-func" onclick="app.calcInsert(')')">)</button>
-                <button class="btn-op" onclick="app.calcBack()">⌫</button>
-                <button class="btn-op" onclick="app.calcClear()">AC</button>
-                <button onclick="app.calcInsert('7')">7</button>
-                <button onclick="app.calcInsert('8')">8</button>
-                <button onclick="app.calcInsert('9')">9</button>
-                <button class="btn-op" onclick="app.calcInsert('/')">÷</button>
-                <button onclick="app.calcInsert('4')">4</button>
-                <button onclick="app.calcInsert('5')">5</button>
-                <button onclick="app.calcInsert('6')">6</button>
-                <button class="btn-op" onclick="app.calcInsert('*')">×</button>
-                <button onclick="app.calcInsert('1')">1</button>
-                <button onclick="app.calcInsert('2')">2</button>
-                <button onclick="app.calcInsert('3')">3</button>
-                <button class="btn-op" onclick="app.calcInsert('-')">-</button>
-                <button onclick="app.calcInsert('0')">0</button>
-                <button onclick="app.calcInsert('.')">.</button>
-                <button class="btn-equal" onclick="app.calculate()">=</button>
-                <button class="btn-op" onclick="app.calcInsert('+')">+</button>
+            <div class="gmc-vue" data-vue="figure" style="display:none">
+                <div id="calcFigure"></div>
+            </div>
+            <div class="gmc-vue" data-vue="outils" style="display:none">
+                <p class="gmc-cat">LE RUBAN</p>
+                <div class="gmc-liste" id="calcRuban"></div>
+                <p class="gmc-cat">RÉGLAGES</p>
+                <div class="gmc-liste">
+                    <div class="gmc-ligne"><b>Décimales</b><span>chiffres après la virgule</span>
+                        <select id="calcPrecision" onchange="app.calculate()">
+                            <option value="-1">Auto</option>
+                            <option value="0">0</option>
+                            <option value="1">1</option>
+                            <option value="2" selected>2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                        </select>
+                    </div>
+                    <div class="gmc-ligne"><b>Angles</b><span>degrés ou radians</span>
+                        <button type="button" id="btnDegRad" onclick="app.toggleAngleMode()">DEG</button>
+                    </div>
+                    <div class="gmc-ligne"><b>Figure</b><span>poser le résultat sur la feuille</span>
+                        <button type="button" class="gmc-mini v" onclick="app.copyResultToCanvas()">↗ poser</button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -14428,7 +14823,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     .replace(/[−–—]/g, '-').replace(/[\u00A0\u202F]/g, ' ');
                 const lettre = (c) => /[A-Za-zÀ-ÖØ-öø-ÿ_']/.test(c);
                 const chiffre = (c) => c >= '0' && c <= '9';
-                const J = []; let i = 0;
+                const J = []; let i = 0, d0 = 0;
+                /* CHAQUE JETON RETIENT OÙ IL COMMENCE. L'écriture naturelle en a
+                   besoin pour poser le curseur : on dessine au jeton, pas au
+                   pixel. Rien d'autre ne lit ces deux champs. */
+                const pousse = (o) => { o.d = d0; o.f = 0; J.push(o); };
                 /* « round(3.14159,2) » et « ent(3,7) » DANS LE MÊME LEXIQUE. La
                    virgule est décimale ENTRE DEUX CHIFFRES — c'est l'écriture
                    française — et séparatrice partout ailleurs. Une virgule en
@@ -14444,6 +14843,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 while (i < s.length) {
                     const c = s[i];
                     if (c === ' ' || c === '\t' || c === '\n') { i++; continue; }
+                    d0 = i;
                     if (chiffre(c) || ((c === '.' || c === ',') && chiffre(s[i + 1]) && attendOperande())) {
                         let j = i, virgule = false;
                         while (j < s.length) {
@@ -14451,28 +14851,29 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                             if ((s[j] === '.' || s[j] === ',') && !virgule && chiffre(s[j + 1])) { virgule = true; j++; continue; }
                             break;
                         }
-                        J.push({ t: 'nb', v: parseFloat(s.slice(i, j).replace(',', '.')), dec: virgule });
+                        pousse({ t: 'nb', v: parseFloat(s.slice(i, j).replace(',', '.')), dec: virgule, texte: s.slice(i, j) });
                         i = j; continue;
                     }
                     if (lettre(c)) {
                         let j = i;
                         while (j < s.length && (lettre(s[j]) || chiffre(s[j]))) j++;
-                        J.push({ t: 'nom', s: s.slice(i, j) });
+                        pousse({ t: 'nom', s: s.slice(i, j), texte: s.slice(i, j) });
                         i = j; continue;
                     }
-                    if (c === '√') { J.push({ t: 'nom', s: 'racine', nu: true }); i++; continue; }
-                    if (c === '∛') { J.push({ t: 'nom', s: 'racinecubique', nu: true }); i++; continue; }
-                    if (c === 'π') { J.push({ t: 'nom', s: 'pi' }); i++; continue; }
-                    if (c === '∠') { J.push({ t: 'nom', s: 'angle', nu: true }); i++; continue; }
-                    if (c === '²') { J.push({ t: 'exp', n: 2 }); i++; continue; }
-                    if (c === '³') { J.push({ t: 'exp', n: 3 }); i++; continue; }
-                    if (c === '[') { J.push({ t: '(' }); i++; continue; }
-                    if (c === ']') { J.push({ t: ')' }); i++; continue; }
-                    if (c === '(' || c === ')') { J.push({ t: c }); i++; continue; }
-                    if (c === ';' || c === ',') { J.push({ t: 'sep' }); i++; continue; }
-                    if ('+-*/^!%'.indexOf(c) >= 0) { J.push({ t: 'op', s: c }); i++; continue; }
+                    if (c === '√') { pousse({ t: 'nom', s: 'racine', nu: true }); i++; continue; }
+                    if (c === '∛') { pousse({ t: 'nom', s: 'racinecubique', nu: true }); i++; continue; }
+                    if (c === 'π') { pousse({ t: 'nom', s: 'pi' }); i++; continue; }
+                    if (c === '∠') { pousse({ t: 'nom', s: 'angle', nu: true }); i++; continue; }
+                    if (c === '²') { pousse({ t: 'exp', n: 2 }); i++; continue; }
+                    if (c === '³') { pousse({ t: 'exp', n: 3 }); i++; continue; }
+                    if (c === '[') { pousse({ t: '(' }); i++; continue; }
+                    if (c === ']') { pousse({ t: ')' }); i++; continue; }
+                    if (c === '(' || c === ')') { pousse({ t: c }); i++; continue; }
+                    if (c === ';' || c === ',') { pousse({ t: 'sep' }); i++; continue; }
+                    if ('+-*/^!%'.indexOf(c) >= 0) { pousse({ t: 'op', s: c }); i++; continue; }
                     throw bug('« ' + c +' » n\'est pas un signe que je sache lire');
                 }
+                for (const j of J) if (!j.f) j.f = j.d + String(j.texte !== undefined ? j.texte : (j.s || ' ')).length;
                 return J;
             }
 
@@ -14839,9 +15240,140 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 return '';
             }
 
+            /* ===== L'ÉCRITURE NATURELLE =====
+               « Et d'avoir un vrai affichage scientifique. »
+
+               CE QUE L'ÉLÈVE TAPE RESTE DU TEXTE — c'est ce qui laisse marcher le
+               clavier de l'ordinateur, le copier-coller, la sélection et les
+               sondes. CE QU'IL VOIT est reconstruit à chaque frappe à partir des
+               MÊMES JETONS que le moteur calcule : la fraction s'empile, la
+               racine porte sa barre, l'exposant monte. Deux lectures d'une seule
+               vérité, jamais deux vérités.
+
+               LE CURSEUR EST POSÉ AU JETON, pas au pixel : chaque jeton sait où
+               il commence et où il finit dans le texte, donc on sait devant
+               lequel le dessiner — et à l'intérieur d'un nombre, entre quels
+               chiffres. Si l'expression est illisible (une frappe en cours), on
+               affiche le texte brut : un écran qui n'a rien à montrer montre ce
+               qui est écrit, il ne s'efface pas. */
+            const SVG_RAC = '<svg viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true">'
+                + '<polyline points="0.5,11 3,11 5.2,18.5 9.2,1" fill="none" stroke="currentColor"'
+                + ' stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+            const CURSEUR = '<span class="gmc-cur"></span>';
+            const SIGNES = { '*': '×', '/': '÷', '-': '−', '+': '+', '!': '!', '%': '%', '^': '^' };
+            function echapper(t) {
+                return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            }
+            function racineHtml(d) {
+                return '<span class="gmc-rc"><span class="gmc-rcs">' + SVG_RAC
+                    + '</span><span class="gmc-rcb">' + d + '</span></span>';
+            }
+            function rendre(src, pos) {
+                const texte = String(src === null || src === undefined ? '' : src);
+                const veut = (pos !== null && pos !== undefined);
+                let J;
+                try { J = lire(texte); }
+                catch (e) { return echapper(texte) + (veut ? CURSEUR : ''); }
+                if (!J.length) return veut ? CURSEUR : '';
+                let i = 0, pose = false, ferme = false;
+                const tete = (j) => {
+                    if (!veut || pose || pos > j.d) return '';
+                    pose = true; return CURSEUR;
+                };
+                const mot = (j) => {
+                    const brut = j.texte !== undefined ? j.texte : (j.s || '');
+                    if (veut && !pose && pos > j.d && pos < j.f) {
+                        pose = true;
+                        const k = pos - j.d;
+                        return echapper(brut.slice(0, k)) + CURSEUR + echapper(brut.slice(k));
+                    }
+                    return echapper(brut);
+                };
+                function atome() {
+                    if (i >= J.length) return '';
+                    const j = J[i];
+                    const t = tete(j);
+                    if (j.t === '(') {
+                        i++; const d = suite(true);
+                        /* UNE PARENTHÈSE QU'ON N'A PAS TAPÉE NE S'AFFICHE PAS.
+                           L'écran montrait « (2+3) » à qui venait d'écrire
+                           « (2+3 » — et le message, juste en dessous, disait
+                           qu'il manquait une parenthèse fermante. */
+                        return t + '<span class="gmc-par">(</span>' + d
+                            + (ferme ? '<span class="gmc-par">)</span>' : '');
+                    }
+                    if (j.t === 'nb') { i++; return t + mot(j); }
+                    if (j.t === 'nom') {
+                        i++;
+                        const cle = ALIAS[SANS_ACCENT(j.s)] || SANS_ACCENT(j.s);
+                        if (cle === 'pi') return t + 'π';
+                        if (j.nu && cle === 'racine') {
+                            if (i < J.length && J[i].t === '(') { i++; return t + racineHtml(suite(true)); }
+                            return t + racineHtml(atome());
+                        }
+                        if (j.nu && cle === 'angle') return t + '∠' + (i < J.length && J[i].t === 'nom' ? atome() : '');
+                        if (i < J.length && J[i].t === '(') {
+                            i++; const d = suite(true);
+                            return t + '<span class="gmc-f">' + mot(j) + '</span><span class="gmc-par">(</span>'
+                                + d + (ferme ? '<span class="gmc-par">)</span>' : '');
+                        }
+                        return t + mot(j);
+                    }
+                    if (j.t === 'op' && (j.s === '-' || j.s === '+')) { i++; return t + SIGNES[j.s] + atome(); }
+                    i++; return t + mot(j);
+                }
+                function suite(dedans) {
+                    const bouts = [];
+                    ferme = false;
+                    while (i < J.length) {
+                        const j = J[i];
+                        if (j.t === ')') { if (dedans) { bouts.push(tete(j)); i++; ferme = true; } break; }
+                        if (j.t === 'sep') { bouts.push(tete(j) + '<span class="gmc-sep"> ; </span>'); i++; continue; }
+                        if (j.t === 'op' && j.s === '/' && bouts.length) {
+                            const t = tete(j); i++;
+                            const haut = bouts.pop(), bas = atome();
+                            ferme = false;
+                            bouts.push(t + '<span class="gmc-fr"><span class="gmc-fh">' + haut
+                                + '</span><span class="gmc-fb">' + bas + '</span></span>');
+                            continue;
+                        }
+                        if (j.t === 'op' && j.s === '^' && bouts.length) {
+                            const t = tete(j); i++;
+                            bouts.push(t + '<span class="gmc-pw">' + atome() + '</span>');
+                            continue;
+                        }
+                        if (j.t === 'exp') { bouts.push(tete(j) + '<span class="gmc-pw">' + j.n + '</span>'); i++; continue; }
+                        if (j.t === 'op') {
+                            bouts.push(tete(j) + '<span class="gmc-op">' + (SIGNES[j.s] || echapper(j.s)) + '</span>');
+                            i++; continue;
+                        }
+                        bouts.push(atome());
+                    }
+                    return bouts.join('');
+                }
+                const html = suite(false);
+                return html + (veut && !pose ? CURSEUR : '');
+            }
+            /* La forme exacte s'écrit elle aussi naturellement : 4√2 porte sa
+               barre, 11/12 s'empile, 3π/2 aussi. */
+            function exactHtml(e) {
+                if (!e) return '';
+                const frac = (h, b) => '<span class="gmc-fr"><span class="gmc-fh">' + h
+                    + '</span><span class="gmc-fb">' + b + '</span></span>';
+                if (e.type === 'fraction') return e.d === 1 ? String(e.n) : frac(e.n, e.d);
+                if (e.type === 'pi') {
+                    const t = (e.n === 1 ? '' : e.n === -1 ? '−' : e.n) + 'π';
+                    return e.d === 1 ? t : frac(t, e.d);
+                }
+                if (e.type === 'radical') {
+                    const t = (e.n === 1 ? '' : e.n === -1 ? '−' : e.n) + racineHtml(e.r);
+                    return e.d === 1 ? t : frac(t, e.d);
+                }
+                return '';
+            }
             /* ---------- l'entrée publique ---------- */
             function evaluer(src, ctx) {
-                const out = { valeur: null, unite: '', exact: null, exactTexte: '', erreur: null };
+                const out = { valeur: null, unite: '', exact: null, exactTexte: '', exactHtml: '', erreur: null };
                 if (src === null || src === undefined || !String(src).trim()) return out;
                 ctx = ctx || {};
                 if (typeof ctx.point !== 'function') ctx.point = () => null;
@@ -14854,6 +15386,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     out.unite = uniteDe(x);
                     out.exact = exactDe(x.v, tr);
                     out.exactTexte = texteExact(out.exact);
+                    out.exactHtml = exactHtml(out.exact);
                 } catch (e) {
                     out.erreur = e && e.gmcalc ? e.message : 'expression illisible';
                 }
@@ -14862,10 +15395,56 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
             return {
                 evaluer: evaluer, lire: lire, decouper: decouper,
+                rendre: rendre, exactHtml: exactHtml, echapper: echapper,
                 pgcd: pgcd, ppcm: ppcm, fractionDe: fractionDe, radicalDe: radicalDe,
                 texteExact: texteExact
             };
         })();
+        /* LE CLAVIER, EN DEUX COUCHES ET UNE SEULE TABLE.
+           Rien n'est sérigraphié au-dessus des touches : la seconde fonction
+           remplace la première SUR la touche quand 2nde est enfoncée, et le
+           retour se fait tout seul après la frappe — comme sur une machine, et
+           sans le brouillard de petits libellés ambrés qui faisait « vieillot ».
+           Chaque ligne : [ libellé, action, classe, libellé 2nde, action 2nde ].
+           Une action « ins:… » insère son texte tel quel, et ce texte est
+           exactement ce que le moteur sait lire — c'est pourquoi la touche π
+           insère « π » et non « Math.PI », que l'ancien clavier glissait dans
+           l'expression sans que personne puisse le calculer. */
+        const GM_FRAC_AB = '<span class="gmc-fr"><span class="gmc-fh">a</span><span class="gmc-fb">b</span></span>';
+        const GM_CLAVIER = [
+            ['2nde', '2nde', 'sh'], ['fx', 'fx', 'f'], ['◀', 'gauche', 'f', '⇤', 'debut'], ['▶', 'droite', 'f', '⇥', 'fin'], ['⌫', 'back', 'o', 'AC', 'ac'],
+            [GM_FRAC_AB, 'ins:/', 'f', '%', 'ins:%'], ['√', 'ins:√(', 'f', '∛', 'ins:∛('], ['x²', 'ins:²', 'f', 'x³', 'ins:³'],
+            ['(', 'ins:(', 'f', '[', 'ins:['], [')', 'ins:)', 'f', ']', 'ins:]'],
+            ['sin', 'ins:sin(', 'f', 'sin⁻¹', 'ins:arcsin('], ['cos', 'ins:cos(', 'f', 'cos⁻¹', 'ins:arccos('],
+            ['tan', 'ins:tan(', 'f', 'tan⁻¹', 'ins:arctan('], ['π', 'ins:π', 'f', 'e', 'ins:e'], ['∠', 'ins:∠', 'f'],
+            ['log', 'ins:log(', 'f', '10ˣ', 'ins:10^('], ['ln', 'ins:ln(', 'f', 'eˣ', 'ins:exp('],
+            ['xⁿ', 'ins:^', 'f', 'ⁿ√', 'ins:^(1/'], ['n!', 'ins:!', 'f', 'quot.', 'ins:quotient('],
+            ['Ans', 'ins:Ans', 'f', 'Rép', 'ins:Ans'],
+            ['7', 'ins:7', '', 'Ent', 'ins:ent('], ['8', 'ins:8', '', '|x|', 'ins:abs('], ['9', 'ins:9', '', 'arr.', 'ins:arrondi('],
+            ['÷', 'ins:/', 'o'], ['AC', 'ac', 'o'],
+            ['4', 'ins:4', '', 'PGCD', 'ins:pgcd('], ['5', 'ins:5', '', 'PPCM', 'ins:ppcm('], ['6', 'ins:6', '', 'moy.', 'ins:moyenne('],
+            ['×', 'ins:*', 'o'], ['↗', 'figure', 'gm'],
+            ['1', 'ins:1', '', 'min', 'ins:min('], ['2', 'ins:2', '', 'max', 'ins:max('], ['3', 'ins:3', '', 'reste', 'ins:reste('],
+            ['−', 'ins:-', 'o'], ['=', 'egal', 'eq'],
+            ['0', 'ins:0', ''], [',', 'ins:,', ''], ['(−)', 'ins:-', ''], ['+', 'ins:+', 'o']
+        ];
+        /* LE TIROIR « fx ». C'est lui qui porte « un peu plus de fonctions » sans
+           charger le clavier : quarante libellés imprimés sur des touches, c'est
+           précisément ce qui donnait l'air d'une machine de 1995. Rangé par
+           thème, cherchable, et chaque entrée insère ce que le moteur lit. */
+        const GM_FX = [
+            ['NOMBRES', '', [['PGCD', 'pgcd('], ['PPCM', 'ppcm('], ['quotient euclidien', 'quotient('],
+                ['reste euclidien', 'reste('], ['factorielle n!', '!'], ['valeur absolue', 'abs('],
+                ['partie entière', 'ent('], ['arrondi', 'arrondi(']]],
+            ['FRACTIONS ET PUISSANCES', 'a', [['fraction a/b', '/'], ['x²', '²'], ['x³', '³'], ['xⁿ', '^'],
+                ['racine carrée', '√('], ['racine cubique', '∛('], ['racine nième', '^(1/'],
+                ['×10ⁿ', '*10^('], ['log', 'log('], ['ln', 'ln('], ['exponentielle', 'exp('], ['pourcentage', '%']]],
+            ['TRIGONOMÉTRIE', '', [['sin', 'sin('], ['cos', 'cos('], ['tan', 'tan('], ['arcsin', 'arcsin('],
+                ['arccos', 'arccos('], ['arctan', 'arctan('], ['π', 'π']]],
+            ['LA FIGURE', 'v', [['longueur', 'longueur('], ['angle', '∠'], ['périmètre', 'périmètre('],
+                ['aire', 'aire(']]],
+            ['LISTES', '', [['moyenne', 'moyenne('], ['minimum', 'min('], ['maximum', 'max(']]]
+        ];
         /* Ce que chaque construction magique attend VRAIMENT. Quatre outils très
            différents partageaient auparavant un seul message — « Cliquez sur un
            angle, ou sur 3 points d'un triangle » — annoncé aussi bien pour le
@@ -20062,7 +20641,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (panel) {
                     panel.style.display = this.isCalculatorOpen ? 'flex' : 'none';
                     if (this.isCalculatorOpen) {
-                        setTimeout(() => document.getElementById('calcInput').focus(), 50);
+                        /* le clavier et les pastilles sont construits à
+                           l'ouverture : la feuille a pu changer entre-temps */
+                        this.calcSeconde = false;
+                        this.calcFxOuvert = false;
+                        this.calcVue = this.calcVue || 'calcul';
+                        this.calcClavier();
+                        this.calcFxAffiche();
+                        this.calcOnglet(this.calcVue);
+                        this.calcSignature = null;
+                        this.calcRafraichir();
+                        setTimeout(() => { const i = document.getElementById('calcInput'); if (i) i.focus(); this.calcRendre(); }, 50);
                         this.calculate();
                     }
                 }
@@ -24068,16 +24657,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 input.selectionStart = input.selectionEnd = start + val.length;
                 input.focus();
                 this.calculate();
+                this.calcRendre();
             }
             calcClear() {
                 document.getElementById('calcInput').value = '';
-                document.getElementById('calcResult').textContent = '0';
                 document.getElementById('calcInput').focus();
+                this.calculate();
             }
             calcBack() {
                 const input = document.getElementById('calcInput');
-                input.value = input.value.substring(0, input.value.length - 1);
-                input.focus();
+                const p = input.selectionStart === null ? input.value.length : input.selectionStart;
+                if (p > 0) {
+                    input.value = input.value.slice(0, p - 1) + input.value.slice(p);
+                    input.focus(); input.setSelectionRange(p - 1, p - 1);
+                }
                 this.calculate();
             }
             /* LA FEUILLE, TELLE QUE LE MOTEUR LA LIT. Le moteur ne connaît
@@ -24116,6 +24709,263 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 } else t = v.toFixed(prec);
                 return t.replace('.', ',');
             }
+            /* ===== LE PANNEAU : onglets, clavier, tiroir, figure ===== */
+            calcOnglet(nom) {
+                this.calcVue = nom;
+                document.querySelectorAll('#calcPanel .gmc-onglet').forEach(b => {
+                    b.classList.toggle('on', b.dataset.vue === nom);
+                });
+                document.querySelectorAll('#calcPanel .gmc-vue').forEach(v => {
+                    v.style.display = v.dataset.vue === nom ? '' : 'none';
+                });
+                if (nom === 'figure') this.calcFigure();
+                if (nom === 'outils') this.calcOutils();
+                if (nom === 'calcul') this.calcFocus();
+            }
+            calcFocus(e) {
+                if (e && e.target && e.target.closest('button, select')) return;
+                const i = document.getElementById('calcInput');
+                if (i) { i.focus(); this.calcRendre(); }
+            }
+            /* L'image suit le texte. On ne la dessine qu'ici. */
+            calcRendre() {
+                const i = document.getElementById('calcInput'), r = document.getElementById('calcRendu');
+                if (!i || !r) return;
+                const actif = document.activeElement === i;
+                r.innerHTML = GM_CALC.rendre(i.value, actif ? i.selectionStart : null);
+            }
+            calcClavier() {
+                const z = document.getElementById('calcClavier');
+                if (!z) return;
+                const s = !!this.calcSeconde;
+                z.innerHTML = GM_CLAVIER.map(t => {
+                    const lib = (s && t[3]) ? t[3] : t[0];
+                    const act = (s && t[4]) ? t[4] : t[1];
+                    const cls = 'gmc-t ' + (t[2] || '') + (t[1] === '2nde' && s ? ' on' : '');
+                    return '<button type="button" class="' + cls + '" data-action="' + act
+                        + '" onclick="app.calcTouche(this.dataset.action)">' + lib + '</button>';
+                }).join('');
+            }
+            calcTouche(action) {
+                const i = document.getElementById('calcInput');
+                if (!i || !action) return;
+                if (action === '2nde') { this.calcSeconde = !this.calcSeconde; this.calcClavier(); i.focus(); return; }
+                if (action === 'fx') { this.calcFxOuvert = !this.calcFxOuvert; this.calcFxAffiche(); return; }
+                if (action === 'gauche' || action === 'droite' || action === 'debut' || action === 'fin') {
+                    const n = i.value.length;
+                    let p = i.selectionStart === null ? n : i.selectionStart;
+                    if (action === 'gauche') p = Math.max(0, p - 1);
+                    else if (action === 'droite') p = Math.min(n, p + 1);
+                    else if (action === 'debut') p = 0; else p = n;
+                    i.focus(); i.setSelectionRange(p, p); this.calcRendre();
+                } else if (action === 'ac') { this.calcClear(); }
+                else if (action === 'back') { this.calcBack(); }
+                else if (action === 'egal') { this.calcEgal(); }
+                else if (action === 'figure') { this.copyResultToCanvas(); }
+                else if (action.indexOf('ins:') === 0) { this.calcInsert(action.slice(4)); }
+                /* une seconde fonction ne vaut que pour une frappe */
+                if (this.calcSeconde) { this.calcSeconde = false; this.calcClavier(); }
+            }
+            calcFxAffiche() {
+                const t = document.getElementById('calcFx'), c = document.getElementById('calcClavier');
+                if (!t || !c) return;
+                t.style.display = this.calcFxOuvert ? '' : 'none';
+                c.style.display = this.calcFxOuvert ? 'none' : '';
+                if (this.calcFxOuvert) {
+                    this.calcChercher('');
+                    const q = document.getElementById('calcChercher');
+                    if (q) { q.value = ''; q.focus(); }
+                } else this.calcFocus();
+            }
+            calcChercher(q) {
+                const z = document.getElementById('calcFxListe');
+                if (!z) return;
+                const net = (t) => String(t).toLowerCase()
+                    .replace(/[éèê]/g, 'e').replace(/[àâ]/g, 'a').replace(/[îï]/g, 'i').replace(/[ôö]/g, 'o').replace(/[ûü]/g, 'u');
+                const cle = net(q || '').trim();
+                let html = '', trouve = 0;
+                for (const [titre, classe, entrees] of GM_FX) {
+                    const gardees = entrees.filter(e => !cle || net(e[0]).indexOf(cle) >= 0 || net(e[1]).indexOf(cle) >= 0);
+                    if (!gardees.length) continue;
+                    trouve += gardees.length;
+                    html += '<p class="gmc-cat">' + titre + '</p><div class="gmc-pastilles">'
+                        + gardees.map(e => '<button type="button" class="gmc-past ' + classe + '" data-ins="'
+                            + GM_CALC.echapper(e[1]).replace(/"/g, '&quot;')
+                            + '" onclick="app.calcInsert(this.dataset.ins)">' + GM_CALC.echapper(e[0]) + '</button>').join('')
+                        + '</div>';
+                }
+                z.innerHTML = trouve ? html : '<div class="gmc-vide">aucune fonction de ce nom</div>';
+            }
+            /* ----- ce que la feuille porte ----- */
+            calcInventaire() {
+                const vu = (e) => e && e.hidden !== true && e.visible !== false;
+                const segs = this.entities.filter(e => e instanceof Segment && vu(e)
+                    && e.p1 && e.p2 && e.p1.label && e.p2.label && e.p1.label !== e.p2.label);
+                const ctx = this.contexteCalcul();
+                const voisins = {}, paires = {};
+                const longueurs = [];
+                for (const s of segs) {
+                    const a = s.p1.label, b = s.p2.label;
+                    const cle = [a, b].sort().join('\u0000');
+                    if (!paires[cle]) {
+                        paires[cle] = true;
+                        longueurs.push({ e: a + b, r: GM_CALC.evaluer(a + b, ctx) });
+                    }
+                    (voisins[a] = voisins[a] || {})[b] = true;
+                    (voisins[b] = voisins[b] || {})[a] = true;
+                }
+                const lie = (a, b) => !!(voisins[a] && voisins[a][b]);
+                const sommets = Object.keys(voisins);
+                /* les angles : un par sommet qui a au moins deux voisins */
+                const angles = [];
+                for (const v of sommets) {
+                    const n = Object.keys(voisins[v]);
+                    for (let a = 0; a < n.length && angles.length < 10; a++) {
+                        for (let b = a + 1; b < n.length && angles.length < 10; b++) {
+                            angles.push({ e: '∠' + n[a] + v + n[b], r: GM_CALC.evaluer('∠' + n[a] + v + n[b], ctx) });
+                        }
+                    }
+                }
+                /* les polygones : les cycles de trois et de quatre côtés. Au-delà
+                   de douze sommets reliés on s'arrête aux triangles : chercher
+                   les quadrilatères coûterait n⁴ pour une liste illisible. */
+                const polys = [];
+                const n = sommets.length;
+                for (let a = 0; a < n && polys.length < 8; a++)
+                    for (let b = a + 1; b < n && polys.length < 8; b++)
+                        for (let c = b + 1; c < n && polys.length < 8; c++) {
+                            const x = sommets[a], y = sommets[b], z = sommets[c];
+                            if (lie(x, y) && lie(y, z) && lie(z, x)) polys.push(x + y + z);
+                        }
+                if (n <= 12) {
+                    for (let a = 0; a < n && polys.length < 8; a++)
+                        for (let b = 0; b < n && polys.length < 8; b++)
+                            for (let c = b + 1; c < n && polys.length < 8; c++)
+                                for (let d = c + 1; d < n && polys.length < 8; d++) {
+                                    if (b === a || c === a || d === a) continue;
+                                    const w = sommets[a], x = sommets[b], y = sommets[c], z = sommets[d];
+                                    if (lie(w, x) && lie(x, y) && lie(y, z) && lie(z, w)
+                                        && !lie(w, y) && !lie(x, z)) polys.push(w + x + y + z);
+                                }
+                }
+                return { longueurs, angles, polys, ctx };
+            }
+            /* « 45° » se colle, « 4 cm » s'espace : c'est l'usage français, et
+               c'est ce que la figure écrit déjà à côté. */
+            calcUni(r) { return r && r.unite ? (r.unite === '°' ? '°' : ' ' + r.unite) : ''; }
+            calcMontre(r, prec) {
+                if (!r || r.erreur || r.valeur === null) return '—';
+                return (r.exactTexte || this.calcNombre(r.valeur, prec === undefined ? 2 : prec)) + this.calcUni(r);
+            }
+            calcFigure() {
+                const z = document.getElementById('calcFigure');
+                if (!z) return;
+                const inv = this.calcInventaire();
+                const ligne = (nom, valeur, expr) => '<div class="gmc-ligne"><b>' + GM_CALC.echapper(nom)
+                    + '</b><span>' + GM_CALC.echapper(valeur) + '</span>'
+                    + '<button type="button" class="gmc-mini" data-ins="' + GM_CALC.echapper(expr).replace(/"/g, '&quot;')
+                    + '" onclick="app.calcPrendre(this.dataset.ins)">insérer</button>'
+                    + '<button type="button" class="gmc-mini v" data-ins="' + GM_CALC.echapper(expr).replace(/"/g, '&quot;')
+                    + '" onclick="app.calcPoser(this.dataset.ins)">↗</button></div>';
+                let html = '';
+                if (inv.longueurs.length) {
+                    html += '<p class="gmc-cat">LONGUEURS</p><div class="gmc-liste">'
+                        + inv.longueurs.slice(0, 12).map(l => ligne('[' + l.e + ']', this.calcMontre(l.r), l.e)).join('')
+                        + '</div>';
+                }
+                if (inv.angles.length) {
+                    html += '<p class="gmc-cat">ANGLES</p><div class="gmc-liste">'
+                        + inv.angles.slice(0, 8).map(a => ligne(a.e, this.calcMontre(a.r), a.e)).join('')
+                        + '</div>';
+                }
+                for (const p of inv.polys.slice(0, 4)) {
+                    html += '<p class="gmc-cat">' + GM_CALC.echapper(p) + '</p><div class="gmc-liste">'
+                        + ligne('périmètre', this.calcMontre(GM_CALC.evaluer('périmètre(' + p + ')', inv.ctx)), 'périmètre(' + p + ')')
+                        + ligne('aire', this.calcMontre(GM_CALC.evaluer('aire(' + p + ')', inv.ctx)), 'aire(' + p + ')')
+                        + '</div>';
+                }
+                /* PAS DE COORDONNÉES. GéoMaster n'a pas de repère : annoncer
+                   « A (0 ; 0) » demanderait d'inventer une origine, et une
+                   origine inventée est un mensonge de plus. */
+                z.innerHTML = html || '<div class="gmc-vide">La figure ne porte encore aucun segment.</div>';
+            }
+            calcFigurines() {
+                const z = document.getElementById('calcFigurines');
+                if (!z) return;
+                const inv = this.calcInventaire();
+                const past = (t, e, v) => '<button type="button" class="gmc-past' + (v ? ' v' : '')
+                    + '" data-ins="' + GM_CALC.echapper(e).replace(/"/g, '&quot;')
+                    + '" onclick="app.calcPrendre(this.dataset.ins)">' + GM_CALC.echapper(t) + '</button>';
+                let html = inv.longueurs.slice(0, 4).map(l => past(l.e, l.e)).join('')
+                    + inv.angles.slice(0, 2).map(a => past(a.e, a.e)).join('');
+                if (inv.polys.length) {
+                    const p = inv.polys[0];
+                    html += past('périm. ' + p, 'périmètre(' + p + ')', true) + past('aire ' + p, 'aire(' + p + ')', true);
+                }
+                z.innerHTML = html;
+            }
+            /* « insérer » met l'expression dans l'écran ; « ↗ » la pose sur la
+               feuille sans passer par l'écran. */
+            calcPrendre(expr) {
+                this.calcOnglet('calcul');
+                this.calcInsert(expr);
+            }
+            calcPoser(expr) {
+                const i = document.getElementById('calcInput');
+                if (!i) return;
+                const avant = i.value;
+                i.value = expr;
+                this.calculate();
+                this.copyResultToCanvas();
+                i.value = avant;
+                this.calculate();
+            }
+            /* LA FEUILLE BOUGE, LE PANNEAU SUIT — mais pas soixante fois par
+               seconde pour rien. On ne reconstruit les listes que si la figure
+               a VRAIMENT changé : nombre d'objets et position des points. Sans
+               cette signature, les boutons se refaisaient sous le curseur à
+               chaque image et aucun clic n'aboutissait. */
+            calcRafraichir() {
+                if (!this.isCalculatorOpen) return;
+                let sig = this.entities.length;
+                for (const e of this.entities) if (e instanceof Point) sig += e.x * 0.37 + e.y * 0.71;
+                if (sig === this.calcSignature) return;
+                this.calcSignature = sig;
+                this.calcFigurines();
+                if (this.calcVue === 'figure') this.calcFigure();
+            }
+            calcEgal() {
+                const i = document.getElementById('calcInput');
+                if (!i) return;
+                this.calculate();
+                const r = this.calcDernier;
+                if (!r || r.erreur || r.valeur === null) return;
+                this.calcAns = r.valeur;
+                const prec = parseInt((document.getElementById('calcPrecision') || {}).value, 10);
+                this.calcHistorique = (this.calcHistorique || []);
+                this.calcHistorique.unshift({ e: i.value, r: this.calcMontre(r, isNaN(prec) ? 2 : prec) });
+                this.calcHistorique = this.calcHistorique.slice(0, 8);
+                if (this.calcVue === 'outils') this.calcOutils();
+            }
+            calcOutils() {
+                const z = document.getElementById('calcRuban');
+                if (!z) return;
+                const h = this.calcHistorique || [];
+                z.innerHTML = h.length ? h.map((c, k) => '<div class="gmc-ligne">'
+                    + '<b style="min-width:12px;opacity:.45">' + (k + 1) + '</b>'
+                    + '<span style="font-family:monospace">' + GM_CALC.echapper(c.e) + '</span>'
+                    + '<b style="min-width:0">' + GM_CALC.echapper(c.r) + '</b>'
+                    + '<button type="button" class="gmc-mini" data-ins="' + GM_CALC.echapper(c.e).replace(/"/g, '&quot;')
+                    + '" onclick="app.calcPrendre(this.dataset.ins)">reprendre</button></div>').join('')
+                    : '<div class="gmc-vide">Les calculs validés par « = » viennent ici.</div>';
+            }
+            /* L'état de l'écran : l'unité d'angle, et l'unité du résultat. */
+            calcEtat(r) {
+                const e = document.getElementById('calcEtat'), u = document.getElementById('calcUniteEtat');
+                if (e) e.textContent = (this.isDegreeMode !== false ? 'DEG' : 'RAD')
+                    + (r && r.exactTexte ? ' · EXACT' : '');
+                if (u) u.textContent = (r && r.unite) ? r.unite : '';
+            }
             /* UN ÉCRAN QUI GARDE UNE RÉPONSE PÉRIMÉE MENT. Mesuré : on tape
                « 2+2 », il affiche 4 ; on tape ensuite « (2+3 », il affiche
                toujours 4 ; on tape « pipo », il affiche toujours 4. L'élève ne
@@ -24129,8 +24979,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (!input || !resDiv) return;
                 const r = this.evaluerDetail(input.value);
                 this.calcDernier = r;
+                this.calcRendre();
+                this.calcEtat(r);
                 if (sousDiv) { sousDiv.textContent = ''; sousDiv.className = 'calc-sous'; }
                 resDiv.classList.remove('calc-erreur');
+                resDiv.textContent = '';
                 if (!String(input.value).trim()) { resDiv.textContent = '0'; return; }
                 if (r.erreur) {
                     if (sousDiv) {
@@ -24144,31 +24997,38 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     return;
                 }
                 const prec = precSelect ? parseInt(precSelect.value) : -1;
-                const suffixe = r.unite ? ' ' + r.unite : '';
+                const suffixe = this.calcUni(r);
                 const approche = this.calcNombre(r.valeur, prec) + suffixe;
-                if (r.exactTexte) {
-                    resDiv.textContent = r.exactTexte + suffixe;
+                if (r.exactHtml) {
+                    resDiv.innerHTML = r.exactHtml + GM_CALC.echapper(suffixe);
                     if (sousDiv) sousDiv.textContent = '≈ ' + approche;
                 } else {
                     resDiv.textContent = approche;
                 }
             }
+            /* ON NE RELIT PLUS L'ÉCRAN POUR SAVOIR CE QU'IL DIT. Il porte
+               maintenant une écriture naturelle : le textContent de « 11/12 »
+               empilé vaut « 1112 ». Ce qu'on pose sur la figure vient de la
+               dernière évaluation, pas de son image. */
             copyResultToCanvas() {
-                const res = document.getElementById('calcResult').textContent;
-                const expr = document.getElementById('calcInput').value;
+                const input = document.getElementById('calcInput');
+                const expr = input ? input.value : '';
+                if (!expr.trim()) return;
+                const r = this.calcDernier && !this.calcDernier.erreur ? this.calcDernier : this.evaluerDetail(expr);
+                if (!r || r.erreur || r.valeur === null) return;
                 const precSelect = document.getElementById('calcPrecision');
-                if (res === '0' && expr === '') return;
+                const prec = precSelect ? parseInt(precSelect.value) : -1;
+                const texte = (prec === -1 && r.exactTexte) ? r.exactTexte : this.calcNombre(r.valeur, prec);
                 const container = this.canvas.parentElement;
                 const viewZ = this.view ? this.view.zoom : 1;
                 const worldX = ((container.clientWidth / 2) - (this.view ? this.view.x : 0)) / viewZ;
                 const worldY = ((container.clientHeight / 2) - (this.view ? this.view.y : 0)) / viewZ;
                 const displayExpr = this.formatExponents(expr);
-                const initialText = `${displayExpr} = ${res}`;
-                const txt = new TextLabel(worldX - 40, worldY, initialText);
+                const txt = new TextLabel(worldX - 40, worldY, `${displayExpr} = ${texte}${this.calcUni(r)}`);
                 txt.formula = expr;
                 txt.displayFormula = displayExpr;
                 txt.isDynamic = true;
-                txt.precision = parseInt(precSelect.value);
+                txt.precision = prec;
                 txt.fontSize = 20;
                 txt.color = this.currentColor || '#000000';
                 this.addEntity(txt);
@@ -36518,7 +37378,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                             /* La forme exacte n'est écrite sur la figure que si
                                personne n'a demandé un nombre de décimales. */
                             const t = (prec === -1 && r.exactTexte) ? r.exactTexte : this.calcNombre(r.valeur, prec);
-                            ent.text = `${label} = ${t}${r.unite ? ' ' + r.unite : ''}`;
+                            ent.text = `${label} = ${t}${this.calcUni(r)}`;
                         }
                     }
                 });
@@ -36527,6 +37387,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
                 if (this.isCalculatorOpen) {
                     this.calculate();
+                    this.calcRafraichir();
                 }
 
                 // Réticule de visée tactile. Ce bloc ne s'exécute qu'en tactileMode,
@@ -56503,7 +57364,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-22 · 7h';
+        window.GM_VERSION = '2026-12-22 · 8h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
