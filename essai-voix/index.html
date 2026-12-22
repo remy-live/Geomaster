@@ -11555,6 +11555,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             <a onclick="app.exempleConsigne('Montre-moi comment on trace deux droites parallèles')">Montre-moi comment on trace…</a>
             <a onclick="app.exempleConsigne('Montre-moi la méthode pour tracer un carré')">Montre-moi la méthode pour tracer…</a>
             <a onclick="app.exempleConsigne('Comment reporter une longueur au compas ?')">Comment reporter une longueur au compas ?</a>
+            <!-- LES OUTILS S'ANNONCENT COMME ON VEUT, ET LE LECTEUR S'APPELLE
+                 À LA VOIX. « Tu me prévois les phrases pour forcer avec les
+                 instruments de géométrie et donc avoir les animations. » Elles
+                 sont ici, à côté des autres : une phrase qu'on ne devine pas
+                 n'existe pas. -->
+            <div class="consigne-groupe">Avec les instruments, et rejouer</div>
+            <a onclick="app.exempleConsigne('Avec la règle, trace le segment [AB]')">Avec la règle, trace…</a>
+            <a onclick="app.exempleConsigne('Les instruments de géométrie, trace un triangle et ses médiatrices')">Les instruments de géométrie, trace…</a>
+            <a onclick="app.exempleConsigne('À la règle et au compas, trace la médiatrice de [AB]')">À la règle et au compas · au compas · à l'équerre</a>
+            <a onclick="app.exempleConsigne('Rejoue')">Rejoue · relance · repasse l'animation</a>
+            <a onclick="app.exempleConsigne('Rejoue en boucle')">Rejoue en boucle · une seule fois · arrête la boucle</a>
             <div class="consigne-groupe">Droites remarquables</div>
             <a onclick="app.exempleConsigne('Trace la médiatrice de [AB]')">Médiatrice de [AB]</a>
             <a onclick="app.exempleConsigne('Trace la perpendiculaire à (AB) passant par C')">Perpendiculaire à (AB) passant par C</a>
@@ -16766,6 +16777,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     .replace(/\bn'/g, 'ne ').replace(/\bs'/g, 'se ').replace(/\bm'/g, 'me ')
                     .replace(/\bt'/g, 'te ').replace(/\bj'/g, 'je ')
                     .replace(/[.,!?;:«»"()\[\]]/g, ' ')
+                    /* DEUX LETTRES S'ÉCRIVENT EN DEUX MOTS. « Double vé » rendait
+                       V, « i grec » rendait I : le second mot mangeait le premier. */
+                    .replace(/\bdouble\s+v(e|ee)?\b/g, 'doublev')
+                    .replace(/\bi\s+grec\b/g, 'igrec')
                     .replace(/\s+/g, ' ').trim();
             }
             const PETITS = ['un', 'une', 'le', 'la', 'les', 'de', 'du', 'des', 'ce', 'cette', 'et',
@@ -16784,7 +16799,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 eau: 'O', oh: 'O', au: 'O', haut: 'O', pe: 'P', pee: 'P', qu: 'Q', queue: 'Q',
                 er: 'R', air: 'R', aire: 'R', erre: 'R', es: 'S', esse: 'S', te: 'T', the: 'T',
                 tes: 'T', eu: 'U', hue: 'U', ve: 'V', vee: 'V', ixe: 'X', ix: 'X', igrec: 'Y',
-                zed: 'Z', zede: 'Z', ce: 'CS', se: 'CS'
+                zed: 'Z', zede: 'Z', ce: 'CS', se: 'CS',
+                /* LES VINGT-SIX LETTRES, ÉPROUVÉES UNE PAR UNE. « Le nom des
+                   points est toujours pas reconnu » : au lieu de deviner laquelle
+                   manquait, on a dicté « place le point X » pour quatre-vingt-sept
+                   façons d'écrire les vingt-six lettres. Soixante-treize passaient.
+                   Voici les quatorze qui manquaient — et « est » n'y est PAS : le
+                   verbe être se dit cent fois par heure, et le prendre pour un S
+                   casserait « le point est sur la droite ». */
+                ell: 'L', elles: 'L', emme: 'M', aimes: 'M', aine: 'N', ene: 'N',
+                pays: 'P', pai: 'P', cu: 'Q', ku: 'Q', cul: 'Q', ess: 'S', esses: 'S',
+                vais: 'V', doublev: 'W', doubleve: 'W', doublevee: 'W'
             };
             function lettreDe(mot, connues) {
                 if (!mot) return null;
@@ -17071,20 +17096,36 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             const SOMMETS = { triangle: 3, rectangle: 4, carre: 4, losange: 4,
                 parallelogramme: 4, quadrilatere: 4, trapeze: 4, pentagone: 5,
                 hexagone: 6 };
+            /* LES MOTS QUE LE FRANÇAIS CONNAÎT, et qui ne peuvent donc pas être
+               une suite de sommets. Les cinq listes du module en savent déjà
+               l'essentiel ; le reste est ce qui suit un nom de figure dans une
+               phrase de classe. */
+            const APRES = ['est', 'dont', 'puis', 'donc', 'ainsi', 'sans', 'plus', 'moins',
+                'haut', 'bas', 'droit', 'gauche', 'egal', 'egale', 'meme', 'tout', 'tous',
+                'cote', 'cotes', 'long', 'court', 'grand', 'petit', 'base', 'dans', 'sous',
+                'quand', 'comme', 'aussi', 'bien', 'fois', 'deux', 'trois', 'quatre'];
+            const motConnu = (m) => !!m && (PETITS.indexOf(m) >= 0 || VERBES.indexOf(m) >= 0
+                || RICHES.indexOf(m) >= 0 || COULEURS.indexOf(m) >= 0
+                || STYLES.indexOf(m) >= 0 || APRES.indexOf(m) >= 0);
             function lettrer(mots, connues) {
                 const out = mots.slice();
                 for (let i = 0; i < out.length - 1; i++) {
                     const n = SOMMETS[out[i]];
                     if (n) {
                         const suite = out[i + 1];
+                        /* UN MOT FRANÇAIS N'EST PAS UNE LISTE DE SOMMETS. Première
+                           version de cette règle, mesurée le lendemain : « trace un
+                           carré BLEU », « un triangle QUI est isocèle », « un
+                           triangle TEL que AB = 5 cm » — toute suite de la bonne
+                           longueur partait en majuscules, et la couleur comme la
+                           tournure étaient mangées. La suite doit donc être un mot
+                           que le français ne connaît pas : les listes de ce module
+                           savent déjà dire lesquels il connaît. */
+                        if (motConnu(suite)) continue;
                         /* « triangle mnp » : un seul mot qui porte tout */
                         if (suite && suite.length === n && /^[a-z]+$/.test(suite)) {
                             out[i + 1] = suite.toUpperCase(); continue;
                         }
-                        /* « triangle m n p » : un mot par sommet. UN PETIT MOT NE
-                           COMMENCE PAS UNE LISTE DE SOMMETS — sans quoi « trace un
-                           carré de côté 5 cm » verrait un D dans « de ». */
-                        if (PETITS.indexOf(suite) >= 0) continue;
                         const lus = [];
                         for (let j = i + 1; j < out.length && lus.length < n; j++) {
                             const l = /^[A-Za-z]$/.test(out[j]) ? out[j].toUpperCase()
@@ -17108,14 +17149,51 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 let txt = nettoyer(phrase);
                 if (!txt) return { erreur: 'je n\'ai rien entendu' };
                 let instruments = false;
-                const AVEC = /(avec les instruments|a la regle et au compas|au compas et a la regle|avec le compas|a la regle et au compas)/;
+                /* LES OUTILS S'ANNONCENT COMME ON VEUT — ET SOUVENT D'ABORD.
+                   « J'aimerais que le logiciel reconnaisse "trace un segment [AB]
+                   avec la règle", ou quand ça commence par "Les outils de
+                   géométrie, trace un triangle et ses médiatrices". Tu vois, on en
+                   parle d'abord. »
+
+                   Mesuré : CINQ formulations étaient reconnues, et cinq seulement
+                   — « avec les instruments », « avec le compas », « à la règle et
+                   au compas » et ses deux retournements. « Avec la règle » seule,
+                   « avec la règle et l'équerre », « prends tes instruments »,
+                   « les outils de géométrie, … » : aucune.
+
+                   On ne liste donc plus des phrases, on décrit UNE ANNONCE : un
+                   nom d'outil, précédé d'une préposition (« avec la règle », « au
+                   compas ») ou posé en tête comme un préambule (« les outils de
+                   géométrie, … »), et autant d'outils qu'on veut reliés par « et ».
+                   L'annonce est retirée de la phrase : ce qui reste est la
+                   consigne, et elle seule. */
+                /* « DE GÉOMÉTRIE » SUIT L'UN COMME L'AUTRE. Première version :
+                   le complément n'était accroché qu'à « outils », si bien que
+                   « les instruments de géométrie, trace un triangle » laissait
+                   « de géométrie » devant la consigne. Signalé à la minute où
+                   c'était écrit. */
+                const INSTRU = '(?:(?:instruments?|outils?)(?:\\s+de\\s+geometrie)?'
+                    + '|regles?(?:\\s+graduees?)?|compas|equerres?|rapporteurs?)';
+                const SUITE = '(?:\\s+et\\s+(?:a\\s+)?(?:l(?:a|e|es)?\\s+)?' + INSTRU + ')*';
+                const PREAMBULE = new RegExp('^(?:(?:prends?|prenez|sors|sortez|utilise[zr]?)\\s+)?'
+                    + '(?:(?:les?|tes|mes|vos|nos|ses)\\s+)?' + INSTRU + SUITE + '\\s*(?:et\\s+)?');
+                const AVEC = new RegExp('\\b(?:avec|a|au|aux)\\s+(?:(?:l(?:a|e|es)?|tes|mes|vos)\\s+)?'
+                    + INSTRU + SUITE);
+                if (PREAMBULE.test(txt)) {
+                    instruments = true;
+                    txt = txt.replace(PREAMBULE, ' ').replace(/\s+/g, ' ').trim();
+                }
                 if (AVEC.test(txt)) {
                     instruments = true;
                     txt = txt.replace(AVEC, ' ').replace(/\s+/g, ' ').trim();
                 }
                 const mots = txt.split(' ').filter(Boolean);
                 const f = forme(mots, connues);
-                if (f && f.erreur) return { erreur: f.erreur };
+                /* L'ANNONCE DES OUTILS SURVIT AU REFUS. Mesuré : quand la
+                   dictée rend une erreur (« passant par quel point ? »), elle
+                   lâchait le drapeau des instruments en route — si bien qu'une
+                   phrase corrigée ensuite repartait sans ses outils. */
+                if (f && f.erreur) return { erreur: f.erreur, instruments: instruments };
                 if (f && f.annuler) return { annuler: true, instruments: instruments };
                 if (f && f.texte) return { texte: f.texte, instruments: instruments, via: 'dictee' };
                 return { texte: chiffrer(lettrer(mots, connues).join(' ')),
@@ -44516,6 +44594,77 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                a une homothétie dans les constructions magiques. Une phrase qui
                porte un rapport ou un coefficient n'est donc pas une commande
                de vue, et passe son chemin. */
+            /* ================================================================
+               REJOUER, EN BOUCLE OU NON
+
+               « Il faudrait aussi pouvoir dire à GéoMaster de rejouer
+               l'animation en boucle ou non. »
+
+               Le lecteur existe depuis longtemps — lire, arrêter, boucler, pas
+               à pas — mais il ne s'atteint qu'à la souris, et au tableau la
+               souris est à trois mètres. Ces phrases-là ne construisent rien,
+               comme celles de la vue : elles ne posent aucun objet, n'entrent
+               pas dans l'historique du dessin et ne restent pas dans la liste
+               des consignes — un énoncé rejoué ne doit pas relancer sept fois
+               l'animation.
+
+               LE VERBE DOIT ÊTRE SANS AMBIGUÏTÉ. « Recommence » et « refais »
+               veulent dire « efface et retrace » au moins aussi souvent que
+               « rejoue » : ils n'ouvrent donc la porte qu'accompagnés de ce
+               qu'on rejoue. « Rejoue », « relance », « repasse », « rembobine »
+               ne désignent rien d'autre dans ce logiciel.
+               ================================================================ */
+            cslRejeu(t) {
+                const tn = String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                    .toLowerCase().replace(/[’']/g, ' ').replace(/\s+/g, ' ').trim();
+                if (!tn) return null;
+                const rendu = (m) => ({ ok: true, message: m, astuce: '', vue: true });
+                const refus = (m) => ({ ok: false, message: m, astuce: '', vue: true });
+                const debut = tn.replace(/^(?:s il (?:te|vous) plait ,? ?|peux[- ]tu |tu peux |merci de |geomaster ,? ?)?/, '');
+                const QUOI = '(?:l animation|l anim|la construction|le trace|le dessin|la figure|tout)';
+                const MOT_BOUCLE = /\b(?:en boucle|en continu|en rond|la boucle|le mode boucle)\b/;
+
+                /* on arrête — la boucle seule, ou la lecture */
+                if (/^(?:arrete[rz]?|stoppe[rz]?|stop|coupe[rz]?)\b/.test(debut)) {
+                    if (MOT_BOUCLE.test(tn)) {
+                        if (this.isLooping) this.toggleLoop();
+                        return rendu('La boucle est arrêtée — l\'animation ne se répétera plus.');
+                    }
+                    if (/^(?:arrete|stop|stoppe|coupe)$/.test(debut)
+                        || new RegExp('^(?:arrete[rz]?|stoppe[rz]?|stop|coupe[rz]?) ' + QUOI).test(debut)
+                        || /\b(?:animation|lecture|rejeu)\b/.test(tn)) {
+                        this.stopAnimation();
+                        return rendu('Animation arrêtée.');
+                    }
+                    return null;
+                }
+                /* la boucle qu'on enlève, sans rien relancer */
+                if (/\b(?:plus de boucle|sans boucle|une seule fois|ne boucle plus|ne boucles plus)\b/.test(tn)
+                    || /^(?:enleve|retire|desactive|supprime)[rz]? (?:la|le mode) boucle\b/.test(debut)) {
+                    if (this.isLooping) this.toggleLoop();
+                    return rendu('Une seule fois — la boucle est enlevée.');
+                }
+                /* la boucle qu'on met, sans rien relancer */
+                if (/^(?:mets?|met|mettre|passe|active|mets le mode)[rz]? ?(?:le |la |en )?(?:mode )?boucle\b/.test(debut)
+                    || /^(?:en boucle|boucle)$/.test(debut)) {
+                    if (!this.isLooping) this.toggleLoop();
+                    return rendu('En boucle — l\'animation se répétera.');
+                }
+                /* on rejoue */
+                const REJOUE = new RegExp('^(?:rejoue[rz]?|relance[rz]?|repasse[rz]?|remontre[rz]?'
+                    + '|rembobine[rz]?)\\b|^(?:refais|refaites|recommence[rz]?|montre[rz]?(?: moi)?'
+                    + '|joue[rz]?|lis|lance[rz]?) ' + QUOI);
+                if (REJOUE.test(debut)) {
+                    const quoi = this.entities.filter(e => e && e.visible !== false);
+                    if (!quoi.length) return refus('Il n\'y a rien à rejouer : la feuille est vide.');
+                    const veutBoucle = MOT_BOUCLE.test(tn) && !/\b(?:plus de boucle|sans boucle)\b/.test(tn);
+                    if (veutBoucle && !this.isLooping) this.toggleLoop();
+                    this.stopAnimation();
+                    this.playFromStart();
+                    return rendu(this.isLooping ? 'On rejoue, en boucle.' : 'On rejoue la construction.');
+                }
+                return null;
+            }
             cslVue(t, fait, rate) {
                 void fait;
                 /* LES ACCENTS S'EN VONT AVANT TOUTE CHOSE, et ce n'est pas du
@@ -45159,6 +45308,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         avant = avant.replace(/\bleurs?\s+(?:point\s+d'intersection|intersection|point\s+commun)\b/i,
                             `le point d'intersection de (${nomsDe(deux[0])}) et (${nomsDe(deux[1])})`);
                     }
+                }
+                /* UN CERCLE AUSSI A SES PARTIES. Mesuré en passant : « trace un
+                   triangle et ses médiatrices » marchait déjà, mais « trace un
+                   cercle et son diamètre » butait sur « son diamètre » — les
+                   possessifs ne connaissaient que les polygones, qui portent des
+                   lettres. Le cercle, lui, se désigne « ce cercle », et le
+                   bâtisseur sait déjà lire cela. */
+                const cer = (mem.cercle && this.entities.includes(mem.cercle)) ? mem.cercle
+                    : (mem.dernier instanceof Circle ? mem.dernier : null);
+                if (cer) {
+                    avant = avant.replace(/\b(?:son|leur)\s+(diam[èe]tre|rayon)\b/i,
+                        (t, quoi) => 'un ' + quoi.toLowerCase() + ' de ce cercle');
                 }
                 const sujet = this._cslSujet;
                 if (!sujet || !sujet.length) {
@@ -45829,6 +45990,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                        construit rien, et aucun d'eux n'a à le voir. */
                     const vue = this.cslVue(t, fait, rate);
                     if (vue) return vue;
+                    /* LE LECTEUR AUSSI PASSE AVANT LES BÂTISSEURS : « rejoue »
+                       ne construit rien. */
+                    const rejeu = this.cslRejeu(t);
+                    if (rejeu) return rejeu;
                     /* LE PAPIER ET LES DEUX FIGURES CACHÉES PASSENT EN PREMIER.
                        Leurs mots sont trop spécifiques pour prêter à confusion —
                        mais les mots VOISINS, eux, les volaient : « mets le papier
@@ -59697,7 +59862,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-22 · 19h';
+        window.GM_VERSION = '2026-12-22 · 20h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
