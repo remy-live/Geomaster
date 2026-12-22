@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent soixante-quinze entrées à ce jour, et presque autant de
+Cent soixante-seize entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -27,6 +27,117 @@ semaines à mesurer le vide en affichant un ✓.
 
 ---
 
+### « J'aimerais bien un micro allumé en continu et qui réagit au mot clef GéoMaster »
+
+La demande disait trois choses, et la troisième était la plus importante :
+*« on donne alors la consigne et visuellement on voit qu'il est en consigne. »*
+Un micro allumé en permanence dans une salle de classe pose une question qui
+n'est pas technique — savoir, à tout instant, s'il écoute.
+
+**Ce qui a failli être construit, et pourquoi c'était une faute.** La première
+version écrite ici était une grammaire vocale complète : elle lisait la phrase,
+en tirait un cercle ou une perpendiculaire, et les posait elle-même sur la
+figure. Elle fonctionnait. Vingt et une phrases mesurées, toutes justes.
+
+Elle a été jetée entière.
+
+GéoMaster sait déjà exécuter une consigne **écrite** — c'est la case « Écrivez
+ce que vous voulez tracer » du premier écran, et elle comprend quinze formes, y
+compris *« Trace un triangle ABC tel que AB = 5 cm, AC = 4 cm et BC = 3 cm »*,
+qu'elle construit à la règle et au compas si on le lui demande. Une grammaire
+vocale qui construit de son côté pose une **seconde sorte d'objets** sur la même
+feuille, avec ses propres défauts, ses propres oublis, et deux endroits à tenir
+à jour pour chaque nouveauté. Le jour où le moteur écrit apprend le losange, la
+voix, elle, l'ignore encore.
+
+Mesure qui a tranché, faite avant d'écrire une ligne de plus — on donne au
+moteur existant les phrases que la grammaire vocale prétendait savoir faire :
+
+| phrase écrite | moteur existant |
+|---|---|
+| `Trace un cercle de centre A et de rayon 5 cm` | ✓ Cercle de centre A de rayon 5 cm |
+| `Trace la perpendiculaire à (AB) passant par C` | ✓ Perpendiculaire à (AB) passant par C |
+| `Trace la médiatrice de [AB]` | ✓ Médiatrice de [AB] |
+| `Place le milieu de [AB]` | ✓ D est le milieu de [AB] |
+| `Trace un triangle ABC tel que AB = 5 cm…` | ✓ Triangle ABC |
+
+Quinze formes essayées, quinze comprises. **Il n'y avait rien à réécrire.** Ce
+qui manquait n'était pas un moteur, c'était un traducteur : le moteur attend
+« 5 cm », l'oreille entend « cinq centimètres » ; le moteur attend « C », la
+classe dit « ces ».
+
+**Ce qui a été construit à la place.** La dictée ne construit rien. Elle écrit.
+
+```
+« dessine un cercle de centre ces et de rayon cinq centimètres »
+                            ↓
+« Trace un cercle de centre C et de rayon 5 cm »
+                            ↓
+          le moteur des consignes écrites
+```
+
+Et la phrase dictée entre dans la **même liste** que celles tapées à la main :
+même exécution, même historique, même compteur des phrases incomprises. Mesuré :
+une consigne dictée laisse une ligne « Trace le segment [AB] » à l'état `ok`,
+écrite comme on l'aurait tapée.
+
+**Ce qu'elle ne comprend pas, elle ne le jette pas.** Une phrase inconnue passe
+telle quelle au moteur, les nombres remis en chiffres. C'est ainsi que *« trace
+un losange »* — mot que la dictée ignore — produit un losange EFGH, et que
+*« trace un triangle abc tel que ab égale cinq centimètres… »* devient `trace un
+triangle abc tel que ab = 5 cm…` et construit le triangle. **La dictée hérite de
+tout ce que le moteur apprendra**, sans qu'on y touche.
+
+Un défaut attrapé là : `un` devenait `1`. « trace **un** triangle » → « trace
+**1** triangle ». L'article est un nombre en français ; il ne se chiffre que
+devant une unité, de sorte que « de rayon un centimètre » vaut bien 1 cm.
+
+**Les homophones.** Une classe ne dit pas des lettres, elle dit des mots : *ces*,
+*se*, *elle*, *j'ai*, *eau*, *euh*. La règle retenue est de préférer **la lettre
+qui est déjà sur la figure** — mesuré aux deux bouts : « cercle de centre **se** »
+donne C sur une figure qui porte un C, et S sur une figure qui porte un S. Et le
+« à » de « perpendiculaire **à** AB » n'est pas pris pour le point A, ni le
+« de » de « segment **de** A à B » pour le point D.
+
+**L'état qui se voit.** Trois aspects, et le milieu est celui qui compte :
+
+- **éteint** — rien du tout, et c'est l'état au chargement ;
+- **veille** — une pastille pâle, un point qui bat lentement, « dites
+  “GéoMaster” » ;
+- **en consigne** — la pastille s'ouvre, prend la couleur du thème, le point
+  devient rouge et bat en onde, **et la feuille elle-même s'entoure d'un halo
+  rouge**. Mesuré sur l'élément : 3 px de `rgb(255, 92, 92)`.
+
+Le halo n'est pas une coquetterie. Une pastille en haut de l'écran se regarde ;
+la feuille, on l'a déjà sous les yeux. Le sabotage « le halo est une classe sans
+effet » — bordure mise à zéro, classe toujours posée — a bien rougi : la sonde
+mesure des pixels peints, pas un nom de classe.
+
+**Ce qui n'est pas mesuré, et qui est dit franchement.** La reconnaissance
+elle-même appartient au navigateur. La sonde ne sait pas parler ; elle entre par
+`GM_VOIX.entendu(texte, finale)`, le seuil où la parole est déjà devenue du
+texte. Tout ce qui est en aval — le mot-clé, les trois états, la dictée, la
+construction — se mesure sans micro. Ce qui est en amont ne se mesure pas ici :
+ni le son, ni la qualité de la transcription, ni le réseau.
+
+**Et le prix, qui n'est pas technique.** « Allumé en continu », avec la
+reconnaissance du navigateur, veut dire que le son de la classe part en continu
+chez l'éditeur du navigateur. C'est pourquoi le micro est **éteint au
+chargement**, pourquoi il faut un geste pour l'allumer, et pourquoi la première
+fois le logiciel le dit en toutes lettres au lieu de s'allumer en silence. Le
+sabotage « le micro est allumé dès le chargement » fait rougir trois mesures.
+
+Le bouton se retire de la barre là où le navigateur ne sait pas écouter : une
+commande qui ne peut rien faire n'a rien à faire dans une barre d'outils. La
+promesse hors-ligne du fichier unique tient — tout le reste de GéoMaster
+fonctionne sans réseau ; seule cette case-là n'y arrive pas, et elle le dit.
+
+Treize sabotages, treize rouges — dont « le mot-clé n'est plus exigé : tout
+réveille », « la dictée court-circuite le moteur et prétend avoir fait »
+(cinq rouges), et « ce qu'elle ne comprend pas est jeté au lieu d'aller au
+moteur » (six rouges).
+
+---
 ### « Lorsque le résultat tombe juste, pas la peine de laisser 2 décimales »
 
 Et, dans la même phrase : *« fais comme les calculatrices normales, laisse un

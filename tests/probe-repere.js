@@ -311,16 +311,24 @@ const ck = (nom, ok, detail) => {
             haut: document.querySelectorAll('.top-btn').length,
         }));
         ck('vingt-trois outils, comme avant le repère', n.outils === 23, String(n.outils));
-        /* VINGT-TROIS depuis que le mode tableau a sa porte : « il faut en
-           faire une autre icône pour aller à ce nouveau mode ». Il avait
-           d'abord été glissé dans le troisième cran du projecteur, justement
-           pour ne pas faire bouger ce compte — au prix d'un réglage courant
-           qu'il fallait traverser le mode pour éteindre. (Vingt-deux depuis
-           l'icône de l'horloge, vingt et un avant.) Le compte est là pour
-           qu'un bouton de plus soit une DÉCISION et non une dérive : chacun de
-           ces trois-là a été demandé, et chacun a dû déplacer ce nombre à la
-           main. */
-        ck('  et vingt-trois boutons d\'en-tête', n.haut === 23, String(n.haut));
+        /* VINGT-QUATRE depuis le micro : « j'aimerais bien un micro allumé
+           en continu […] et visuellement on voit qu'il est en consigne ». Un
+           micro qui s'allume et s'éteint, et dont l'état doit se lire d'un
+           coup d'œil, ne peut pas vivre au fond d'un panneau : il lui faut une
+           porte, et un endroit où la classe la cherche. (Vingt-trois depuis le
+           mode tableau — « il faut en faire une autre icône pour aller à ce
+           nouveau mode » —, qui avait d'abord été glissé dans le troisième
+           cran du projecteur, justement pour ne pas faire bouger ce compte, au
+           prix d'un réglage courant qu'il fallait traverser le mode pour
+           éteindre. Vingt-deux depuis l'icône de l'horloge, vingt et un
+           avant.) Le compte est là pour qu'un bouton de plus soit une DÉCISION
+           et non une dérive : chacun de ces quatre-là a été demandé, et chacun
+           a dû déplacer ce nombre à la main.
+
+           CELUI-CI SE RETIRE TOUT SEUL là où le navigateur ne sait pas
+           écouter : sur Firefox la barre en compte vingt-trois. La mesure vaut
+           donc pour le navigateur des sondes, où l'oreille existe. */
+        ck('  et vingt-quatre boutons d\'en-tête', n.haut === 24, String(n.haut));
     }
 
     ck('aucune erreur JS', erreurs.length === 0, erreurs.slice(0, 2).join(' | '));

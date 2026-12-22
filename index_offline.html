@@ -5564,6 +5564,123 @@
             white-space: normal
         }
 
+        /* ----- LA CONSIGNE VOCALE -----
+           « Visuellement on voit qu'il est en consigne. » Trois états, trois
+           aspects : en veille la pastille est petite et pâle, elle attend le
+           mot ; en consigne elle s'ouvre, prend la couleur du thème et la toile
+           s'entoure d'un halo — impossible de croire qu'on n'est pas écouté ;
+           et après coup elle dit ce qu'elle a fait, ou ce qu'elle n'a pas
+           compris. */
+        #voixPastille {
+            position: fixed;
+            top: 62px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 6000;
+            display: none;
+            align-items: center;
+            gap: 9px;
+            max-width: min(620px, 86vw);
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: var(--f-fond, #fff);
+            color: var(--f-encre, #1b2430);
+            border: 1px solid var(--f-trait, #cfd6e0);
+            box-shadow: 0 6px 20px rgba(16, 19, 26, .16);
+            font: 500 13px/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            pointer-events: none;
+            transition: background .18s, border-color .18s, padding .18s
+        }
+
+        #voixPastille.vu {
+            display: flex
+        }
+
+        #voixPastille .voix-rond {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--f-trait, #9aa6b4);
+            flex-shrink: 0
+        }
+
+        #voixPastille.veille .voix-rond {
+            animation: voixBat 1.8s ease-in-out infinite
+        }
+
+        @keyframes voixBat {
+
+            0%,
+            100% {
+                opacity: .35
+            }
+
+            50% {
+                opacity: 1
+            }
+        }
+
+        #voixPastille.consigne {
+            padding: 10px 18px;
+            background: var(--f-tete, #22304a);
+            color: #fff;
+            border-color: transparent;
+            font-size: 14.5px
+        }
+
+        #voixPastille.consigne .voix-rond {
+            background: #ff5c5c;
+            box-shadow: 0 0 0 0 rgba(255, 92, 92, .7);
+            animation: voixOnde 1.1s ease-out infinite
+        }
+
+        @keyframes voixOnde {
+            to {
+                box-shadow: 0 0 0 11px rgba(255, 92, 92, 0)
+            }
+        }
+
+        #voixPastille.fait {
+            background: #e8f6ec;
+            border-color: #96d2a8;
+            color: #14532d
+        }
+
+        #voixPastille.rate {
+            background: var(--f-pale, #f1f3f7);
+            border-color: var(--f-trait, #cfd6e0)
+        }
+
+        #voixPastille .voix-dit {
+            opacity: .62;
+            font-style: italic
+        }
+
+        /* LE HALO : on ne peut pas se tromper sur l'état de la machine quand la
+           feuille elle-même s'allume. */
+        .canvas-container.voix-ecoute::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            border: 3px solid #ff5c5c;
+            border-radius: 6px;
+            animation: voixHalo 1.3s ease-in-out infinite;
+            z-index: 40
+        }
+
+        @keyframes voixHalo {
+
+            0%,
+            100% {
+                opacity: .35
+            }
+
+            50% {
+                opacity: .9
+            }
+        }
+
         /* ----- l'écriture naturelle ----- */
         .gmc-fr {
             display: inline-flex;
@@ -11911,6 +12028,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         <path d="M4 6h16M4 12h16M4 18h7" />
                     </svg>
                 </button>
+                <button class="top-btn" id="btnVoix" onclick="GM_VOIX.basculer()" aria-label="Consigne vocale"
+                    data-tooltip="Consigne vocale — dites « GéoMaster » puis votre consigne">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <rect x="9" y="2" width="6" height="11" rx="3" />
+                        <path d="M5 10a7 7 0 0 0 14 0" />
+                        <line x1="12" y1="17" x2="12" y2="21" />
+                        <line x1="8" y1="21" x2="16" y2="21" />
+                    </svg>
+                </button>
                 <button class="top-btn" onclick="app.toggleCalculator()" aria-label="Calculatrice"
                     data-tooltip="Calculatrice">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -16107,6 +16234,465 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            - un segment (ou deux points), le clic décidant du côté ;
            - trois points, le DEUXIÈME étant le sommet ;
            - les transformations, objet(s) puis référence. */
+        /* ====================================================================
+           GM_CONSIGNE — LA CONSIGNE PARLÉE (OU TAPÉE)
+
+           « On pourrait ajouter un mode vocal du genre : dessine un cercle de
+           centre A et de rayon 5 cm ? »
+
+           CE MODULE NE CONSTRUIT RIEN. Il ÉCRIT. GéoMaster sait déjà exécuter
+           une consigne écrite — « Trace un triangle ABC tel que AB = 5 cm,
+           AC = 4 cm et BC = 3 cm », et quinze autres formes, à la règle et au
+           compas si on le demande. Une grammaire vocale qui construirait de
+           son côté poserait une SECONDE sorte d'objets sur la même figure, et
+           il faudrait la tenir à jour deux fois.
+
+           La dictée ne fait donc que traduire ce que l'oreille a entendu en la
+           phrase que le moteur attend :
+             « dessine un cercle de centre ces et de rayon cinq centimètres »
+                        ↓
+             « Trace un cercle de centre C et de rayon 5 cm »
+           puis elle passe la main. Tout ce que le moteur apprendra, la voix le
+           saura le lendemain sans qu'on y touche.
+
+           Et ce qu'elle ne reconnaît pas, elle ne le jette pas : elle le passe
+           tel quel au moteur, les nombres remis en chiffres. C'est ainsi que
+           « trace un triangle ABC tel que AB égale cinq centimètres » marche
+           sans que la dictée sache ce qu'est un triangle.
+
+           LA DIFFICULTÉ N'EST PAS LA GRAMMAIRE, CE SONT LES LETTRES. En
+           français elles sont toutes homophones d'un mot courant : « C »
+           s'entend « c'est », « ses », « ces » ; « G » s'entend « j'ai » ;
+           « L » s'entend « elle » ; « D » s'entend « des ». Deux règles
+           tiennent tout le reste :
+             1. on ne cherche une lettre QU'À L'ENDROIT où la grammaire en
+                attend une — « de » et « et » ne sont jamais à cet endroit ;
+             2. à cet endroit, on préfère toujours une lettre QUI EXISTE sur
+                la figure ouverte.
+           ==================================================================== */
+        /* ====================================================================
+           GM_VOIX — L'OREILLE
+
+           « J'aimerais bien un micro allumé en continu et qui réagit au mot
+           clef GéoMaster ; on donne alors la consigne et visuellement on voit
+           qu'il est en consigne. »
+
+           C'est la seule partie qui a besoin du réseau, et il faut le dire :
+           avec la reconnaissance du navigateur, « allumé en continu » veut
+           dire que le son de la classe part en continu chez l'éditeur du
+           navigateur tant que le bouton est allumé. C'est pourquoi il est
+           ÉTEINT au départ et qu'il le dit la première fois.
+
+           LE SEUIL EST ICI : « entendu(texte, finale) ». Tout ce qui suit est
+           mesurable sans micro — une sonde ne sait pas parler, mais elle sait
+           appeler cette fonction. L'oreille elle-même peut être remplacée par
+           une autre bibliothèque sans toucher à ce qui est mesuré. */
+        const GM_VOIX = (function () {
+            const MOT = /g[ée]o ?-?ma[is]?t(er|re|ere|aire)/;
+            const PATIENCE = 6500;      /* au-delà, la consigne retombe d'elle-même */
+            const REPOS = 2600;         /* temps d'affichage de ce qui a été fait */
+            let rec = null, etat = 'eteint', minuteur = null, repos = null;
+            let relances = 0, derniereRelance = 0, prevenu = false;
+
+            const dispo = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+            const pastille = () => document.getElementById('voixPastille');
+            const toile = () => document.querySelector('.canvas-container');
+
+            function peindre(classe, texte, dit) {
+                const z = pastille();
+                if (!z) return;
+                z.className = 'vu ' + classe;
+                z.innerHTML = '<span class="voix-rond"></span><span>' + GM_CALC.echapper(texte) + '</span>'
+                    + (dit ? '<span class="voix-dit">« ' + GM_CALC.echapper(dit) + ' »</span>' : '');
+                const t = toile();
+                if (t) t.classList.toggle('voix-ecoute', classe === 'consigne');
+                if (etat === 'eteint') { z.className = ''; if (t) t.classList.remove('voix-ecoute'); }
+            }
+            function veiller() {
+                if (etat === 'eteint') return;
+                etat = 'veille';
+                clearTimeout(minuteur); minuteur = null;
+                peindre('veille', 'dites « GéoMaster »');
+            }
+            function ecouter() {
+                etat = 'consigne';
+                peindre('consigne', 'je vous écoute…');
+                clearTimeout(minuteur);
+                minuteur = setTimeout(() => {
+                    if (etat === 'consigne') { peindre('rate', 'je n\'ai rien entendu'); attendrePuisVeiller(); }
+                }, PATIENCE);
+            }
+            function attendrePuisVeiller() {
+                clearTimeout(repos);
+                repos = setTimeout(veiller, REPOS);
+            }
+            /* CE QUE L'ON FAIT D'UNE PHRASE. Deux cas, et le premier est celui
+               qu'on emploie naturellement : « GéoMaster, trace le segment AB »
+               dit tout d'un trait. On exécute alors ce qui suit le mot. */
+            function entendu(texte, finale) {
+                if (etat === 'eteint') return { etat: etat };
+                const brut = String(texte || '');
+                const propre = GM_CONSIGNE.nettoyer(brut);
+                const m = propre.match(MOT);
+                if (etat === 'veille') {
+                    if (!m) return { etat: etat };
+                    const reste = propre.slice(m.index + m[0].length).trim();
+                    ecouter();
+                    if (reste && finale) return faire(reste);
+                    if (reste) peindre('consigne', 'je vous écoute…', reste);
+                    return { etat: etat, reveil: true };
+                }
+                /* en consigne : on montre ce qui arrive, on exécute au point final */
+                const sansMot = m ? propre.slice(m.index + m[0].length).trim() : propre;
+                if (!finale) { peindre('consigne', 'je vous écoute…', sansMot); return { etat: etat }; }
+                if (!sansMot) { return { etat: etat }; }
+                return faire(sansMot);
+            }
+            function faire(phrase) {
+                clearTimeout(minuteur); minuteur = null;
+                const app = window.app;
+                if (!app || !app.consigneDictee) { veiller(); return { etat: etat }; }
+                const r = app.consigneDictee(phrase);
+                etat = 'rendu';
+                /* on montre CE QUI A ÉTÉ ÉCRIT autant que ce qui a été fait :
+                   c'est la phrase écrite qui dit si l'on a été bien entendu */
+                peindre(r.ok ? 'fait' : 'rate', (r.ok ? '✓ ' : '') + (r.message || 'je n\'ai pas compris'),
+                    r.texte || phrase);
+                attendrePuisVeiller();
+                return { etat: etat, fait: r.ok, message: r.message, phrase: phrase, texte: r.texte };
+            }
+            /* LA RECONNAISSANCE DU NAVIGATEUR S'ARRÊTE TOUTE SEULE — au bout
+               d'un silence, d'une coupure réseau, d'un onglet masqué. « Allumé
+               en continu » n'existe pas : il faut la relancer. On compte les
+               relances rapprochées pour ne pas tourner en rond si elle refuse. */
+            function brancher() {
+                const C = window.SpeechRecognition || window.webkitSpeechRecognition;
+                rec = new C();
+                rec.lang = 'fr-FR';
+                rec.continuous = true;
+                rec.interimResults = true;
+                rec.maxAlternatives = 3;
+                rec.onresult = (ev) => {
+                    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+                        const res = ev.results[i];
+                        let texte = res[0].transcript;
+                        /* on relit les autres hypothèses : le mot-clé passe
+                           souvent dans la deuxième */
+                        if (etat === 'veille' && !MOT.test(GM_CONSIGNE.nettoyer(texte))) {
+                            for (let k = 1; k < res.length; k++) {
+                                if (MOT.test(GM_CONSIGNE.nettoyer(res[k].transcript))) { texte = res[k].transcript; break; }
+                            }
+                        }
+                        entendu(texte, res.isFinal);
+                    }
+                };
+                rec.onerror = (ev) => {
+                    if (ev.error === 'no-speech' || ev.error === 'aborted') return;
+                    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+                        arreter();
+                        peindre('rate', 'le micro a été refusé — autorisez-le dans le navigateur');
+                        const z = pastille(); if (z) z.className = 'vu rate';
+                        setTimeout(() => { const y = pastille(); if (y && etat === 'eteint') y.className = ''; }, 6000);
+                        return;
+                    }
+                    if (ev.error === 'network') {
+                        peindre('rate', 'la reconnaissance a besoin d\'une connexion (et d\'une page en https)');
+                    }
+                };
+                rec.onend = () => {
+                    if (etat === 'eteint') return;
+                    const t = Date.now();
+                    relances = (t - derniereRelance < 900) ? relances + 1 : 0;
+                    derniereRelance = t;
+                    if (relances > 6) {
+                        arreter();
+                        peindre('rate', 'la reconnaissance ne tient pas — essayez en https, ou dans Chrome');
+                        const z = pastille(); if (z) z.className = 'vu rate';
+                        return;
+                    }
+                    try { rec.start(); } catch (e) { void e; }
+                };
+            }
+            function demarrer() {
+                if (!dispo()) return false;
+                if (etat !== 'eteint') return true;
+                if (!rec) brancher();
+                etat = 'veille';
+                relances = 0;
+                try { rec.start(); } catch (e) { void e; }
+                veiller();
+                if (!prevenu && window.app && window.app.showToast) {
+                    prevenu = true;
+                    window.app.showToast('🎤 Micro allumé. Le navigateur envoie le son à son service de '
+                        + 'reconnaissance tant qu\'il est allumé — éteignez-le quand vous ne vous en servez pas.', 7000);
+                }
+                return true;
+            }
+            function arreter() {
+                etat = 'eteint';
+                clearTimeout(minuteur); clearTimeout(repos);
+                try { if (rec) rec.stop(); } catch (e) { void e; }
+                const z = pastille(); if (z) z.className = '';
+                const t = toile(); if (t) t.classList.remove('voix-ecoute');
+                const b = document.getElementById('btnVoix'); if (b) b.classList.remove('active');
+                return true;
+            }
+            function basculer() {
+                if (!dispo()) {
+                    if (window.app && window.app.showToast) {
+                        window.app.showToast('Ce navigateur ne sait pas écouter. Chrome, Edge ou Safari le savent ; '
+                            + 'Firefox, non.', 5000);
+                    }
+                    return false;
+                }
+                const b = document.getElementById('btnVoix');
+                if (etat === 'eteint') { demarrer(); if (b) b.classList.add('active'); }
+                else arreter();
+                return etat !== 'eteint';
+            }
+            /* LE BOUTON NE S'AFFICHE PAS LÀ OÙ L'OREILLE N'EXISTE PAS : une
+               commande qui ne peut rien faire n'a rien à faire dans une barre
+               d'outils. */
+            function poser() {
+                const b = document.getElementById('btnVoix');
+                if (b && !dispo()) b.style.display = 'none';
+                if (!document.getElementById('voixPastille')) {
+                    const z = document.createElement('div');
+                    z.id = 'voixPastille';
+                    document.body.appendChild(z);
+                }
+            }
+            return { demarrer: demarrer, arreter: arreter, basculer: basculer, poser: poser,
+                entendu: entendu, dispo: dispo, etat: () => etat, mot: MOT };
+        })();
+
+        const GM_CONSIGNE = (function () {
+            function nettoyer(s) {
+                return String(s === null || s === undefined ? '' : s)
+                    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                    .toLowerCase()
+                    .replace(/[\u2019]/g, "'")
+                    .replace(/\bc'est\b/g, 'cest').replace(/\bj'ai\b/g, 'jai')
+                    .replace(/\bd'/g, 'de ').replace(/\bl'/g, 'le ').replace(/\bqu'/g, 'que ')
+                    .replace(/\bn'/g, 'ne ').replace(/\bs'/g, 'se ').replace(/\bm'/g, 'me ')
+                    .replace(/\bt'/g, 'te ').replace(/\bj'/g, 'je ')
+                    .replace(/[.,!?;:«»"()\[\]]/g, ' ')
+                    .replace(/\s+/g, ' ').trim();
+            }
+            const PETITS = ['un', 'une', 'le', 'la', 'les', 'de', 'du', 'des', 'ce', 'cette', 'et',
+                'ou', 'que', 'qui', 'au', 'aux', 'sur', 'avec', 'pour', 'me', 'se', 'ne', 'je',
+                'te', 'tu', 'vous', 'nous', 'moi', 'plait', 'stp', 'merci', 'alors', 'donc',
+                'maintenant', 'il', 'elle', 'tes', 'mes', 'ses', 'son', 'sa'];
+            const VERBES = ['trace', 'tracer', 'dessine', 'dessiner', 'construis', 'construire',
+                'place', 'placer', 'pose', 'poser', 'mets', 'mettre', 'ajoute', 'ajouter',
+                'marque', 'marquer', 'fais', 'faire', 'cree', 'creer', 'affiche', 'montre'];
+            const HOMO = {
+                ah: 'A', ha: 'A', be: 'B', bee: 'B', bey: 'B', cest: 'C', ces: 'C', ses: 'C',
+                sait: 'C', sais: 'C', say: 'C', de: 'D', des: 'D', dee: 'D', eux: 'E', euh: 'E',
+                ef: 'F', effe: 'F', ge: 'G', jai: 'G', geai: 'G', gee: 'G', ache: 'H', hache: 'H',
+                hi: 'I', ji: 'J', gi: 'J', ka: 'K', cas: 'K', el: 'L', elle: 'L', aile: 'L',
+                ailes: 'L', em: 'M', aime: 'M', eme: 'M', en: 'N', enne: 'N', haine: 'N',
+                eau: 'O', oh: 'O', au: 'O', haut: 'O', pe: 'P', pee: 'P', qu: 'Q', queue: 'Q',
+                er: 'R', air: 'R', aire: 'R', erre: 'R', es: 'S', esse: 'S', te: 'T', the: 'T',
+                tes: 'T', eu: 'U', hue: 'U', ve: 'V', vee: 'V', ixe: 'X', ix: 'X', igrec: 'Y',
+                zed: 'Z', zede: 'Z', ce: 'CS', se: 'CS'
+            };
+            function lettreDe(mot, connues) {
+                if (!mot) return null;
+                const m = String(mot).replace(/'/g, '');
+                if (/^[a-z]$/.test(m)) return m.toUpperCase();
+                const cand = HOMO[m];
+                if (!cand) return null;
+                if (cand.length === 1) return cand;
+                for (const c of cand.split('')) if (connues && connues.indexOf(c) >= 0) return c;
+                return cand.charAt(0);
+            }
+            /* DEUX PASSES. La première saute les petits mots : dans « milieu de
+               A B », « de » est une préposition. La seconde les relit comme des
+               lettres si la première n'a pas trouvé son compte : dans « le
+               segment DE », « de » est bel et bien D puis E. */
+            function collecter(mots, depuis, jusqua, combien, connues) {
+                const fin = (jusqua === undefined || jusqua < 0) ? mots.length : jusqua;
+                for (let passe = 0; passe < 2; passe++) {
+                    const out = [];
+                    for (let j = depuis; j < fin && out.length < combien; j++) {
+                        const m = mots[j];
+                        if (m === 'passant' || m === 'rayon' || m === 'centre') break;
+                        if (m === 'par') continue;
+                        /* « à » OCCUPE UNE PLACE DE LETTRE. « perpendiculaire à
+                           AB » : le « a » est la préposition, pas le point A.
+                           On le saute au premier tour — et si le compte n'y
+                           est pas, le second le relira comme une lettre, ce
+                           qui sauve « le segment A B ». */
+                        if (passe === 0 && PETITS.indexOf(m) >= 0) continue;
+                        /* ... MAIS SEULEMENT EN PREMIÈRE POSITION, juste après le
+                           mot-clé. Ailleurs, « a » est la lettre A : dans « la
+                           droite de A à B », le second « a » est la préposition
+                           et tombe tout seul, puisqu'on ne compte jamais deux
+                           fois la même lettre d'affilée. */
+                        if (passe === 0 && j === depuis
+                            && (m === 'a' || m === 'au' || m === 'aux')) continue;
+                        if (/^[a-z]{2,4}$/.test(m) && m.length === combien - out.length
+                            && (passe === 1 || (!HOMO[m] && PETITS.indexOf(m) < 0))) {
+                            for (const c of m.split('')) out.push(c.toUpperCase());
+                            continue;
+                        }
+                        const l = lettreDe(m, connues);
+                        if (l && out[out.length - 1] !== l) out.push(l);
+                    }
+                    if (out.length >= combien) return out.slice(0, combien);
+                    if (passe === 1) return out;
+                }
+                return [];
+            }
+            const CHIFFRES = { zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5,
+                six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13,
+                quatorze: 14, quinze: 15, seize: 16, vingt: 20, trente: 30, quarante: 40,
+                cinquante: 50, soixante: 60, cent: 100 };
+            /* « cinq », « cinq virgule cinq », « cinq centimetres et demi », « 5,5 » */
+            function nombreApres(mots, depuis) {
+                let v = null, j = depuis;
+                for (; j < mots.length; j++) {
+                    const m = mots[j];
+                    if (/^\d+([.,]\d+)?$/.test(m)) { v = parseFloat(m.replace(',', '.')); j++; break; }
+                    if (CHIFFRES[m] !== undefined) {
+                        let n = CHIFFRES[m]; j++;
+                        while (j < mots.length && CHIFFRES[mots[j]] !== undefined
+                            && CHIFFRES[mots[j]] < n) { n += CHIFFRES[mots[j]]; j++; }
+                        v = n; break;
+                    }
+                    if (VERBES.indexOf(m) >= 0) return null;
+                }
+                if (v === null) return null;
+                if (mots[j] === 'virgule' && CHIFFRES[mots[j + 1]] !== undefined) {
+                    v = parseFloat(String(v) + '.' + CHIFFRES[mots[j + 1]]); j += 2;
+                }
+                for (let k = j; k < Math.min(mots.length, j + 4); k++) {
+                    if (mots[k] === 'demi' || mots[k] === 'demie') { v += 0.5; break; }
+                }
+                return v;
+            }
+            /* LES NOMBRES DITS DEVIENNENT DES CHIFFRES, partout dans la
+               phrase : le moteur lit « 5 cm », pas « cinq centimètres ». */
+            function chiffrer(txt) {
+                const mots = txt.split(' ').filter(Boolean);
+                const out = [];
+                for (let i = 0; i < mots.length;) {
+                    /* « UN » EST UN ARTICLE AVANT D'ÊTRE UN NOMBRE. « trace un
+                       triangle » devenait « trace 1 triangle ». On ne le
+                       chiffre que devant une unité — « de rayon un
+                       centimètre » reste bien 1 cm. */
+                    const article = (mots[i] === 'un' || mots[i] === 'une')
+                        && !/^(cm|centimetre|centimetres|virgule)$/.test(mots[i + 1] || '');
+                    if (!article && CHIFFRES[mots[i]] !== undefined) {
+                        const avant = out.length;
+                        const v = nombreApres(mots, i);
+                        let j = i + 1;
+                        while (j < mots.length && (CHIFFRES[mots[j]] !== undefined
+                            || mots[j] === 'virgule' || mots[j] === 'demi' || mots[j] === 'demie'
+                            || (mots[j] === 'et' && (mots[j + 1] === 'demi' || mots[j + 1] === 'demie')))) j++;
+                        void avant;
+                        out.push(String(v).replace('.', ','));
+                        i = j; continue;
+                    }
+                    if (mots[i] === 'centimetres' || mots[i] === 'centimetre') { out.push('cm'); i++; continue; }
+                    if (mots[i] === 'egale' || mots[i] === 'egal' || mots[i] === 'egaux') { out.push('='); i++; continue; }
+                    out.push(mots[i]); i++;
+                }
+                return out.join(' ');
+            }
+            /* CE QUE LA DICTÉE LAISSE PASSER SANS Y TOUCHER. Dès qu'une phrase
+               porte une contrainte — « tel que », un triangle, un carré, un
+               angle —, le moteur la comprend mieux que nous : on ne s'en mêle
+               pas, on remet seulement les chiffres. */
+            const RICHES = ['triangle', 'carre', 'rectangle', 'losange', 'polygone', 'angle',
+                'bissectrice', 'hauteur', 'mediane', 'symetrique', 'translate', 'tourne',
+                'tel', 'telle', 'isocele', 'equilateral', 'rectangle', 'quadrilatere'];
+
+            function forme(mots, connues) {
+                const su = connues || [];
+                const ou = (m) => mots.indexOf(m);
+                const unDe = (liste) => liste.some(m => ou(m) >= 0);
+                if (unDe(RICHES)) return null;
+                if (unDe(['efface', 'effacer', 'supprime', 'nettoie', 'enleve'])
+                    && unDe(['tout', 'toute'])) return { texte: 'Efface tout' };
+                if (unDe(['annule', 'annuler', 'reviens', 'retour'])) return { annuler: true };
+
+                if (ou('cercle') >= 0) {
+                    const ic = ou('centre'), ip = ou('passant'), ir = ou('rayon');
+                    const borne = [ip, ir].filter(k => k > ic).sort((x, y) => x - y)[0];
+                    const centre = ic >= 0 ? collecter(mots, ic + 1, borne, 1, su)[0] : null;
+                    if (!centre) return { erreur: 'de quel centre ?' };
+                    if (ir >= 0) {
+                        const r = nombreApres(mots, ir + 1);
+                        if (r === null || !(r > 0)) return { erreur: 'de quel rayon ?' };
+                        return { texte: 'Trace un cercle de centre ' + centre
+                            + ' et de rayon ' + String(r).replace('.', ',') + ' cm' };
+                    }
+                    if (ip >= 0) {
+                        const bord = collecter(mots, ip + 1, -1, 1, su)[0];
+                        if (!bord) return { erreur: 'passant par quel point ?' };
+                        return { texte: 'Trace un cercle de centre ' + centre + ' passant par ' + bord };
+                    }
+                    return { erreur: 'un rayon, ou un point du cercle ?' };
+                }
+                if (unDe(['mediatrice'])) {
+                    const l = collecter(mots, ou('mediatrice') + 1, -1, 2, su);
+                    if (l.length < 2) return { erreur: 'la médiatrice de quel segment ?' };
+                    return { texte: 'Trace la médiatrice de [' + l[0] + l[1] + ']' };
+                }
+                if (unDe(['perpendiculaire', 'parallele'])) {
+                    const quoi = ou('perpendiculaire') >= 0 ? 'perpendiculaire' : 'parallele';
+                    const ip = ou('passant') >= 0 ? ou('passant') : ou('par');
+                    const ref = collecter(mots, ou(quoi) + 1, ip, 2, su);
+                    const par = ip >= 0 ? collecter(mots, ip + 1, -1, 1, su)[0] : null;
+                    if (ref.length < 2) return { erreur: quoi === 'parallele' ? 'parallèle à quoi ?' : 'perpendiculaire à quoi ?' };
+                    if (!par) return { erreur: 'passant par quel point ?' };
+                    return { texte: 'Trace la ' + (quoi === 'parallele' ? 'parallèle' : 'perpendiculaire')
+                        + ' à (' + ref[0] + ref[1] + ') passant par ' + par };
+                }
+                if (unDe(['milieu'])) {
+                    const l = collecter(mots, ou('milieu') + 1, -1, 2, su);
+                    if (l.length < 2) return { erreur: 'le milieu de quel segment ?' };
+                    return { texte: 'Place le milieu de [' + l[0] + l[1] + ']' };
+                }
+                if (unDe(['segment', 'droite', 'demi'])) {
+                    const demi = ou('demi') >= 0 && ou('droite') >= 0;
+                    const depart = Math.max(ou('segment'), ou('droite')) + 1;
+                    const l = collecter(mots, depart, -1, 2, su);
+                    if (l.length < 2) return { erreur: 'entre quels points ?' };
+                    if (demi) return { texte: 'Trace la demi-droite [' + l[0] + l[1] + ')' };
+                    if (ou('segment') >= 0) return { texte: 'Trace le segment [' + l[0] + l[1] + ']' };
+                    return { texte: 'Trace la droite (' + l[0] + l[1] + ')' };
+                }
+                if (unDe(['point'])) {
+                    const l = collecter(mots, ou('point') + 1, -1, 1, su);
+                    return { texte: l[0] ? 'Place le point ' + l[0] : 'Place un point' };
+                }
+                return null;
+            }
+            /* LE SEUIL PUBLIC : une phrase entendue, une phrase écrite. */
+            function ecrire(phrase, connues) {
+                let txt = nettoyer(phrase);
+                if (!txt) return { erreur: 'je n\'ai rien entendu' };
+                let instruments = false;
+                const AVEC = /(avec les instruments|a la regle et au compas|au compas et a la regle|avec le compas|a la regle et au compas)/;
+                if (AVEC.test(txt)) {
+                    instruments = true;
+                    txt = txt.replace(AVEC, ' ').replace(/\s+/g, ' ').trim();
+                }
+                const mots = txt.split(' ').filter(Boolean);
+                const f = forme(mots, connues);
+                if (f && f.erreur) return { erreur: f.erreur };
+                if (f && f.annuler) return { annuler: true, instruments: instruments };
+                if (f && f.texte) return { texte: f.texte, instruments: instruments, via: 'dictee' };
+                return { texte: chiffrer(txt), instruments: instruments, via: 'direct' };
+            }
+            return { ecrire: ecrire, forme: forme, chiffrer: chiffrer,
+                nettoyer: nettoyer, lettreDe: lettreDe,
+                nombreApres: nombreApres, collecter: collecter };
+        })();
+
         const GM_CONSIGNES_MAGIE = {
             // un segment, ou 2 points ; l'endroit du clic choisit le côté
             magic_triangle: "Un segment ou 2 points — côté du clic",
@@ -35034,6 +35620,35 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 while (noms.length < combien) noms.push('');
                 return noms;
+            }
+            /* ===== DE LA PHRASE À LA FIGURE =====
+               Une seule porte : celle de la barre éclair. La consigne dictée
+               entre dans la MÊME liste que celles qu'on écrit à la main, passe
+               par le MÊME moteur, compte dans les MÊMES statistiques — et ce
+               qu'il ne comprend pas va grossir la même liste des phrases à
+               apprendre. Une voix qui aurait son propre chemin aurait aussi
+               ses propres défauts. */
+            consigneLettres() {
+                return this.entities.filter(e => e instanceof Point && e.label)
+                    .map(e => String(e.label));
+            }
+            consigneDictee(phrase) {
+                const d = GM_CONSIGNE.ecrire(phrase, this.consigneLettres());
+                if (d.erreur) return { ok: false, message: d.erreur, texte: null };
+                if (d.annuler) { this.undo(); this.render(); return { ok: true, message: 'annulé', texte: null }; }
+                const liste = this.consignesListe();
+                let i = liste.findIndex(c => !(c.texte || '').trim());
+                if (i < 0) { liste.push(this.consigneNeuve()); i = liste.length - 1; }
+                liste[i].texte = d.texte;
+                liste[i].instruments = !!d.instruments;
+                liste[i].faite = false;
+                liste[i].etat = null;
+                this.majConsignes();
+                this.validerConsigne(i);
+                const c = liste[i] || {};
+                this.render();
+                return { ok: c.etat === 'ok', message: c.message || '', astuce: c.astuce || '',
+                    texte: d.texte, via: d.via };
             }
             getNextLabel() {
                 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -58349,7 +58964,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-22 · 12h';
+        window.GM_VERSION = '2026-12-22 · 13h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
@@ -58704,6 +59319,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         window.GM_USAGES_URL = 'https://withered-waterfall-04f1.devoddere-remy.workers.dev';
 
         const app = new GeometrieApp("geoCanvas");
+        /* la pastille d'écoute existe dès le départ, et le bouton disparaît là
+           où le navigateur ne sait pas écouter */
+        GM_VOIX.poser();
         /* LE CRAYON EST ALLUMÉ : QU'IL SE VOIE ALLUMÉ. Son bouton naissait bleu
            et disait « Crayon (ON) » — les deux écrits en dur dans le HTML — mais
            la classe « active », celle qui dessine le fond du bouton enfoncé,
