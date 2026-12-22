@@ -5651,6 +5651,53 @@
             border-color: var(--f-trait, #cfd6e0)
         }
 
+        /* L'ONDE PLUTÔT QUE LES MOTS. « Tu écris le texte, mais ne serait-ce
+           pas mieux de mettre une onde sonore ? Là on voit bien le n'importe
+           quoi qui s'affiche. » C'est juste : le texte intermédiaire de la
+           reconnaissance n'est pas ce qu'on a dit, ce sont ses hypothèses
+           successives — elles changent à chaque syllabe et donnent l'air d'une
+           machine qui déraille. L'onde dit « je t'entends » sans jamais
+           afficher de fausse phrase.
+
+           ELLE SUIT LE VRAI NIVEAU DU MICRO. Une onde qui s'agiterait toute
+           seule serait un décor : elle dirait « j'écoute » même micro coupé,
+           et ce serait le défaut que ce dépôt poursuit depuis cent soixante-dix
+           entrées. Les hauteurs sont une fonction du niveau mesuré, et la sonde
+           la vérifie. Si le niveau ne peut pas être lu, il n'y a PAS d'onde —
+           le point qui bat reprend sa place. */
+        #voixPastille .voix-onde {
+            display: none;
+            align-items: center;
+            gap: 2px;
+            height: 18px;
+            flex-shrink: 0
+        }
+
+        #voixPastille.consigne .voix-onde {
+            display: flex
+        }
+
+        #voixPastille.consigne.sans-onde .voix-onde {
+            display: none
+        }
+
+        #voixPastille.consigne .voix-rond {
+            display: none
+        }
+
+        #voixPastille.consigne.sans-onde .voix-rond {
+            display: block
+        }
+
+        #voixPastille .voix-onde i {
+            display: block;
+            width: 3px;
+            height: 3px;
+            border-radius: 2px;
+            background: #ff6b6b;
+            transition: height .07s linear
+        }
+
         #voixPastille .voix-dit {
             opacity: .62;
             font-style: italic
@@ -16292,17 +16339,46 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             const PATIENCE = 6500;      /* au-delà, la consigne retombe d'elle-même */
             const REPOS = 2600;         /* temps d'affichage de ce qui a été fait */
             let rec = null, etat = 'eteint', minuteur = null, repos = null;
+            let oreilleFine = null, analyseur = null, tampon = null, flux = null, image = 0;
             let relances = 0, derniereRelance = 0, prevenu = false;
 
             const dispo = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition);
             const pastille = () => document.getElementById('voixPastille');
             const toile = () => document.querySelector('.canvas-container');
 
+            const BARRES = 7;
+            /* LA HAUTEUR DES BARRES EST UNE FONCTION DU NIVEAU, ET RIEN D'AUTRE.
+               Elle est écrite à part pour qu'on puisse la mesurer sans micro :
+               on lui donne un niveau, on relit les hauteurs posées. Une onde
+               tirée au hasard passerait pour vivante à l'œil et serait prise
+               ici — c'est tout l'objet de ce découpage. */
+            const FORME = [0.45, 0.72, 0.92, 1, 0.92, 0.72, 0.45];
+            let dernierV = 0;
+            function barres(v) {
+                const z = pastille();
+                if (!z) return [];
+                const n = Math.max(0, Math.min(1, Number(v) || 0));
+                dernierV = n;   /* ce qui a été PEINT, pas ce qui aurait pu l'être */
+                const hauts = [];
+                const els = z.querySelectorAll('.voix-onde i');
+                for (let i = 0; i < els.length; i++) {
+                    const h = 3 + Math.round(n * FORME[i % FORME.length] * 15);
+                    els[i].style.height = h + 'px';
+                    hauts.push(h);
+                }
+                return hauts;
+            }
             function peindre(classe, texte, dit) {
                 const z = pastille();
                 if (!z) return;
-                z.className = 'vu ' + classe;
-                z.innerHTML = '<span class="voix-rond"></span><span>' + GM_CALC.echapper(texte) + '</span>'
+                z.className = 'vu ' + classe + (oreilleFine ? '' : ' sans-onde');
+                let onde = '<span class="voix-onde">';
+                for (let i = 0; i < BARRES; i++) onde += '<i></i>';
+                onde += '</span>';
+                /* LE TEXTE INTERMÉDIAIRE NE S'AFFICHE PLUS : « dit » ne sert
+                   qu'à montrer la phrase RETENUE, une fois la consigne passée. */
+                z.innerHTML = '<span class="voix-rond"></span>' + onde
+                    + '<span>' + GM_CALC.echapper(texte) + '</span>'
                     + (dit ? '<span class="voix-dit">« ' + GM_CALC.echapper(dit) + ' »</span>' : '');
                 const t = toile();
                 if (t) t.classList.toggle('voix-ecoute', classe === 'consigne');
@@ -16312,11 +16388,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (etat === 'eteint') return;
                 etat = 'veille';
                 clearTimeout(minuteur); minuteur = null;
+                if (image) { cancelAnimationFrame(image); image = 0; }
                 peindre('veille', 'dites « GéoMaster »');
             }
             function ecouter() {
                 etat = 'consigne';
                 peindre('consigne', 'je vous écoute…');
+                if (oreilleFine && !image) animer();
                 clearTimeout(minuteur);
                 minuteur = setTimeout(() => {
                     if (etat === 'consigne') { peindre('rate', 'je n\'ai rien entendu'); attendrePuisVeiller(); }
@@ -16339,12 +16417,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     const reste = propre.slice(m.index + m[0].length).trim();
                     ecouter();
                     if (reste && finale) return faire(reste);
-                    if (reste) peindre('consigne', 'je vous écoute…', reste);
                     return { etat: etat, reveil: true };
                 }
                 /* en consigne : on montre ce qui arrive, on exécute au point final */
                 const sansMot = m ? propre.slice(m.index + m[0].length).trim() : propre;
-                if (!finale) { peindre('consigne', 'je vous écoute…', sansMot); return { etat: etat }; }
+                if (!finale) return { etat: etat };   /* l'onde suffit : pas d'hypothèse affichée */
                 if (!sansMot) { return { etat: etat }; }
                 return faire(sansMot);
             }
@@ -16365,6 +16442,63 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                d'un silence, d'une coupure réseau, d'un onglet masqué. « Allumé
                en continu » n'existe pas : il faut la relancer. On compte les
                relances rapprochées pour ne pas tourner en rond si elle refuse. */
+            /* L'OREILLE FINE — celle qui mesure le NIVEAU, pas les mots.
+               La reconnaissance du navigateur ne donne aucun niveau sonore :
+               elle rend des phrases, et rien d'autre. Pour montrer qu'on
+               entend sans montrer de fausses phrases, il faut écouter le son
+               soi-même — un second flux, un analyseur, et la moyenne
+               quadratique des échantillons.
+
+               ELLE PEUT NE PAS S'OUVRIR, et alors il n'y a pas d'onde. On ne
+               la remplace par rien d'animé : une onde de décor dirait
+               « j'entends » à un micro muet. */
+            function ouvrirOreilleFine() {
+                if (oreilleFine !== null) return;
+                oreilleFine = false;
+                const md = navigator.mediaDevices;
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!md || !md.getUserMedia || !AC) return;
+                md.getUserMedia({ audio: true }).then((f) => {
+                    flux = f;
+                    const ctx = new AC();
+                    const src = ctx.createMediaStreamSource(f);
+                    analyseur = ctx.createAnalyser();
+                    analyseur.fftSize = 512;
+                    tampon = new Uint8Array(analyseur.fftSize);
+                    src.connect(analyseur);
+                    oreilleFine = true;
+                    /* L'AUTORISATION ARRIVE APRÈS LE PREMIER DESSIN : la
+                       pastille était déjà peinte « sans onde » quand le flux
+                       s'ouvre enfin. On lui retire sa classe au lieu de la
+                       repeindre, pour ne pas effacer le texte en cours. */
+                    const z = pastille();
+                    if (z) z.classList.remove('sans-onde');
+                    if (etat === 'consigne') animer();
+                }).catch(() => { oreilleFine = false; analyseur = null; });
+            }
+            function fermerOreilleFine() {
+                if (image) { cancelAnimationFrame(image); image = 0; }
+                try { if (flux) flux.getTracks().forEach((t) => t.stop()); } catch (e) { void e; }
+                flux = null; analyseur = null; tampon = null; oreilleFine = null;
+            }
+            /* LE NIVEAU, EN CLAIR : la moyenne quadratique des échantillons,
+               ramenée entre 0 et 1 avec un peu de marge pour qu'une voix
+               ordinaire remplisse l'onde sans la saturer. */
+            function niveau() {
+                if (!analyseur || !tampon) return 0;
+                analyseur.getByteTimeDomainData(tampon);
+                let somme = 0;
+                for (let i = 0; i < tampon.length; i++) {
+                    const d = (tampon[i] - 128) / 128;
+                    somme += d * d;
+                }
+                return Math.min(1, Math.sqrt(somme / tampon.length) * 4.5);
+            }
+            function animer() {
+                if (etat !== 'consigne' || !oreilleFine) { image = 0; barres(0); return; }
+                barres(niveau());
+                image = requestAnimationFrame(animer);
+            }
             function brancher() {
                 const C = window.SpeechRecognition || window.webkitSpeechRecognition;
                 rec = new C();
@@ -16420,6 +16554,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 etat = 'veille';
                 relances = 0;
                 try { rec.start(); } catch (e) { void e; }
+                ouvrirOreilleFine();
                 veiller();
                 if (!prevenu && window.app && window.app.showToast) {
                     prevenu = true;
@@ -16430,6 +16565,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             }
             function arreter() {
                 etat = 'eteint';
+                fermerOreilleFine();
                 clearTimeout(minuteur); clearTimeout(repos);
                 try { if (rec) rec.stop(); } catch (e) { void e; }
                 const z = pastille(); if (z) z.className = '';
@@ -16463,7 +16599,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
             }
             return { demarrer: demarrer, arreter: arreter, basculer: basculer, poser: poser,
-                entendu: entendu, dispo: dispo, etat: () => etat, mot: MOT };
+                entendu: entendu, dispo: dispo, etat: () => etat, mot: MOT,
+                barres: barres, niveau: niveau, peint: () => dernierV,
+                onde: () => oreilleFine === true };
         })();
 
         const GM_CONSIGNE = (function () {
@@ -44104,6 +44242,167 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     .replace(/(^|[\s(,;])sur\s+la\s+droite\b(?!\s+d[eu]\s)/gi, '$1 ')
                     .replace(/(^|[\s(,;])au\s+milieu\b(?!\s+d[eu]\s)/gi, '$1 ');
             }
+            /* ============================================================
+               LA VUE N'EST PAS LA FIGURE
+
+               « Il faudrait des instructions pour zoomer », « j'aimerais bien
+               dire du genre montre en plein écran ».
+
+               Ces phrases-là ne construisent RIEN : elles déplacent le regard.
+               Elles ne doivent donc poser aucun objet, ne rien mettre dans
+               l'historique du dessin, et ne pas rester dans la liste des
+               consignes — un énoncé rejoué ne doit pas rezoomer sept fois.
+
+               ELLES VIVENT DANS LE MOTEUR ÉCRIT, PAS DANS LA VOIX. La case
+               « Écrivez ce que vous voulez tracer » les comprend aussi, et
+               c'est la règle de ce fichier depuis la dictée : un seul moteur,
+               que la phrase arrive du clavier ou du micro.
+
+               LE ZOOM GARDE LE MILIEU DE L'ÉCRAN. Les deux boutons + et − de
+               la barre font « view.zoom *= 1.1 » sans ancre : ce qu'on
+               regardait glisse hors du cadre à chaque cran. Ici le point du
+               monde qui est au milieu de l'écran y reste.
+
+               ET « AGRANDIS » POURRAIT UN JOUR VOULOIR DIRE AUTRE CHOSE : il y
+               a une homothétie dans les constructions magiques. Une phrase qui
+               porte un rapport ou un coefficient n'est donc pas une commande
+               de vue, et passe son chemin. */
+            cslVue(t, fait, rate) {
+                void fait;
+                /* LES ACCENTS S'EN VONT AVANT TOUTE CHOSE, et ce n'est pas du
+                   confort : /\b[ée]loigne/ ne s'accroche JAMAIS à « éloigne »,
+                   la frontière de mot de JavaScript ne connaissant que
+                   [A-Za-z0-9_]. Le piège a déjà coûté deux réparations muettes
+                   dans ce fichier. On normalise donc une fois, et toutes les
+                   tournures s'écrivent sans accent — ce qui fait du même coup
+                   que la phrase tapée au clavier et la phrase dictée, qui
+                   arrive déjà sans accents, suivent exactement le même chemin. */
+                const tn = String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                if (/\b(rapport|coefficient|homothet)/.test(tn)) return null;
+                const RE_SORTIR = /\b(sors?\s+du\s+plein|sortir\s+du\s+plein|quitte[rz]?\s+le\s+plein|petit\s+ecran|sors?\s+du\s+(?:mode\s+)?tableau|quitte[rz]?\s+le\s+(?:mode\s+)?tableau)\b/;
+                const RE_PLEIN = /\b(plein\s+ecran|en\s+grand|agrandis\s+l['’]?ecran)\b/;
+                const RE_TABLEAU = /\b((?:mode|vue)\s+tableau|au\s+tableau)\b/;
+                const RE_TOUT = /\b(montre[rz]?\s+tout|tout\s+(?:voir|montrer)|voir\s+tout|toute\s+la\s+figure|vue\s+d['’\s]?ensemble)\b/;
+                const RE_CENT = /\b(taille\s+(?:normale|reelle)|zoom\s+normal|cent\s+pour\s+cent|100\s*%)\b/;
+                const RE_MOINS = /\b(dezoome?[rz]?|zoom\s+arriere)\b/;
+                const RE_PLUS = /\b(zoome?[rz]?|zoom\s+avant)\b/;
+                /* UN IMPÉRATIF NU N'EN EST UN QU'EN TÊTE DE PHRASE. Mesuré par
+                   la suite, et c'est le défaut même que ce fichier condamne
+                   plus bas : « le point le plus ÉLOIGNÉ de la droite » partait
+                   dézoomer, parce qu'un seul mot suffisait à détourner la
+                   phrase. « Éloigne », « réduis », « agrandis », « cadre » ne
+                   sont des commandes que s'ils COMMANDENT — c'est-à-dire au
+                   début, là où se met un verbe. « Zoome » et « plein écran »,
+                   eux, ne désignent rien d'autre et restent reconnus partout. */
+                const debut = tn.replace(/^\s*(?:s'?il\s+(?:te|vous)\s+pla[iî]?t\s*,?\s*|peux[- ]tu\s+|tu\s+peux\s+|merci\s+de\s+|peux[- ]tu\s+)?/, '');
+                const RE_T_PLUS = /^(agrandis|grossis|rapproche)\b/;
+                const RE_T_MOINS = /^(reduis|eloigne|recule)\b/;
+                const RE_T_TOUT = /^(cadre[rz]?|recentre[rz]?|ajuste[rz]?)\b/;
+                const rendu = (m) => ({ ok: true, message: m, astuce: '', vue: true });
+
+                const boite = (this.canvas.parentElement || this.canvas).getBoundingClientRect();
+                const cx = boite.width / 2, cy = boite.height / 2;
+                const pourcent = () => Math.round((this.view.zoom || 1) * 100) + ' %';
+                /* le point du monde au milieu de l'écran ne bouge pas */
+                const zoomVers = (nz) => {
+                    const z0 = this.view.zoom || 1;
+                    const z = Math.max(0.2, Math.min(5, nz));
+                    const mx = (cx - this.view.x) / z0, my = (cy - this.view.y) / z0;
+                    this.view.zoom = z;
+                    this.view.x = cx - mx * z;
+                    this.view.y = cy - my * z;
+                    this.render();
+                    return z;
+                };
+
+                if (RE_SORTIR.test(tn)) {
+                    let quoi = [];
+                    if (this.modeTableau) { this.quitterTableau(); quoi.push('mode tableau'); }
+                    if (document.fullscreenElement && document.exitFullscreen) {
+                        try { document.exitFullscreen(); quoi.push('plein écran'); } catch (e) { void e; }
+                    }
+                    return rendu(quoi.length ? 'Sortie : ' + quoi.join(' et ') : 'On n\'était ni en plein écran ni au tableau.');
+                }
+                if (RE_PLEIN.test(tn) || RE_TABLEAU.test(tn)) {
+                    const tableauSeul = RE_TABLEAU.test(tn) && !RE_PLEIN.test(tn);
+                    if (tableauSeul) {
+                        if (this.modeTableau) return rendu('On y est déjà.');
+                        this.entrerTableau();
+                        return rendu('Mode tableau');
+                    }
+                    /* LE PLEIN ÉCRAN EST RÉSERVÉ À UN GESTE. Le navigateur ne
+                       l'accorde qu'à la suite d'un clic ou d'une touche — une
+                       phrase dite n'en est pas un. On le SAIT avant d'essayer,
+                       grâce à navigator.userActivation, au lieu de lancer une
+                       demande qui sera refusée en silence : on fait alors ce
+                       qu'on peut vraiment faire, et on dit pourquoi. */
+                    const geste = !navigator.userActivation || navigator.userActivation.isActive;
+                    const el = document.documentElement;
+                    const demande = el.requestFullscreen || el.webkitRequestFullscreen;
+                    if (!geste || !demande) {
+                        if (!this.modeTableau) this.entrerTableau();
+                        return rendu('Vue tableau — le navigateur réserve le vrai plein écran à un clic : '
+                            + 'le bouton ⛶ de la barre le donne.');
+                    }
+                    /* ON NE CROIT PAS LA PROMESSE SUR PAROLE. Mesuré : la
+                       demande peut se résoudre sans que rien ne se passe —
+                       aucun refus, aucune erreur, et pas de plein écran. Une
+                       promesse tenue n'est donc pas une preuve : la preuve,
+                       c'est document.fullscreenElement. On regarde, et si
+                       l'écran n'a pas changé on fait ce qu'on peut faire et on
+                       le dit, au lieu d'annoncer un plein écran imaginaire. */
+                    const rattraper = () => {
+                        if (document.fullscreenElement) return;
+                        if (!this.modeTableau) this.entrerTableau();
+                        this.showToast('Le navigateur garde le plein écran pour un clic : voici la vue '
+                            + 'tableau, qui remplit la fenêtre. Le bouton ⛶ de la barre donne le vrai '
+                            + 'plein écran.', 6500);
+                    };
+                    try {
+                        const pr = demande.call(el);
+                        if (pr && pr.catch) pr.catch(rattraper);
+                    } catch (e) {
+                        void e;
+                        if (!this.modeTableau) this.entrerTableau();
+                        return rendu('Vue tableau — le plein écran a été refusé.');
+                    }
+                    setTimeout(rattraper, 400);
+                    return rendu('Plein écran demandé…');
+                }
+                if (RE_TOUT.test(tn) || RE_T_TOUT.test(debut)) {
+                    /* « TOUTE LA FIGURE » QUAND IL N'Y A PAS DE FIGURE. Les
+                       bornes de la scène existent même sur une feuille vide —
+                       ce sont celles de la page. Cadrer la page est utile ; dire
+                       « toute la FIGURE est visible » alors qu'il n'y en a
+                       aucune ne l'est pas. Le cadrage se fait, et le mot change. */
+                    const rien = !this.entities.some(e => e && e.visible !== false);
+                    const b = this.getSceneBounds ? this.getSceneBounds(false) : null;
+                    if (!b || !isFinite(b.minX) || b.maxX <= b.minX) {
+                        return rate ? rate('Il n\'y a rien à montrer : la feuille est vide.')
+                            : { ok: false, message: 'La feuille est vide.', vue: true };
+                    }
+                    const l = Math.max(40, b.maxX - b.minX), h = Math.max(40, b.maxY - b.minY);
+                    const z = Math.max(0.2, Math.min(5, Math.min(boite.width * 0.86 / l, boite.height * 0.86 / h, 2)));
+                    this.view.zoom = z;
+                    this.view.x = cx - ((b.minX + b.maxX) / 2) * z;
+                    this.view.y = cy - ((b.minY + b.maxY) / 2) * z;
+                    this.render();
+                    return rendu((rien ? 'Toute la feuille est visible' : 'Toute la figure est visible')
+                        + ' — zoom ' + pourcent());
+                }
+                if (RE_CENT.test(tn)) { zoomVers(1); return rendu('Taille normale — zoom 100 %'); }
+                if (RE_MOINS.test(tn) || RE_T_MOINS.test(debut)) {
+                    const avant = this.view.zoom || 1;
+                    const z = zoomVers(avant / 1.5);
+                    return rendu(z < avant ? 'Zoom ' + pourcent() : 'On ne peut pas dézoomer davantage (' + pourcent() + ').');
+                }
+                if (RE_PLUS.test(tn) || RE_T_PLUS.test(debut)) {
+                    const avant = this.view.zoom || 1;
+                    const z = zoomVers(avant * 1.5);
+                    return rendu(z > avant ? 'Zoom ' + pourcent() : 'On ne peut pas zoomer davantage (' + pourcent() + ').');
+                }
+                return null;
+            }
             cslPlaceLibre(dx = 0, dy = 0) {
                 const c = this.cslCentreVue();
                 /* La place demandée par la phrase s'ajoute à celle du bâtisseur. */
@@ -45268,6 +45567,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                             + 'Les places de la feuille, elles, sont suivies : « en bas à droite », « au centre ».');
                     }
                     this._cslRemplissage = this.cslLireRemplissage(t);
+                    /* LA VUE PASSE AVANT LES BÂTISSEURS : « zoome » ne
+                       construit rien, et aucun d'eux n'a à le voir. */
+                    const vue = this.cslVue(t, fait, rate);
+                    if (vue) return vue;
                     /* LE PAPIER ET LES DEUX FIGURES CACHÉES PASSENT EN PREMIER.
                        Leurs mots sont trop spécifiques pour prêter à confusion —
                        mais les mots VOISINS, eux, les volaient : « mets le papier
@@ -54486,6 +54789,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                  * d'essai comme le catalogue peuvent rejouer deux cents phrases
                  * sans qu'une fenêtre s'ouvre. */
                 if (r.modale && this.showModal) this.showModal(r.modale);
+                /* UNE COMMANDE DE VUE NE RESTE PAS DANS L'ÉNONCÉ. « Zoome »
+                   n'est pas une étape de construction : la garder dans la
+                   liste, c'est la rejouer à chaque relecture de l'énoncé et
+                   voir la figure sauter sept fois. La ligne se vide donc, et
+                   la vue, elle, a bien bougé. */
+                if (r.vue) { c.texte = ''; c.faite = false; c.signature = ''; c.etat = r.ok ? 'ok' : 'rate'; }
                 // une ligne vide reste prête au bout de la liste
                 if (r.ok && i === liste.length - 1) liste.push(this.consigneNeuve());
                 this.majConsignes(r.ok ? Math.min(i + 1, liste.length - 1) : i);
@@ -59087,7 +59396,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-22 · 14h';
+        window.GM_VERSION = '2026-12-22 · 15h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

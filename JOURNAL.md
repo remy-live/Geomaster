@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent soixante-dix-sept entrées à ce jour, et presque autant de
+Cent soixante-dix-neuf entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -27,6 +27,129 @@ semaines à mesurer le vide en affichant un ✓.
 
 ---
 
+### « Ne serait-ce pas mieux de mettre une onde sonore ? Là on voit bien le n'importe quoi qui s'affiche »
+
+La pastille affichait la transcription en direct. Ce n'était pas ce qu'on
+disait : c'étaient les **hypothèses successives** de la reconnaissance, qui
+changent à chaque syllabe avant de se fixer. « jeaux maître trasse le
+saigneman » s'écrivait en grand sous les yeux de la classe pendant qu'on disait
+« GéoMaster, trace le segment ». Une machine qui montre ses brouillons a l'air
+de dérailler, même quand elle a raison à la fin.
+
+**Une onde dit « je t'entends » sans jamais afficher de fausse phrase.** Sept
+barres, dans la pastille, à la place du point qui bat.
+
+**Et elle doit suivre le vrai niveau du micro.** C'est tout le sujet. Des
+barres qui s'agiteraient toutes seules seraient un décor : elles diraient
+« j'entends » à un micro coupé, à une autorisation refusée, à un ordinateur
+muet — et ce serait le défaut que ce journal poursuit depuis cent soixante-dix
+entrées. La reconnaissance du navigateur ne donne **aucun** niveau sonore : elle
+rend des phrases et rien d'autre. Il a donc fallu écouter le son soi-même — un
+second flux, un analyseur, la moyenne quadratique des échantillons.
+
+Si ce niveau ne peut pas être lu, **il n'y a pas d'onde du tout** : le point qui
+bat reprend sa place. On ne remplace pas une mesure manquante par une animation.
+
+**Comment mesurer une onde quand une sonde ne sait pas parler.** La hauteur des
+barres est écrite comme une **fonction du niveau**, à part du reste : on lui
+donne un niveau, on relit les hauteurs posées. Six paliers, des sommes
+strictement croissantes — 21, 36, 53, 66, 83, 100 —, l'onde plate au silence, et
+le milieu plus haut que les bords à plein niveau. Une onde tirée au hasard
+passerait pour vivante à l'œil ; elle est prise ici.
+
+Et le navigateur de la sonde reçoit un **micro de synthèse** (`--use-fake-device-for-media-stream`),
+sans quoi le flux ne s'ouvre jamais et la section resterait verte en ne mesurant
+rien.
+
+**Trois sabotages ont accusé la sonde, et l'ont rendue plus dure.**
+
+1. « Les hypothèses reviennent à l'écran » ne rougissait pas : la sonde lisait
+   la pastille **après** deux hypothèses, et la seconde avait recouvert la
+   première. Elle la lit maintenant après chacune.
+2. « L'onde ne s'anime jamais » ne rougissait pas non plus : les hauteurs
+   peuvent être une belle fonction du niveau sans que personne ne la nourrisse.
+   Il a fallu relire **ce qui a été peint**, et non ce qui aurait pu l'être.
+3. La section « il revient en veille tout seul » héritait de l'état laissé par
+   sa voisine. Elle est restée verte tant que cet état se trouvait être le bon,
+   et a rougi le jour où une section a été insérée avant elle. Une sonde qui
+   dépend de l'ordre de ses voisines ne mesure pas ce qu'elle croit.
+
+---
+
+### « Il faudrait des instructions pour zoomer » et « montre en plein écran »
+
+Deux demandes, une seule famille : **des commandes de vue, pas de figure**.
+Elles ne construisent rien, elles déplacent le regard.
+
+**Ce qui marchait déjà, et qui a été vérifié avant d'écrire une ligne.** La
+crainte était que « place un point en haut à gauche » ne tienne pas quand la
+feuille est dézoomée. Mesuré aux cinq réglages de vue — zoom 1, 0,4, 2,5, et
+deux vues décalées — le point tombe **toujours** à l'écran en (310, 238), c'est-
+à-dire en haut à gauche de ce qu'on voit. L'écart demandé est divisé par le
+zoom : le code le faisait déjà.
+
+**Le zoom garde le milieu de l'écran.** Les boutons + et − de la barre font
+`view.zoom *= 1.1` sans ancre : le point du monde qui reste fixe est celui de
+l'origine de la vue, un coin — donc ce qu'on regardait s'en va. Mesuré sur deux
+crans : avec ancre, le point du milieu reste à (646, 425) ; sans ancre, il
+glisse à (782, 514). La sonde mesure les deux, pour prouver qu'elle sait voir la
+différence.
+
+**Les formules reconnues** : zoome, dézoome, zoom avant, zoom arrière,
+agrandis, grossis, réduis, éloigne, recule, rapproche, taille normale, zoom
+normal, cent pour cent, montre tout, tout voir, vue d'ensemble, cadre la figure,
+recentre, mode tableau, au tableau, plein écran, en grand, sors du plein écran,
+quitte le tableau, petit écran.
+
+**Le plein écran est réservé à un geste.** Le navigateur ne l'accorde qu'à la
+suite d'un clic ou d'une touche ; une phrase dite n'en est pas un. On le **sait**
+avant d'essayer, grâce à `navigator.userActivation`, au lieu de lancer une
+demande refusée en silence. Et quand elle part quand même, on ne croit pas la
+promesse sur parole : mesuré, elle peut se résoudre **sans que rien ne se
+passe** — aucun refus, aucune erreur, et pas de plein écran. La preuve, c'est
+`document.fullscreenElement`, qu'on relit 400 ms plus tard. À défaut, la vue
+tableau remplit la fenêtre et le logiciel dit pourquoi.
+
+C'est ce cas-là — la demande qui dit oui sans rien faire — qui manquait à la
+sonde : le sabotage qui retirait la vérification différée ne rougissait pas,
+le refus étant déjà attrapé ailleurs.
+
+**Une commande de vue ne reste pas dans l'énoncé.** « Zoome » n'est pas une
+étape de construction : la garder dans la liste des consignes, c'est la rejouer
+à chaque relecture et voir la figure sauter sept fois. La ligne se vide, et la
+vue, elle, a bien bougé — les deux sont mesurés.
+
+**Et « agrandis » pourrait un jour vouloir dire autre chose** : il y a une
+homothétie dans les constructions magiques. Une phrase qui porte un rapport ou
+un coefficient n'est donc pas une commande de vue et passe son chemin.
+
+**Le même piège d'accent, une troisième fois.** `/\b[ée]loigne/` ne s'accroche
+**jamais** à « éloigne » : la frontière de mot de JavaScript ne connaît que
+`[A-Za-z0-9_]`, et « é » n'en est pas. Après deux réparations muettes dans ce
+fichier pour la même raison, la commande de vue normalise la phrase une fois
+pour toutes et n'écrit ses tournures qu'en lettres nues — ce qui fait du même
+coup que la phrase tapée au clavier et la phrase dictée, qui arrive déjà sans
+accents, suivent exactement le même chemin.
+
+**Un détail qui disait faux** : « Montre tout » sur une feuille vide répondait
+« Toute la figure est visible ». Les bornes de la scène existent même sans
+objet — ce sont celles de la page —, et les cadrer est utile. C'est le mot qui
+était faux ; il dit maintenant « toute la feuille ».
+
+**Et la suite complète a trouvé ce que la sonde ne cherchait pas** — le même
+défaut, commis en le réparant. « Place le point le plus **ÉLOIGNÉ** de la
+droite (OQ) » partait dézoomer : un seul mot suffisait à détourner la phrase.
+Un impératif nu — éloigne, réduis, agrandis, cadre, recentre — n'est une
+commande que s'il **commande**, c'est-à-dire en tête de phrase, là où se met un
+verbe. « Zoome » et « plein écran », qui ne désignent rien d'autre, restent
+reconnus partout. Le cas est entré dans la sonde avec « le CADRE du triangle »,
+qui n'est pas un cadrage.
+
+Douze sabotages, douze rouges, dont « la vue passe APRÈS les bâtisseurs », qui
+en fait rougir vingt-deux — et qui, en passant, montre ce que faisait « Cadre
+la figure » quand aucune commande de vue ne l'attrapait : **un carré CDEF**.
+
+---
 ### « Il comprend la couleur et la localisation des points pour des points qui n'existent pas encore ? »
 
 Une question, trois défauts, et deux d'entre eux venaient d'être écrits la

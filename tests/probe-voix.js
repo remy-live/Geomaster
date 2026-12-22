@@ -26,7 +26,15 @@ const ck = (nom, ok, detail) => {
 };
 
 (async () => {
-    const nav = await chromium.launch({ executablePath: process.env.GM_CHROME });
+    /* UN MICRO SYNTHÉTIQUE. Sans lui, le conteneur n'a aucune source sonore :
+       getUserMedia échoue, l'onde ne s'ouvre jamais, et la section qui la
+       mesure resterait verte en ne mesurant rien. Ces deux drapeaux donnent à
+       Chromium un micro de synthèse et accordent l'autorisation — c'est le
+       VRAI chemin du code qui s'exécute alors, analyseur compris. */
+    const nav = await chromium.launch({
+        executablePath: process.env.GM_CHROME,
+        args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']
+    });
     const page = await nav.newPage({ viewport: { width: 1400, height: 1000 } });
     const erreurs = [];
     page.on('pageerror', e => erreurs.push(String(e).slice(0, 160)));
@@ -352,9 +360,150 @@ const ck = (nom, ok, detail) => {
     ck('une phrase vide ne fait pas tomber la dictée', !!vide.erreur, vide.erreur || JSON.stringify(vide));
 
     /* ==============================================================
+       8 bis. L'ONDE PLUTÔT QUE LES MOTS
+
+       « Tu écris le texte, mais ne serait-ce pas mieux de mettre une onde
+       sonore ? Là on voit bien le n'importe quoi qui s'affiche. »
+
+       Ce qui s'affichait n'était pas ce qu'on avait dit : c'étaient les
+       hypothèses successives de la reconnaissance, qui changent à chaque
+       syllabe. Une machine qui montre ses brouillons a l'air de dérailler.
+
+       L'ONDE DOIT SUIVRE LE VRAI NIVEAU, ou ce serait un décor : des barres
+       qui s'agitent toutes seules diraient « j'entends » à un micro muet, et
+       ce serait le défaut que ce dépôt poursuit depuis cent soixante-dix
+       entrées. Une sonde ne peut pas parler dans un micro — mais la hauteur
+       des barres est une FONCTION du niveau, écrite à part exprès : on lui
+       donne un niveau, on relit les hauteurs posées. Une onde tirée au hasard
+       passerait pour vivante à l'œil, et se fait prendre ici. */
+    console.log('\n8 bis. l\'onde suit le niveau, et ne montre aucune hypothèse');
+    {
+        /* ON REPART D'UN ÉTAT PROPRE : la section précédente laisse la
+           pastille sur un refus, et « demarrer » ne fait rien quand le micro
+           n'est pas éteint. La sonde mesurait alors une pastille qui n'était
+           jamais entrée en consigne — trois rouges qui accusaient le code. */
+        await page.evaluate(async () => {
+            GM_VOIX.arreter();
+            GM_VOIX.demarrer();
+            await new Promise((r) => setTimeout(r, 500));   /* le flux s'ouvre */
+            GM_VOIX.entendu('géomaster', true);
+        });
+        await page.waitForTimeout(200);
+        const vu = await page.evaluate(() => {
+            const z = document.getElementById('voixPastille');
+            const onde = z.querySelector('.voix-onde');
+            const rond = z.querySelector('.voix-rond');
+            return { barres: z.querySelectorAll('.voix-onde i').length,
+                ondeVisible: onde ? getComputedStyle(onde).display : 'absente',
+                rondVisible: rond ? getComputedStyle(rond).display : 'absent',
+                classe: z.className };
+        });
+        ck('en consigne, la pastille porte une onde', vu.barres >= 5 && vu.ondeVisible !== 'none',
+            vu.barres + ' barres, display ' + vu.ondeVisible);
+        ck('  et le point qui bat lui laisse la place', vu.rondVisible === 'none', vu.rondVisible);
+
+        /* LA FONCTION : on donne un niveau, on relit les hauteurs. */
+        const h = await page.evaluate(() =>
+            [0, 0.2, 0.4, 0.6, 0.8, 1].map((v) => GM_VOIX.barres(v)));
+        const sommes = h.map((x) => x.reduce((a, b) => a + b, 0));
+        let croit = true;
+        for (let i = 1; i < sommes.length; i++) if (sommes[i] <= sommes[i - 1]) croit = false;
+        ck('les barres MONTENT avec le niveau, à chaque palier',
+            croit, sommes.join(' < '));
+        ck('  au silence, l\'onde est plate', h[0].every((x) => x === h[0][0]), h[0].join('/'));
+        ck('  et à plein niveau elle a la forme d\'une onde (le milieu plus haut)',
+            h[5][3] > h[5][0] && h[5][3] > h[5][6], h[5].join('/'));
+
+        /* ET LA BOUCLE PEINT BIEN LE NIVEAU MESURÉ. Les hauteurs peuvent être
+           une belle fonction du niveau sans que personne ne la nourrisse : il
+           faut relire CE QUI A ÉTÉ PEINT. Le micro de synthèse donne un niveau
+           faible mais non nul — c'est tout ce qu'il faut pour distinguer « on
+           écoute » de « on peint zéro ». */
+        const vivant = await page.evaluate(async () => {
+            await new Promise((r) => setTimeout(r, 250));
+            const n = GM_VOIX.niveau();
+            const p = GM_VOIX.peint();
+            return { niveau: n, peint: p };
+        });
+        ck('le micro de synthèse donne un niveau non nul', vivant.niveau > 0,
+            'niveau ' + vivant.niveau.toFixed(4));
+        ck('  et c\'est CE niveau-là que l\'onde peint',
+            vivant.peint > 0 && Math.abs(vivant.peint - vivant.niveau) < 0.25,
+            'peint ' + vivant.peint.toFixed(4) + ' contre niveau ' + vivant.niveau.toFixed(4));
+
+        /* AUCUNE HYPOTHÈSE À L'ÉCRAN. C'est la demande même. */
+        /* ON LIT LA PASTILLE APRÈS CHAQUE HYPOTHÈSE. La première version ne
+           la lisait qu'à la fin : la seconde hypothèse recouvrait la première,
+           et le sabotage qui remettait le texte en direct ne faisait rien
+           rougir — la sonde cherchait des mots déjà effacés. */
+        const brouillons = await page.evaluate(() => {
+            const z = document.getElementById('voixPastille');
+            const vus = [];
+            GM_VOIX.entendu('jeaux maître trasse le saigneman abé', false);
+            vus.push(z.textContent.trim());
+            GM_VOIX.entendu('geo maitre trace le saigneman', false);
+            vus.push(z.textContent.trim());
+            return vus;
+        });
+        ck('ce que la reconnaissance hésite à comprendre ne s\'affiche PAS',
+            brouillons.every((x) => !/saigneman|trasse|jeaux/.test(x)),
+            brouillons.map((x) => '« ' + x + ' »').join(' puis '));
+        ck('  et la pastille dit toujours qu\'elle écoute',
+            brouillons.every((x) => /coute/.test(x)), brouillons.join(' | '));
+
+        /* LA PHRASE RETENUE, ELLE, S'AFFICHE — c'est le compte rendu. */
+        const retenue = await page.evaluate(async () => {
+            const a = window.app;
+            a.entities = []; a.consignesListe().length = 0;
+            GM_VOIX.entendu('trace le segment ab', true);
+            await new Promise((r) => setTimeout(r, 60));
+            return document.getElementById('voixPastille').textContent.trim();
+        });
+        ck('une fois la consigne passée, la phrase RETENUE s\'affiche',
+            /segment/.test(retenue), retenue.slice(0, 70));
+
+        /* SANS ACCÈS AU SON, PAS D'ONDE DU TOUT — et surtout pas une fausse. */
+        const sourde = await page.evaluate(async () => {
+            GM_VOIX.arreter();
+            const vrai = navigator.mediaDevices;
+            try {
+                Object.defineProperty(navigator, 'mediaDevices', { value: undefined, configurable: true });
+            } catch (e) { return { erreur: String(e).slice(0, 60) }; }
+            GM_VOIX.demarrer();
+            GM_VOIX.entendu('géomaster', true);
+            await new Promise((r) => setTimeout(r, 200));
+            const z = document.getElementById('voixPastille');
+            const out = { classe: z.className, onde: GM_VOIX.onde(),
+                ondeVisible: getComputedStyle(z.querySelector('.voix-onde')).display,
+                rondVisible: getComputedStyle(z.querySelector('.voix-rond')).display };
+            try {
+                Object.defineProperty(navigator, 'mediaDevices', { value: vrai, configurable: true });
+            } catch (e) { void e; }
+            return out;
+        });
+        ck('sans accès au son, aucune onde n\'est dessinée',
+            sourde.onde === false && sourde.ondeVisible === 'none',
+            'onde ' + sourde.onde + ' · display ' + sourde.ondeVisible);
+        ck('  et le point qui bat reprend sa place', sourde.rondVisible !== 'none', sourde.rondVisible);
+    }
+
+    /* ==============================================================
        9. ON REVIENT EN VEILLE TOUT SEUL
        ============================================================== */
     console.log('\n9. il revient en veille tout seul');
+    /* SON PROPRE CYCLE, DU DÉBUT À LA FIN. Cette mesure héritait de l'état
+       laissé par la section précédente — elle est restée verte tant que cet
+       état se trouvait être le bon, et a rougi le jour où une section a été
+       insérée avant elle. Une sonde qui dépend de l'ordre de ses voisines ne
+       mesure pas ce qu'elle croit. */
+    await page.evaluate(() => {
+        const a = window.app;
+        a.entities = []; a.consignesListe().length = 0;
+        GM_VOIX.arreter();
+        GM_VOIX.demarrer();
+        GM_VOIX.entendu('géomaster', true);
+        GM_VOIX.entendu('trace le segment ab', true);
+    });
     await page.waitForTimeout(3000);
     v = await lu();
     ck('après la consigne, il se remet à attendre le mot',
