@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent soixante-treize entrées à ce jour, et presque autant de
+Cent soixante-quatorze entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -24,6 +24,110 @@ Les défauts des **sondes** y figurent au même titre que ceux du logiciel. Ils
 n'ont jamais atteint personne, mais ils portent la leçon centrale du projet :
 une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
+
+---
+
+### « Pourquoi ne reprends-tu pas l'affichage de calculatrice sur git ? »
+
+La capture montrait une ligne de calcul où le signe **+** était empilé en
+numérateur au-dessus d'un 5, et, sous l'écran, le message « *« / » arrive sans
+nombre devant* ». Puis, dans la foulée : *« il faut aussi 4 flèches de
+direction pour se déplacer »*, et *« et même les puissances qui sont mal en
+exposant »*.
+
+Trois reproches, une seule cause.
+
+#### Ce que je faisais, et pourquoi ça ne pouvait pas marcher
+
+J'éditais une **chaîne de caractères**. La touche a/b ne pouvait donc qu'écrire
+`/` à l'endroit du curseur, et le dessin, en relisant cette chaîne, empilait ce
+qu'il trouvait devant le slash. Ce qu'il trouvait, après « + », c'était le
+« + ». D'où un opérateur posé en numérateur.
+
+Sur une chaîne, aucun des trois reproches n'a de remède :
+
+- **une fraction** n'a pas de « cases » : il n'y a qu'un texte et un endroit
+  où l'on écrit, donc rien ne peut dire « ici, il manque le dénominateur » ;
+- **les flèches ▲ et ▼** n'ont aucun sens : il n'y a pas de haut dans
+  « 3+4 » ;
+- **l'exposant** ne peut pas être tenu par la structure, puisqu'il n'y en a
+  pas — il n'est qu'un `^` dans du texte.
+
+#### Ce que le dépôt « calculatrice » fait, et que j'aurais dû reprendre
+
+Il n'édite pas une chaîne : il édite un **arbre**. Une fraction est un nœud à
+deux cases, une racine un nœud à une case, et le curseur **descend dedans**.
+Une case vide se dessine en pointillés ; celle où l'on écrit est pleine.
+
+C'est la technique qui a été reprise, et rien d'autre : aucun habillage, aucune
+table de modèle, aucun clavier de marque. Les six machines émulées dans ce
+dépôt-là sont des produits réels ; on ne les copie pas.
+
+Deux modules nouveaux, `GM_EDIT` (l'arbre et les gestes) et `GM_VUE` (le
+dessin, le texte, et la relecture d'un texte en arbre). Le texte reste la
+vérité pour le **moteur** : l'arbre se sérialise dans `#calcInput`, que tout le
+reste du logiciel lit comme avant — les étiquettes posées sur la figure, le
+ruban, les sondes. Le champ est devenu un **miroir en lecture seule**, avec son
+curseur à la bonne place ; on y tape par le clavier physique, qui écrit dans
+l'arbre.
+
+#### Les quatre flèches n'ajoutent pas une rangée
+
+« n! » et « Ans » quittent le clavier pour le tiroir fx, qui portait déjà la
+première et porte maintenant la seconde. **Trente-neuf touches avant,
+trente-neuf après** : le panneau garde sa taille, et la croix est lisible —
+◀ ▲ ▶ sur la première rangée, ▼ juste sous ▲. `Ans` reste par ailleurs sur
+(−) en seconde fonction.
+
+#### L'exposant : la règle était écrite, et ne faisait rien
+
+`.gmc-pw` portait `vertical-align: super`. Cette propriété n'agit que dans une
+boîte **en ligne** ; depuis que les fractions s'empilent, la ligne de calcul est
+une boîte **flex**, où `vertical-align` n'a aucun effet. Le 2 de 3² restait donc
+sur la ligne. On le remonte maintenant soi-même — la même remarque est écrite
+en commentaire au-dessus de la même règle dans le dépôt « calculatrice ».
+
+Mesuré, et c'est la seule façon honnête de le mesurer : le milieu de
+l'exposant est **4,8 px plus haut** que celui du 3, et il est écrit en 11 px
+contre 20.
+
+#### Trois défauts trouvés en mesurant, pas en relisant
+
+1. **Une parenthèse qu'on n'a pas fermée se refermait toute seule.** En
+   relisant « (2+3 », l'arbre en posait une à la fin : l'écran montrait
+   « (2+3) » et répondait 5 à qui venait d'écrire une expression incomplète.
+   C'est exactement le défaut corrigé il y a quelques jours dans l'ancien
+   rendu, revenu par la porte du nouveau modèle — et c'est la sonde d'alors
+   qui l'a repris.
+2. **La touche `)` ajoutait une parenthèse** au lieu de sortir du bloc : un
+   bloc n'a plus de parenthèse à fermer. Elle termine maintenant ce qu'on
+   écrivait, et n'écrit une vraie parenthèse que hors de tout bloc.
+3. **Le geste exact de la capture**, rejoué sur les vraies touches : après
+   « 5² », la touche a/b avalait le **carré tout seul** et laissait son 5
+   dehors — l'écran montrait un « ² » en numérateur et la machine répondait
+   « ^ arrive sans nombre devant ». Un exposant appartient à sa base ; on
+   remonte donc jusqu'à elle, et c'est 5² qui monte.
+
+Et un quatrième, vu sur une capture d'écran que j'ai prise pour vérifier mon
+propre travail : **deux curseurs**. Une racine qui contient une fraction est
+active elle aussi, et chaque bloc actif dessinait le sien. Seul le plus profond
+le fait désormais.
+
+#### Deux fois, c'est la sonde que le sabotage a accusée
+
+- « ÷ pose une fraction empilée » **ne rougissait pas** : ma mesure appelait
+  l'action `car:/` au lieu d'appuyer sur la **touche**. On interroge l'ouvrage,
+  pas la méthode — la sonde clique maintenant sur `÷` et sur `a/b` par leur
+  libellé.
+- « la flèche ▼ quitte le clavier » faisait **tomber** la sonde : elle mesurait
+  la position d'une touche absente. Une sonde doit rougir, jamais tomber.
+
+**Sabotages mesurés, dix sur dix rouges :** la fraction qui n'avale plus rien,
+4 ; la fraction qui avale tout, opérateur compris — le défaut de la capture —,
+2 ; les cases vides non dessinées, 2 ; l'exposant rendu à `vertical-align`,
+1 ; ▲ et ▼ muettes, 2 ; ⌫ qui emporte le contenu du bloc, 1 ; ÷ qui empile,
+1 ; l'exposant avalé sans sa base, 2 ; chaque bloc dessinant son curseur, 1 ;
+la flèche ▼ retirée du clavier, 2.
 
 ---
 

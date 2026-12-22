@@ -219,13 +219,18 @@ const ck = (nom, ok, detail) => {
     ck('et la ligne du dessous dit ce qui manque', /parenthèse fermante/.test(r.sous), r.sous);
     r = await tape('AB+BC');
     ck('le curseur est posé dans l\'image', /gmc-cur/.test(r.rendu), r.rendu.slice(0, 60));
+    /* LE CURSEUR SE MÈNE À LA FLÈCHE, plus en écrivant dans le champ : celui-ci
+       n'est qu'un miroir du texte depuis que l'expression est un arbre. */
     const place = await page.evaluate(() => {
-        const i = document.getElementById('calcInput');
-        i.focus(); i.setSelectionRange(2, 2); window.app.calcRendre();
-        const h = document.getElementById('calcRendu').innerHTML;
-        return h.indexOf('gmc-cur') / h.length;
+        const ou = () => { const h = document.getElementById('calcRendu').innerHTML;
+            return h.indexOf('gmc-cur') / h.length; };
+        const avant = ou();
+        window.app.calcTouche('gauche'); window.app.calcTouche('gauche'); window.app.calcTouche('gauche');
+        return { avant: avant, apres: ou() };
     });
-    ck('et il suit la position dans le texte', place > 0.05 && place < 0.75, 'à ' + Math.round(place * 100) + ' % du rendu');
+    ck('et il recule dans l\'image quand on appuie sur ◀',
+       place.apres >= 0 && place.apres < place.avant,
+       'de ' + Math.round(place.avant * 100) + ' % à ' + Math.round(place.apres * 100) + ' % du rendu');
     await tape('');
 
     /* ==============================================================
@@ -501,7 +506,9 @@ const ck = (nom, ok, detail) => {
         texte: document.getElementById('calcInput').value,
         res: document.getElementById('calcResult').textContent
     }));
-    ck('▶ sort de la racine, comme sur une fx-92', b.texte === '√(3²+5²)+1', b.texte);
+    /* le texte sérialisé par l'arbre : chaque bloc porte ses parenthèses, que
+       le moteur lit comme avant — l'image, elle, n'en montre aucune */
+    ck('▶ sort de la racine, comme sur une fx-92', b.texte === '√(3^(2)+5^(2))+1', b.texte);
     ck('et le calcul tombe juste', /^6,83/.test(b.res), b.texte + ' → ' + b.res);
 
     /* une parenthèse fermante déjà posée se franchit, elle ne se double pas */
@@ -694,6 +701,155 @@ const ck = (nom, ok, detail) => {
         window.app.calculate();
         window.app.calcOnglet('calcul');
     });
+
+    /* ==============================================================
+       11. L'EXPRESSION EST UN ARBRE, PAS UNE CHAÎNE
+       --------------------------------------------------------------
+       « Oula pourquoi ne reprends-tu pas l'affichage de calculatrice sur
+       git car là c'est une catastrophe. » La capture montrait, après un
+       « + » puis la touche a/b, le SIGNE + empilé en numérateur au-dessus
+       d'un 5. C'est ce qu'une chaîne permet : la touche a/b n'y écrivait
+       qu'un « / », et le dessin empilait ce qu'il trouvait devant.
+
+       Ici l'expression est un arbre : une fraction est un nœud à deux
+       cases, et ce qui entre dans une case y est entré exprès. Les quatre
+       mesures qui suivent sont celles des trois reproches de la capture —
+       le + empilé, les cases invisibles, l'exposant resté sur la ligne —
+       plus le déplacement, qui n'avait aucun sens sur une chaîne.
+       ============================================================== */
+    console.log('\n11. l\'expression est un arbre, pas une chaîne');
+    const arbre = (...acts) => page.evaluate((a) => {
+        window.app.calcClear();
+        for (const x of a) window.app.calcTouche(x);
+        const rd = document.getElementById('calcRendu');
+        return {
+            texte: document.getElementById('calcInput').value,
+            res: document.getElementById('calcResult').textContent,
+            num: [...rd.querySelectorAll('.gmc-fh')].map(e => e.textContent).join('|'),
+            den: [...rd.querySelectorAll('.gmc-fb')].map(e => e.textContent).join('|'),
+            fracs: rd.querySelectorAll('.gmc-fr').length,
+            vides: rd.querySelectorAll('.gmc-case').length,
+            active: rd.querySelectorAll('.gmc-case-on').length
+        };
+    }, acts);
+
+    let a1 = await arbre('ins:+', 'bloc:frac', 'ins:5');
+    ck('« + » puis a/b : le signe ne monte PAS au numérateur',
+       a1.num === '5' && a1.texte === '+(5)/()', 'numérateur « ' + a1.num + ' », texte ' + a1.texte);
+    ck('et la case qui manque se voit', a1.vides === 1, a1.vides + ' case(s) en pointillés');
+
+    a1 = await arbre('bloc:frac');
+    ck('a/b seule montre ses DEUX cases, dont celle où l\'on écrit',
+       a1.vides + a1.active === 2 && a1.active === 1,
+       a1.vides + ' en pointillés, ' + a1.active + ' pleine');
+
+    a1 = await arbre('ins:3', 'bloc:frac', 'ins:4');
+    ck('« 3 » puis a/b : le 3 est AVALÉ au numérateur',
+       a1.num === '3' && a1.den === '4' && a1.texte === '(3)/(4)', a1.texte);
+
+    a1 = await arbre('ins:3', 'bloc:frac', 'ins:4', 'haut', 'ins:7');
+    ck('▲ remonte au numérateur', a1.num === '37' && a1.den === '4', a1.num + ' sur ' + a1.den);
+    a1 = await arbre('ins:3', 'bloc:frac', 'ins:4', 'haut', 'ins:7', 'bas', 'ins:9');
+    ck('▼ redescend au dénominateur', a1.num === '37' && a1.den === '49', a1.num + ' sur ' + a1.den);
+
+    /* ON APPUIE SUR LES TOUCHES, on n'appelle pas leurs actions : c'est la
+       touche qui est l'ouvrage. Interroger « car:/ » laissait passer une
+       table où « ÷ » posait une fraction empilée — le sabotage ne rougissait
+       pas, et c'était la sonde qu'il accusait. */
+    const parTouche = (libelle, ...suite) => page.evaluate((a) => {
+        window.app.calcClear();
+        const touche = (lib) => {
+            const t = [...document.querySelectorAll('#calcClavier .gmc-t')]
+                .filter(x => x.textContent.replace(/\s+/g, '') === lib)[0];
+            if (!t) return false;
+            t.click(); return true;
+        };
+        if (!touche('6')) return { absente: '6' };
+        if (!touche(a.lib)) return { absente: a.lib };
+        touche('2');
+        const rd = document.getElementById('calcRendu');
+        return { texte: document.getElementById('calcInput').value,
+            res: document.getElementById('calcResult').textContent,
+            fracs: rd.querySelectorAll('.gmc-fr').length };
+    }, { lib: libelle, suite: suite });
+    a1 = await parTouche('÷');
+    const a2 = await parTouche('ab');
+    ck('la touche ÷ divise en ligne, la touche a/b empile — un seul calcul',
+       a1.fracs === 0 && a1.texte === '6/2' && a2.fracs === 1 && a2.texte === '(6)/(2)'
+       && a1.res === a2.res && a1.res === '3,00',
+       '÷ → ' + (a1.texte || 'touche ' + a1.absente + ' absente')
+       + ' | a/b → ' + (a2.texte || 'touche ' + a2.absente + ' absente') + ' | ' + a1.res);
+
+    a1 = await arbre('bloc:rac', 'ins:1', 'ins:2', 'gauche', 'gauche', 'back');
+    ck('⌫ au bord d\'une case défait le bloc et GARDE ce qu\'il contenait',
+       a1.texte === '12', a1.texte);
+
+    /* L'EXPOSANT EST-IL EN HAUT ? La question se mesure en pixels, pas en
+       feuille de style : « vertical-align: super » était bien écrit, et ne
+       faisait rien, parce que la ligne est une boîte flex. */
+    const expo = await page.evaluate(() => {
+        window.app.calcClear();
+        ['ins:3', 'carre'].forEach(a => window.app.calcTouche(a));
+        const rd = document.getElementById('calcRendu');
+        const pw = rd.querySelector('.gmc-pw');
+        const base = [...rd.querySelector('.gmc-expr').childNodes]
+            .filter(n => n.nodeType === 3 && n.textContent.trim() === '3')[0];
+        if (!pw || !base) return null;
+        const r = document.createRange(); r.selectNode(base);
+        const b = r.getBoundingClientRect(), e = pw.getBoundingClientRect();
+        return { monte: (b.top + b.height / 2) - (e.top + e.height / 2),
+            hb: Math.round(b.height), he: Math.round(e.height), texte: pw.textContent };
+    });
+    ck('l\'exposant est vraiment AU-DESSUS de la ligne',
+       !!expo && expo.monte > 3,
+       expo ? 'son milieu est ' + expo.monte.toFixed(1) + ' px plus haut que celui du 3' : 'pas de bloc exposant');
+    ck('et il est écrit plus petit', !!expo && expo.he < expo.hb,
+       expo ? expo.he + ' px contre ' + expo.hb + ' px' : '—');
+
+    /* LE GESTE EXACT DE LA CAPTURE : √ 3 x² + 5 x² puis a/b 5. La fraction
+       avalait le « ² » SEUL et laissait son 5 dehors — la machine répondait
+       « ^ arrive sans nombre devant ». Un exposant appartient à sa base. */
+    a1 = await arbre('bloc:rac', 'ins:3', 'carre', 'ins:+', 'ins:5', 'carre', 'bloc:frac', 'ins:5');
+    ck('après « 5² », a/b avale la puissance AVEC sa base',
+       a1.num === '52' && a1.texte === '√(3^(2)+(5^(2))/(5))', a1.texte);
+    ck('et le calcul suit : √(9+5)', a1.res === '14' || /14/.test(a1.res), a1.res);
+
+    /* UN SEUL CURSEUR, LE PLUS PROFOND : une racine qui contient une fraction
+       est active elle aussi, et en dessinait un deuxième. */
+    const curseurs = await page.evaluate(() => {
+        const compte = (acts) => { window.app.calcClear();
+            for (const x of acts) window.app.calcTouche(x);
+            document.getElementById('calcInput').focus(); window.app.calcRendre();
+            return (document.getElementById('calcRendu').innerHTML.match(/gmc-cur/g) || []).length; };
+        return { nu: compte(['ins:3', 'ins:+', 'ins:4']),
+            frac: compte(['ins:3', 'bloc:frac', 'ins:4']),
+            deux: compte(['bloc:rac', 'ins:3', 'carre', 'ins:+', 'ins:5', 'carre', 'bloc:frac', 'ins:5']),
+            trois: compte(['bloc:rac', 'ins:1', 'bloc:frac', 'bloc:rac', 'ins:2']) };
+    });
+    ck('un seul curseur, même à trois étages de blocs',
+       curseurs.nu === 1 && curseurs.frac === 1 && curseurs.deux === 1 && curseurs.trois === 1,
+       'ligne ' + curseurs.nu + ', fraction ' + curseurs.frac + ', racine+fraction '
+       + curseurs.deux + ', trois étages ' + curseurs.trois);
+
+    const croix = await page.evaluate(() => {
+        const t = [...document.querySelectorAll('#calcClavier .gmc-t')];
+        const lib = t.map(x => x.textContent.trim());
+        /* une flèche absente doit faire ROUGIR la sonde, pas la faire tomber */
+        const bo = (f) => { const e = t[lib.indexOf(f)];
+            if (!e) return { x: -1, y: -1 };
+            const r = e.getBoundingClientRect();
+            return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; };
+        return { n: t.length, a: bo('◀'), h: bo('▲'), d: bo('▶'), b: bo('▼'),
+            manque: ['◀', '▲', '▶', '▼'].filter(f => lib.indexOf(f) < 0) };
+    });
+    ck('les quatre flèches sont sur le clavier', croix.manque.length === 0, croix.manque.join(' '));
+    ck('et elles forment une croix : ▼ sous ▲, ◀ et ▶ de part et d\'autre',
+       croix.manque.length === 0 && croix.b.x === croix.h.x && croix.b.y > croix.h.y
+       && croix.a.x < croix.h.x && croix.d.x > croix.h.x && croix.a.y === croix.h.y,
+       '▲(' + croix.h.x + ',' + croix.h.y + ') ▼(' + croix.b.x + ',' + croix.b.y + ')');
+    ck('sans ajouter de rangée : trente-neuf touches, comme avant', croix.n === 39, croix.n + ' touches');
+
+    await page.evaluate(() => { window.app.calcClear(); });
 
     /* on rend la page comme on l'a trouvée */
     await page.evaluate(() => {

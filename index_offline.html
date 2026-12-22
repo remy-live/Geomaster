@@ -5569,14 +5569,15 @@
             display: inline-flex;
             flex-direction: column;
             align-items: center;
-            vertical-align: middle;
+            align-self: center;
             margin: 0 3px;
             font-size: .82em;
             line-height: 1.04
         }
 
         .gmc-fh {
-            display: flex;
+            display: inline-flex;
+            align-items: center;
             padding: 0 4px 1px;
             border-bottom: 1.4px solid currentColor;
             min-width: 10px;
@@ -5584,7 +5585,8 @@
         }
 
         .gmc-fb {
-            display: flex;
+            display: inline-flex;
+            align-items: center;
             padding: 1px 4px 0;
             min-width: 10px;
             justify-content: center
@@ -5593,7 +5595,7 @@
         .gmc-rc {
             display: inline-flex;
             align-items: stretch;
-            vertical-align: middle;
+            align-self: center;
             margin: 0 1px 3px
         }
 
@@ -5616,10 +5618,77 @@
             padding: 3px 3px 0 1px
         }
 
+        /* L'EXPOSANT NE MONTAIT PAS. « Même les puissances qui sont mal en
+           exposant » : il portait « vertical-align: super », qui n'agit QUE
+           dans une boîte en ligne. L'expression est une boîte flex depuis que
+           les fractions s'empilent — et dans un conteneur flex, vertical-align
+           n'a aucun effet : le 2 de 3² restait sur la ligne. On le remonte
+           donc soi-même. (La remarque est dans le dépôt « calculatrice », en
+           commentaire au-dessus de la même règle.) */
         .gmc-pw {
-            font-size: .62em;
-            vertical-align: super;
+            display: inline-flex;
+            align-items: center;
+            align-self: center;
+            position: relative;
+            top: -.52em;
+            margin-left: .5px;
+            font-size: .66em;
             line-height: 1
+        }
+
+        /* LES CASES VIDES SE VOIENT. C'est ce qui manquait le plus : une
+           fraction dont le numérateur attend quelque chose doit le DIRE.
+           Pleine, la case est celle où l'on écrit ; en pointillés, celle qui
+           reste à remplir. */
+        .gmc-expr {
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: nowrap
+        }
+
+        .gmc-case,
+        .gmc-case-on {
+            display: inline-block;
+            width: 7px;
+            height: 11px;
+            border-radius: 2px;
+            flex-shrink: 0
+        }
+
+        .gmc-case {
+            border: 1px dashed currentColor;
+            opacity: .45
+        }
+
+        .gmc-case-on {
+            background: currentColor;
+            opacity: .35;
+            animation: gmcClign 1s steps(1) infinite
+        }
+
+        @keyframes gmcClign {
+            50% {
+                opacity: .08
+            }
+        }
+
+        .gmc-vif {
+            background: currentColor;
+            background: color-mix(in srgb, currentColor 7%, transparent);
+            border-radius: 3px
+        }
+
+        .gmc-rcn {
+            display: inline-flex;
+            align-items: center
+        }
+
+        .gmc-rci {
+            display: inline-flex;
+            align-items: center;
+            font-size: .65em;
+            transform: translateY(-.45em);
+            margin-right: -2px
         }
 
         .gmc-op {
@@ -14019,9 +14088,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 <div class="gmc-saisie">
                     <div id="calcRendu" class="gmc-rendu"></div>
                     <input type="text" id="calcInput" autocomplete="off" spellcheck="false"
-                        aria-label="Expression à calculer" oninput="app.calculate()"
-                        onkeyup="app.calcRendre()" onclick="app.calcRendre()"
-                        onfocus="app.calcRendre()" onblur="app.calcRendre()">
+                        readonly inputmode="none" aria-label="Expression à calculer"
+                        onkeydown="app.calcClavierPhysique(event)"
+                        onclick="app.calcRendre()" onfocus="app.calcRendre()" onblur="app.calcRendre()">
                 </div>
                 <div id="calcResult">0</div>
                 <div id="calcApprox" class="calc-sous"></div>
@@ -15593,6 +15662,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             return {
                 evaluer: evaluer, lire: lire, decouper: decouper,
                 rendre: rendre, exactHtml: exactHtml, echapper: echapper,
+                /* le signe de la racine est dessiné au même endroit pour la
+                   saisie (GM_VUE) et pour la forme exacte */
+                svgRacine: function () { return SVG_RAC; },
                 pgcd: pgcd, ppcm: ppcm, fractionDe: fractionDe, radicalDe: radicalDe,
                 texteExact: texteExact
             };
@@ -15608,36 +15680,393 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            insère « π » et non « Math.PI », que l'ancien clavier glissait dans
            l'expression sans que personne puisse le calculer. */
         const GM_FRAC_AB = '<span class="gmc-fr"><span class="gmc-fh">a</span><span class="gmc-fb">b</span></span>';
-        /* CHAQUE BLOC S'OUVRE ET SE FERME, ET LE CURSEUR SE POSE DEDANS.
-           « J'aimerais le même fonctionnement que la fx-92 : après avoir écrit
-           3², ça sort de la racine, alors qu'on sort avec la flèche. »
+        /* ====================================================================
+           GM_EDIT — L'EXPRESSION EST UN ARBRE, PAS UNE CHAÎNE
 
-           Mesuré avant de corriger : rien ne sortait de la racine, tout restait
-           bien sous la barre — c'est la SORTIE qui manquait. La touche √
-           n'écrivait que « √( » ; « √(3²+5² » ne se calcule jamais et l'écran
-           répondait « il manque une parenthèse fermante » jusqu'à ce qu'on
-           trouve la touche « ) ». Sur une machine de collège, le bloc est
-           refermé d'avance et l'on en sort avec ▶.
+           « Pourquoi ne reprends-tu pas l'affichage de la calculatrice sur
+           git ? Là c'est une catastrophe. » La capture montrait, après un
+           « + » puis la touche a/b, le signe + empilé en numérateur au-dessus
+           d'un 5. Cause : j'éditais une CHAÎNE. Sur une chaîne, la touche a/b
+           ne peut qu'écrire « / » et espérer qu'un numérateur traîne devant ;
+           le dessin empile alors ce qu'il trouve, fût-ce un opérateur.
 
-           Le signe ▮ marque où va le curseur. Il n'entre jamais dans le texte :
-           calcInsert l'enlève et pose le curseur à sa place. La parenthèse nue
-           « ( » reste nue — c'est l'élève qui l'ouvre, à lui de la fermer. */
+           Le dépôt « calculatrice » n'édite pas une chaîne : il édite un
+           arbre. Une fraction est un nœud à deux cases, une racine un nœud à
+           une case, et le curseur DESCEND dedans. Une case vide se voit, en
+           pointillés. C'est cette technique qui est reprise ici — rien de ce
+           qui appartient aux machines de marque : ni habillage, ni clavier,
+           ni table par modèle.
+
+           Trois défauts tombent du même coup : la fraction avale ce qui la
+           précède au lieu de l'empiler n'importe comment ; les cases vides
+           disent où il manque quelque chose ; et ▲▼ ont enfin un sens, car il
+           y a un haut et un bas où aller.
+
+           Le texte reste la vérité pour le MOTEUR : l'arbre se sérialise dans
+           « #calcInput », que tout le reste du logiciel lit comme avant — les
+           étiquettes posées sur la figure, le ruban, les sondes. */
+        const GM_EDIT = (function () {
+            const CASES = { frac: ['h', 'b'], rac: ['c'], pw: ['c'], racn: ['i', 'c'], fn: ['c'] };
+            const estStruct = (n) => !!(n && CASES[n.t]);
+            const cases = (n) => CASES[n.t] || [];
+
+            function neuf(t, extra) {
+                const n = Object.assign({ t: t, slot: null, p: 0 }, extra || {});
+                for (const s of cases(n)) if (!n[s]) n[s] = [];
+                return n;
+            }
+            /* On descend depuis la racine en suivant les structures dont une
+               case est active : le dernier maillon est là où l'on écrit. */
+            function chemin(doc) {
+                const out = [{ arr: doc.racine, pos: doc.pos, hote: null, slot: null }];
+                for (;;) {
+                    const d = out[out.length - 1];
+                    let descendu = false;
+                    for (const n of d.arr) {
+                        if (estStruct(n) && n.slot) {
+                            out.push({ arr: n[n.slot], pos: n.p, hote: n, slot: n.slot });
+                            descendu = true; break;
+                        }
+                    }
+                    if (!descendu) return out;
+                }
+            }
+            const ici = (doc) => { const c = chemin(doc); return c[c.length - 1]; };
+            function poser(doc, d, p) {
+                const n = Math.max(0, Math.min(d.arr.length, p));
+                if (d.hote) d.hote.p = n; else doc.pos = n;
+            }
+            function eteindre(arr) {
+                for (const n of arr) if (estStruct(n)) { n.slot = null; for (const s of cases(n)) eteindre(n[s]); }
+            }
+            function entrer(n, parLaGauche) {
+                const o = cases(n);
+                n.slot = parLaGauche ? o[0] : o[o.length - 1];
+                n.p = parLaGauche ? 0 : n[n.slot].length;
+            }
+            function inserer(doc, car) {
+                const d = ici(doc);
+                d.arr.splice(d.pos, 0, { t: 'c', v: car });
+                poser(doc, d, d.pos + 1);
+            }
+            /* UNE FRACTION AVALE CE QUI LA PRÉCÈDE : « 3 » puis a/b met le 3
+               au numérateur et pose le curseur au dénominateur. Après un
+               « + », il n'y a rien à avaler : les deux cases restent vides et
+               le curseur va EN HAUT, là où il manque quelque chose. */
+            function operandeAvant(arr, pos) {
+                let i = pos;
+                if (i <= 0) return [i, i];
+                const n = arr[i - 1];
+                /* UN EXPOSANT APPARTIENT À CE QU'IL SURMONTE. Après « 5² », la
+                   touche a/b avalait le carré SEUL et laissait le 5 dehors :
+                   l'écran montrait « ² » posé en numérateur et la machine
+                   répondait « ^ arrive sans nombre devant ». On remonte donc
+                   jusqu'à la base, et c'est 5² qui monte au numérateur. */
+                if (n.t === 'pw') { const av = operandeAvant(arr, i - 1); return [av[0], i]; }
+                if (estStruct(n)) return [i - 1, i];
+                if (n.t === 'c' && n.v === ')') {
+                    let prof = 0;
+                    for (let k = i - 1; k >= 0; k--) {
+                        const c = arr[k];
+                        if (c.t !== 'c') { if (prof === 0) break; continue; }
+                        if (c.v === ')') prof++;
+                        else if (c.v === '(') { prof--; if (prof === 0) return [k, i]; }
+                    }
+                    return [i, i];
+                }
+                if (n.t === 'c' && /[0-9,.A-Za-zÀ-ÿ]/.test(n.v)) {
+                    let k = i - 1;
+                    while (k > 0) {
+                        const c = arr[k - 1];
+                        if (c.t === 'c' && /[0-9,.A-Za-zÀ-ÿ]/.test(c.v)) k--; else break;
+                    }
+                    return [k, i];
+                }
+                return [i, i];
+            }
+            function structure(doc, type, nom) {
+                const d = ici(doc);
+                let pos = d.pos, avale = [];
+                if (type === 'frac') {
+                    const b = operandeAvant(d.arr, pos);
+                    if (b[1] > b[0]) { avale = d.arr.splice(b[0], b[1] - b[0]); pos = b[0]; }
+                }
+                const n = neuf(type, nom ? { nom: nom } : null);
+                if (type === 'frac') { n.h = avale; n.slot = avale.length ? 'b' : 'h'; n.p = 0; }
+                else { n.slot = cases(n)[0]; n.p = 0; }
+                d.arr.splice(pos, 0, n);
+                poser(doc, d, pos + 1);
+                return n;
+            }
+            function effacer(doc) {
+                const ch = chemin(doc), d = ch[ch.length - 1];
+                if (d.pos > 0) {
+                    const mort = d.arr[d.pos - 1];
+                    if (estStruct(mort)) { entrer(mort, false); return; }
+                    d.arr.splice(d.pos - 1, 1);
+                    poser(doc, d, d.pos - 1);
+                    return;
+                }
+                if (!d.hote) return;
+                /* au début d'une case : la structure disparaît, son contenu reste */
+                const p = ch[ch.length - 2], h = d.hote, dedans = [];
+                for (const sl of cases(h)) for (const x of h[sl]) dedans.push(x);
+                const k = p.arr.indexOf(h);
+                if (k < 0) return;
+                h.slot = null;
+                p.arr.splice.apply(p.arr, [k, 1].concat(dedans));
+                poser(doc, p, k + dedans.length);
+            }
+            function horizontal(doc, dir) {
+                const ch = chemin(doc), d = ch[ch.length - 1];
+                if (dir > 0) {
+                    if (d.pos < d.arr.length) {
+                        const suiv = d.arr[d.pos];
+                        poser(doc, d, d.pos + 1);
+                        if (estStruct(suiv)) entrer(suiv, true);
+                        return;
+                    }
+                    if (!d.hote) return;
+                    const o = cases(d.hote), i = o.indexOf(d.slot);
+                    if (i < o.length - 1) { d.hote.slot = o[i + 1]; d.hote.p = 0; }
+                    else d.hote.slot = null;
+                    return;
+                }
+                if (d.pos > 0) {
+                    const prec = d.arr[d.pos - 1];
+                    if (estStruct(prec)) entrer(prec, false);
+                    else poser(doc, d, d.pos - 1);
+                    return;
+                }
+                if (!d.hote) return;
+                const o = cases(d.hote), i = o.indexOf(d.slot);
+                if (i > 0) { d.hote.slot = o[i - 1]; d.hote.p = d.hote[o[i - 1]].length; }
+                else { d.hote.slot = null; const p = ch[ch.length - 2]; poser(doc, p, p.pos - 1); }
+            }
+            /* ▲ ET ▼ : la première fraction, en remontant depuis le curseur,
+               où le passage a un sens. Ailleurs, elles ne font rien — et c'est
+               juste : il n'y a pas de haut dans « 3+4 ». */
+            function vertical(doc, dir) {
+                const ch = chemin(doc);
+                for (let i = ch.length - 1; i >= 1; i--) {
+                    const f = ch[i].hote;
+                    if (!f || f.t !== 'frac') continue;
+                    const de = dir > 0 ? 'h' : 'b', vers = dir > 0 ? 'b' : 'h';
+                    if (f.slot !== de) continue;
+                    eteindre(f[de]);
+                    f.slot = vers; f.p = f[vers].length;
+                    return true;
+                }
+                return false;
+            }
+            return { neuf: neuf, estStruct: estStruct, cases: cases, chemin: chemin, ici: ici,
+                poser: poser, eteindre: eteindre, entrer: entrer, inserer: inserer,
+                structure: structure, effacer: effacer, horizontal: horizontal,
+                vertical: vertical, operandeAvant: operandeAvant };
+        })();
+
+        /* GM_VUE — le dessin de l'arbre, son texte, et la relecture d'un texte. */
+        const GM_VUE = (function () {
+            const SIGNES = { '*': '×', '/': '÷', '-': '−' };
+            const OPS = '+-*/^';
+            const MOTS = ['arcsin', 'arccos', 'arctan', 'périmètre', 'perimetre', 'longueur',
+                'quotient', 'arrondi', 'moyenne', 'racine', 'exp', 'abs', 'ent', 'pgcd', 'ppcm',
+                'reste', 'aire', 'sin', 'cos', 'tan', 'log', 'ln', 'min', 'max'];
+            const E = GM_EDIT;
+
+            function html(arr, montrer, pos) {
+                let out = '';
+                for (let i = 0; i <= arr.length; i++) {
+                    if (montrer && i === pos) out += '<span class="gmc-cur"></span>';
+                    if (i === arr.length) break;
+                    const n = arr[i];
+                    if (n.t === 'c') {
+                        const v = n.v;
+                        if (OPS.indexOf(v) >= 0 && v !== '^') out += '<span class="gmc-op">' + GM_CALC.echapper(SIGNES[v] || v) + '</span>';
+                        else if (v === ';') out += '<span class="gmc-sep"> ; </span>';
+                        else if (v === '(' || v === ')') out += '<span class="gmc-par">' + v + '</span>';
+                        else out += GM_CALC.echapper(v);
+                        continue;
+                    }
+                    const boite = (nom) => {
+                        const dedans = n[nom], actif = n.slot === nom;
+                        if (!dedans.length) return '<span class="' + (actif ? 'gmc-case-on' : 'gmc-case') + '"></span>';
+                        /* UN SEUL CURSEUR, LE PLUS PROFOND. Une racine qui
+                           contient une fraction est active elle aussi : si
+                           chaque bloc actif dessinait le sien, l'écran en
+                           montrait deux, et l'on ne savait plus où l'on écrit. */
+                        const plusBas = dedans.filter(x => E.estStruct(x) && x.slot).length > 0;
+                        return html(dedans, actif && !plusBas, n.p);
+                    };
+                    const vif = n.slot ? ' gmc-vif' : '';
+                    if (n.t === 'frac') {
+                        out += '<span class="gmc-fr' + vif + '"><span class="gmc-fh">' + boite('h')
+                            + '</span><span class="gmc-fb">' + boite('b') + '</span></span>';
+                    } else if (n.t === 'rac') {
+                        out += '<span class="gmc-rc' + vif + '"><span class="gmc-rcs">' + GM_CALC.svgRacine()
+                            + '</span><span class="gmc-rcb">' + boite('c') + '</span></span>';
+                    } else if (n.t === 'racn') {
+                        out += '<span class="gmc-rcn' + vif + '"><span class="gmc-rci">' + boite('i')
+                            + '</span><span class="gmc-rc"><span class="gmc-rcs">' + GM_CALC.svgRacine()
+                            + '</span><span class="gmc-rcb">' + boite('c') + '</span></span></span>';
+                    } else if (n.t === 'pw') {
+                        out += '<span class="gmc-pw' + vif + '">' + boite('c') + '</span>';
+                    } else if (n.t === 'fn') {
+                        out += '<span class="gmc-f">' + GM_CALC.echapper(n.nom) + '</span><span class="gmc-par">(</span>'
+                            + boite('c') + '<span class="gmc-par">)</span>';
+                    }
+                }
+                return out;
+            }
+            function dessiner(doc, avecCurseur) {
+                const d = E.ici(doc);
+                /* un seul curseur visible : celui de la case active */
+                return '<span class="gmc-expr">' + html(doc.racine, avecCurseur && d.arr === doc.racine, doc.pos) + '</span>';
+            }
+            /* LE TEXTE QUE LE MOTEUR LIT, et où s'y trouve le curseur. */
+            function texte(arr, cible, hors) {
+                let out = '';
+                for (let i = 0; i <= arr.length; i++) {
+                    if (cible && arr === cible.arr && i === cible.pos) out += '\u0001';
+                    if (i === arr.length) break;
+                    const n = arr[i];
+                    if (n.t === 'c') { out += n.v; continue; }
+                    if (n.t === 'frac') out += '(' + texte(n.h, cible) + ')/(' + texte(n.b, cible) + ')';
+                    else if (n.t === 'rac') out += '√(' + texte(n.c, cible) + ')';
+                    else if (n.t === 'racn') out += '(' + texte(n.c, cible) + ')^(1/(' + texte(n.i, cible) + '))';
+                    else if (n.t === 'pw') out += '^(' + texte(n.c, cible) + ')';
+                    else if (n.t === 'fn') out += n.nom + '(' + texte(n.c, cible) + ')';
+                }
+                return hors ? out.replace(/\u0001/g, '') : out;
+            }
+            function texteEtCurseur(doc) {
+                const brut = texte(doc.racine, E.ici(doc));
+                const k = brut.indexOf('\u0001');
+                return { t: brut.replace(/\u0001/g, ''), o: k < 0 ? brut.length : k };
+            }
+            /* RELIRE UN TEXTE écrit ailleurs : un exemple, une étiquette posée,
+               une sonde qui remplit le champ. */
+            function lireTexte(src0) {
+                const src = String(src0 === null || src0 === undefined ? '' : src0);
+                let i = 0;
+                function atome() {
+                    const out = [];
+                    if (i >= src.length) return out;
+                    if (/[0-9,.]/.test(src[i])) { while (i < src.length && /[0-9,.]/.test(src[i])) out.push({ t: 'c', v: src[i++] }); return out; }
+                    if (/[A-Za-zÀ-ÿ]/.test(src[i])) { while (i < src.length && /[A-Za-zÀ-ÿ]/.test(src[i])) out.push({ t: 'c', v: src[i++] }); return out; }
+                    out.push({ t: 'c', v: src[i++] });
+                    return out;
+                }
+                let ferme = false;
+                function bloc(finPar) {
+                    const arr = [];
+                    ferme = false;
+                    while (i < src.length) {
+                        const c = src[i];
+                        if (c === ')' && finPar) { i++; ferme = true; return arr; }
+                        if (c === '√' || c === '∛') {
+                            i++;
+                            const n = E.neuf(c === '√' ? 'rac' : 'fn', c === '∛' ? { nom: '∛' } : null);
+                            const cle = c === '√' ? 'c' : 'c';
+                            if (src[i] === '(') { i++; n[cle] = bloc(true); } else n[cle] = atome();
+                            arr.push(n); continue;
+                        }
+                        if (c === '²' || c === '³') {
+                            i++;
+                            const n = E.neuf('pw'); n.c = [{ t: 'c', v: c === '²' ? '2' : '3' }];
+                            arr.push(n); continue;
+                        }
+                        if (c === '^') {
+                            i++;
+                            const n = E.neuf('pw');
+                            if (src[i] === '(') { i++; n.c = bloc(true); } else n.c = atome();
+                            arr.push(n); continue;
+                        }
+                        if (c === '/') {
+                            i++;
+                            const n = E.neuf('frac');
+                            const b = E.operandeAvant(arr, arr.length);
+                            n.h = b[1] > b[0] ? deballer(arr.splice(b[0], b[1] - b[0])) : [];
+                            if (src[i] === '(') { i++; n.b = bloc(true); } else n.b = atome();
+                            arr.push(n); continue;
+                        }
+                        if (c === '(') {
+                            i++;
+                            arr.push({ t: 'c', v: '(' });
+                            const dedans = bloc(true);
+                            const etait = ferme;
+                            for (const x of dedans) arr.push(x);
+                            /* UNE PARENTHÈSE QU'ON N'A PAS FERMÉE NE SE REFERME
+                               PAS TOUTE SEULE. En relisant « (2+3 », l'arbre en
+                               posait une à la fin : l'écran montrait « (2+3) »
+                               et le calcul donnait 5, à qui venait d'écrire une
+                               expression incomplète. */
+                            if (etait) arr.push({ t: 'c', v: ')' });
+                            continue;
+                        }
+                        let mot = null;
+                        for (const m of MOTS) if (src.startsWith(m, i) && src[i + m.length] === '(') { mot = m; break; }
+                        if (mot) {
+                            i += mot.length + 1;
+                            const n = mot === 'racine' ? E.neuf('rac') : E.neuf('fn', { nom: mot });
+                            n.c = bloc(true);
+                            arr.push(n); continue;
+                        }
+                        arr.push({ t: 'c', v: c }); i++;
+                    }
+                    return arr;
+                }
+                return bloc(false);
+            }
+            /* « (3) » relu comme numérateur redevient « 3 » */
+            function deballer(arr) {
+                if (arr.length >= 2 && arr[0].t === 'c' && arr[0].v === '('
+                    && arr[arr.length - 1].t === 'c' && arr[arr.length - 1].v === ')') {
+                    let prof = 0;
+                    for (let k = 0; k < arr.length; k++) {
+                        const n = arr[k];
+                        if (n.t !== 'c') continue;
+                        if (n.v === '(') prof++;
+                        else if (n.v === ')') { prof--; if (prof === 0 && k < arr.length - 1) return arr; }
+                    }
+                    return deballer(arr.slice(1, -1));
+                }
+                return arr;
+            }
+            return { dessiner: dessiner, texte: texte, texteEtCurseur: texteEtCurseur,
+                lireTexte: lireTexte, deballer: deballer };
+        })();
+
+        /* LE CLAVIER, ET SA CROIX DE QUATRE FLÈCHES.
+           « Il faut aussi 4 flèches de direction pour se déplacer. » Elles
+           n'avaient aucun sens tant que l'expression était une chaîne : il n'y
+           a pas de haut dans « 3+4 ». Dans l'arbre, ▲ et ▼ passent du
+           numérateur au dénominateur de la fraction qui contient le curseur,
+           et ◀ ▶ entrent dans les blocs et en ressortent.
+
+           ELLES N'AJOUTENT PAS UNE RANGÉE. « n! » et « Ans » quittent le
+           clavier pour le tiroir fx, qui les porte déjà : trente-neuf touches
+           avant, trente-neuf après, et le panneau garde sa taille. La croix
+           est lisible — ◀ ▲ ▶ sur la première rangée, ▼ juste sous ▲.
+
+           Chaque touche de fonction pose un BLOC, pas des caractères : « √ »
+           crée une racine avec sa case, « a/b » une fraction à deux cases, et
+           le curseur se pose dans la première case vide. On en sort avec ▶. */
         const GM_CLAVIER = [
-            ['2nde', '2nde', 'sh'], ['fx', 'fx', 'f'], ['◀', 'gauche', 'f', '⇤', 'debut'], ['▶', 'droite', 'f', '⇥', 'fin'], ['⌫', 'back', 'o', 'AC', 'ac'],
-            [GM_FRAC_AB, 'ins:/(▮)', 'f', '%', 'ins:%'], ['√', 'ins:√(▮)', 'f', '∛', 'ins:∛(▮)'], ['x²', 'ins:²', 'f', 'x³', 'ins:³'],
-            ['(', 'ins:(', 'f', '[', 'ins:['], [')', 'ins:)', 'f', ']', 'ins:]'],
-            ['sin', 'ins:sin(▮)', 'f', 'sin⁻¹', 'ins:arcsin(▮)'], ['cos', 'ins:cos(▮)', 'f', 'cos⁻¹', 'ins:arccos(▮)'],
-            ['tan', 'ins:tan(▮)', 'f', 'tan⁻¹', 'ins:arctan(▮)'], ['π', 'ins:π', 'f', 'e', 'ins:e'], ['∠', 'ins:∠', 'f'],
-            ['log', 'ins:log(▮)', 'f', '10ˣ', 'ins:10^(▮)'], ['ln', 'ins:ln(▮)', 'f', 'eˣ', 'ins:exp(▮)'],
-            ['xⁿ', 'ins:^(▮)', 'f', 'ⁿ√', 'ins:^(1/▮)'], ['n!', 'ins:!', 'f', 'quot.', 'ins:quotient(▮)'],
-            ['Ans', 'ins:Ans', 'f', 'Rép', 'ins:Ans'],
-            ['7', 'ins:7', '', 'Ent', 'ins:ent(▮)'], ['8', 'ins:8', '', '|x|', 'ins:abs(▮)'], ['9', 'ins:9', '', 'arr.', 'ins:arrondi(▮)'],
-            ['÷', 'ins:/', 'o'], ['AC', 'ac', 'o'],
-            ['4', 'ins:4', '', 'PGCD', 'ins:pgcd(▮)'], ['5', 'ins:5', '', 'PPCM', 'ins:ppcm(▮)'], ['6', 'ins:6', '', 'moy.', 'ins:moyenne(▮)'],
+            ['2nde', '2nde', 'sh'], ['fx', 'fx', 'f'], ['◀', 'gauche', 'f', '⇤', 'debut'], ['▲', 'haut', 'f'], ['▶', 'droite', 'f', '⇥', 'fin'],
+            [GM_FRAC_AB, 'bloc:frac', 'f', '%', 'ins:%'], ['√', 'bloc:rac', 'f', '∛', 'fn:∛'], ['x²', 'carre', 'f', 'x³', 'cube'],
+            ['▼', 'bas', 'f'], ['⌫', 'back', 'o', 'AC', 'ac'],
+            ['sin', 'fn:sin', 'f', 'sin⁻¹', 'fn:arcsin'], ['cos', 'fn:cos', 'f', 'cos⁻¹', 'fn:arccos'],
+            ['tan', 'fn:tan', 'f', 'tan⁻¹', 'fn:arctan'], ['π', 'ins:π', 'f', 'e', 'ins:e'], ['∠', 'ins:∠', 'f'],
+            ['log', 'fn:log', 'f', '10ˣ', 'dix'], ['ln', 'fn:ln', 'f', 'eˣ', 'fn:exp'],
+            ['xⁿ', 'bloc:pw', 'f', 'ⁿ√', 'bloc:racn'], ['(', 'ins:(', 'f', '[', 'ins:['], [')', 'fermer', 'f', ']', 'ins:]'],
+            ['7', 'ins:7', '', 'Ent', 'fn:ent'], ['8', 'ins:8', '', '|x|', 'fn:abs'], ['9', 'ins:9', '', 'arr.', 'fn:arrondi'],
+            ['÷', 'car:/', 'o'], ['AC', 'ac', 'o'],
+            ['4', 'ins:4', '', 'PGCD', 'fn:pgcd'], ['5', 'ins:5', '', 'PPCM', 'fn:ppcm'], ['6', 'ins:6', '', 'moy.', 'fn:moyenne'],
             ['×', 'ins:*', 'o'], ['↗', 'figure', 'gm'],
-            ['1', 'ins:1', '', 'min', 'ins:min(▮)'], ['2', 'ins:2', '', 'max', 'ins:max(▮)'], ['3', 'ins:3', '', 'reste', 'ins:reste(▮)'],
+            ['1', 'ins:1', '', 'min', 'fn:min'], ['2', 'ins:2', '', 'max', 'fn:max'], ['3', 'ins:3', '', 'reste', 'fn:reste'],
             ['−', 'ins:-', 'o'], ['=', 'egal', 'eq'],
-            ['0', 'ins:0', ''], [',', 'ins:,', ''], ['(−)', 'ins:-', ''], ['+', 'ins:+', 'o']
+            ['0', 'ins:0', ''], [',', 'ins:,', ''], ['(−)', 'ins:-', '', 'Ans', 'ins:Ans'], ['+', 'ins:+', 'o']
         ];
         /* LE TIROIR « fx ». C'est lui qui porte « un peu plus de fonctions » sans
            charger le clavier : quarante libellés imprimés sur des touches, c'est
@@ -15646,7 +16075,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         const GM_FX = [
             ['NOMBRES', '', [['PGCD', 'pgcd(▮)'], ['PPCM', 'ppcm(▮)'], ['quotient euclidien', 'quotient(▮)'],
                 ['reste euclidien', 'reste(▮)'], ['factorielle n!', '!'], ['valeur absolue', 'abs(▮)'],
-                ['partie entière', 'ent(▮)'], ['arrondi', 'arrondi(▮)']]],
+                ['partie entière', 'ent(▮)'], ['arrondi', 'arrondi(▮)'],
+                /* « Ans » et « n! » ont quitté le clavier pour laisser place à
+                   la croix des flèches : on les retrouve ici, et « Ans » reste
+                   sur la touche (−) en seconde fonction. */
+                ['résultat précédent Ans', 'Ans']]],
             ['FRACTIONS ET PUISSANCES', 'a', [['fraction a/b', '/(▮)'], ['x²', '²'], ['x³', '³'], ['xⁿ', '^(▮)'],
                 ['racine carrée', '√(▮)'], ['racine cubique', '∛(▮)'], ['racine nième', '^(1/▮)'],
                 ['×10ⁿ', '*10^(▮)'], ['log', 'log(▮)'], ['ln', 'ln(▮)'], ['exponentielle', 'exp(▮)'], ['pourcentage', '%']]],
@@ -24858,46 +25291,43 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (btn) btn.textContent = this.isDegreeMode ? 'DEG' : 'RAD';
                 this.calculate();
             }
+            /* POSER DU TEXTE DANS L'ARBRE. Le tiroir fx et les pastilles de
+               la figure envoient du texte (« pgcd(▮) », « AB ») : on le relit
+               en nœuds, on l'insère au curseur, et s'il porte une case vide,
+               on y entre — c'est là qu'on veut écrire. */
             calcInsert(val) {
-                const input = document.getElementById('calcInput');
-                const brut = String(val === null || val === undefined ? '' : val);
-                /* ▮ dit où le curseur se pose ; il n'entre jamais dans le texte */
-                const marque = brut.indexOf('▮');
-                const texte = marque >= 0 ? brut.replace('▮', '') : brut;
-                const start = input.selectionStart === null ? input.value.length : input.selectionStart;
-                const end = input.selectionEnd === null ? start : input.selectionEnd;
-                /* ON NE FERME PAS DEUX FOIS. La parenthèse fermante est déjà
-                   là depuis que les blocs s'ouvrent fermés : taper « ) » devant
-                   elle doit la franchir, comme sur une machine de collège, et
-                   non en ajouter une seconde. */
-                if (texte === ')' && start === end && input.value.charAt(start) === ')') {
-                    input.selectionStart = input.selectionEnd = start + 1;
-                    input.focus();
-                    this.calculate();
-                    this.calcRendre();
-                    return;
+                const brut = String(val === null || val === undefined ? '' : val).replace('▮', '');
+                if (!this.calcDoc) this.calcDoc = { racine: [], pos: 0 };
+                const noeuds = GM_VUE.lireTexte(brut);
+                if (!noeuds.length) return;
+                const d = GM_EDIT.ici(this.calcDoc);
+                const pos = d.pos;
+                d.arr.splice.apply(d.arr, [pos, 0].concat(noeuds));
+                GM_EDIT.poser(this.calcDoc, d, pos + noeuds.length);
+                for (const n of noeuds) {
+                    if (!GM_EDIT.estStruct(n)) continue;
+                    const vide = GM_EDIT.cases(n).filter(c => !n[c].length)[0];
+                    if (vide) { n.slot = vide; n.p = 0; break; }
                 }
-                const avant = input.value.substring(0, start);
-                const apres = input.value.substring(end, input.value.length);
-                input.value = avant + texte + apres;
-                const pose = start + (marque >= 0 ? marque : texte.length);
-                input.selectionStart = input.selectionEnd = pose;
-                input.focus();
+                const i = document.getElementById('calcInput');
+                if (i) i.focus();
                 this.calculate();
-                this.calcRendre();
             }
             calcClear() {
-                document.getElementById('calcInput').value = '';
-                document.getElementById('calcInput').focus();
+                this.calcDoc = { racine: [], pos: 0 };
+                this.calcTexteVu = '';
+                const i = document.getElementById('calcInput');
+                if (i) { i.value = ''; i.focus(); }
                 this.calculate();
             }
+            /* EFFACER DANS UN ARBRE. Au bord gauche d'une case, c'est la
+               structure entière qui part — mais son contenu reste : effacer
+               une fraction ne doit pas effacer ce qu'on avait écrit dedans. */
             calcBack() {
-                const input = document.getElementById('calcInput');
-                const p = input.selectionStart === null ? input.value.length : input.selectionStart;
-                if (p > 0) {
-                    input.value = input.value.slice(0, p - 1) + input.value.slice(p);
-                    input.focus(); input.setSelectionRange(p - 1, p - 1);
-                }
+                if (!this.calcDoc) this.calcDoc = { racine: [], pos: 0 };
+                GM_EDIT.effacer(this.calcDoc);
+                const i = document.getElementById('calcInput');
+                if (i) i.focus();
                 this.calculate();
             }
             /* LA FEUILLE, TELLE QUE LE MOTEUR LA LIT. Le moteur ne connaît
@@ -24955,11 +25385,58 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (i) { i.focus(); this.calcRendre(); }
             }
             /* L'image suit le texte. On ne la dessine qu'ici. */
+            /* L'ARBRE ET LE TEXTE SE SUIVENT, DANS LES DEUX SENS. L'arbre est
+               la vérité quand on tape ; le texte l'est quand il vient
+               d'ailleurs — un exemple touché, une étiquette rouverte, une
+               sonde qui remplit le champ. On compare, et le plus récent gagne. */
             calcRendre() {
                 const i = document.getElementById('calcInput'), r = document.getElementById('calcRendu');
                 if (!i || !r) return;
-                const actif = document.activeElement === i;
-                r.innerHTML = GM_CALC.rendre(i.value, actif ? i.selectionStart : null);
+                if (!this.calcDoc) this.calcDoc = { racine: [], pos: 0 };
+                /* QUI A ÉCRIT EN DERNIER ? On retient le texte qu'on a posé
+                   soi-même dans le champ. S'il a changé depuis, c'est que
+                   quelqu'un d'autre l'a écrit — et c'est lui qu'il faut
+                   relire. Comparer à l'arbre ne suffisait pas : l'arbre venait
+                   de changer, et le champ, pas encore. */
+                if (i.value !== this.calcTexteVu) {
+                    this.calcDoc = { racine: GM_VUE.lireTexte(i.value), pos: 0 };
+                    this.calcDoc.pos = this.calcDoc.racine.length;
+                }
+                const vu = GM_VUE.texteEtCurseur(this.calcDoc);
+                if (i.value !== vu.t) i.value = vu.t;
+                this.calcTexteVu = vu.t;
+                try { i.setSelectionRange(vu.o, vu.o); } catch (e) { void e; }
+                r.innerHTML = GM_VUE.dessiner(this.calcDoc, document.activeElement === i);
+            }
+            /* LE CLAVIER PHYSIQUE ÉCRIT DANS L'ARBRE. Le champ est devenu un
+               miroir en lecture seule : il porte le texte que le moteur lit et
+               le curseur à la bonne place, mais ce n'est plus lui qu'on tape.
+               Sans quoi une frappe au milieu d'une fraction irait s'écrire
+               dans la chaîne sérialisée, entre deux parenthèses de service. */
+            calcClavierPhysique(ev) {
+                if (!this.calcDoc) this.calcDoc = { racine: [], pos: 0 };
+                const k = ev.key;
+                const pris = () => { ev.preventDefault(); };
+                if (k === 'ArrowLeft') { pris(); return this.calcTouche('gauche'); }
+                if (k === 'ArrowRight') { pris(); return this.calcTouche('droite'); }
+                if (k === 'ArrowUp') { pris(); return this.calcTouche('haut'); }
+                if (k === 'ArrowDown') { pris(); return this.calcTouche('bas'); }
+                if (k === 'Home') { pris(); return this.calcTouche('debut'); }
+                if (k === 'End') { pris(); return this.calcTouche('fin'); }
+                if (k === 'Backspace') { pris(); return this.calcBack(); }
+                if (k === 'Delete') { pris(); return this.calcClear(); }
+                if (k === 'Enter') { pris(); return this.calcEgal(); }
+                if (k === 'Escape') { pris(); if (this.calcFxOuvert) { this.calcFxOuvert = false; this.calcFxAffiche(); } return; }
+                if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+                if (k && k.length === 1) {
+                    pris();
+                    if (k === '/') return this.calcTouche('bloc:frac');
+                    if (k === ')') return this.calcTouche('fermer');
+                    if (k === '^') return this.calcTouche('bloc:pw');
+                    if (k === '.') return this.calcInsert(',');
+                    GM_EDIT.inserer(this.calcDoc, k);
+                    return this.calculate();
+                }
             }
             calcClavier() {
                 const z = document.getElementById('calcClavier');
@@ -24978,13 +25455,52 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (!i || !action) return;
                 if (action === '2nde') { this.calcSeconde = !this.calcSeconde; this.calcClavier(); i.focus(); return; }
                 if (action === 'fx') { this.calcFxOuvert = !this.calcFxOuvert; this.calcFxAffiche(); return; }
-                if (action === 'gauche' || action === 'droite' || action === 'debut' || action === 'fin') {
-                    const n = i.value.length;
-                    let p = i.selectionStart === null ? n : i.selectionStart;
-                    if (action === 'gauche') p = Math.max(0, p - 1);
-                    else if (action === 'droite') p = Math.min(n, p + 1);
-                    else if (action === 'debut') p = 0; else p = n;
-                    i.focus(); i.setSelectionRange(p, p); this.calcRendre();
+                if (!this.calcDoc) this.calcDoc = { racine: [], pos: 0 };
+                const doc = this.calcDoc;
+                if (action === 'gauche' || action === 'droite' || action === 'haut'
+                    || action === 'bas' || action === 'debut' || action === 'fin') {
+                    if (action === 'gauche') GM_EDIT.horizontal(doc, -1);
+                    else if (action === 'droite') GM_EDIT.horizontal(doc, 1);
+                    else if (action === 'haut') GM_EDIT.vertical(doc, -1);
+                    else if (action === 'bas') GM_EDIT.vertical(doc, 1);
+                    else { GM_EDIT.eteindre(doc.racine); doc.pos = action === 'debut' ? 0 : doc.racine.length; }
+                    i.focus(); this.calcRendre();
+                } else if (action.indexOf('bloc:') === 0) {
+                    GM_EDIT.structure(doc, action.slice(5));
+                    i.focus(); this.calculate();
+                } else if (action.indexOf('fn:') === 0) {
+                    GM_EDIT.structure(doc, 'fn', action.slice(3));
+                    i.focus(); this.calculate();
+                } else if (action === 'carre' || action === 'cube') {
+                    /* x² est complet : il pose l'exposant ET en ressort */
+                    GM_EDIT.structure(doc, 'pw');
+                    GM_EDIT.inserer(doc, action === 'carre' ? '2' : '3');
+                    GM_EDIT.horizontal(doc, 1);
+                    i.focus(); this.calculate();
+                } else if (action === 'dix') {
+                    for (const c of '*10') GM_EDIT.inserer(doc, c);
+                    GM_EDIT.structure(doc, 'pw');
+                    i.focus(); this.calculate();
+                } else if (action === 'fermer') {
+                    /* « ) » SORT DU BLOC, elle n'ajoute pas une parenthèse.
+                       Les blocs n'ont plus de parenthèses à fermer — une
+                       racine est une racine, pas « √( ». La touche garde donc
+                       son geste de machine : elle termine ce qu'on écrivait.
+                       Hors de tout bloc, elle écrit une vraie parenthèse. */
+                    const ch = GM_EDIT.chemin(doc);
+                    if (ch.length > 1) {
+                        const d = ch[ch.length - 1];
+                        GM_EDIT.poser(doc, d, d.arr.length);
+                        GM_EDIT.horizontal(doc, 1);
+                    } else GM_EDIT.inserer(doc, ')');
+                    i.focus(); this.calculate();
+                } else if (action.indexOf('car:') === 0) {
+                    /* UN CARACTÈRE, ET RIEN D'AUTRE. « ÷ » écrit une division
+                       en ligne ; c'est « a/b » qui empile. Les deux donnent le
+                       même texte au moteur, pas le même dessin — exactement
+                       comme sur une machine de collège. */
+                    GM_EDIT.inserer(doc, action.slice(4));
+                    i.focus(); this.calculate();
                 } else if (action === 'ac') { this.calcClear(); }
                 else if (action === 'back') { this.calcBack(); }
                 else if (action === 'egal') { this.calcEgal(); }
@@ -25255,9 +25771,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const sousDiv = document.getElementById('calcApprox');
                 const precSelect = document.getElementById('calcPrecision');
                 if (!input || !resDiv) return;
+                /* l'arbre d'abord : c'est lui qui fixe le texte à évaluer */
+                this.calcRendre();
                 const r = this.evaluerDetail(input.value);
                 this.calcDernier = r;
-                this.calcRendre();
                 this.calcEtat(r);
                 if (sousDiv) { sousDiv.textContent = ''; sousDiv.className = 'calc-sous'; }
                 resDiv.classList.remove('calc-erreur');
@@ -57743,7 +58260,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-22 · 10h';
+        window.GM_VERSION = '2026-12-22 · 11h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
