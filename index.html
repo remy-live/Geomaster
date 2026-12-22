@@ -14120,14 +14120,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 <p class="gmc-cat">RÉGLAGES</p>
                 <div class="gmc-apercu" id="calcApercu"></div>
                 <div class="gmc-liste">
-                    <div class="gmc-ligne"><b>Décimales</b><span>chiffres après la virgule</span>
-                        <select id="calcPrecision" onchange="app.calculate()">
-                            <option value="-1">Auto</option>
+                    <div class="gmc-ligne"><b>Décimales</b><span>« auto » écrit comme une machine</span>
+                        <select id="calcPrecision" onchange="app.calcQuandChange()">
+                            <option value="-1" selected>auto</option>
                             <option value="0">0</option>
                             <option value="1">1</option>
-                            <option value="2" selected>2</option>
+                            <option value="2">2</option>
                             <option value="3">3</option>
                             <option value="4">4</option>
+                        </select>
+                    </div>
+                    <div class="gmc-ligne"><b>Résultat</b><span>quand il s'affiche</span>
+                        <select id="calcQuand" onchange="app.calcQuandChange()">
+                            <option value="egal" selected>à la touche =</option>
+                            <option value="direct">à mesure</option>
                         </select>
                     </div>
                     <div class="gmc-ligne"><b>Angles</b><span>degrés ou radians</span>
@@ -21292,6 +21298,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         this.calcVue = this.calcVue || 'calcul';
                         this.calcClavier();
                         if (typeof poserLeReliefDesTouches === 'function') poserLeReliefDesTouches();
+                        this.calcQuandPoser();
                         this.calcFxAffiche();
                         this.calcOnglet(this.calcVue);
                         this.calcSignature = null;
@@ -25361,10 +25368,38 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (v === null || v === undefined || !isFinite(v)) return '—';
                 let t;
                 if (prec === undefined || prec === null || isNaN(prec) || prec === -1) {
-                    t = (Math.abs(v) >= 1e10 || (v !== 0 && Math.abs(v) < 1e-6))
-                        ? v.toExponential(4) : String(parseFloat(v.toFixed(4)));
+                    t = this.calcChiffres(v);
                 } else t = v.toFixed(prec);
                 return t.replace('.', ',');
+            }
+            /* « LORSQUE LE RÉSULTAT TOMBE JUSTE, PAS LA PEINE DE LAISSER 2
+               DÉCIMALES. » Le réglage était figé sur deux chiffres après la
+               virgule : un périmètre de 6 cm s'écrivait « 6,00 cm », et un
+               tiers « 0,33 », ce qu'aucune machine n'affiche.
+
+               Une calculatrice de collège ne compte pas les décimales : elle
+               tient un NOMBRE DE CHIFFRES — dix — et laisse tomber les zéros
+               inutiles. 6 s'écrit 6 ; 1/3 s'écrit 0,3333333333 ; √2 s'écrit
+               1,414213562. Au-delà de dix milliards et en deçà du milliardième
+               elle passe à la puissance de dix, comme la machine le fait. */
+            calcChiffres(v) {
+                if (v === 0) return '0';
+                const a = Math.abs(v);
+                const nus = (t) => t.indexOf('.') < 0 ? t : t.replace(/0+$/, '').replace(/\.$/, '');
+                if (a >= 1e10 || a < 1e-9) {
+                    const m = v.toExponential(9).split('e');
+                    const HAUT = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
+                        '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻', '+': '' };
+                    /* « HAUT[c] || c » gardait le « + » de « e+11 » : la chaîne
+                       vide est fausse, et le signe retombait tel quel. */
+                    return nus(m[0]) + '×10'
+                        + String(m[1]).split('').map(c => (c in HAUT) ? HAUT[c] : c).join('');
+                }
+                let t = v.toPrecision(10);
+                /* toPrecision repasse en notation savante sous 10⁻⁷ : on la
+                   ramène en écriture ordinaire, dix chiffres compris. */
+                if (t.indexOf('e') >= 0) t = v.toFixed(Math.min(20, Math.max(0, 9 - Math.floor(Math.log10(a)))));
+                return nus(t);
             }
             /* ===== LE PANNEAU : onglets, clavier, tiroir, figure ===== */
             calcOnglet(nom) {
@@ -25647,9 +25682,26 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             /* « 45° » se colle, « 4 cm » s'espace : c'est l'usage français, et
                c'est ce que la figure écrit déjà à côté. */
             calcUni(r) { return r && r.unite ? (r.unite === '°' ? '°' : ' ' + r.unite) : ''; }
+            /* L'ONGLET FIGURE LISTE DES MESURES, PAS DES CALCULS. Dix chiffres
+               sur une longueur relevée sur la feuille n'ont aucun sens : le
+               trait, lui, s'annonce « 5,7 cm » à côté. On arrondit donc au
+               centième et on laisse tomber les zéros — « 4 cm », « 5,66 cm »
+               —, jamais « 4,00 cm » ni « 5,656854249 cm ». */
+            calcMesure(r) {
+                if (!r || r.erreur || r.valeur === null) return '—';
+                if (r.exactTexte) return r.exactTexte + this.calcUni(r);
+                let t = Number(r.valeur).toFixed(2);
+                if (t.indexOf('.') >= 0) t = t.replace(/0+$/, '').replace(/\.$/, '');
+                return t.replace('.', ',') + this.calcUni(r);
+            }
             calcMontre(r, prec) {
                 if (!r || r.erreur || r.valeur === null) return '—';
-                return (r.exactTexte || this.calcNombre(r.valeur, prec === undefined ? 2 : prec)) + this.calcUni(r);
+                if (prec === undefined) {
+                    const sel = document.getElementById('calcPrecision');
+                    prec = sel ? parseInt(sel.value, 10) : -1;
+                    if (isNaN(prec)) prec = -1;
+                }
+                return (r.exactTexte || this.calcNombre(r.valeur, prec)) + this.calcUni(r);
             }
             calcFigure() {
                 const z = document.getElementById('calcFigure');
@@ -25664,18 +25716,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 let html = '';
                 if (inv.longueurs.length) {
                     html += '<p class="gmc-cat">LONGUEURS</p><div class="gmc-liste">'
-                        + inv.longueurs.slice(0, 12).map(l => ligne('[' + l.e + ']', this.calcMontre(l.r), l.e)).join('')
+                        + inv.longueurs.slice(0, 12).map(l => ligne('[' + l.e + ']', this.calcMesure(l.r), l.e)).join('')
                         + '</div>';
                 }
                 if (inv.angles.length) {
                     html += '<p class="gmc-cat">ANGLES</p><div class="gmc-liste">'
-                        + inv.angles.slice(0, 8).map(a => ligne(a.e, this.calcMontre(a.r), a.e)).join('')
+                        + inv.angles.slice(0, 8).map(a => ligne(a.e, this.calcMesure(a.r), a.e)).join('')
                         + '</div>';
                 }
                 for (const p of inv.polys.slice(0, 4)) {
                     html += '<p class="gmc-cat">' + GM_CALC.echapper(p) + '</p><div class="gmc-liste">'
-                        + ligne('périmètre', this.calcMontre(GM_CALC.evaluer('périmètre(' + p + ')', inv.ctx)), 'périmètre(' + p + ')')
-                        + ligne('aire', this.calcMontre(GM_CALC.evaluer('aire(' + p + ')', inv.ctx)), 'aire(' + p + ')')
+                        + ligne('périmètre', this.calcMesure(GM_CALC.evaluer('périmètre(' + p + ')', inv.ctx)), 'périmètre(' + p + ')')
+                        + ligne('aire', this.calcMesure(GM_CALC.evaluer('aire(' + p + ')', inv.ctx)), 'aire(' + p + ')')
                         + '</div>';
                 }
                 /* PAS DE COORDONNÉES. GéoMaster n'a pas de repère : annoncer
@@ -25731,15 +25783,39 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             calcEgal() {
                 const i = document.getElementById('calcInput');
                 if (!i) return;
+                this.calcRendre();
+                this.calcValide = i.value;
                 this.calculate();
                 const r = this.calcDernier;
                 if (!r || r.erreur || r.valeur === null) return;
                 this.calcAns = r.valeur;
                 const prec = parseInt((document.getElementById('calcPrecision') || {}).value, 10);
                 this.calcHistorique = (this.calcHistorique || []);
-                this.calcHistorique.unshift({ e: i.value, r: this.calcMontre(r, isNaN(prec) ? 2 : prec) });
+                this.calcHistorique.unshift({ e: i.value, r: this.calcMontre(r, isNaN(prec) ? -1 : prec) });
                 this.calcHistorique = this.calcHistorique.slice(0, 8);
                 if (this.calcVue === 'outils') this.calcOutils();
+            }
+            /* Les deux réglages d'affichage se retiennent, comme le relief
+               des touches : un professeur qui veut deux décimales ou le
+               calcul à mesure ne doit pas le redemander chaque matin. */
+            calcQuandChange() {
+                const q = (document.getElementById('calcQuand') || {}).value;
+                const d = (document.getElementById('calcPrecision') || {}).value;
+                try {
+                    localStorage.setItem('geomaster_calc_quand', q || 'egal');
+                    localStorage.setItem('geomaster_calc_decimales', d === undefined ? '-1' : d);
+                } catch (e) { void e; }
+                this.calculate();
+            }
+            calcQuandPoser() {
+                try {
+                    const q = localStorage.getItem('geomaster_calc_quand');
+                    const d = localStorage.getItem('geomaster_calc_decimales');
+                    const sq = document.getElementById('calcQuand');
+                    const sd = document.getElementById('calcPrecision');
+                    if (sq && (q === 'egal' || q === 'direct')) sq.value = q;
+                    if (sd && d !== null && /^(-1|[0-4])$/.test(d)) sd.value = d;
+                } catch (e) { void e; }
             }
             calcOutils() {
                 const z = document.getElementById('calcRuban');
@@ -25775,11 +25851,24 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.calcRendre();
                 const r = this.evaluerDetail(input.value);
                 this.calcDernier = r;
-                this.calcEtat(r);
+                /* L'ÉTAT NE DOIT RIEN RÉVÉLER NON PLUS : « DEG · EXACT » et
+                   l'unité en haut de l'écran annonçaient la nature du
+                   résultat avant qu'on ait validé. */
+                const quand = (document.getElementById('calcQuand') || {}).value || 'egal';
+                const montre = quand === 'direct' || this.calcValide === input.value;
+                this.calcEtat(montre ? r : null);
                 if (sousDiv) { sousDiv.textContent = ''; sousDiv.className = 'calc-sous'; }
                 resDiv.classList.remove('calc-erreur');
                 resDiv.textContent = '';
-                if (!String(input.value).trim()) { resDiv.textContent = '0'; return; }
+                if (!String(input.value).trim()) { resDiv.textContent = '0'; this.calcValide = null; return; }
+                /* « N'ÉCRIS PAS LE RÉSULTAT TOUT DE SUITE, OU METS UNE
+                   OPTION. » Une machine ne répond qu'à « = ». L'écran se
+                   tait donc tant que la ligne n'a pas été validée — et dès
+                   qu'on la modifie, il se tait de nouveau : ce qu'il montrait
+                   ne correspond plus à ce qui est écrit, et un résultat
+                   périmé est un mensonge, c'est tout l'objet de cette
+                   fonction. Le mode « à mesure » reste à un clic. */
+                if (!montre) return;
                 if (r.erreur) {
                     if (sousDiv) {
                         resDiv.textContent = '—';
@@ -58260,7 +58349,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-22 · 11h';
+        window.GM_VERSION = '2026-12-22 · 12h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

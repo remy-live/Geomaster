@@ -92,7 +92,10 @@ const ck = (nom, ok, detail) => {
     for (const attendu of ['[AB]', '[BC]', '[AC]', '∠', 'périmètre', 'aire']) {
         ck(`la figure annonce « ${attendu} »`, fig.indexOf(attendu) >= 0, fig.slice(0, 90));
     }
-    ck('et les longueurs mesurées y sont justes (4,00 cm)', /\[AB\]4,00 cm/.test(fig), fig.slice(0, 90));
+    /* UNE MESURE N'EST PAS UN CALCUL : la liste arrondit au centième et laisse
+       tomber les zéros — « 4 cm », « 5,66 cm » —, comme le trait à côté. */
+    ck('et les longueurs mesurées y sont justes (4 cm, sans zéros inutiles)',
+       /\[AB\]4 cm/.test(fig) && /5,66 cm/.test(fig) && !/4,00/.test(fig), fig.slice(0, 90));
     await page.click('#calcPanel .gmc-onglet[data-vue="outils"]');
     await page.waitForTimeout(200);
     ck('« Outils » porte le ruban et les réglages',
@@ -121,7 +124,7 @@ const ck = (nom, ok, detail) => {
     for (const t of ['7', '+', '3']) await clic(t);
     await clic('=');
     let e2 = await ecran();
-    ck('7 + 3 = 10', e2.res === '10,00' || e2.res === '10', JSON.stringify(e2.res));
+    ck('7 + 3 = 10', e2.res === '10' || e2.res === '10', JSON.stringify(e2.res));
     /* l'ancien clavier insérait « Math.PI », que le moteur ne sait pas lire */
     await clic('AC'); await clic('π'); await clic('=');
     e2 = await ecran();
@@ -198,7 +201,10 @@ const ck = (nom, ok, detail) => {
         await page.evaluate((txt) => {
             const i = document.getElementById('calcInput');
             i.value = txt; i.focus(); i.setSelectionRange(txt.length, txt.length);
-            window.app.calculate();
+            /* L'ÉCRAN NE RÉPOND QU'À « = » depuis que le résultat attend d'être
+               demandé. On tape puis on valide, comme on le fait sur une
+               machine : c'est le geste qu'il faut mesurer. */
+            window.app.calcEgal();
         }, t);
         await page.waitForTimeout(120);
         return ecran();
@@ -210,9 +216,9 @@ const ck = (nom, ok, detail) => {
     ck('une racine porte sa barre', /gmc-rc/.test(r.rendu) && /<svg/.test(r.rendu), r.rendu.slice(0, 60));
     ck('et son exposant monte', /gmc-pw/.test(r.rendu));
     ck('le résultat exact est 4√2 cm', /gmc-rc/.test(await page.evaluate(() => document.getElementById('calcResult').innerHTML))
-       && /≈ 5,66 cm/.test(r.sous), r.sous);
+       && /≈ 5,656854249 cm/.test(r.sous), r.sous);
     r = await tape('2^10');
-    ck('la puissance monte', /gmc-pw/.test(r.rendu) && r.res === '1024,00', r.res);
+    ck('la puissance monte', /gmc-pw/.test(r.rendu) && r.res === '1024', r.res);
     r = await tape('(2+3');
     ck('une parenthèse qu\'on n\'a pas tapée ne s\'affiche pas',
        (r.rendu.match(/gmc-par/g) || []).length === 1, r.rendu.slice(0, 80));
@@ -489,7 +495,7 @@ const ck = (nom, ok, detail) => {
     await page.waitForTimeout(180);
 
     /* « √ » n'écrivait que « √( » : l'expression ne se calculait jamais. */
-    await clic('AC'); await clic('√');
+    await clic('AC'); await clic('√'); await clic('=');
     let b = await page.evaluate(() => ({
         texte: document.getElementById('calcInput').value,
         curseur: document.getElementById('calcInput').selectionStart,
@@ -501,7 +507,7 @@ const ck = (nom, ok, detail) => {
        /rien dans √\(\)/.test(b.note), b.note);
 
     await clic('AC');
-    for (const t of ['√', '3', 'x²', '+', '5', 'x²', '▶', '+', '1']) await clic(t);
+    for (const t of ['√', '3', 'x²', '+', '5', 'x²', '▶', '+', '1', '=']) await clic(t);
     b = await page.evaluate(() => ({
         texte: document.getElementById('calcInput').value,
         res: document.getElementById('calcResult').textContent
@@ -540,7 +546,7 @@ const ck = (nom, ok, detail) => {
             if (h) document.body.setAttribute('data-theme-fenetre', h);
             else document.body.removeAttribute('data-theme-fenetre');
             document.getElementById('calcInput').value = '√()';
-            window.app.calculate();
+            window.app.calcEgal();
             const d = document.getElementById('calcApprox');
             const lu = (s) => (s.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(Number);
             return { encre: lu(getComputedStyle(d).color), fond: lu(getComputedStyle(d.closest('.gmc-ecran')).backgroundColor) };
@@ -721,6 +727,7 @@ const ck = (nom, ok, detail) => {
     const arbre = (...acts) => page.evaluate((a) => {
         window.app.calcClear();
         for (const x of a) window.app.calcTouche(x);
+        window.app.calcEgal();
         const rd = document.getElementById('calcRendu');
         return {
             texte: document.getElementById('calcInput').value,
@@ -767,6 +774,7 @@ const ck = (nom, ok, detail) => {
         if (!touche('6')) return { absente: '6' };
         if (!touche(a.lib)) return { absente: a.lib };
         touche('2');
+        window.app.calcEgal();
         const rd = document.getElementById('calcRendu');
         return { texte: document.getElementById('calcInput').value,
             res: document.getElementById('calcResult').textContent,
@@ -776,7 +784,7 @@ const ck = (nom, ok, detail) => {
     const a2 = await parTouche('ab');
     ck('la touche ÷ divise en ligne, la touche a/b empile — un seul calcul',
        a1.fracs === 0 && a1.texte === '6/2' && a2.fracs === 1 && a2.texte === '(6)/(2)'
-       && a1.res === a2.res && a1.res === '3,00',
+       && a1.res === a2.res && a1.res === '3',
        '÷ → ' + (a1.texte || 'touche ' + a1.absente + ' absente')
        + ' | a/b → ' + (a2.texte || 'touche ' + a2.absente + ' absente') + ' | ' + a1.res);
 
@@ -850,6 +858,105 @@ const ck = (nom, ok, detail) => {
     ck('sans ajouter de rangée : trente-neuf touches, comme avant', croix.n === 39, croix.n + ' touches');
 
     await page.evaluate(() => { window.app.calcClear(); });
+
+    /* ==============================================================
+       12. LE RÉSULTAT ATTEND QU'ON LE DEMANDE, ET S'ÉCRIT COMME SUR UNE
+           MACHINE
+       --------------------------------------------------------------
+       « Lorsque le résultat tombe juste, pas la peine de laisser 2
+       décimales. Fais comme les calculatrices normales, laisse un certain
+       nombre de chiffres. Et n'écris pas le résultat tout de suite, ou mets
+       une option. »
+
+       Deux changements, mesurés ici sur l'écran et non sur la fonction qui
+       l'écrit : un périmètre de 6 cm s'annonçait « 6,00 cm » et un tiers
+       « 0,33 » ; et la réponse s'affichait pendant la frappe, ce qu'aucune
+       machine ne fait.
+       ============================================================== */
+    console.log('\n12. le résultat attend « = », et s\'écrit comme sur une machine');
+    const reglages = await page.evaluate(() => ({
+        quand: (document.getElementById('calcQuand') || {}).value,
+        dec: (document.getElementById('calcPrecision') || {}).value
+    }));
+    ck('par défaut, la machine attend « = » et compte en chiffres, pas en décimales',
+       reglages.quand === 'egal' && reglages.dec === '-1',
+       'résultat : ' + reglages.quand + ' · décimales : ' + reglages.dec);
+
+    const porte = await page.evaluate(() => {
+        const lu = () => ({ res: document.getElementById('calcResult').textContent.trim(),
+            etat: document.getElementById('calcEtat').textContent.trim(),
+            unite: (document.getElementById('calcUniteEtat') || {}).textContent.trim(),
+            sous: document.getElementById('calcApprox').textContent.trim() });
+        window.app.calcClear();
+        ['bloc:rac', 'ins:2', 'fermer'].forEach(a => window.app.calcTouche(a));
+        const avant = lu();
+        window.app.calcEgal();
+        const apres = lu();
+        window.app.calcTouche('ins:+');           /* on modifie : l'écran doit se taire */
+        const modifie = lu();
+        window.app.calcTouche('ins:1'); window.app.calcEgal();
+        const revalide = lu();
+        return { avant: avant, apres: apres, modifie: modifie, revalide: revalide };
+    });
+    ck('avant « = », l\'écran ne dit rien', porte.avant.res === '' && porte.avant.sous === '',
+       '« ' + porte.avant.res + ' » / « ' + porte.avant.sous + ' »');
+    ck('et il ne laisse rien deviner non plus : ni « EXACT », ni l\'unité',
+       porte.avant.etat === 'DEG' && !porte.avant.unite,
+       porte.avant.etat + ' ' + (porte.avant.unite || '(sans unité)'));
+    ck('« = » répond, et la forme exacte apparaît alors',
+       porte.apres.res !== '' && /EXACT/.test(porte.apres.etat), porte.apres.etat);
+    ck('une ligne modifiée refait taire l\'écran — un reste serait un mensonge',
+       porte.modifie.res === '' && porte.modifie.sous === '',
+       '« ' + porte.modifie.res + ' »');
+    ck('et « = » répond de nouveau', porte.revalide.res !== '', porte.revalide.res);
+
+    const mesure = await page.evaluate(() => {
+        const sel = document.getElementById('calcQuand');
+        sel.value = 'direct'; window.app.calcQuandChange();
+        window.app.calcClear();
+        ['ins:7', 'ins:*', 'ins:6'].forEach(a => window.app.calcTouche(a));
+        const direct = document.getElementById('calcResult').textContent.trim();
+        const garde = (() => { try { return localStorage.getItem('geomaster_calc_quand'); } catch (e) { return null; } })();
+        sel.value = 'egal'; window.app.calcQuandChange();
+        return { direct: direct, garde: garde };
+    });
+    ck('le mode « à mesure » répond sans qu\'on le demande', mesure.direct === '42', mesure.direct);
+    ck('et le choix se retient d\'une séance à l\'autre', mesure.garde === 'direct', String(mesure.garde));
+
+    /* LES NOMBRES, LUS SUR L'ÉCRAN APRÈS « = » */
+    const NOMBRES = [
+        ['√(AB²+BC²)', '5,656854249', 'une longueur juste au centième près garde ses dix chiffres'],
+        ['12/4', '3', 'un résultat entier s\'écrit sans zéros inutiles'],
+        ['périmètre(ABC)', '13,65685425', 'et un périmètre aussi'],
+        ['1/3', '0,3333333333', 'un tiers s\'écrit sur dix chiffres, pas sur deux'],
+        ['0,1+0,2', '0,3', 'et 0,1+0,2 fait 0,3, sans la poussière du binaire'],
+        ['2/3', '0,6666666667', 'le dernier chiffre est arrondi, comme sur une machine'],
+        ['123456789*1000', '1,23456789×10¹¹', 'au-delà de dix milliards, la puissance de dix'],
+        ['1/80000000000', '1,25×10⁻¹¹', 'et en deçà du milliardième aussi']
+    ];
+    for (const [expr, attendu, dit] of NOMBRES) {
+        const v = await tape(expr);
+        const vu = (v.sous && v.sous.indexOf('≈') === 0) ? v.sous.replace('≈', '').trim() : v.res;
+        ck(dit, vu.replace(/ (cm|cm²|°)$/, '') === attendu, expr + ' → ' + vu);
+    }
+
+    const fixe = await page.evaluate(() => {
+        const sel = document.getElementById('calcPrecision');
+        sel.value = '2'; window.app.calcQuandChange();
+        const i = document.getElementById('calcInput');
+        i.value = '12/4'; window.app.calcEgal();
+        const deux = document.getElementById('calcResult').textContent.trim();
+        sel.value = '-1'; window.app.calcQuandChange();
+        i.value = '12/4'; window.app.calcEgal();
+        return { deux: deux, auto: document.getElementById('calcResult').textContent.trim() };
+    });
+    ck('qui demande deux décimales les obtient : le réglage n\'a pas disparu',
+       fixe.deux === '3,00' && fixe.auto === '3', fixe.deux + ' puis ' + fixe.auto);
+
+    await page.evaluate(() => {
+        window.app.calcClear();
+        try { localStorage.removeItem('geomaster_calc_quand'); localStorage.removeItem('geomaster_calc_decimales'); } catch (e) { void e; }
+    });
 
     /* on rend la page comme on l'a trouvée */
     await page.evaluate(() => {

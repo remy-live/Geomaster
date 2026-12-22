@@ -102,7 +102,8 @@ const ck = (nom, ok, detail) => {
     const ecran = (t) => page.evaluate((txt) => {
         const i = document.getElementById('calcInput');
         if (!i) return { manque: 'calcInput' };
-        i.value = txt; window.app.calculate();
+        /* on valide : l'écran ne répond plus qu'à « = » */
+        i.value = txt; window.app.calcEgal();
         const r = document.getElementById('calcResult'), s = document.getElementById('calcApprox');
         return { res: r ? r.textContent.trim() : null, sous: s ? s.textContent.trim() : null };
     }, t);

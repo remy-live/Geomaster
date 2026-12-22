@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent soixante-quatorze entrées à ce jour, et presque autant de
+Cent soixante-quinze entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -24,6 +24,84 @@ Les défauts des **sondes** y figurent au même titre que ceux du logiciel. Ils
 n'ont jamais atteint personne, mais ils portent la leçon centrale du projet :
 une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
+
+---
+
+### « Lorsque le résultat tombe juste, pas la peine de laisser 2 décimales »
+
+Et, dans la même phrase : *« fais comme les calculatrices normales, laisse un
+certain nombre de chiffres »*, puis *« n'écris pas le résultat tout de suite,
+ou mets une option »*.
+
+#### Ce qui était faux
+
+Le réglage « Décimales » était figé sur **2**. Un périmètre de 6 cm s'écrivait
+donc « 6,00 cm », une aire juste « 8,00 cm² », et un tiers « 0,33 » — ce
+qu'aucune machine n'affiche. L'option « Auto » existait depuis le début et
+personne ne l'avait jamais vue, parce qu'elle n'était pas celle qui était
+cochée.
+
+Une calculatrice de collège ne compte pas les décimales : elle tient un
+**nombre de chiffres**. Dix. Et elle laisse tomber les zéros qui ne disent
+rien.
+
+| ce qu'on tape | avant | maintenant |
+|---|---|---|
+| `périmètre(ABC)` | 13,66 cm | 13,65685425 cm |
+| `12/4` | 3,00 | 3 |
+| `1/3` | 0,33 | 0,3333333333 |
+| `2/3` | 0,67 | 0,6666666667 |
+| `0,1+0,2` | 0,30 | 0,3 |
+| `123456789×1000` | 123456789000,00 | 1,23456789×10¹¹ |
+
+Le dernier chiffre est arrondi, comme sur la machine ; au-delà de dix
+milliards et en deçà du milliardième, on passe à la puissance de dix, écrite
+en exposant. **Et le réglage n'a pas disparu** : qui demande deux décimales
+les obtient toujours — c'est mesuré, parce qu'une correction qui emporte le
+réglage qu'elle corrige est une régression.
+
+#### Un détail qui a coûté dix minutes
+
+Le « + » de `e+11` survivait : la table des exposants donnait la chaîne vide
+pour ce signe, et `HAUT[c] || c` retombait sur le caractère d'origine, la
+chaîne vide étant fausse en JavaScript. L'écran affichait « ×10**+**¹¹ ».
+
+#### Le résultat attend qu'on le demande
+
+Une machine ne répond qu'à « = ». L'écran se tait donc tant que la ligne n'a
+pas été validée — **et dès qu'on la modifie, il se tait de nouveau.** C'est la
+même règle qu'il y a quelques jours, sous une autre forme : *un écran qui
+garde une réponse périmée ment.* Un résultat qui reste affiché pendant qu'on
+change l'expression est exactement ce cas-là.
+
+L'état en haut de l'écran se tait aussi : « DEG · **EXACT** » et l'unité
+annonçaient la nature du résultat avant qu'on ait appuyé sur la touche.
+
+Le mode « à mesure » reste à un clic dans Outils, et les deux réglages — les
+décimales et le moment — se retiennent d'une séance à l'autre.
+
+#### Et l'onglet Figure ne suit pas la machine
+
+Mesuré en le changeant : la liste des longueurs s'est mise à écrire
+« 5,656854249 cm » pour un trait que la feuille annonce « 5,7 cm » à côté. Dix
+chiffres sur une longueur relevée au pixel n'ont aucun sens. **Une mesure
+n'est pas un calcul** : la liste arrondit au centième et laisse tomber les
+zéros — « 4 cm », « 5,66 cm ».
+
+#### Une sonde que j'allais corriger dans le mauvais sens
+
+Deux mesures sont restées rouges après le changement : le texte posé sur la
+figure disait toujours « AB+BC = 8,00 cm ». J'ai commencé par corriger la
+sonde — et c'est elle qui avait raison : elle pose ce texte en demandant
+**explicitement** deux décimales, justement pour vérifier que le réglage est
+respecté. « 8,00 cm » était la bonne réponse.
+
+**Sabotages mesurés, dix sur dix rouges :** le résultat affiché sans qu'on le
+demande, 2 ; l'écran qui garde le dernier au lieu de se taire, 3 ; le réglage
+reparti sur deux décimales, 14 ; les zéros inutiles gardés, 10 ; dix chiffres
+ramenés à quatre, 5 ; la puissance de dix écrite à plat, 2 ; le choix non
+retenu, 1 ; l'état qui trahit le résultat avant validation, 1 ; le nombre de
+décimales demandé ignoré, 1 ; l'onglet Figure repassé aux dix chiffres, 1.
 
 ---
 
