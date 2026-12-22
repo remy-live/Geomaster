@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quatre-vingt-deux entrées à ce jour, et presque autant de
+Cent quatre-vingt-cinq entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -27,6 +27,106 @@ semaines à mesurer le vide en affichant un ✓.
 
 ---
 
+### « Il faut vraiment que le mot GéoMaster soit bien reconnu »
+
+C'est la seule chose qui compte : un mot-clé qui rate une fois sur deux vaut
+moins que pas de mot-clé du tout.
+
+**Ce qui ratait n'était pas l'audition.** Le navigateur entendait très bien ; il
+**écrivait** autre chose — « géo mètre », « jéomaster », « géo masteur », « géo
+mestre ». Changer de moteur de reconnaissance n'y aurait rien fait. Élargir ce
+qu'on accepte à la lecture ne coûte **pas un octet**.
+
+La règle se lit en deux morceaux. Un son de « géo » : g ou j, un e facultatif,
+puis o, au ou eau. Un son de « master » : m, une voyelle, un i facultatif, un s
+facultatif, un t — ce qui couvre master, maître, mastère, mastaire, masteur,
+mètre, mettre, mestre, mister. Entre les deux, espace, trait d'union ou point, à
+volonté.
+
+**Et un refus, un seul, mais indispensable : « géométrie ».** Le mot commence
+par les mêmes lettres et se dit cent fois par heure dans cette salle. Le « etri »
+qui suit le m le distingue de « géo mètre », et c'est tout ce qui les sépare. Un
+mot-clé qui se réveille tout seul est pire qu'un mot-clé sourd.
+
+Mesuré : **trente-cinq transcriptions plausibles, trente-cinq réveils** — contre
+vingt-trois auparavant. Et **vingt phrases pièges**, dont géométrie,
+géographie, géologie, « mon maître », « ma droite », « mets le point A » :
+**aucun faux réveil**.
+
+**Une première version a été mesurée fausse.** Elle s'arrêtait à « geomast » et
+laissait « er » derrière elle — que la machine prenait aussitôt pour une
+consigne et n'arrivait pas à comprendre. Ce qui suit le mot-clé est la demande ;
+il ne doit donc rien en rester. La règle mange maintenant le mot entier.
+
+**Et la sonde a d'abord épuisé ce qu'elle observait.** Première version : chaque
+forme faisait un arrêt puis un redémarrage du micro. Au bout de cinquante-cinq
+cycles, la garde anti-rafale du module — qui existe pour ne pas harceler le
+navigateur — coupait l'oreille pour de bon, et les sections suivantes
+rougissaient sans rien avoir à se reprocher. La règle du mot-clé est désormais
+éprouvée telle quelle, comme la fonction pure qu'elle est, et seules cinq formes
+font le trajet complet.
+
+---
+
+### « C'est pas beau, le cercle rouge autour »
+
+Le mot est juste : un anneau rouge de trois pixels autour de la feuille tire
+l'œil plus fort que la figure qu'on est en train de construire — et il clignote
+une fois par seconde, ce qui est le rythme d'une alarme.
+
+Il devient une **lueur** posée à l'intérieur du bord, qui se voit du fond de la
+salle sans rien encadrer, et qui respire en deux secondes et demie.
+
+**La sonde ne mesure plus une règle de style, mais des pixels peints.** Elle
+lisait l'épaisseur de la bordure du pseudo-élément : c'était mesurer un choix
+d'habillage, et le jour où l'anneau est devenu une lueur, elle a rougi alors que
+la feuille était toujours marquée. Elle photographie maintenant le bord de la
+feuille et compte le rouge qu'il gagne quand l'écoute commence : **−0,27 au
+repos, +11,33 pendant l'écoute**, et retour à −0,16 quand le micro s'éteint.
+C'est le navigateur lui-même qui décode l'image — on la lui rend en data-URL.
+Cette mesure-là survivra au prochain changement d'allure.
+
+**Un troisième garde-fou retiré.** La fonction qui peint la pastille effaçait le
+halo « au cas où l'on peindrait alors que le micro est éteint ». Instrumenté
+puis exercé — micro basculé douze fois, consignes dictées entre deux, veille
+laissée revenir — ce chemin n'a **jamais** été parcouru : la fonction d'arrêt
+efface elle-même, et la bascule trois lignes plus haut éteint déjà le halo pour
+toute classe autre que « consigne ». Troisième retrait de la semaine, et cette
+fois la preuve n'est pas un raisonnement mais un compteur : zéro.
+
+Sept sabotages, sept rouges.
+
+---
+
+### Ce que pèse la voix, et avec quoi elle est faite
+
+La question a été posée, la réponse se mesure. Le module de la voix fait
+**18 782 octets**, la dictée **21 796**, les commandes de vue **9 370**, la
+pastille et l'onde **3 915** : **52,6 Ko en tout, soit 0,94 %** d'un fichier de
+5,49 Mo.
+
+**Aucune bibliothèque tierce.** La page ne charge aucun script extérieur : la
+reconnaissance est celle du navigateur (Web Speech API), l'onde est faite avec
+l'API audio du navigateur. Rien à télécharger, rien à installer, ni compte ni
+clé.
+
+Les solutions de rechange ont été regardées, chiffres en main. Le plus petit
+moteur français qui tournerait en local — Vosk — pèse **42 Mo**, huit fois toute
+l'application. Whisper dans le navigateur va de 40 à 200 Mo selon la
+quantification et réclame WebGPU pour être rapide. Picovoice Porcupine, qui
+serait techniquement la meilleure réponse pour un mot-clé sur mesure, a **mis
+fin à son offre gratuite le 30 juin 2026**. Les enveloppes JavaScript (annyang,
+artyom) habillent exactement la même API du navigateur : aucun gain.
+
+**Trois réserves, qui comptent pour une classe.** Chrome fait la reconnaissance
+sur ses serveurs, pas sur la machine : l'audio part chez Google — le code en
+porte la trace, il gère une erreur `network` qui n'aurait aucun sens pour une
+reconnaissance locale. Hors connexion, la dictée ne marche donc pas, même si
+tout le reste de GéoMaster fonctionne. L'onde, elle, est entièrement locale :
+ce second flux ne sert qu'à mesurer un niveau, il n'est ni enregistré ni
+transmis.
+
+---
 ### « Il l'a fait. Puis je lui ai dit de placer un point A sur le cercle. Il n'a pas voulu. »
 
 Une séance réelle, à l'oral, et deux défauts de la même famille — la dictée qui

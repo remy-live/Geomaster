@@ -5705,14 +5705,27 @@
 
         /* LE HALO : on ne peut pas se tromper sur l'état de la machine quand la
            feuille elle-même s'allume. */
+        /* UNE LUEUR, PAS UN CADRE. L'anneau rouge de trois pixels était
+           « pas beau » — dit par la classe, et c'est le mot juste : un trait
+           dur autour de la feuille tire l'œil plus fort que la figure qu'on
+           est en train de construire. Il devient une lueur posée à
+           l'INTÉRIEUR du bord, qui se voit du fond de la salle sans rien
+           encadrer, et qui respire plus lentement : deux secondes et demie au
+           lieu d'une, parce qu'un clignotement rapide est une alarme.
+
+           La sonde ne mesure plus une épaisseur de bordure — elle compterait
+           alors un choix d'habillage — mais les PIXELS PEINTS : combien de
+           rouge la feuille gagne quand l'écoute commence. Cette mesure-là
+           survivra au prochain changement d'allure. */
         .canvas-container.voix-ecoute::after {
             content: '';
             position: absolute;
             inset: 0;
             pointer-events: none;
-            border: 3px solid #ff5c5c;
             border-radius: 6px;
-            animation: voixHalo 1.3s ease-in-out infinite;
+            box-shadow: inset 0 0 0 1px rgba(255, 92, 92, .34),
+                inset 0 0 30px -4px rgba(255, 92, 92, .55);
+            animation: voixHalo 2.5s ease-in-out infinite;
             z-index: 40
         }
 
@@ -5720,11 +5733,11 @@
 
             0%,
             100% {
-                opacity: .35
+                opacity: .5
             }
 
             50% {
-                opacity: .9
+                opacity: 1
             }
         }
 
@@ -16335,7 +16348,37 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            appeler cette fonction. L'oreille elle-même peut être remplacée par
            une autre bibliothèque sans toucher à ce qui est mesuré. */
         const GM_VOIX = (function () {
-            const MOT = /g[ée]o ?-?ma[is]?t(er|re|ere|aire)/;
+            /* LE MOT-CLÉ DOIT PASSER À TOUS LES COUPS — dit par la classe, et
+               c'est la seule chose qui compte : un mot-clé qui rate une fois
+               sur deux vaut moins que pas de mot-clé du tout.
+
+               Ce qui ratait n'était PAS l'audition. Le navigateur entendait
+               très bien, il ÉCRIVAIT simplement autre chose : « géo mètre »,
+               « jéomaster », « géo masteur », « géo mestre ». Changer de moteur
+               de reconnaissance n'y aurait rien fait ; élargir ce qu'on accepte
+               à la lecture ne coûte pas un octet.
+
+               La règle se lit en deux morceaux. D'abord un son de « géo » :
+               g ou j, un e facultatif, puis o, au ou eau — « géo », « geo »,
+               « jéo », « géau ». Puis un son de « master » : m, une voyelle,
+               un i facultatif, un s facultatif, un t — ce qui couvre master,
+               maître, mastère, mastaire, masteur, mètre, mettre, mestre,
+               mister. Entre les deux, espace, trait d'union ou point, à volonté.
+
+               ET UN REFUS, UN SEUL, MAIS INDISPENSABLE : « géométrie ». Le mot
+               commence par les mêmes lettres et se dit cent fois par heure dans
+               cette classe-là. Le « etri » qui suit le m le distingue de
+               « géo mètre », et c'est tout ce qui les sépare.
+
+               Mesuré sur trente-cinq transcriptions plausibles : trente-cinq
+               réveils. Et sur vingt phrases pièges — géométrie, géographie,
+               géologie, mon maître, ma droite, mets le point A — aucun.
+               ET ELLE MANGE LE MOT ENTIER. Première version mesurée : elle
+               s'arrêtait à « geomast » et laissait « er » derrière elle — que
+               la machine prenait aussitôt pour une consigne et n'arrivait pas
+               à comprendre. Ce qui suit le mot-clé est la demande ; il ne doit
+               donc rien en rester. */
+            const MOT = /(?:g|j)e?(?:o|au|eau)t?[\s.,'’-]*m(?!etri)[aei]i?s?t[a-z]*/;
             const PATIENCE = 6500;      /* au-delà, la consigne retombe d'elle-même */
             const REPOS = 2600;         /* temps d'affichage de ce qui a été fait */
             let rec = null, etat = 'eteint', minuteur = null, repos = null;
@@ -16391,7 +16434,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     + (dit ? '<span class="voix-dit">« ' + GM_CALC.echapper(dit) + ' »</span>' : '');
                 const t = toile();
                 if (t) t.classList.toggle('voix-ecoute', classe === 'consigne');
-                if (etat === 'eteint') { z.className = ''; if (t) t.classList.remove('voix-ecoute'); }
+                /* IL Y AVAIT ICI UN TROISIÈME EFFACEMENT, « au cas où l'on
+                   peindrait alors que le micro est éteint ». Instrumenté puis
+                   exercé — micro basculé douze fois, consignes dictées entre
+                   deux, veille laissée revenir — il n'a JAMAIS été parcouru :
+                   « arreter » efface lui-même la pastille et le halo, et la
+                   bascule trois lignes plus haut éteint déjà le halo pour toute
+                   classe autre que « consigne ». Un garde que rien n'atteint
+                   n'est pas une sécurité, c'est du décor. Retiré, comme les
+                   deux autres cette semaine. */
             }
             /* LA RÉPONSE TOURNE, pour que la plaisanterie ne s'use pas en deux
                jours — et dans un ordre FIXE, parce qu'une sonde ne mesure pas
@@ -59516,7 +59567,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-22 · 17h';
+        window.GM_VERSION = '2026-12-22 · 18h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

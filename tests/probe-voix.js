@@ -88,12 +88,42 @@ const ck = (nom, ok, detail) => {
     const lu = () => page.evaluate(() => {
         const z = document.getElementById('voixPastille');
         const t = document.querySelector('.canvas-container');
-        const bord = getComputedStyle(t, '::after');
         return { etat: GM_VOIX.etat(), classe: z.className, texte: z.textContent.trim(),
-            halo: t.classList.contains('voix-ecoute'),
-            epaisseur: parseFloat(bord.borderTopWidth) || 0, couleur: bord.borderTopColor };
+            halo: t.classList.contains('voix-ecoute') };
     });
-    await page.evaluate(() => GM_VOIX.demarrer());
+
+    /* LE HALO SE MESURE EN PIXELS PEINTS, PAS EN RÈGLES CSS.
+       La première version lisait l'épaisseur de la bordure du pseudo-élément.
+       C'était mesurer un CHOIX D'HABILLAGE : le jour où l'anneau rouge de trois
+       pixels — « c'est pas beau », dit la classe — est devenu une lueur douce,
+       la sonde a rougi alors que la feuille était toujours marquée.
+       On photographie donc le bord de la feuille, on compte le rouge qu'il
+       gagne, et cette mesure survivra au prochain changement d'allure.
+       Le navigateur décode lui-même l'image : on la lui rend en data-URL. */
+    const rougeurDuBord = async () => {
+        const boite = await page.locator('.canvas-container').boundingBox();
+        const bande = { x: boite.x, y: boite.y, width: boite.width, height: 14 };
+        const png = (await page.screenshot({ clip: bande })).toString('base64');
+        return page.evaluate(async (b64) => {
+            const img = new Image();
+            img.src = 'data:image/png;base64,' + b64;
+            await img.decode();
+            const c = document.createElement('canvas');
+            c.width = img.width; c.height = img.height;
+            const g = c.getContext('2d');
+            g.drawImage(img, 0, 0);
+            const d = g.getImageData(0, 0, img.width, img.height).data;
+            let somme = 0;
+            for (let i = 0; i < d.length; i += 4) somme += d[i] - (d[i + 1] + d[i + 2]) / 2;
+            return somme / (d.length / 4);
+        }, png);
+    };
+    await page.evaluate(() => {
+        const a = window.app;
+        a.entities = []; a.consignesListe().length = 0; a.render();
+        GM_VOIX.demarrer();
+    });
+    const rougeAvant = await rougeurDuBord();   /* la feuille au repos */
     let v = await lu();
     ck('allumé, il attend le mot et le dit', v.etat === 'veille' && /G.oMaster/.test(v.texte), v.texte);
     ck('et la feuille n\'est pas encore allumée', !v.halo, 'halo ' + v.halo);
@@ -107,15 +137,112 @@ const ck = (nom, ok, detail) => {
     ck('« GéoMaster » le met en consigne', v.etat === 'consigne' && /coute/.test(v.texte), v.texte);
     ck('la pastille change d\'aspect', /consigne/.test(v.classe), v.classe);
     ck('ET LA FEUILLE S\'ENTOURE D\'UN HALO — on ne peut pas s\'y tromper',
-       v.halo && v.epaisseur >= 2, v.epaisseur + ' px de ' + v.couleur);
+       v.halo, 'classe posée : ' + v.halo);
 
-    /* on vérifie que le halo n'est pas qu'une classe : il est peint */
-    ck('le halo est bien rouge, pas une classe sans effet',
-       /rgb\(\s*25[0-9]/.test(v.couleur) || /rgb\(\s*2[0-9]{2}/.test(v.couleur), v.couleur);
+    /* ET IL EST PEINT POUR DE BON, pas seulement déclaré. */
+    const rougePendant = await rougeurDuBord();
+    ck('le bord de la feuille rougit vraiment, en pixels',
+       rougePendant - rougeAvant > 1.5,
+       'rougeur ' + rougeAvant.toFixed(2) + ' → ' + rougePendant.toFixed(2)
+       + ' (+' + (rougePendant - rougeAvant).toFixed(2) + ')');
+    await page.evaluate(() => GM_VOIX.arreter());
+    await page.waitForTimeout(120);
+    const rougeApres = await rougeurDuBord();
+    ck('  et il s\'éteint quand on coupe le micro',
+       Math.abs(rougeApres - rougeAvant) < 1, 'revenu à ' + rougeApres.toFixed(2));
+    await page.evaluate(() => { GM_VOIX.demarrer(); GM_VOIX.entendu('géomaster', true); });
 
     /* ==============================================================
        3. LA CONSIGNE, EN DEUX TEMPS OU D'UN SEUL TRAIT
        ============================================================== */
+    /* ==============================================================
+       2 bis. LE MOT-CLÉ PASSE À TOUS LES COUPS
+
+       « Il faut vraiment que le mot GéoMaster soit bien reconnu » — dit par la
+       classe, et c'est la seule chose qui compte : un mot-clé qui rate une fois
+       sur deux vaut moins que pas de mot-clé du tout.
+
+       CE QUI RATAIT N'ÉTAIT PAS L'AUDITION. Le navigateur entendait très bien ;
+       il ÉCRIVAIT autre chose — « géo mètre », « jéomaster », « géo masteur ».
+       Changer de moteur de reconnaissance n'y aurait rien fait. Les formes
+       ci-dessous sont celles qu'une reconnaissance française rend plausiblement
+       pour « GéoMaster » ; c'est une liste raisonnée, pas un relevé de classe,
+       et elle est écrite ici pour qu'on puisse l'allonger le jour où une forme
+       nouvelle se présente.
+
+       ET LES PIÈGES COMPTENT AUTANT. « Géométrie » commence par les mêmes
+       lettres et se dit cent fois par heure dans cette salle : un mot-clé qui
+       se réveille tout seul est pire qu'un mot-clé sourd. */
+    console.log('\n2 bis. le mot-clé passe à tous les coups, et rien d\'autre ne passe');
+    {
+        const REVEILS = ['géomaster', 'geomaster', 'géo master', 'geo master', 'géo-master',
+            'geo maitre', 'géo maître', 'géomaître', 'géo mètre', 'géo mettre', 'jéomaster',
+            'jeo master', 'géo mastère', 'géomastère', 'géo mastaire', 'géo masteur',
+            'géo masterre', 'GEOMASTER', 'géomasteur', 'géomaster,', 'géo. master',
+            'géo masters', 'géot master', 'géo maste', 'geo mester', 'géo mestre',
+            'géo mister', 'géau master', 'géo-maître', 'géomaitre', 'géomètre',
+            'géo maistre', 'jéo maître', 'Géo Master', 'géomasteur place un point'];
+        const PIEGES = ['géométrie', 'la géométrie', 'géométrique', 'géométriquement',
+            'géographie', 'la géo', 'géo', 'géologie', 'théo mastique',
+            'trace la médiatrice', 'mon maître', 'le maître', 'ma droite',
+            'mets le point a', 'mesure le segment', 'je mets', 'trace le segment',
+            'place le milieu', 'la géométrie dans l\'espace', 'bonjour tout le monde'];
+
+        /* ON NE RALLUME PAS LE MICRO CINQUANTE-CINQ FOIS. Première version :
+           chaque forme faisait un arreter()/demarrer(), et la garde anti-rafale
+           du module — qui existe pour ne pas harceler le navigateur — finissait
+           par couper l'oreille pour de bon. Les sections suivantes rougissaient
+           alors sans rapport avec ce qu'elles mesuraient : une sonde qui épuise
+           ce qu'elle observe ne mesure plus rien.
+           La règle du mot-clé est donc éprouvée telle qu'elle est — c'est une
+           fonction pure, exposée exprès — et seules quelques formes font le
+           trajet complet, juste après, micro allumé une seule fois. */
+        const passer = (liste) => page.evaluate((l) => l.map((t) => ({
+            t: t, pris: GM_VOIX.mot.test(GM_CONSIGNE.nettoyer(t))
+        })), liste);
+
+        const r1 = await passer(REVEILS);
+        const sourds = r1.filter((x) => !x.pris);
+        ck('les ' + REVEILS.length + ' façons d\'écrire « GéoMaster » réveillent toutes',
+            sourds.length === 0,
+            sourds.length ? 'sourd à : ' + sourds.map((x) => '« ' + x.t + ' »').join(' · ')
+                : (REVEILS.length - sourds.length) + ' sur ' + REVEILS.length);
+
+        const r2 = await passer(PIEGES);
+        const faux = r2.filter((x) => x.pris);
+        ck('et les ' + PIEGES.length + ' pièges n\'en réveillent AUCUN',
+            faux.length === 0,
+            faux.length ? 'réveillé par : ' + faux.map((x) => '« ' + x.t + ' »').join(' · ')
+                : PIEGES.length + ' phrases restent sans effet');
+
+        /* LE TRAJET COMPLET, SUR QUELQUES FORMES — et surtout : LE MOT-CLÉ EST
+           MANGÉ EN ENTIER. Mesuré, une règle qui s'arrêtait à « geomast »
+           laissait « er » derrière elle, que la machine prenait aussitôt pour
+           une consigne incomprise. Le mot seul doit poser l'écoute, et rien
+           d'autre. */
+        const bout = await page.evaluate(async () => {
+            const a = window.app;
+            const vus = [];
+            for (const t of ['géomaster', 'géo master', 'jéomaster', 'géo mètre', 'géométrie']) {
+                GM_VOIX.arreter(); GM_VOIX.demarrer();
+                await new Promise((r) => setTimeout(r, 60));
+                a.entities = []; a.consignesListe().length = 0;
+                GM_VOIX.entendu(t, true);
+                vus.push({ t: t, etat: GM_VOIX.etat(), objets: a.entities.length });
+            }
+            GM_VOIX.arreter();
+            return vus;
+        });
+        const attendus = bout.slice(0, 4).filter((x) => x.etat !== 'consigne');
+        ck('  et le mot seul met en écoute, sans rien exécuter derrière',
+            attendus.length === 0,
+            attendus.length ? attendus.map((x) => '« ' + x.t + ' » → ' + x.etat).join(' · ')
+                : bout.slice(0, 4).map((x) => x.t).join(' · ') + ' → consigne');
+        ck('  tandis que « géométrie » laisse la machine en veille',
+            bout[4].etat === 'veille' && bout[4].objets === 0,
+            bout[4].etat + ' · ' + bout[4].objets + ' objet(s)');
+    }
+
     console.log('\n3. la consigne, en deux temps ou d\'un seul trait');
     const dire = (t, finale) => page.evaluate((o) => {
         const r = GM_VOIX.entendu(o.t, o.f);
@@ -124,7 +251,16 @@ const ck = (nom, ok, detail) => {
             objets: window.app.entities.length, retour: r };
     }, { t: t, f: finale !== false });
 
-    await page.evaluate(() => { window.app.entities = []; window.app.render(); });
+    /* CETTE SECTION POSE SON PROPRE ÉTAT. Elle héritait de sa voisine : le
+       jour où une section a été insérée avant elle et a laissé le micro
+       éteint, elle a rougi sans rien avoir à se reprocher. C'est la même leçon
+       qu'en section 9, et elle se paie deux fois si on ne l'écrit pas. */
+    await page.evaluate(async () => {
+        window.app.entities = []; window.app.consignesListe().length = 0; window.app.render();
+        GM_VOIX.arreter(); GM_VOIX.demarrer();
+        await new Promise((r) => setTimeout(r, 80));
+        GM_VOIX.entendu('géomaster', true);
+    });
     let r = await dire('trace un triangle ABC tel que AB égale cinq centimètres '
         + 'AC égale quatre centimètres et BC égale trois centimètres');
     ck('la consigne dictée construit vraiment', /fait/.test(r.classe) && r.objets > 3,
