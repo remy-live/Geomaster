@@ -5374,6 +5374,31 @@
             white-space: nowrap
         }
 
+        /* LA LIGNE DU DESSOUS porte UNE chose à la fois : la valeur approchée
+           quand le résultat est exact (« 4√2 cm » puis « ≈ 5,657 cm »), ou la
+           phrase qui dit ce qui cloche. Elle n'ajoute pas un réglage de plus :
+           elle remplace le silence qui laissait croire à une réponse. */
+        .calc-sous {
+            font-size: 11.5px;
+            line-height: 1.35;
+            color: #7f8c8d;
+            min-height: 15px;
+            margin-top: 2px;
+            white-space: normal;
+            text-align: right
+        }
+
+        .calc-sous.calc-erreur,
+        #calcResult.calc-erreur {
+            color: #c0392b
+        }
+
+        #calcResult.calc-erreur {
+            font-size: 13px;
+            font-weight: 600;
+            white-space: normal
+        }
+
         .calc-toolbar {
             display: flex;
             justify-content: space-between;
@@ -13431,6 +13456,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 <input type="text" id="calcInput" placeholder="Ex: AB + CD" autocomplete="off"
                     oninput="app.calculate()">
                 <div id="calcResult">0</div>
+                <div id="calcApprox" class="calc-sous"></div>
             </div>
             <div class="calc-toolbar">
                 <div class="calc-tool-group">
@@ -14317,6 +14343,529 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 return svg;
             }
         };
+        /* ===================================================================
+           LE MOTEUR DE CALCUL. Ce qui précédait n'était pas un moteur : c'était
+           une pile de remplacements de texte suivie d'un « new Function », et
+           la mesure l'a pris en défaut onze fois.
+
+               3,5 + 1        répondait 6      — la virgule française était lue
+                                                 comme un séparateur d'arguments,
+                                                 donc round-ish : 3 et 5 et 1.
+               0,5 × 4        répondait 20     — même cause.
+               round(3,14 ; 2) ne répondait rien — deux expressions régulières se
+                                                 marchaient dessus.
+               -3^2           ne répondait rien — JavaScript REFUSE « -3 ** 2 ».
+               2π, 2(3+4)     ne répondaient rien — la multiplication implicite
+                                                 n'existait pas.
+               1/0            répondait Infinity.
+               √(-1)          répondait NaN.
+
+           ET SURTOUT L'ÉCRAN MENTAIT : on tapait « 2+2 », il affichait 4 ; on
+           tapait ensuite « (2+3 », il affichait toujours 4 ; on tapait « pipo »,
+           il affichait toujours 4. Le résultat précédent restait à l'écran comme
+           s'il répondait à la question qu'on venait de poser. Un élève ne peut
+           pas distinguer une réponse d'un reste.
+
+           CE MOTEUR LIT DES JETONS. Un lexique, une descente récursive, pas une
+           ligne de code fabriquée puis exécutée. Trois conséquences :
+           — la virgule est décimale ENTRE DEUX CHIFFRES et séparatrice partout
+             ailleurs, donc « 3,5+1 » et « arrondi(3,14159 ; 2) » coexistent, et
+             « Angle(A, B, C) » continue de marcher avec des espaces ;
+           — toute erreur a un nom français, affiché à la place du résultat ;
+           — les longueurs portent une UNITÉ, et le degré se propage : AB est en
+             cm, AB×BC en cm², AB/BC sans unité, √(AB²+BC²) en cm.
+
+           LES FORMES EXACTES NE SONT PAS INVENTÉES. On ne propose « 4√2 » que si
+           l'expression CONTENAIT une racine, « 3π/2 » que si elle contenait π, et
+           une fraction que si aucune fonction irrationnelle n'est intervenue. La
+           valeur proposée est ensuite revérifiée contre la valeur calculée. Sans
+           ce garde-fou, 2^100 s'affiche « 4,03e+29 π ».
+           =================================================================== */
+        const GM_CALC = (function () {
+            const bug = (m) => { const e = new Error(m); e.gmcalc = true; return e; };
+
+            /* ---------- arithmétique exacte ---------- */
+            function pgcd(a, b) {
+                a = Math.abs(Math.round(a)); b = Math.abs(Math.round(b));
+                while (b) { const t = a % b; a = b; b = t; }
+                return a || 1;
+            }
+            function ppcm(a, b) { return Math.abs(Math.round(a) * Math.round(b)) / pgcd(a, b); }
+            /* Fractions continues : 0,375 → 3/8, et 0,3333… → 1/3. On s'arrête dès
+               que le dénominateur dépasse la borne, et on REVÉRIFIE à la fin. */
+            function fractionDe(x, denMax) {
+                if (!isFinite(x)) return null;
+                const signe = x < 0 ? -1 : 1; x = Math.abs(x);
+                if (x > 1e9) return null;
+                let h0 = 0, h1 = 1, k0 = 1, k1 = 0, b = x;
+                for (let i = 0; i < 30; i++) {
+                    const a = Math.floor(b);
+                    const h2 = a * h1 + h0, k2 = a * k1 + k0;
+                    if (k2 > denMax) break;
+                    h0 = h1; h1 = h2; k0 = k1; k1 = k2;
+                    const r = b - a;
+                    if (r < 1e-12) break;
+                    b = 1 / r;
+                }
+                if (!k1) return null;
+                if (Math.abs(x - h1 / k1) > 1e-9 * Math.max(1, x)) return null;
+                return { n: signe * h1, d: k1 };
+            }
+            /* √n = k√r avec r sans facteur carré. */
+            function radicalDe(n) {
+                let k = 1, r = Math.round(n);
+                for (let i = 2; i * i <= r; i++) { while (r % (i * i) === 0) { k *= i; r /= i * i; } }
+                return { k: k, r: r };
+            }
+
+            /* ---------- les valeurs portent un degré de longueur ---------- */
+            const V = (v, deg, ang) => ({ v: v, deg: deg || 0, ang: !!ang });
+
+            /* ---------- le lexique ---------- */
+            function lire(src) {
+                const s = String(src)
+                    .replace(/[×·∗]/g, '*').replace(/[÷]/g, '/')
+                    .replace(/[−–—]/g, '-').replace(/[\u00A0\u202F]/g, ' ');
+                const lettre = (c) => /[A-Za-zÀ-ÖØ-öø-ÿ_']/.test(c);
+                const chiffre = (c) => c >= '0' && c <= '9';
+                const J = []; let i = 0;
+                /* « round(3.14159,2) » et « ent(3,7) » DANS LE MÊME LEXIQUE. La
+                   virgule est décimale ENTRE DEUX CHIFFRES — c'est l'écriture
+                   française — et séparatrice partout ailleurs. Une virgule en
+                   TÊTE de nombre (« ,5 ») n'est donc décimale que là où un
+                   opérande est attendu : au début, après un signe, après une
+                   parenthèse ouvrante ou après un séparateur. Sans cette
+                   précision, le « ,2 » de round(3.14159,2) devenait 0,2 et la
+                   multiplication implicite répondait 1. */
+                const attendOperande = () => {
+                    const p = J[J.length - 1];
+                    return !p || p.t === 'op' || p.t === '(' || p.t === 'sep';
+                };
+                while (i < s.length) {
+                    const c = s[i];
+                    if (c === ' ' || c === '\t' || c === '\n') { i++; continue; }
+                    if (chiffre(c) || ((c === '.' || c === ',') && chiffre(s[i + 1]) && attendOperande())) {
+                        let j = i, virgule = false;
+                        while (j < s.length) {
+                            if (chiffre(s[j])) { j++; continue; }
+                            if ((s[j] === '.' || s[j] === ',') && !virgule && chiffre(s[j + 1])) { virgule = true; j++; continue; }
+                            break;
+                        }
+                        J.push({ t: 'nb', v: parseFloat(s.slice(i, j).replace(',', '.')), dec: virgule });
+                        i = j; continue;
+                    }
+                    if (lettre(c)) {
+                        let j = i;
+                        while (j < s.length && (lettre(s[j]) || chiffre(s[j]))) j++;
+                        J.push({ t: 'nom', s: s.slice(i, j) });
+                        i = j; continue;
+                    }
+                    if (c === '√') { J.push({ t: 'nom', s: 'racine', nu: true }); i++; continue; }
+                    if (c === '∛') { J.push({ t: 'nom', s: 'racinecubique', nu: true }); i++; continue; }
+                    if (c === 'π') { J.push({ t: 'nom', s: 'pi' }); i++; continue; }
+                    if (c === '∠') { J.push({ t: 'nom', s: 'angle', nu: true }); i++; continue; }
+                    if (c === '²') { J.push({ t: 'exp', n: 2 }); i++; continue; }
+                    if (c === '³') { J.push({ t: 'exp', n: 3 }); i++; continue; }
+                    if (c === '[') { J.push({ t: '(' }); i++; continue; }
+                    if (c === ']') { J.push({ t: ')' }); i++; continue; }
+                    if (c === '(' || c === ')') { J.push({ t: c }); i++; continue; }
+                    if (c === ';' || c === ',') { J.push({ t: 'sep' }); i++; continue; }
+                    if ('+-*/^!%'.indexOf(c) >= 0) { J.push({ t: 'op', s: c }); i++; continue; }
+                    throw bug('« ' + c +' » n\'est pas un signe que je sache lire');
+                }
+                return J;
+            }
+
+            /* ---------- les noms de la figure ---------- */
+            /* « ABC » n'est pas « A », « B », « C » collés au hasard : on découpe
+               sur les étiquettes QUI EXISTENT, les plus longues d'abord, et on
+               revient en arrière si le découpage ne tombe pas juste. Un point
+               nommé « A1 » ou « M' » passe donc comme les autres. */
+            function decouper(nom, etiquettes) {
+                const tri = etiquettes.slice().sort((a, b) => b.length - a.length);
+                const essai = (reste) => {
+                    if (!reste) return [];
+                    for (const e of tri) {
+                        if (reste.indexOf(e) === 0) {
+                            const suite = essai(reste.slice(e.length));
+                            if (suite) return [e].concat(suite);
+                        }
+                    }
+                    return null;
+                };
+                return essai(nom);
+            }
+
+            const SANS_ACCENT = (s) => s.toLowerCase()
+                .replace(/[éèêë]/g, 'e').replace(/[àâä]/g, 'a').replace(/[îï]/g, 'i')
+                .replace(/[ôö]/g, 'o').replace(/[ûüù]/g, 'u').replace(/ç/g, 'c');
+
+            /* Les synonymes : l'élève écrit ce qu'il connaît. */
+            const ALIAS = {
+                sqrt: 'racine', rac: 'racine', racinecarree: 'racine',
+                cbrt: 'racinecubique', rac3: 'racinecubique',
+                abs: 'valeurabsolue', valabs: 'valeurabsolue',
+                round: 'arrondi', arrond: 'arrondi',
+                int: 'ent', partieentiere: 'ent', floor: 'ent',
+                asin: 'arcsin', acos: 'arccos', atan: 'arctan',
+                arcsinus: 'arcsin', arccosinus: 'arccos', arctangente: 'arctan',
+                sinus: 'sin', cosinus: 'cos', tangente: 'tan',
+                gcd: 'pgcd', lcm: 'ppcm',
+                perim: 'perimetre', perimetre: 'perimetre',
+                area: 'aire', longueur: 'longueur', distance: 'longueur',
+                fact: 'factorielle', mod: 'reste', modulo: 'reste',
+                moy: 'moyenne', mean: 'moyenne'
+            };
+            const FIGURE = { longueur: 1, angle: 1, perimetre: 1, aire: 1 };
+
+            /* ---------- l'analyse et le calcul, d'un seul mouvement ---------- */
+            function machine(J, ctx, tr) {
+                let i = 0;
+                const fini = () => i >= J.length;
+                const voir = () => J[i];
+                const mange = (t) => { if (!fini() && J[i].t === t) { i++; return true; } return false; };
+
+                const nombreDe = (x, quoi) => {
+                    if (x.deg) throw bug(quoi + ' attend un nombre, pas une longueur');
+                    return x.v;
+                };
+                const enRadians = (x) => ctx.degres ? x * Math.PI / 180 : x;
+                const depuisRadians = (x) => ctx.degres ? x * 180 / Math.PI : x;
+
+                /* --- les fonctions --- */
+                const FONC = {
+                    racine: (a) => { tr.racine = true; if (a[0].v < 0) throw bug('racine carrée d\'un nombre négatif'); return V(Math.sqrt(a[0].v), a[0].deg / 2); },
+                    racinecubique: (a) => V(Math.cbrt(a[0].v), a[0].deg / 3),
+                    valeurabsolue: (a) => V(Math.abs(a[0].v), a[0].deg, a[0].ang),
+                    arrondi: (a) => {
+                        const n = a.length > 1 ? Math.round(a[1].v) : 0;
+                        const p = Math.pow(10, n);
+                        tr.arrondi = true;
+                        return V(Math.round(a[0].v * p) / p, a[0].deg, a[0].ang);
+                    },
+                    ent: (a) => V(Math.floor(a[0].v), a[0].deg, a[0].ang),
+                    sin: (a) => { tr.trig = true; return V(Math.sin(enRadians(nombreDe(a[0], 'le sinus')))); },
+                    cos: (a) => { tr.trig = true; return V(Math.cos(enRadians(nombreDe(a[0], 'le cosinus')))); },
+                    tan: (a) => { tr.trig = true; return V(Math.tan(enRadians(nombreDe(a[0], 'la tangente')))); },
+                    arcsin: (a) => { tr.trig = true; if (Math.abs(a[0].v) > 1) throw bug('arcsin attend un nombre entre -1 et 1'); return V(depuisRadians(Math.asin(a[0].v)), 0, ctx.degres); },
+                    arccos: (a) => { tr.trig = true; if (Math.abs(a[0].v) > 1) throw bug('arccos attend un nombre entre -1 et 1'); return V(depuisRadians(Math.acos(a[0].v)), 0, ctx.degres); },
+                    arctan: (a) => { tr.trig = true; return V(depuisRadians(Math.atan(a[0].v)), 0, ctx.degres); },
+                    log: (a) => { tr.log = true; if (a[0].v <= 0) throw bug('le logarithme attend un nombre strictement positif'); return V(Math.log10(a[0].v)); },
+                    ln: (a) => { tr.log = true; if (a[0].v <= 0) throw bug('le logarithme attend un nombre strictement positif'); return V(Math.log(a[0].v)); },
+                    exp: (a) => { tr.log = true; return V(Math.exp(a[0].v)); },
+                    pgcd: (a) => V(a.reduce((x, y) => pgcd(x, y.v), Math.round(a[0].v))),
+                    ppcm: (a) => V(a.reduce((x, y) => ppcm(x, y.v), Math.round(a[0].v))),
+                    reste: (a) => V(Math.round(a[0].v) % Math.round(a[1].v), a[0].deg),
+                    quotient: (a) => V(Math.floor(Math.round(a[0].v) / Math.round(a[1].v))),
+                    factorielle: (a) => {
+                        const n = Math.round(nombreDe(a[0], 'la factorielle'));
+                        if (n < 0) throw bug('la factorielle attend un entier positif');
+                        if (n > 170) throw bug('la factorielle de ' + n + ' dépasse ce que la machine sait écrire');
+                        let r = 1; for (let k = 2; k <= n; k++) r *= k; return V(r);
+                    },
+                    min: (a) => V(Math.min.apply(null, a.map(x => x.v)), a[0].deg, a[0].ang),
+                    max: (a) => V(Math.max.apply(null, a.map(x => x.v)), a[0].deg, a[0].ang),
+                    moyenne: (a) => V(a.reduce((s, x) => s + x.v, 0) / a.length, a[0].deg, a[0].ang)
+                };
+                const NB_ARGS = {
+                    arrondi: [1, 2], pgcd: [2, 9], ppcm: [2, 9], reste: [2, 2], quotient: [2, 2],
+                    min: [1, 9], max: [1, 9], moyenne: [1, 20]
+                };
+
+                /* --- les fonctions qui lisent la feuille --- */
+                function pointDe(nom) {
+                    const p = ctx.point(nom);
+                    if (!p) throw bug('le point ' + nom + ' n\'existe pas sur la figure');
+                    return p;
+                }
+                function etiquettesDe(brut) {
+                    const d = decouper(brut, ctx.etiquettes || []);
+                    if (d) return d;
+                    /* NOMMER CE QUI MANQUE. « je ne connais pas AD » laisse
+                       chercher ; « le point D n'existe pas » montre du doigt. */
+                    const connues = ctx.etiquettes || [];
+                    const manquants = brut.split('').filter((c, k, t) => /[A-Za-zÀ-ÿ]/.test(c)
+                        && t.indexOf(c) === k && !connues.some(e => e.indexOf(c) >= 0));
+                    /* « pipo » n'est pas trois points manquants : c'est un mot.
+                       On ne nomme des points que si le nom en touche au moins un. */
+                    const touche = brut.split('').some(c => connues.some(e => e.indexOf(c) >= 0));
+                    if (!touche) throw bug('« ' + brut + ' » n\'est ni une fonction ni des points de la figure');
+                    if (manquants.length === 1) throw bug('le point ' + manquants[0] + ' n\'existe pas sur la figure');
+                    if (manquants.length > 1) throw bug('les points ' + manquants.join(', ') + ' n\'existent pas sur la figure');
+                    throw bug('« ' + brut + ' » n\'est ni une fonction ni des points de la figure');
+                }
+                function longueurCm(a, b) {
+                    const p = pointDe(a), q = pointDe(b);
+                    return ctx.enCm(Math.hypot(p.x - q.x, p.y - q.y));
+                }
+                function angleDeg(a, b, c) {
+                    const A = pointDe(a), B = pointDe(b), C = pointDe(c);
+                    let r = Math.atan2(C.y - B.y, C.x - B.x) - Math.atan2(A.y - B.y, A.x - B.x);
+                    while (r < 0) r += Math.PI * 2;
+                    if (r > Math.PI) r = Math.PI * 2 - r;
+                    return r * 180 / Math.PI;
+                }
+                const FIG = {
+                    longueur: (n) => {
+                        if (n.length !== 2) throw bug('une longueur demande deux points, pas ' + n.length);
+                        tr.figure = true; return V(longueurCm(n[0], n[1]), 1);
+                    },
+                    angle: (n) => {
+                        if (n.length !== 3) throw bug('un angle demande trois points, le sommet au milieu');
+                        tr.figure = true; return V(angleDeg(n[0], n[1], n[2]), 0, true);
+                    },
+                    perimetre: (n) => {
+                        if (n.length < 3) throw bug('un périmètre demande au moins trois points');
+                        tr.figure = true;
+                        let s = 0;
+                        for (let k = 0; k < n.length; k++) s += longueurCm(n[k], n[(k + 1) % n.length]);
+                        return V(s, 1);
+                    },
+                    aire: (n) => {
+                        if (n.length < 3) throw bug('une aire demande au moins trois points');
+                        tr.figure = true;
+                        const k = ctx.enCm(1);
+                        let s = 0;
+                        for (let j = 0; j < n.length; j++) {
+                            const p = pointDe(n[j]), q = pointDe(n[(j + 1) % n.length]);
+                            s += p.x * q.y - q.x * p.y;
+                        }
+                        return V(Math.abs(s) / 2 * k * k, 2);
+                    }
+                };
+
+                /* --- les primaires --- */
+                function nomsBruts() {
+                    /* les arguments d'une fonction de figure sont des ÉTIQUETTES,
+                       pas des expressions : « aire(ABC) » et « angle(A ; B ; C) ». */
+                    const out = [];
+                    do {
+                        if (fini() || voir().t !== 'nom') throw bug('cette fonction attend des points');
+                        out.push.apply(out, etiquettesDe(J[i].s)); i++;
+                    } while (mange('sep'));
+                    return out;
+                }
+                function primaire() {
+                    if (fini()) throw bug('l\'expression s\'arrête trop tôt');
+                    const j = voir();
+                    if (j.t === 'nb') { i++; if (j.dec) tr.decimal = true; return V(j.v); }
+                    if (j.t === '(') {
+                        i++; const x = somme();
+                        if (!mange(')')) throw bug('il manque une parenthèse fermante');
+                        return x;
+                    }
+                    if (j.t === ')') throw bug('une parenthèse fermante est en trop');
+                    if (j.t === 'op') throw bug('« ' + j.s + ' » arrive sans nombre devant');
+                    if (j.t === 'nom') {
+                        const brut = j.s;
+                        const cle = ALIAS[SANS_ACCENT(brut)] || SANS_ACCENT(brut);
+                        /* une constante */
+                        if (cle === 'pi') { i++; tr.pi = true; return V(Math.PI); }
+                        if (brut === 'e') { i++; tr.log = true; return V(Math.E); }
+                        if (cle === 'ans' || cle === 'rep') { i++; tr.inexact = true; return V(ctx.ans || 0); }
+                        /* une fonction de figure, avec ou sans parenthèses */
+                        if (FIGURE[cle]) {
+                            i++;
+                            if (mange('(')) {
+                                const n = nomsBruts();
+                                if (!mange(')')) throw bug('il manque une parenthèse fermante après ' + cle);
+                                return FIG[cle](n);
+                            }
+                            if (!fini() && voir().t === 'nom') { const n = etiquettesDe(J[i].s); i++; return FIG[cle](n); }
+                            throw bug(cle + ' attend des points');
+                        }
+                        /* une fonction ordinaire */
+                        if (FONC[cle]) {
+                            i++;
+                            let args;
+                            if (mange('(')) {
+                                args = [somme()];
+                                while (mange('sep')) args.push(somme());
+                                if (!mange(')')) throw bug('il manque une parenthèse fermante après ' + cle);
+                            } else if (j.nu) {
+                                args = [puissance()];      /* √9 sans parenthèses */
+                            } else {
+                                throw bug(cle + ' attend une parenthèse ouvrante');
+                            }
+                            const bornes = NB_ARGS[cle] || [1, 1];
+                            if (args.length < bornes[0] || args.length > bornes[1]) {
+                                throw bug(cle + ' attend ' + (bornes[0] === bornes[1] ? bornes[0] + ' nombre' + (bornes[0] > 1 ? 's' : '')
+                                    : 'de ' + bornes[0] + ' à ' + bornes[1] + ' nombres') + ', et non ' + args.length);
+                            }
+                            return FONC[cle](args);
+                        }
+                        /* sinon : des points de la figure */
+                        i++;
+                        const n = etiquettesDe(brut);
+                        if (n.length === 2) { tr.figure = true; return V(longueurCm(n[0], n[1]), 1); }
+                        if (n.length === 1) throw bug(brut + ' tout seul n\'est pas une longueur : écrivez ' + brut + 'B, ou aire(' + brut + 'BC)');
+                        throw bug(brut + ' désigne un polygone : écrivez aire(' + brut + ') ou périmètre(' + brut + ')');
+                    }
+                    throw bug('je ne comprends pas cette expression');
+                }
+                function suffixe() {
+                    let x = primaire();
+                    for (; ;) {
+                        if (!fini() && voir().t === 'exp') { const n = J[i].n; i++; x = V(Math.pow(x.v, n), x.deg * n); continue; }
+                        if (!fini() && voir().t === 'op' && voir().s === '!') { i++; x = FONC.factorielle([x]); continue; }
+                        if (!fini() && voir().t === 'op' && voir().s === '%') { i++; tr.decimal = true; x = V(x.v / 100, x.deg, x.ang); continue; }
+                        break;
+                    }
+                    return x;
+                }
+                function puissance() {
+                    const x = suffixe();
+                    if (!fini() && voir().t === 'op' && voir().s === '^') {
+                        i++;
+                        const e = unaire();
+                        if (e.deg) throw bug('un exposant ne peut pas être une longueur');
+                        return V(Math.pow(x.v, e.v), x.deg * e.v);
+                    }
+                    return x;
+                }
+                function unaire() {
+                    if (!fini() && voir().t === 'op' && (voir().s === '-' || voir().s === '+')) {
+                        const s = J[i].s; i++;
+                        const x = unaire();
+                        return s === '-' ? V(-x.v, x.deg, x.ang) : x;
+                    }
+                    return puissance();
+                }
+                /* un facteur peut en suivre un autre : 2π, 2(3+4), 3AB */
+                const colle = () => !fini() && (voir().t === 'nb' || voir().t === 'nom' || voir().t === '(');
+                function produit() {
+                    let x = unaire();
+                    for (; ;) {
+                        if (!fini() && voir().t === 'op' && (voir().s === '*' || voir().s === '/')) {
+                            const s = J[i].s; i++;
+                            const y = unaire();
+                            if (s === '*') x = V(x.v * y.v, x.deg + y.deg, (x.ang && !y.deg && !y.ang) || (y.ang && !x.deg && !x.ang));
+                            else {
+                                if (y.v === 0) throw bug('division par zéro');
+                                x = V(x.v / y.v, x.deg - y.deg, x.ang && !y.deg && !y.ang);
+                            }
+                            tr.division = tr.division || s === '/';
+                            continue;
+                        }
+                        if (colle()) { const y = unaire(); x = V(x.v * y.v, x.deg + y.deg, (x.ang && !y.deg && !y.ang) || (y.ang && !x.deg && !x.ang)); continue; }
+                        break;
+                    }
+                    return x;
+                }
+                function somme() {
+                    let x = produit();
+                    while (!fini() && voir().t === 'op' && (voir().s === '+' || voir().s === '-')) {
+                        const s = J[i].s; i++;
+                        const y = produit();
+                        let deg;
+                        if (x.deg === y.deg) deg = x.deg;
+                        else if (!x.deg || x.v === 0) deg = y.deg;
+                        else if (!y.deg || y.v === 0) deg = x.deg;
+                        else deg = NaN;
+                        x = V(s === '+' ? x.v + y.v : x.v - y.v, deg, x.ang || y.ang);
+                    }
+                    return x;
+                }
+                const r = somme();
+                if (!fini()) {
+                    if (voir().t === ')') throw bug('une parenthèse fermante est en trop');
+                    if (voir().t === 'sep') throw bug('ce point-virgule n\'est pas dans une fonction');
+                    throw bug('je ne comprends pas la fin de l\'expression');
+                }
+                return r;
+            }
+
+            /* ---------- l'unité ---------- */
+            function uniteDe(x) {
+                if (x.deg === 1) return 'cm';
+                if (x.deg === 2) return 'cm²';
+                if (x.deg === 3) return 'cm³';
+                if (!x.deg && x.ang) return '°';
+                return '';
+            }
+
+            /* ---------- la forme exacte ---------- */
+            function exactDe(v, tr) {
+                if (!isFinite(v) || tr.inexact || tr.arrondi) return null;
+                if (Math.abs(v) > 1e7) return null;
+                if (Math.abs(v - Math.round(v)) < 1e-10) return null;   /* un entier est déjà exact */
+                const juste = (x) => Math.abs(x - v) <= 1e-9 * Math.max(1, Math.abs(v));
+                if (tr.trig || tr.log) return null;
+                if (tr.pi && !tr.racine) {
+                    const f = fractionDe(v / Math.PI, 99);
+                    if (f && juste(f.n / f.d * Math.PI)) return { type: 'pi', n: f.n, d: f.d };
+                    return null;
+                }
+                if (tr.racine) {
+                    const f = fractionDe(v * v, 400);
+                    if (f && f.n > 0) {
+                        const s = radicalDe(f.n * f.d);
+                        let k = s.k, d = f.d, r = s.r;
+                        const g = pgcd(k, d); k /= g; d /= g;
+                        if (v < 0) k = -k;
+                        if (r === 1 && (tr.figure || !tr.division)) return null;
+                        if (juste(k * Math.sqrt(r) / d)) return { type: r === 1 ? 'fraction' : 'radical', n: k, d: d, r: r };
+                    }
+                    return null;
+                }
+                /* DEUX FRACTIONS QU'IL NE FAUT PAS PROPOSER, et la mesure les a
+                   produites toutes les deux :
+                     périmètre(ABC) = 13,656854…  s'annonçait « 47321/3465 »,
+                       parce qu'une mesure tombe toujours près d'une fraction à
+                       quatre chiffres. Une longueur lue sur la figure est un
+                       décimal, jamais un quotient d'entiers ;
+                     1,5 tapé au clavier s'annonçait « 3/2 », alors que personne
+                       n'a demandé de fraction.
+                   On ne propose donc une fraction que si l'élève a DIVISÉ, et
+                   jamais sur une valeur venue de la feuille. Les radicaux et les
+                   multiples de π, eux, restent : ils sont gardés par la
+                   revérification à 1e-9, qu'une mesure quelconque ne passe pas. */
+                if (tr.figure || !tr.division) return null;
+                const f = fractionDe(v, 9999);
+                if (f && f.d !== 1 && juste(f.n / f.d)) return { type: 'fraction', n: f.n, d: f.d };
+                return null;
+            }
+            function texteExact(e) {
+                if (!e) return '';
+                if (e.type === 'fraction') return e.d === 1 ? String(e.n) : e.n + '/' + e.d;
+                if (e.type === 'pi') {
+                    const t = (e.n === 1 ? '' : e.n === -1 ? '-' : e.n) + 'π';
+                    return e.d === 1 ? t : t + '/' + e.d;
+                }
+                if (e.type === 'radical') {
+                    const t = (e.n === 1 ? '' : e.n === -1 ? '-' : e.n) + '√' + e.r;
+                    return e.d === 1 ? t : t + '/' + e.d;
+                }
+                return '';
+            }
+
+            /* ---------- l'entrée publique ---------- */
+            function evaluer(src, ctx) {
+                const out = { valeur: null, unite: '', exact: null, exactTexte: '', erreur: null };
+                if (src === null || src === undefined || !String(src).trim()) return out;
+                ctx = ctx || {};
+                if (typeof ctx.point !== 'function') ctx.point = () => null;
+                if (typeof ctx.enCm !== 'function') ctx.enCm = (p) => p;
+                const tr = {};
+                try {
+                    const x = machine(lire(src), ctx, tr);
+                    if (!isFinite(x.v)) throw bug(isNaN(x.v) ? 'ce calcul ne donne pas un nombre' : 'ce calcul dépasse ce que la machine sait écrire');
+                    out.valeur = x.v;
+                    out.unite = uniteDe(x);
+                    out.exact = exactDe(x.v, tr);
+                    out.exactTexte = texteExact(out.exact);
+                } catch (e) {
+                    out.erreur = e && e.gmcalc ? e.message : 'expression illisible';
+                }
+                return out;
+            }
+
+            return {
+                evaluer: evaluer, lire: lire, decouper: decouper,
+                pgcd: pgcd, ppcm: ppcm, fractionDe: fractionDe, radicalDe: radicalDe,
+                texteExact: texteExact
+            };
+        })();
         /* Ce que chaque construction magique attend VRAIMENT. Quatre outils très
            différents partageaient auparavant un seul message — « Cliquez sur un
            angle, ou sur 3 points d'un triangle » — annoncé aussi bien pour le
@@ -23531,74 +24080,77 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 input.focus();
                 this.calculate();
             }
-            evaluateExpression(expr) {
-                if (!expr || !expr.trim()) return null;
-                try {
-                    expr = expr.replace(/Angle\(([A-Z]),?([A-Z]),?([A-Z])\)/gi, (match, p1, p2, p3) => {
-                        const A = this.entities.find(e => e instanceof Point && e.label === p1.toUpperCase());
-                        const B = this.entities.find(e => e instanceof Point && e.label === p2.toUpperCase());
-                        const C = this.entities.find(e => e instanceof Point && e.label === p3.toUpperCase());
-                        if (A && B && C) {
-                            let angle = Math.atan2(C.y - B.y, C.x - B.x) - Math.atan2(A.y - B.y, A.x - B.x);
-                            if (angle < 0) angle += Math.PI * 2;
-                            return (angle * 180 / Math.PI).toFixed(6);
-                        }
-                        return match;
-                    });
-                    const points = this.entities.filter(e => e instanceof Point && e.label);
-                    points.sort((a, b) => b.label.length - a.label.length);
-                    expr = expr.replace(/([A-Z]{1,3})([A-Z]{1,3})/g, (match, l1, l2) => {
-                        if (match === 'PI') return match;
-                        const p1 = points.find(p => p.label === l1);
-                        const p2 = points.find(p => p.label === l2);
-                        /* « AB + BC » dans la calculatrice : AB vaut la longueur
-                           EN CENTIMÈTRES, et un centimètre ne fait 50 px que sur
-                           papier blanc. Sur cahier, la calculatrice répondait
-                           25 % de trop pendant que la figure disait autre chose. */
-                        if (p1 && p2) return gmCm(MathUtils.dist(p1.x, p1.y, p2.x, p2.y));
-                        return match;
-                    });
-                    let jsExpr = expr
-                        .replace(/\^/g, '**')
-                        .replace(/PI/g, 'Math.PI')
-                        .replace(/sqrt/gi, 'Math.sqrt')
-                        .replace(/abs/gi, 'Math.abs')
-                        .replace(/round\((.+?)\s*,\s*(.+?)\)/gi, "(Math.round(($1)*Math.pow(10,$2))/Math.pow(10,$2))")
-                        .replace(/round\((.+?)\)(?! ,)/gi, "Math.round($1)");
-                    const toRad = (arg) => this.isDegreeMode ? `((${arg}) * Math.PI / 180)` : `(${arg})`;
-                    jsExpr = jsExpr
-                        .replace(/asin\((.+?)\)/gi, (m, a) => this.isDegreeMode ? `(Math.asin(${a})*180/Math.PI)` : `Math.asin(${a})`)
-                        .replace(/acos\((.+?)\)/gi, (m, a) => this.isDegreeMode ? `(Math.acos(${a})*180/Math.PI)` : `Math.acos(${a})`)
-                        .replace(/atan\((.+?)\)/gi, (m, a) => this.isDegreeMode ? `(Math.atan(${a})*180/Math.PI)` : `Math.atan(${a})`)
-                        .replace(/sin\((.+?)\)/gi, (m, a) => `Math.sin(${toRad(a)})`)
-                        .replace(/cos\((.+?)\)/gi, (m, a) => `Math.cos(${toRad(a)})`)
-                        .replace(/tan\((.+?)\)/gi, (m, a) => `Math.tan(${toRad(a)})`);
-                    const sanitizedForCheck = jsExpr.replace(/Math\.(PI|sqrt|abs|round|pow|sin|cos|tan|asin|acos|atan)/g, '');
-                    if (/[^0-9\.\s\+\-\*\/\(\)\,]/.test(sanitizedForCheck)) {
-                        console.warn("⚠️ Expression mathématique rejetée (caractères non autorisés détectés) :", expr);
-                        return null;
-                    }
-                    const result = new Function('return ' + jsExpr)();
-                    return Number(result);
-                } catch (e) { return null; }
+            /* LA FEUILLE, TELLE QUE LE MOTEUR LA LIT. Le moteur ne connaît
+               pas GéoMaster : on lui passe de quoi retrouver un point, de quoi
+               convertir des pixels en centimètres, et l'unité d'angle. */
+            contexteCalcul() {
+                const index = {};
+                for (const e of this.entities) {
+                    if (e instanceof Point && e.label && !(e.label in index)) index[e.label] = e;
+                }
+                return {
+                    point: (nom) => index[nom] || null,
+                    etiquettes: Object.keys(index),
+                    enCm: (px) => gmCm(px),
+                    degres: this.isDegreeMode !== false,
+                    ans: this.calcAns || 0
+                };
             }
+            evaluerDetail(expr, ctx) { return GM_CALC.evaluer(expr, ctx || this.contexteCalcul()); }
+            /* Trois sondes et le dessin dynamique appellent encore celle-ci et
+               attendent un NOMBRE : elle reste donc un nombre, ou rien. */
+            evaluateExpression(expr) {
+                const r = this.evaluerDetail(expr);
+                return (r.erreur || r.valeur === null) ? null : r.valeur;
+            }
+            /* Un nombre s'écrit avec une virgule, comme sur la figure. La
+               calculatrice répondait « 9.20 » pendant que le trait disait
+               « 4,80 cm » : deux écritures pour le même nombre, dans la même
+               fenêtre. */
+            calcNombre(v, prec) {
+                if (v === null || v === undefined || !isFinite(v)) return '—';
+                let t;
+                if (prec === undefined || prec === null || isNaN(prec) || prec === -1) {
+                    t = (Math.abs(v) >= 1e10 || (v !== 0 && Math.abs(v) < 1e-6))
+                        ? v.toExponential(4) : String(parseFloat(v.toFixed(4)));
+                } else t = v.toFixed(prec);
+                return t.replace('.', ',');
+            }
+            /* UN ÉCRAN QUI GARDE UNE RÉPONSE PÉRIMÉE MENT. Mesuré : on tape
+               « 2+2 », il affiche 4 ; on tape ensuite « (2+3 », il affiche
+               toujours 4 ; on tape « pipo », il affiche toujours 4. L'élève ne
+               peut pas distinguer une réponse d'un reste. Désormais une
+               expression fautive efface le résultat et dit CE QUI cloche. */
             calculate() {
                 const input = document.getElementById('calcInput');
                 const resDiv = document.getElementById('calcResult');
+                const sousDiv = document.getElementById('calcApprox');
                 const precSelect = document.getElementById('calcPrecision');
                 if (!input || !resDiv) return;
-                const val = this.evaluateExpression(input.value);
-                if (val !== null && !isNaN(val)) {
-                    let precision = parseInt(precSelect.value);
-                    let display;
-                    if (precision === -1) {
-                        display = parseFloat(val.toFixed(4));
+                const r = this.evaluerDetail(input.value);
+                this.calcDernier = r;
+                if (sousDiv) { sousDiv.textContent = ''; sousDiv.className = 'calc-sous'; }
+                resDiv.classList.remove('calc-erreur');
+                if (!String(input.value).trim()) { resDiv.textContent = '0'; return; }
+                if (r.erreur) {
+                    if (sousDiv) {
+                        resDiv.textContent = '—';
+                        sousDiv.textContent = r.erreur;
+                        sousDiv.className = 'calc-sous calc-erreur';
                     } else {
-                        display = val.toFixed(precision);
+                        resDiv.textContent = r.erreur;
+                        resDiv.classList.add('calc-erreur');
                     }
-                    resDiv.textContent = display;
-                    resDiv.style.color = "#2c3e50";
+                    return;
+                }
+                const prec = precSelect ? parseInt(precSelect.value) : -1;
+                const suffixe = r.unite ? ' ' + r.unite : '';
+                const approche = this.calcNombre(r.valeur, prec) + suffixe;
+                if (r.exactTexte) {
+                    resDiv.textContent = r.exactTexte + suffixe;
+                    if (sousDiv) sousDiv.textContent = '≈ ' + approche;
                 } else {
+                    resDiv.textContent = approche;
                 }
             }
             copyResultToCanvas() {
@@ -35950,18 +36502,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     this.dessinerCibleInstrument(this.ctx, this.cibleSurvol, this.mousePos);
                 }
 
+                /* UNE SEULE LECTURE DE LA FEUILLE POUR TOUS LES TEXTES VIVANTS.
+                   Chaque texte reconstruisait l'index des points à chaque image ;
+                   dix textes, soixante images par seconde, six cents index. */
+                let ctxCalc = null;
                 this.entities.forEach(ent => {
                     if (ent.formula && ent.isDynamic) {
-                        const val = this.evaluateExpression(ent.formula);
+                        if (!ctxCalc) ctxCalc = this.contexteCalcul();
+                        const r = this.evaluerDetail(ent.formula, ctxCalc);
                         const label = ent.displayFormula || ent.formula;
-                        if (val !== null && !isNaN(val)) {
-                            let display;
-                            let prec = (ent.precision !== undefined) ? ent.precision : 2;
-                            if (prec === -1) display = parseFloat(val.toFixed(4));
-                            else display = val.toFixed(prec);
-                            ent.text = `${label} = ${display}`;
-                        } else {
+                        if (r.erreur || r.valeur === null || isNaN(r.valeur)) {
                             ent.text = `${label} = ?`;
+                        } else {
+                            const prec = (ent.precision !== undefined) ? ent.precision : 2;
+                            /* La forme exacte n'est écrite sur la figure que si
+                               personne n'a demandé un nombre de décimales. */
+                            const t = (prec === -1 && r.exactTexte) ? r.exactTexte : this.calcNombre(r.valeur, prec);
+                            ent.text = `${label} = ${t}${r.unite ? ' ' + r.unite : ''}`;
                         }
                     }
                 });
@@ -55946,7 +56503,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-22 · 6h';
+        window.GM_VERSION = '2026-12-22 · 7h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent soixante-neuf entrées à ce jour, et presque autant de
+Cent soixante-dix entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -24,6 +24,96 @@ Les défauts des **sondes** y figurent au même titre que ceux du logiciel. Ils
 n'ont jamais atteint personne, mais ils portent la leçon centrale du projet :
 une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
+
+---
+
+### « 3,5 + 1 » répondait 6
+
+*« La calculatrice est un peu désuète. »*
+
+Avant de la redessiner, je lui ai posé les cinquante expressions qu'un élève de
+collège tape vraiment. Onze lignes étaient fausses ou muettes. Les deux
+premières sont les pires :
+
+    3,5 + 1   →  6          0,5 × 4  →  20
+
+La virgule française était lue comme le séparateur d'arguments. « 3,5+1 »
+devenait trois nombres, et la machine répondait quelque chose. **Pas une
+erreur : une réponse.** Un élève qui écrit son nombre à la française obtenait
+un résultat faux sans le moindre signal — et il n'avait aucune raison de se
+méfier, puisqu'il venait de taper ce qu'on lui apprend à écrire.
+
+Les autres se taisaient, ce qui est moins grave et plus visible :
+`round(3,14159 ; 2)` — deux expressions régulières qui se marchaient dessus —,
+`-3^2` — JavaScript *refuse* `-3 ** 2` —, `2π`, `2(3+4)`, `AB²`, `PGCD(12;18)`,
+et `Angle(A, B, C)` dès qu'on mettait des espaces. Deux mentaient franchement :
+`1/0` rendait `Infinity`, `√(-1)` rendait `NaN`.
+
+**Et l'écran gardait les réponses périmées.** Mesuré au clavier : on tape
+`2+2`, il affiche 4 ; on tape `(2+3`, il affiche toujours 4 ; on tape `pipo`,
+il affiche toujours 4. L'ancienne `calculate()` ne touchait pas à l'écran quand
+l'évaluation échouait, de sorte que le résultat précédent restait là comme s'il
+répondait à la question qu'on venait de poser. C'est le défaut qui traverse ce
+journal, dans sa forme la plus nue : faire quelque chose de plausible sans dire
+qu'on a ignoré la demande.
+
+La cause commune tient en deux lignes de l'ancien code : une pile de
+remplacements de texte, puis `new Function('return ' + expr)`. Ce n'est pas un
+moteur de calcul, c'est une suite de paris sur l'écriture de l'élève.
+
+À la place, un lexique et une descente récursive. Trois conséquences :
+
+- **la virgule est décimale entre deux chiffres, séparatrice partout ailleurs**,
+  donc `3,5+1` et `round(3.14159,2)` coexistent — et une virgule en *tête* de
+  nombre n'est décimale que là où un opérande est attendu, sans quoi le « ,2 »
+  de `round(3.14159,2)` redevient 0,2 et la multiplication implicite répond 1 ;
+- **chaque erreur a un nom**, écrit sous le résultat : « le point D n'existe pas
+  sur la figure », « il manque une parenthèse fermante », « division par zéro »,
+  « A tout seul n'est pas une longueur : écrivez AB » ;
+- **les longueurs portent une unité, et le degré se propage** : `AB` en cm,
+  `AB×BC` en cm², `AB/BC` sans unité, `√(AB²+BC²)` en cm, `∠ABC` en degrés. La
+  calculatrice répondait « 9.20 » — point décimal, aucune unité — pendant que
+  la figure, dans la même fenêtre, disait « 4,80 cm ».
+
+#### La fraction qu'il ne fallait pas proposer
+
+Le moteur sait rendre les formes exactes : `7/2`, `11/12`, `4√2`, `3π/2`,
+`√2/2`. La première version les proposait partout, et la sonde a sorti ceci :
+
+    périmètre(ABC) = 13,656854…   →   « 47321/3465 »
+
+C'est juste à 1e-9 près, et c'est une absurdité. Une longueur lue sur la figure
+est une **mesure** : elle tombe toujours près d'une fraction à quatre chiffres,
+parce qu'il y en a cent millions. La même étourderie faisait annoncer « 3/2 »
+à qui tapait simplement `1,5`.
+
+On ne propose donc une fraction que si l'élève a **divisé**, et jamais sur une
+valeur venue de la feuille. Les radicaux et les multiples de π restent — ils
+sont gardés par une revérification à 1e-9 qu'une mesure quelconque ne passe
+pas : `2^100` ne devient pas un multiple de π, `√2+√3` ne devient pas un
+radical fabriqué. C'est la leçon déjà écrite dans l'autre dépôt, où `2^100`
+s'affichait « 4,03e+29 π » : une forme exacte ne se devine pas sur le résultat,
+elle se déduit de ce que l'expression **contenait**.
+
+#### Un sabotage qui ne rougit pas accuse la sonde
+
+Le premier sabotage de la virgule n'a rien fait rougir. J'ai d'abord cru la
+sonde solide et le code robuste ; c'était faux des deux côtés. J'avais désarmé
+la règle de la virgule *en tête de nombre*, pas celle qui court *à l'intérieur*
+d'un nombre — deux règles différentes, au même endroit du lexique. Visé
+correctement, le même sabotage sort 6 rouges, et celui de la virgule de tête 1.
+Sans cette vérification, j'aurais écrit dans ce journal que la sonde protégeait
+une chose qu'elle ne regardait pas.
+
+**Sabotages mesurés** : virgule décimale ôtée du lexique, 6 rouges ; virgule de
+tête non gardée, 1 ; écran qui garde la réponse périmée, 3 ; longueurs privées
+de leur degré, 9 ; fraction inventée sur une mesure, 3 ; erreur privée de son
+nom, 1 ; texte vivant privé de son unité, 4.
+
+**Et le coût, puisqu'on remplace du code qui marchait :** 5,3 µs par évaluation
+de `AB+BC`, contre 6,8 µs pour l'ancienne pile d'expressions régulières. Le
+moteur à jetons est plus rapide que ce qu'il remplace — et la feuille n'est plus
+relue une fois par texte vivant et par image, mais une fois par image.
 
 ---
 
