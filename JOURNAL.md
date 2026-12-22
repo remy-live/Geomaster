@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quatre-vingt-huit entrées à ce jour, et presque autant de
+Cent quatre-vingt-douze entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -27,6 +27,104 @@ semaines à mesurer le vide en affichant un ✓.
 
 ---
 
+### Les vingt-six lettres, dictées une par une
+
+*« Le nom des points est toujours pas reconnu. »*
+
+Au lieu de chercher **laquelle** manquait, on les a toutes dictées :
+quatre-vingt-sept façons d'écrire les vingt-six lettres, telles qu'une
+reconnaissance française les rend — « elle », « ell », « aile » pour L, « em »,
+« aime », « emme » pour M, « double vé » pour W. **Soixante-treize passaient.**
+
+Des quatorze manques, quatre étaient des fautes de la liste elle-même — « y »
+vaut bien Y, et « est » ne doit **surtout pas** valoir S. Les dix autres sont
+entrées dans la table. **Deux lettres s'écrivent en deux mots**, et le second
+mangeait le premier : « double vé » rendait V, « i grec » rendait I ; elles sont
+recollées avant lecture. Quatre-vingt-trois sur quatre-vingt-trois.
+
+**Et « est » reste le verbe être.** La première version de cette garde était du
+théâtre : on dictait « le point est sur la droite » en vérifiant qu'aucun S
+n'apparaisse — sauf que dans cette phrase « est » ne passe jamais devant la
+table des lettres, si bien que le sabotage « est vaut S » ne rougissait pas. La
+phrase qui expose vraiment le choix est **« trace un cercle dont le centre est
+O »**, où « est » suit « centre » : la seule place où une lettre est attendue.
+Mesuré : *centre O* aujourd'hui, *centre S* si l'on cède.
+
+### Un mot français n'est pas une liste de sommets
+
+Et la mesure du lendemain a trouvé **une faute d'hier, la mienne**. La règle qui
+met les sommets en majuscules après un nom de forme prenait *toute* suite de la
+bonne longueur : « trace un carré **BLEU** » perdait sa couleur, « un triangle
+**QUI** est isocèle » et « un triangle **TEL** que AB = 5 cm » perdaient leur
+tournure. La veille, la suite était verte — aucune sonde ne regardait une
+couleur dictée.
+
+La suite doit donc être un mot que le français ne connaît pas, et les cinq
+listes de ce module savent déjà lesquels il connaît. Neuf pièges mesurés, aucun
+ne mord ; six vrais noms de sommets passent toujours.
+
+---
+
+### Les outils s'annoncent comme on veut, et souvent d'abord
+
+*« J'aimerais que le logiciel reconnaisse "trace un segment [AB] avec la règle",
+ou quand ça commence par "Les outils de géométrie, trace un triangle et ses
+médiatrices". Tu vois, on en parle d'abord. »*
+
+**Mesuré : cinq formulations étaient reconnues, et cinq seulement** — « avec les
+instruments », « avec le compas », « à la règle et au compas » et ses deux
+retournements. « Avec la règle » seule, « avec la règle et l'équerre », « prends
+tes instruments », « les outils de géométrie, … » : aucune.
+
+On ne liste donc plus des phrases, on décrit **une annonce** : un nom d'outil,
+précédé d'une préposition ou posé en tête comme un préambule, et autant d'outils
+qu'on veut reliés par « et ». L'annonce est retirée ; ce qui reste est la
+consigne, et elle seule. Dix formulations passent, et cinq phrases innocentes
+sont épargnées — « trace la perpendiculaire **à la droite** (d) » n'annonce
+rien.
+
+**Votre phrase est arrivée à la minute où la mienne était fausse.** « Et pour mes
+idées avec les **instruments** de géométrie » : le complément « de géométrie »
+n'était accroché qu'à « outils », si bien que « les instruments de géométrie,
+trace un triangle » laissait deux mots devant la consigne. Corrigé dans la
+foulée, et la sonde exige désormais qu'il **ne reste aucun** mot d'outillage
+dans ce qui part au moteur.
+
+**Et « trace un triangle et ses médiatrices » marchait déjà.** Le moteur sait
+enchaîner deux consignes depuis longtemps ; seul le préambule le bloquait.
+Mesuré au passage : « trace un cercle et **son** diamètre » butait, lui — les
+possessifs ne connaissaient que les polygones, qui portent des lettres. Le
+cercle se désigne « ce cercle », et le bâtisseur savait déjà lire cela.
+
+**Les phrases sont dans l'aide**, dans un groupe à elles : *Avec les
+instruments, et rejouer*. Une phrase qu'on ne devine pas n'existe pas.
+
+---
+
+### Rejouer, en boucle ou non
+
+*« Il faudrait aussi pouvoir dire à GéoMaster de rejouer l'animation en boucle
+ou non. »*
+
+Le lecteur existe depuis longtemps — lire, arrêter, boucler, pas à pas — mais il
+ne s'atteint qu'à la souris, et **au tableau la souris est à trois mètres**.
+
+Ces phrases ne construisent rien, comme celles de la vue : aucun objet posé,
+rien dans l'historique du dessin, rien qui reste dans la liste des consignes —
+un énoncé rejoué ne doit pas relancer sept fois l'animation.
+
+**Le verbe doit être sans ambiguïté.** « Recommence » et « refais » veulent dire
+*efface et retrace* au moins aussi souvent que *rejoue* : ils n'ouvrent la porte
+qu'accompagnés de ce qu'on rejoue. « Rejoue », « relance », « repasse »,
+« rembobine » ne désignent rien d'autre dans ce logiciel — mesuré : « recommence
+le triangle » et « refais le carré » tracent toujours une figure.
+
+Dix commandes mesurées : rejoue, rejoue en boucle, mets en boucle, une seule
+fois, arrête la boucle, enlève la boucle, stop, rembobine, relance la
+construction, repasse en continu. **Et sur une feuille vide, il le dit** plutôt
+que de jouer le vide.
+
+---
 ### « A et B se sont retrouvés au même endroit »
 
 Trois phrases de la classe, le même jour, le même défaut dessous. *« J'ai

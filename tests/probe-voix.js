@@ -955,14 +955,25 @@ const ck = (nom, ok, detail) => {
        « de » porte un D dans la table des homophones. Un petit mot ne commence
        donc jamais une liste de sommets — c'est la leçon des rivaux, déjà apprise
        sur « le milieu de CE ». */
+    /* UN MOT FRANÇAIS N'EST PAS UNE LISTE DE SOMMETS. Mesuré LE LENDEMAIN de
+       la première version, qui prenait toute suite de la bonne longueur : « un
+       carré BLEU » perdait sa couleur, « un triangle QUI est isocèle » et « un
+       triangle TEL que AB = 5 cm » perdaient leur tournure. */
     for (const [phrase, interdit] of [
+        ['trace un carre bleu', 'BLEU'],
+        ['trace un carre rose', 'ROSE'],
+        ['trace un rectangle vert', 'VERT'],
+        ['trace un triangle qui est isocele en a', 'QUI'],
+        ['trace un triangle tel que ab egale 5 cm', 'TEL'],
         ['trace un carre de cote 5 cm', 'COTE'],
         ['trace un triangle de a b c', 'DAB'],
         ['trace un rectangle de 5 cm sur 3 cm', 'DCMS'],
         ['trace un triangle rectangle en a', 'RECT']]) {
         const r = await dictee(phrase);
-        ck('  piège : « ' + phrase + ' »', r.lettres !== interdit,
-            'lettres posées : ' + (r.lettres || '—'));
+        const ecrit = await page.evaluate((p) => String((GM_CONSIGNE.ecrire(p, []) || {}).texte || ''), phrase);
+        ck('  piège : « ' + phrase + ' »',
+            r.lettres !== interdit && ecrit.indexOf(interdit) < 0,
+            'écrit « ' + ecrit + ' »');
     }
 
     /* ======================================================================
@@ -1012,6 +1023,151 @@ const ck = (nom, ok, detail) => {
        dansLeJournal('chateau fort'));
     ck('le relevé de la porte dérobée les imprime',
        journal.releve.indexOf('VOIX') >= 0 && journal.releve.indexOf('chateau fort') >= 0);
+
+    /* ======================================================================
+       12. LES VINGT-SIX LETTRES. « Le nom des points est toujours pas
+       reconnu. » Au lieu de chercher laquelle manquait, on les dicte TOUTES :
+       quatre-vingt-trois façons d'écrire les vingt-six lettres, telles qu'une
+       reconnaissance française les rend. Le premier relevé donnait 73 sur 87 ;
+       quatre des quatorze manques étaient des fautes de la liste elle-même
+       (« y » vaut bien Y, et « est » ne doit SURTOUT pas valoir S : le verbe
+       être se dit cent fois par heure).
+       ====================================================================== */
+    console.log('\n12. les vingt-six lettres, dictées une par une');
+    const lettres = await page.evaluate(() => {
+        const T = { A: ['a', 'ah', 'ha'], B: ['be', 'bé', 'bee'], C: ['ce', 'cé', 'ces'],
+            D: ['de', 'dé', 'des'], E: ['e', 'eux', 'euh'], F: ['effe', 'ef', 'f'],
+            G: ['ge', 'gé'], H: ['ache', 'hache'], I: ['i', 'hi'], J: ['ji', 'gi', 'j'],
+            K: ['ka', 'cas'], L: ['elle', 'el', 'ell', 'aile'],
+            M: ['em', 'aime', 'eme', 'emme'], N: ['en', 'enne', 'haine', 'aine'],
+            O: ['o', 'eau', 'au', 'oh'], P: ['pe', 'pé', 'pee', 'pays'],
+            Q: ['qu', 'queue', 'cu', 'ku'], R: ['er', 'air', 'erre', 'aire'],
+            S: ['es', 'esse', 'ess'], T: ['te', 'té', 'the', 'thé'],
+            U: ['u', 'eu', 'hue'], V: ['ve', 'vé', 'vee', 'vais'],
+            W: ['double ve', 'double vé', 'w'], X: ['ixe', 'ix', 'x'],
+            Y: ['i grec', 'igrec', 'y'], Z: ['zed', 'zede', 'zède'] };
+        const rates = []; let bon = 0, tot = 0;
+        Object.keys(T).forEach(L => T[L].forEach(f => {
+            tot++;
+            const e = GM_CONSIGNE.ecrire('place le point ' + f, []) || {};
+            const m = /Place le point ([A-Z])/.exec(String(e.texte || ''));
+            if (m && m[1] === L) bon++; else rates.push(L + ' « ' + f + ' »');
+        }));
+        /* ET LE VERBE ÊTRE RESTE UN VERBE. Premier jet de cette ligne : on
+           dictait « le point est sur la droite » et l'on regardait qu'aucun S
+           n'apparaisse — sauf que « est » n'y passe jamais devant la table des
+           lettres, si bien que le sabotage « est vaut S » ne rougissait pas.
+           LA PHRASE QUI EXPOSE VRAIMENT LE CHOIX est celle-ci : « trace un
+           cercle DONT LE CENTRE EST O », où « est » suit « centre » — la seule
+           place où une lettre est attendue. Mesuré : « centre O » aujourd'hui,
+           « centre S » si l'on cède. */
+        const etre = GM_CONSIGNE.ecrire('trace un cercle dont le centre est O et de rayon 5 cm', []) || {};
+        return { bon, tot, rates, etre: String(etre.texte || '') };
+    });
+    ck('les vingt-six lettres passent', lettres.bon === lettres.tot,
+       lettres.bon + '/' + lettres.tot + (lettres.rates.length ? ' — manquent : ' + lettres.rates.join(', ') : ''));
+    ck('  et « est » reste le verbe être', /centre O/.test(lettres.etre), lettres.etre);
+
+    /* ======================================================================
+       13. LES OUTILS S'ANNONCENT COMME ON VEUT — ET SOUVENT D'ABORD.
+       « J'aimerais que le logiciel reconnaisse "trace un segment [AB] avec la
+       règle", ou quand ça commence par "Les outils de géométrie, trace un
+       triangle et ses médiatrices". Tu vois, on en parle d'abord. »
+       Mesuré avant : CINQ formulations figées, et cinq seulement.
+       ====================================================================== */
+    console.log('\n13. les outils s\'annoncent comme on veut');
+    const outils = (t) => page.evaluate((t) => {
+        const e = GM_CONSIGNE.ecrire(t, []) || {};
+        return { avec: !!e.instruments, texte: String(e.texte || e.erreur || '') };
+    }, t);
+    for (const t of [
+        'trace un segment ab avec la regle',
+        'avec la regle trace le segment ab',
+        'les outils de geometrie trace un triangle',
+        'les instruments de geometrie trace un triangle',
+        'avec les instruments de geometrie trace le carre abcd',
+        'a la regle et au compas trace le segment ab',
+        'avec la regle et l equerre trace un carre',
+        'prends tes instruments et trace un carre',
+        'sors les outils trace un triangle',
+        'utilise le rapporteur trace un angle de 40 degres']) {
+        const r = await outils(t);
+        /* LE PRÉAMBULE DOIT DISPARAÎTRE EN ENTIER. Première version : « de
+           géométrie » n'était accroché qu'à « outils », si bien que « les
+           instruments de géométrie, trace un triangle » laissait deux mots
+           devant la consigne. */
+        ck('« ' + t + ' »', r.avec && !/outil|instrument|regle|compas|equerre|rapporteur|geometrie/.test(r.texte),
+           (r.avec ? '' : 'outils non vus — ') + '« ' + r.texte + ' »');
+    }
+    for (const t of [
+        'trace la perpendiculaire a la droite d passant par a',
+        'trace un rectangle de 5 cm sur 3 cm',
+        'place le point a sur le cercle',
+        'mesure la longueur ab',
+        'trace la mediatrice de ab']) {
+        const r = await outils(t);
+        ck('  rien à annoncer : « ' + t + ' »', !r.avec, '« ' + r.texte + ' »');
+    }
+
+    /* ======================================================================
+       14. REJOUER, EN BOUCLE OU NON. « Il faudrait aussi pouvoir dire à
+       GéoMaster de rejouer l'animation en boucle ou non. » Le lecteur existait,
+       mais ne s'atteignait qu'à la souris — et au tableau la souris est à trois
+       mètres. Comme les commandes de vue, ces phrases ne construisent RIEN : ni
+       objet, ni entrée dans la liste des consignes.
+       ====================================================================== */
+    console.log('\n14. rejouer, en boucle ou non');
+    const lecteur = (t) => page.evaluate((t) => {
+        const a = window.app;
+        const n0 = a.entities.length;
+        let r; try { r = a.executerConsigneAvec(t, false); } catch (e) { return { boum: e.message }; }
+        const dehors = { vue: !!(r && r.vue), ok: !!(r && r.ok), msg: (r && r.message) || '',
+            boucle: !!a.isLooping, poses: a.entities.length - n0 };
+        a.stopAnimation();
+        return dehors;
+    }, t);
+    await page.evaluate(() => {
+        const a = window.app;
+        a.entities = []; a.historyPast = [];
+        if (a.consignesListe) a.consignesListe().length = 0;
+        a.executerConsigneAvec('Trace le triangle ABC', false);
+        if (a.isLooping) a.toggleLoop();
+    });
+    for (const [phrase, boucle, mot] of [
+        ['rejoue', false, /rejoue/i],
+        ['rejoue en boucle', true, /boucle/i],
+        ['arrête la boucle', false, /boucle/i],
+        ['mets en boucle', true, /boucle/i],
+        ['une seule fois', false, /boucle/i],
+        ['stop', false, /arrêtée/i],
+        ['rembobine', false, /rejoue/i],
+        ['relance la construction', false, /rejoue/i],
+        ['repasse en continu', true, /boucle/i],
+        ['enlève la boucle', false, /boucle/i]]) {
+        const r = await lecteur(phrase);
+        ck('« ' + phrase + ' »',
+           r.vue && r.ok && r.boucle === boucle && mot.test(r.msg) && r.poses === 0,
+           r.boum || (r.msg + ' · boucle ' + (r.boucle ? 'ON' : 'off')
+               + (r.poses ? ' · ' + r.poses + ' OBJET(S) POSÉ(S)' : '')));
+    }
+    /* ET CE QUI N'EST PAS UNE COMMANDE DU LECTEUR. « Recommence » et « refais »
+       veulent dire « efface et retrace » au moins aussi souvent que « rejoue ». */
+    for (const phrase of ['recommence le triangle', 'refais le carré',
+        'trace un triangle', 'arrête de bouger']) {
+        const r = await lecteur(phrase);
+        ck('  rien pour le lecteur : « ' + phrase + ' »',
+           !(r.vue && /rejou|boucle|arrêtée/i.test(r.msg)), r.msg.slice(0, 44));
+    }
+    /* SUR UNE FEUILLE VIDE, ON LE DIT. */
+    const feuilleVide = await page.evaluate(() => {
+        const a = window.app;
+        a.entities = []; a.historyPast = [];
+        if (a.consignesListe) a.consignesListe().length = 0;
+        const r = a.executerConsigneAvec('rejoue', false);
+        return { vue: !!(r && r.vue), ok: !!(r && r.ok), msg: (r && r.message) || '' };
+    });
+    ck('  feuille vide : il le dit, et ne garde pas la phrase',
+       feuilleVide.vue && !feuilleVide.ok && /rien à rejouer/i.test(feuilleVide.msg), feuilleVide.msg);
 
     /* on rend la page comme on l'a trouvée */
     await page.evaluate(() => {

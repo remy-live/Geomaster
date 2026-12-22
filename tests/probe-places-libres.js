@@ -183,6 +183,21 @@ const ck = (nom, ok, detail) => {
         && Math.hypot(q[1].x - q[2].x, q[1].y - q[2].y) > 40,
         q.length === 3 ? 'B→C : ' + Math.round(Math.hypot(q[1].x - q[2].x, q[1].y - q[2].y)) + ' px' : '');
 
+    console.log('\n7. un cercle a ses parties, lui aussi');
+    /* Mesuré en passant : « trace un triangle et ses médiatrices » marchait
+       déjà, mais « trace un cercle et son diamètre » butait — les possessifs ne
+       connaissaient que les polygones, qui portent des lettres. */
+    for (const [phrase, attendu] of [
+        ['trace un cercle et son diamètre', /Diam/],
+        ['trace un cercle et son rayon', /Rayon/],
+        ['trace un triangle et ses médiatrices', /diatrices/],
+        ['trace un carré et ses diagonales', /diagonales/],
+        ['trace un segment et son milieu', /milieu/]]) {
+        const r = await lecon([phrase]);
+        const msg = (r.etapes[0] || {}).msg || (r.etapes[0] || {}).boum || '';
+        ck('« ' + phrase + ' »', (r.etapes[0] || {}).ok && attendu.test(msg), msg.slice(0, 54));
+    }
+
     ck('\naucune erreur JS', erreurs.length === 0, erreurs.slice(0, 2).join(' | '));
 
     await nav.close();
