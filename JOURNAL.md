@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent soixante-sept entrées à ce jour, et presque autant de
+Cent soixante-huit entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -7790,3 +7790,110 @@ longueur des branches et la mine s'écarte du rayon. Quatre points de plus —
 pointe, tête, mine, pastille d'ouverture — et l'instrument entier rentre.
 
 **Aucune ligne d'`index.html` n'a changé** : ni version, ni suite.
+
+
+### 168. La case qui effaçait la figure
+
+« Peux-tu re-vérifier toutes les constructions magiques et améliorer les
+icônes ? »
+
+**LES VINGT-DEUX, UNE PAR UNE, À LA SOURIS.** Pas d'appel de fonction : l'outil
+choisi dans le menu, les points posés sur la feuille, et la figure relevée
+telle qu'elle reste — avec les instruments, puis sans. **Une page neuve par
+outil, et c'est la deuxième mesure qui compte.** La première les enchaînait
+dans la même page : l'animation de la figure précédente balayait la suivante,
+et la rosace comme la graine de vie rendaient « 0 objet ». J'ai failli écrire
+que ces deux-là ne traçaient rien, ce qui était faux et n'accusait que ma
+façon de mesurer.
+
+**QUATRE FIGURES DISPARAISSAIENT QUAND ON DÉCOCHAIT « AVEC LES OUTILS ».**
+Relevé, clics réels, A(400, 600) et B(640, 600) :
+
+| | avec les outils | sans |
+|---|---|---|
+| rosace | 7 arcs | **0 arc**, deux points |
+| graine de vie | 7 arcs | **0 arc**, deux points |
+| yin-yang | 9 arcs | **0 arc**, un diamètre tout seul |
+| cercle circonscrit | 13 arcs | **0 arc**, trois côtés et rien autour |
+
+La case promet de retirer la CONSTRUCTION — les arcs qui se croisent, les
+traits de repérage, les instruments — et de laisser la figure. Elle effaçait
+la figure. La cause tenait en une ligne : `estTraceDeConstruction` répondait
+« trace de construction » pour **tout** arc de compas. C'est vrai des deux
+arcs qui se coupent pour donner un sommet ; c'est faux quand la figure
+elle-même n'est faite que d'arcs — une rosace, c'est un cercle et six
+pétales, et rien d'autre. Le bâtisseur le dit maintenant lui-même sur les arcs
+qui SONT la figure, et sa déclaration est lue **avant** la règle générale : la
+poser après ne servait à rien, le test de l'arc répondant le premier.
+
+**L'escargot de Pythagore avait la même blessure par une autre porte.** Ses
+douze hypoténuses sont grises, et le gris vaut construction ; sans les outils
+il restait **13 traits décousus sur 25**. Or l'hypoténuse de chaque triangle
+est le côté du suivant : c'est elle qui tient la spirale ensemble. Elle est
+grise pour que la spirale ressorte, pas parce qu'elle serait un repère.
+
+**LE TRIANGLE ÉQUILATÉRAL TRAÇAIT CHAQUE CÔTÉ DEUX FOIS.** Relevé entité par
+entité : AB, AC, BC, puis AB, AC, BC — **six segments de 240 px** pour un
+triangle qui en a trois. On ne le voyait pas, ils se superposent exactement ;
+mais en effacer un laissait son jumeau, et l'énoncé relisait chaque côté deux
+fois. Les trois derniers ne servaient qu'à porter les marques d'égalité. Le
+losange, lui, les posait sur les côtés existants depuis toujours — le bon
+geste était écrit vingt lignes plus loin dans le même fichier.
+
+**DEUX CONSIGNES ANNONÇAIENT AUTRE CHOSE QUE CE QUI SE TRACE.** L'hexagone et
+le pentagone affichaient « Un segment ou 2 points — côté du clic », comme le
+triangle et le carré, où [AB] est bel et bien un côté et où l'endroit du clic
+choisit le demi-plan. Mesuré : le centre des deux figures tombe **exactement
+sur A**, leurs sommets sont tous à |AB| du centre, et le pentagone a des côtés
+de 282 px pour un [AB] de 240. [AB] est le rayon, A n'est pas un sommet, et le
+clic ne choisit rien du tout. Le yin-yang, lui, annonçait « le diamètre » pour
+un cercle de rayon |AB|. Les trois disent le rayon.
+
+**LES ICÔNES, MESURÉES AU DESSIN ET NON À L'INTENTION.** Un `getBBox` dit ce
+que le navigateur pose vraiment dans la case de 24 unités. Celle de l'escargot
+tenait dans **8,5 × 6** : un confetti dans un coin, et trois triangles pris au
+hasard plutôt que la spirale. Celle de la graine de vie entassait sept cercles
+de rayon 3,5 — à vingt pixels, une tache noire. Celle de la rosace montrait
+trois ellipses croisées dans un cercle, c'est-à-dire une étoile, là où l'outil
+trace un cercle et six pétales. Les trois sont refaites d'après la figure :
+l'escargot est calculé (sommet commun, côté constant, chaque triangle posé sur
+l'hypoténuse du précédent), la graine occupe 20,8 des 24, et la rosace est le
+cercle plus les six arcs qui passent par le centre — **le cercle pâli**,
+parce que cercle et pétales du même noir donnaient une roue de charrette, les
+deux variantes ayant été rendues côte à côte à 20, 34 et 60 px avant de
+choisir. Quatre autres ont suivi : la médiatrice (son trait plein au lieu de
+pointillés illisibles, l'angle droit SUR le croisement), la bissectrice (ses
+deux marques d'égalité traversent l'arc au lieu de flotter à côté), le losange
+(dix pixels de large pour dix-huit de haut : il ressemblait à un œil) et
+l'homothétie (des triangles de quatre pixels de base ne sont plus des
+triangles). **Et le carré et le rectangle, dont les quatre angles droits
+dessinés aux quatre coins coupaient le contour en huit morceaux** : à vingt
+pixels, c'était une boîte en pointillés. Un seul coin marqué — ce qu'on fait
+sur une figure quand le nom dit le reste — et les quatre marques d'égalité
+laissent enfin le carré se lire comme un carré.
+
+**CE QUI A ÉTÉ VÉRIFIÉ JUSTE ET LAISSÉ TEL QUEL**, parce qu'une vérification
+n'est pas une liste de reproches : les cinq transformations au pixel — axiale,
+centrale, translation, rotation de 40° (distances conservées à 0,1 près,
+écart angulaire identique sur les trois sommets), homothétie ×1,6 —, la
+bissectrice d'un angle droit à 225°, le cercle circonscrit qui passe par ses
+trois sommets à 0 px, les douze hypoténuses de l'escargot en 240·√2 jusqu'à
+240·√13, les côtés de l'hexagramme en 240·√3 et ceux de l'octagramme en
+240·√2, le carré et ses quatre angles droits, le rectangle 240 × 220. **Et la
+rosace n'est pas la graine de vie** : elles partagent les sept mêmes centres
+et le même rayon, ce qui m'avait fait croire à un doublon ; mesurées arc par
+arc, la rosace trace **six arcs de 120°** et la graine **sept cercles
+entiers**. La soupçonner ne suffisait pas, il fallait mesurer l'étendue des
+arcs.
+
+**LA SONDE DOIT ROUGIR, PAS TOMBER.** `probe-magie-figure.js` est morte une
+fois en plein sabotage : arrêter l'animation relit l'état enregistré, et un
+sabotage qui change la liste des entités y laisse un point sans ses parents —
+« Cannot read properties of undefined » au lieu d'un rouge qui nomme le
+défaut. Sabotages mesurés : la déclaration du bâtisseur ôtée, **7 rouges** ;
+le triangle qui retrace ses côtés, **2** ; la consigne de l'hexagone remise à
+« côté du clic », **1** ; l'icône de l'escargot remise en confetti, **1** ;
+plus aucun arc tenu pour une construction, **5**.
+
+**La suite entière** : 179 sondes vertes en 884 s. Version `2026-12-22 · 5h`,
+`index_offline.html` recopié.

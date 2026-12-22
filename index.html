@@ -11346,19 +11346,32 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                                 </svg>
                             </div>
                             <div class="magic-grid-item" onclick="app.setTool('magic_mediatrice')" data-libelle="Médiatrice" data-tooltip="Médiatrice">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                    <line x1="4" y1="16" x2="20" y2="16"/>
-                                    <line x1="12" y1="4" x2="12" y2="22" stroke-dasharray="2 2"/>
-                                    <path d="M12 14h2v2"/>
-                                    <path d="M7 14v4 M17 14v4"/>
+                                <!-- LA MÉDIATRICE EST CE QU'ON VIENT CHERCHER : elle
+                                     était en pointillés « 2 2 », c'est-à-dire en
+                                     bouillie à 20 px, et son angle droit était un L
+                                     posé à côté du croisement. Trait plein, angle
+                                     droit SUR le croisement, et les deux marques
+                                     d'égalité traversent le segment. -->
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-linecap="round">
+                                    <path d="M3.5 15.5h17"/>
+                                    <path d="M12 3.5v17"/>
+                                    <path d="M12 12.8h2.7v2.7"/>
+                                    <path d="M7.6 13.5v4 M16.4 13.5v4"/>
                                 </svg>
                             </div>
                             <div class="magic-grid-item" onclick="app.setTool('magic_bisector')" data-libelle="Bissectrice" data-tooltip="Bissectrice">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                    <path d="M4 20 L22 20 M4 20 L12 6" />
-                                    <path d="M4 20 L20 11" stroke-dasharray="2 2" />
-                                    <path d="M10 20 A 6 6 0 0 0 8.3 12.5" />
-                                    <path d="M9 19l1 -2 M9.5 15.5l1.5 -1.5" />
+                                <!-- UN ANGLE, SA BISSECTRICE, ET LES DEUX MOITIÉS
+                                     MARQUÉES ÉGALES. Les deux marques étaient deux
+                                     traits obliques flottant près de l'arc ; elles le
+                                     croisent maintenant, comme sur une figure. La
+                                     bissectrice est pleine : c'est elle qu'on trace. -->
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-linecap="round">
+                                    <path d="M4 20H21.5 M4 20L12.7 4.9" />
+                                    <path d="M4 20L19.6 11" />
+                                    <path d="M11 20A7 7 0 0 0 7.5 13.94" />
+                                    <path d="M9.9 18.4L11.6 18 M8.3 15.7L9.6 14.4" />
                                 </svg>
                             </div>
                             <div class="magic-grid-item" onclick="app.setTool('magic_circumcircle')" data-libelle="Circonscrit" data-tooltip="Cercle circonscrit à un triangle">
@@ -11429,12 +11442,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                             <!-- Deux triangles emboîtés depuis un même centre : la
                                  figure et son agrandissement. -->
                             <div class="magic-grid-item" onclick="app.setTool('magic_homothetie')" data-libelle="Homothétie" data-tooltip="Homothétie : la figure, puis le centre">
-                                <!-- UN seul rayon : deux brouillaient le dessin. -->
+                                <!-- UN seul rayon : deux brouillaient le dessin. Et des
+                                     triangles de quatre pixels de base ne sont plus des
+                                     triangles : les deux grandissent, le rapport reste
+                                     celui du dessin (×1,9 depuis le centre). -->
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
-                                    <path d="M3.5 20.5 17.5 7.5" opacity="0.5" stroke-width="1" />
-                                    <polygon points="7.5,18.5 11.5,18.5 9.5,15" />
-                                    <polygon points="11.5,15.5 20,15.5 15.8,8.2" stroke-dasharray="3 2" />
-                                    <circle cx="3.5" cy="20.5" r="1.7" fill="currentColor" stroke="none" />
+                                    <path d="M3 20.5 16.3 8.2" opacity="0.45" stroke-width="1" />
+                                    <polygon points="7.7,17.1 12.2,17.1 9.9,13.1" />
+                                    <polygon points="11.9,13.4 20.5,13.4 16.1,5.8" stroke-dasharray="3 2" />
+                                    <circle cx="3" cy="20.5" r="1.8" fill="currentColor" stroke="none" />
                                 </svg>
                             </div>
                         </div>
@@ -11448,24 +11464,36 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                                 </svg>
                             </div>
                             <div class="magic-grid-item" onclick="app.setTool('magic_square')" data-libelle="Carré" data-tooltip="Carré">
+                                <!-- UN CARRÉ QUI N'A PLUS L'AIR D'UN CARRÉ. Les quatre
+                                     angles droits dessinés aux quatre coins coupaient le
+                                     contour en huit morceaux : à vingt pixels, rendu côte
+                                     à côte avec les autres essais, cela donnait une boîte
+                                     en pointillés. Un seul coin marqué — ce qu'on fait sur
+                                     une figure quand le nom dit le reste — et les quatre
+                                     marques d'égalité laissent le carré se lire. -->
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
                                     <rect x="5" y="5" width="14" height="14" />
-                                    <path d="M5 8h3v-3 M16 5v3h3 M19 16h-3v3 M8 19v-3h-3" />
+                                    <path d="M5 8.5h3.5v-3.5" />
                                     <path d="M12 4v2 M12 18v2 M4 12h2 M18 12h2" />
                                 </svg>
                             </div>
                             <div class="magic-grid-item" onclick="app.setTool('magic_rectangle')" data-libelle="Rectangle" data-tooltip="Rectangle">
+                                <!-- Même mal, même remède que le carré : quatre coins
+                                     marqués hachaient le contour. -->
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
                                     <rect x="3" y="7" width="18" height="10" />
-                                    <path d="M3 10h3v-3 M18 7v3h3 M21 14h-3v3 M6 17v-3h-3" />
+                                    <path d="M3 10.5h3.5v-3.5" />
                                     <path d="M11 6v2 M13 6v2 M11 16v2 M13 16v2" />
                                     <path d="M2 12h2 M20 12h2" />
                                 </svg>
                             </div>
                             <div class="magic-grid-item" onclick="app.setTool('magic_rhombus')" data-libelle="Losange" data-tooltip="Losange">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                    <polygon points="12,3 17,12 12,21 7,12" />
-                                    <path d="M13.5 7.5h2 M13.5 16.5h2 M8.5 16.5h2 M8.5 7.5h2" />
+                                <!-- Dix pixels de large pour dix-huit de haut : le
+                                     losange ressemblait à un œil. Il s'élargit. -->
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-linejoin="round">
+                                    <polygon points="12,3.5 19.5,12 12,20.5 4.5,12" />
+                                    <path d="M14.55 8.81L16.95 6.69 M14.55 15.19L16.95 17.31 M9.45 15.19L7.05 17.31 M9.45 8.81L7.05 6.69" />
                                 </svg>
                             </div>
                             <div class="magic-grid-item" onclick="app.setTool('magic_parallelogram')" data-libelle="Parallélo." data-tooltip="Parallélogramme">
@@ -11496,11 +11524,25 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         <div class="magic-divider"></div>
                         <div class="magic-grid" style="flex-wrap: nowrap;">
                             <div class="magic-grid-item" onclick="app.setTool('magic_rosette')" data-libelle="Rosace" data-tooltip="Rosace">
+                                <!-- CE N'EST PAS UNE ROSACE, C'ÉTAIT UNE ÉTOILE. Trois
+                                     ellipses croisées dans un cercle font un astérisque,
+                                     pas six pétales : la figure que l'outil trace est un
+                                     cercle et SIX ARCS DE MÊME RAYON, chacun centré sur un
+                                     sommet et passant par le centre. C'est exactement ce
+                                     qui est dessiné ici — l'arc centré en Vk va de Vk+1 à
+                                     Vk−1, et il passe par le milieu. -->
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                    <circle cx="12" cy="12" r="10" />
-                                    <ellipse cx="12" cy="12" rx="10" ry="3" />
-                                    <ellipse cx="12" cy="12" rx="10" ry="3" transform="rotate(60 12 12)" />
-                                    <ellipse cx="12" cy="12" rx="10" ry="3" transform="rotate(120 12 12)" />
+                                    <!-- Le cercle passe au second plan : mesuré côte à côte à
+                                         20 px, cercle et pétales du même noir donnaient une
+                                         roue de charrette ; pâli, ce sont six pétales dans un
+                                         cercle, ce qu'on voit sur la feuille. -->
+                                    <circle cx="12" cy="12" r="9.5" stroke-width="0.7" opacity="0.45" />
+                                    <path d="M16.75 20.23A9.5 9.5 0 0 1 16.75 3.77" />
+                                    <path d="M7.25 20.23A9.5 9.5 0 0 1 21.5 12" />
+                                    <path d="M2.5 12A9.5 9.5 0 0 1 16.75 20.23" />
+                                    <path d="M7.25 3.77A9.5 9.5 0 0 1 7.25 20.23" />
+                                    <path d="M16.75 3.77A9.5 9.5 0 0 1 2.5 12" />
+                                    <path d="M21.5 12A9.5 9.5 0 0 1 7.25 3.77" />
                                 </svg>
                             </div>
                             <div class="magic-grid-item" onclick="app.setTool('magic_hexagram')" data-libelle="Étoile 6" data-tooltip="Étoile à 6 branches">
@@ -11510,14 +11552,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                                 </svg>
                             </div>
                             <div class="magic-grid-item" onclick="app.setTool('magic_seed_of_life')" data-libelle="Graine de vie" data-tooltip="Graine de Vie">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                    <circle cx="12" cy="12" r="3.5" />
-                                    <circle cx="12" cy="8.5" r="3.5" />
-                                    <circle cx="12" cy="15.5" r="3.5" />
-                                    <circle cx="8.97" cy="10.25" r="3.5" />
-                                    <circle cx="15.03" cy="10.25" r="3.5" />
-                                    <circle cx="8.97" cy="13.75" r="3.5" />
-                                    <circle cx="15.03" cy="13.75" r="3.5" />
+                                <!-- Sept cercles de 3,5 dans un dessin de 24 : à la taille
+                                     réelle, vingt pixels, cela faisait une tache noire. Les
+                                     mêmes sept cercles, aussi grands que le dessin le
+                                     permet — ils occupent 20,8 des 24 — se lisent. -->
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.9">
+                                    <circle cx="12" cy="12" r="5.2" />
+                                    <circle cx="17.2" cy="12" r="5.2" />
+                                    <circle cx="14.6" cy="16.5" r="5.2" />
+                                    <circle cx="9.4" cy="16.5" r="5.2" />
+                                    <circle cx="6.8" cy="12" r="5.2" />
+                                    <circle cx="9.4" cy="7.5" r="5.2" />
+                                    <circle cx="14.6" cy="7.5" r="5.2" />
                                 </svg>
                             </div>
                             <div class="magic-grid-item" onclick="app.setTool('magic_yin_yang')" data-libelle="Yin yang" data-tooltip="Yin Yang">
@@ -11535,10 +11581,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                                 </svg>
                             </div>
                             <div class="magic-grid-item" onclick="app.setTool('magic_pythagoras')" data-libelle="Escargot" data-tooltip="Escargot de Pythagore">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                    <path d="M12 12 L12 18 L18 18 Z" />
-                                    <path d="M12 12 L18 18 L20.5 12.5 Z" />
-                                    <path d="M12 12 L20.5 12.5 L17.5 6.5 Z" />
+                                <!-- TROIS TRIANGLES QUI TOURNENT AUTOUR DU MÊME SOMMET,
+                                     chacun posé sur l'hypoténuse du précédent : c'est la
+                                     spirale des racines carrées, et c'est ce que l'outil
+                                     trace. Les trois d'avant étaient pris au hasard dans
+                                     un coin du dessin ; ceux-ci sont calculés, côté 5,5
+                                     et sommet commun en (6, 17). -->
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-linejoin="round" stroke-linecap="round">
+                                    <path d="M20.46 21.26L20.46 11.26L13.39 4.19L3.53 2.5" />
+                                    <path d="M10.46 21.26L20.46 21.26 M10.46 21.26L20.46 11.26 M10.46 21.26L13.39 4.19 M10.46 21.26L3.53 2.5" />
                                 </svg>
                             </div>
                         </div>
@@ -14281,12 +14333,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             // un segment, ou 2 points ; l'endroit du clic choisit le côté
             magic_triangle: "Un segment ou 2 points — côté du clic",
             magic_square: "Un segment ou 2 points — côté du clic",
-            magic_hexagon: "Un segment ou 2 points — côté du clic",
-            magic_pentagon: "Un segment ou 2 points — côté du clic",
+            /* L'HEXAGONE ET LE PENTAGONE SONT INSCRITS, PAS POSÉS SUR UN CÔTÉ.
+               Ils annonçaient « côté du clic » comme le triangle et le carré, où
+               [AB] est bel et bien un côté et où l'endroit du clic choisit le
+               demi-plan. Mesuré : le pentagone bâti sur A(400,600) B(640,600)
+               a ses cinq côtés de 282 px et son centre EXACTEMENT en A — [AB]
+               est le rayon, A n'est même pas un sommet, et le clic ne choisit
+               rien du tout. L'hexagone fait de même. */
+            magic_hexagon: "Un segment ou 2 points = le rayon",
+            magic_pentagon: "Un segment ou 2 points = le rayon",
             magic_rhombus: "Un segment ou 2 points — côté du clic",
             magic_rosette: "Un segment ou 2 points = le rayon",
             magic_seed_of_life: "Un segment ou 2 points = le rayon",
-            magic_yin_yang: "Un segment ou 2 points = le diamètre",
+            /* Mesuré : le grand cercle a pour rayon |AB| — 240 px pour un [AB]
+               de 240 — et le diamètre tracé en fait 480. C'est le rayon. */
+            magic_yin_yang: "Un segment ou 2 points = le rayon",
             magic_hexagram: "Un segment ou 2 points = le côté",
             magic_octagram: "Un segment ou 2 points = le côté",
             magic_pythagoras: "Un segment ou 2 points pour démarrer",
@@ -20609,9 +20670,22 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.addEntity(new ToolAnimation('rulerHide', {}, {}));
                 
                 this.stepInstructions[this.entities.length] = "Le triangle équilatéral a 3 côtés égaux.";
-                let c1 = new Segment(pA, pB, {color: segAB.color, width: segAB.lineWidth}); c1.coding = this.marqueCote(pA, pB); this.addEntity(c1);
-                let c2 = new Segment(pA, pC, {color: segAB.color, width: segAB.lineWidth}); c2.coding = this.marqueCote(pA, pC); this.addEntity(c2);
-                let c3 = new Segment(pB, pC, {color: segAB.color, width: segAB.lineWidth}); c3.coding = this.marqueCote(pB, pC); this.addEntity(c3);
+                /* UN CÔTÉ NE SE TRACE PAS DEUX FOIS. Pour porter les trois
+                   marques d'égalité, le bâtisseur reposait trois segments neufs
+                   PAR-DESSUS les trois côtés déjà tracés : mesuré, six segments
+                   de 240 px pour un triangle qui n'en a que trois. On ne le
+                   voyait pas — ils se superposent exactement — mais en effacer
+                   un laissait son jumeau, l'énoncé relisait chaque côté deux
+                   fois et l'export le traçait deux fois. La marque se pose sur
+                   le côté qui existe, comme le fait déjà le losange. Le cas du
+                   bâtisseur appelé sans segment garde son remplaçant : son AB à
+                   lui est caché. */
+                if (segAB.hidden) {
+                    let c1 = new Segment(pA, pB, {color: segAB.color, width: segAB.lineWidth});
+                    c1.coding = this.marqueCote(pA, pB); this.addEntity(c1);
+                } else segAB.coding = this.marqueCote(pA, pB);
+                segAC.coding = this.marqueCote(pA, pC);
+                segBC.coding = this.marqueCote(pB, pC);
                 
                 let p1 = new ToolAnimation('rulerHide', {}, {}); this.addEntity(p1);
                 let p2 = new ToolAnimation('rulerHide', {}, {}); this.addEntity(p2);
@@ -21319,6 +21393,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 // 1. Cercle principal
                 let circle = this.arcVivant(new CompassArc(center, radius, 0, Math.PI*2, false), pB);
                 circle.color = segAB.color;
+                circle.estConstruction = false;   /* le cercle EST la rosace */
                 let animC = new ToolAnimation('trace', {x: center.x, y: center.y, angle: angleAB, radius: radius}, {x: center.x, y: center.y, angle: angleAB + Math.PI*2, radius: radius});
                 animC.widgetType = 'compass';
                 this.addEntity(animC); this.addEntity(circle);
@@ -21336,6 +21411,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     
                     let arc = this.arcVivant(new CompassArc(ptCenter, radius, aStart, aEnd, false), center, center, Math.PI / 3);
                     arc.color = segAB.color;
+                    arc.estConstruction = false;   /* les six pétales, c'est elle */
                     
                     if (i === 0) {
                         let moveC = new ToolAnimation('move', {x: center.x, y: center.y, angle: angleAB, radius: radius}, {x: ptCenter.x, y: ptCenter.y, angle: aStart, radius: radius});
@@ -21386,6 +21462,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 
                 let circle = this.arcVivant(new CompassArc(center, radius, 0, Math.PI*2, false), pB);
                 circle.color = segAB.color;
+                circle.estConstruction = false;   /* le premier des sept cercles */
                 
                 let animCMove = new ToolAnimation('move', {x: center.x, y: center.y, angle: angleAB, radius: 0}, {x: center.x, y: center.y, angle: angleAB, radius: radius});
                 animCMove.widgetType = 'compass';
@@ -21415,6 +21492,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     
                     let arc = this.arcVivant(new CompassArc(pCenter, radius, 0, Math.PI*2, false), center); 
                     arc.color = segAB.color;
+                    arc.estConstruction = false;   /* les six autres cercles */
                     let animArc = new ToolAnimation('trace', 
                         {x: pCenter.x, y: pCenter.y, angle: aStart, radius: radius}, 
                         {x: pCenter.x, y: pCenter.y, angle: aEnd, radius: radius});
@@ -21463,6 +21541,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 let circle = this.arcVivant(new CompassArc(center, radius, 0, Math.PI*2, false), pB);
                 circle.color = segAB.color;
                 circle.lineWidth = 2;
+                circle.estConstruction = false;   /* le grand cercle EST la figure */
                 
                 let animCMove = new ToolAnimation('move', {x: center.x, y: center.y, angle: angleAB, radius: 0}, {x: center.x, y: center.y, angle: angleAB, radius: radius});
                 animCMove.widgetType = 'compass';
@@ -21528,6 +21607,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 let r2 = radius / 2;
                 let arc1 = this.arcVivant(new CompassArc(pMid1, r2, angleAB, angleAB + Math.PI, false), pB); arc1.color = segAB.color; arc1.lineWidth = 2;
                 let arc2 = this.arcVivant(new CompassArc(pMid2, r2, angleAB + Math.PI, angleAB + Math.PI*2, false), pC); arc2.color = segAB.color; arc2.lineWidth = 2;
+                arc1.estConstruction = false; arc2.estConstruction = false;   /* les deux demi-cercles */
                 arc1.deRef = pB; arc1.versRef = center; arc2.deRef = pC; arc2.versRef = center;
                 
                 let animMove1 = new ToolAnimation('move', {x: center.x, y: center.y, angle: angleAB + Math.PI*2, radius: radius}, {x: pMid1.x, y: pMid1.y, angle: angleAB, radius: r2});
@@ -21544,6 +21624,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 let r3 = radius / 6;
                 let c1 = new CompassArc(pMid1, r3, 0, Math.PI*2, false); c1.color = segAB.color;
                 let c2 = new CompassArc(pMid2, r3, 0, Math.PI*2, false); c2.color = segAB.color;
+                c1.estConstruction = false; c2.estConstruction = false;   /* les deux yeux */
                 
                 let animMove3 = new ToolAnimation('move', {x: pMid2.x, y: pMid2.y, angle: angleAB + Math.PI*2, radius: r2}, {x: pMid1.x, y: pMid1.y, angle: angleAB, radius: r3});
                 animMove3.widgetType = 'compass';
@@ -21731,6 +21812,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     
                     let hypAngle = Math.atan2(nextPt.y - pA.y, nextPt.x - pA.x);
                     let sHyp = new Segment(pA, nextPt, {color: "#999999", width: 1});
+                    /* L'hypoténuse de chaque triangle est le CÔTÉ du suivant :
+                       sans elle il ne reste que douze traits décousus. Elle est
+                       grise parce que la spirale doit ressortir, pas parce
+                       qu'elle serait un trait de construction. */
+                    sHyp.estConstruction = false;
                     let animHyp = new ToolAnimation('trace', {x: pA.x, y: pA.y, angle: hypAngle}, {x: pA.x, y: pA.y, angle: hypAngle});
                     animHyp.widgetType = 'ruler';
                     this.addEntity(animHyp); this.addEntity(sHyp); this.addEntity(new ToolAnimation('rulerHide', {}, {}));
@@ -22245,6 +22331,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
                 const circle = this.arcVivant(new CompassArc(O, radius, baseAngle, baseAngle + Math.PI * 2 - 0.0001, false), pA);
                 circle.color = color; circle.lineWidth = width;
+                circle.estConstruction = false;   /* c'est LUI qu'on est venu tracer */
                 const animCircle = new ToolAnimation('trace', {x: O.x, y: O.y, angle: baseAngle, radius: radius}, {x: O.x, y: O.y, angle: baseAngle + Math.PI * 2 - 0.0001, radius: radius});
                 animCircle.widgetType = 'compass'; animCircle.counterClockwise = false;
                 this.addEntity(animCircle); this.addEntity(circle);
@@ -30426,6 +30513,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             set sansOutil(v) { this.magicUseTools = !v; }
             estTraceDeConstruction(e) {
                 if (e instanceof ToolAnimation) return true;
+                /* UN ARC DE COMPAS N'EST PAS TOUJOURS UNE TRACE DE CONSTRUCTION.
+                   Il l'est presque toujours — les deux arcs qui se croisent pour
+                   donner un sommet, ceux de la médiatrice — mais pour quatre
+                   figures il EST la figure : la rosace, la graine de vie et le
+                   yin-yang ne sont faits que d'arcs, et le cercle circonscrit est
+                   un arc lui aussi. Mesuré, « Avec les outils » décoché : rosace,
+                   8 points et AUCUN arc ; graine de vie, 7 points et rien ;
+                   yin-yang, un diamètre tout seul ; cercle circonscrit, trois
+                   côtés et pas de cercle. La case ne retirait plus la
+                   construction, elle effaçait la figure. Le bâtisseur le dit
+                   maintenant lui-même, et sa parole passe AVANT la règle
+                   générale — sans quoi le test du CompassArc répondait le
+                   premier et personne n'entendait la déclaration. */
+                if (e && e.estConstruction === false) return false;
                 if (e instanceof CompassArc) return true;
                 /* Le pointillé DEMANDÉ dans la consigne appartient à la figure. */
                 if (e && e.styleDemande) return false;
@@ -55845,7 +55946,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-15 · 14h';
+        window.GM_VERSION = '2026-12-22 · 5h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
