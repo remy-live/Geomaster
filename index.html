@@ -33,6 +33,95 @@
          qui lisent l'en-tête. Hors connexion, rien ne la réclame.
          ================================================================ -->
     <title>GéoMaster — les instruments, l'animation, la consigne</title>
+    <script>
+    /* ================================================================
+       LE PONT AVEC AU TABLEAU
+
+       « Mais du coup, si je change GéoMaster ou que je le fais évoluer, là
+         il n'y aura qu'une ancienne version ? »
+
+       Non : Au Tableau n'embarque pas une copie figée de GéoMaster, il
+       l'ouvre dans un cadre, tel qu'il est le jour où l'on s'en sert. Ce qui
+       doit rester fixe, ce n'est donc pas le logiciel mais le CONTRAT entre
+       les deux — et il tient tout entier ici, loin du reste du fichier, pour
+       qu'une évolution de GéoMaster ne le casse pas sans le savoir :
+
+         adresse   …#integre=autableau            une feuille neuve
+                   …#integre=autableau&fig=CODE   la figure de ce code
+                   (dans un cadre NEUF : changer le seul dièse d'un cadre
+                   déjà ouvert ne recharge pas la page)
+
+         Au Tableau → GéoMaster   { type: 'gm-demande-figure', id }
+         GéoMaster → Au Tableau   { type: 'gm-pret', gm, version, objets }
+                                  { type: 'gm-figure', gm, id, svg, code,
+                                    pxParCm, objets, version }
+
+       « gm » est le numéro du contrat. On ne le change que si l'on casse
+       quelque chose ; ajouter un champ ne le change pas. Et un CODE déjà posé
+       sur une page d'Au Tableau doit se rouvrir dans toutes les versions à
+       venir : c'est la même promesse que pour un lien d'élève.
+
+       Le SVG arrive SANS FOND. Le fond blanc de l'export est fait pour un
+       fichier qu'on imprime ; posé sur une page à carreaux ou sur un PDF, il
+       ferait un rectangle blanc qui cache ce qu'il y a dessous.
+
+       pxParCm dit l'échelle : 50 px pour 1 cm, comme dans Au Tableau, sauf
+       sur fond cahier où le carreau Seyès fait de 62,5 px un centimètre.
+       Avec lui, une figure de 7 cm reste une figure de 7 cm sur la page.
+
+       DANS LE CADRE, ON N'ÉCRIT PAS LA SAUVEGARDE AUTOMATIQUE. Elle est unique
+       par navigateur, et Au Tableau ouvert hors ligne partage le stockage de
+       tous les fichiers locaux, GéoMaster compris : la figure du cadre
+       écrasait celle sur laquelle le professeur travaillait dans GéoMaster
+       lui-même. Et on ne propose pas non plus de la restaurer : la question
+       « Une sauvegarde automatique a été trouvée » tombait par-dessus la
+       figure qu'Au Tableau venait de rouvrir. La figure du cadre est gardée
+       par Au Tableau, sur sa page — c'est là qu'elle vit.
+       ================================================================ */
+    (function () {
+        const lire = (cle) => {
+            try {
+                return new URLSearchParams(location.search).get(cle)
+                    || new URLSearchParams(location.hash.slice(1)).get(cle) || '';
+            } catch (e) { return ''; }
+        };
+        window.GM_INTEGRE = lire('integre');
+        if (!window.GM_INTEGRE || window.parent === window) return;
+        const CONTRAT = 1;
+        const envoyer = (m) => {
+            try { window.parent.postMessage(Object.assign({ gm: CONTRAT }, m), '*'); }
+            catch (e) { void e; }
+        };
+        const figure = () => {
+            const app = window.app;
+            const svg = String(app.generateSVGString(false, 'text') || '')
+                .replace(/(<svg\b[^>]*?)\s*style="background:\s*white;?"/, '$1');
+            return {
+                svg,
+                code: app.getCompressedString() || '',
+                pxParCm: 50 / (app.cmScale || 1),
+                objets: app.entities.length,
+            };
+        };
+        window.addEventListener('message', (e) => {
+            /* Seul le cadre qui nous contient a le droit de demander. */
+            if (e.source !== window.parent || !e.data || typeof e.data !== 'object') return;
+            if (e.data.type !== 'gm-demande-figure') return;
+            let r;
+            try { r = figure(); }
+            catch (err) { r = { erreur: String(err && err.message || err) }; }
+            envoyer(Object.assign({ type: 'gm-figure', id: e.data.id,
+                                    version: window.GM_VERSION }, r));
+        });
+        /* Prêt une fois la figure du code chargée : elle arrive 100 ms après le
+           chargement de la page (voir « LE LIEN GARDE LA VUE »). */
+        window.addEventListener('load', () => setTimeout(() => {
+            document.body.classList.add('gm-integre');
+            envoyer({ type: 'gm-pret', version: window.GM_VERSION,
+                      objets: window.app ? window.app.entities.length : 0 });
+        }, 300));
+    })();
+    </script>
     <meta name="description" content="Les instruments : règle, équerre, compas et rapporteur qu'on prend en main et qu'on fait tourner. L'animation : chaque construction se rejoue pas à pas, comme au tableau. La consigne : on écrit l'énoncé en français, la figure se construit. Un seul fichier HTML, sans installation, sans compte, hors connexion.">
     <meta name="author" content="Rémy Devoddere">
     <link rel="canonical" href="https://remy-live.github.io/Geomaster/">
@@ -25631,9 +25720,25 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     '#8e44ad', '#7f8c8d', '#e91e63', '#f1c40f', '#1abc9c', '#ffffff'];
                 const exact = palette.indexOf(String(hex).toLowerCase());
                 if (exact !== -1) return exact;
-                // Une couleur nommée ou en rgb() n'est pas transmissible telle quelle
-                // dans ce format : on retombe alors sur l'index le plus proche.
+                // Une couleur nommée n'est pas transmissible telle quelle dans ce
+                // format : on retombe alors sur l'index le plus proche.
                 if (/^#[0-9a-f]{6}$/i.test(hex)) return String(hex).toLowerCase();
+                /* LE BLEU PÂLE DU TRIANGLE REVENAIT NOIR. La consigne remplit les
+                   polygones en « rgba(0, 150, 255, 0.2) » ; getClosestColorIndex ne
+                   lit que l'hexadécimal, ne trouvait rien, et rendait l'index 0 :
+                   noir. Tout ce qui passe par le code — lien élève, code collé,
+                   figure rouverte depuis Au Tableau — revenait avec un triangle
+                   noir voilé. La couleur se transmet en hexadécimal, SA
+                   TRANSPARENCE COMPRISE (« #0096ff33 ») : le champ « opacity »
+                   s'y ajoute, il ne la remplace pas — sans elle, le triangle
+                   pâle revenait d'un bleu franc. Le lecteur prend tel quel
+                   tout ce qui commence par « # ». */
+                const rgb = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)/i.exec(String(hex));
+                if (rgb) {
+                    const h2 = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+                    const a = rgb[4] === undefined ? 1 : Math.max(0, Math.min(1, +rgb[4]));
+                    return '#' + h2(+rgb[1]) + h2(+rgb[2]) + h2(+rgb[3]) + (a < 1 ? h2(a * 255) : '');
+                }
                 return this.getClosestColorIndex(hex);
             }
             getTypeId(entity) {
@@ -33586,6 +33691,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 img.src = saved.src;
             }
             saveToLocalStorage() {
+                if (window.GM_INTEGRE) return;   // dans Au Tableau : voir « LE PONT AVEC AU TABLEAU »
                 const saveData = {
                     title: this.projectTitle,
                     data: this.serialize(),
@@ -33631,6 +33737,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const urlParams = new URLSearchParams(window.location.search);
                 const hashParams = new URLSearchParams(window.location.hash.substring(1));
                 if (urlParams.get('mode') === 'lecture' || hashParams.get('mode') === 'lecture') return;
+                if (window.GM_INTEGRE) return;   // dans Au Tableau : voir « LE PONT AVEC AU TABLEAU »
                 if (!backup) return;
                 try {
                     const parsed = JSON.parse(backup);
