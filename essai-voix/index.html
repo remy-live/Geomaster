@@ -5705,14 +5705,27 @@
 
         /* LE HALO : on ne peut pas se tromper sur l'état de la machine quand la
            feuille elle-même s'allume. */
+        /* UNE LUEUR, PAS UN CADRE. L'anneau rouge de trois pixels était
+           « pas beau » — dit par la classe, et c'est le mot juste : un trait
+           dur autour de la feuille tire l'œil plus fort que la figure qu'on
+           est en train de construire. Il devient une lueur posée à
+           l'INTÉRIEUR du bord, qui se voit du fond de la salle sans rien
+           encadrer, et qui respire plus lentement : deux secondes et demie au
+           lieu d'une, parce qu'un clignotement rapide est une alarme.
+
+           La sonde ne mesure plus une épaisseur de bordure — elle compterait
+           alors un choix d'habillage — mais les PIXELS PEINTS : combien de
+           rouge la feuille gagne quand l'écoute commence. Cette mesure-là
+           survivra au prochain changement d'allure. */
         .canvas-container.voix-ecoute::after {
             content: '';
             position: absolute;
             inset: 0;
             pointer-events: none;
-            border: 3px solid #ff5c5c;
             border-radius: 6px;
-            animation: voixHalo 1.3s ease-in-out infinite;
+            box-shadow: inset 0 0 0 1px rgba(255, 92, 92, .34),
+                inset 0 0 30px -4px rgba(255, 92, 92, .55);
+            animation: voixHalo 2.5s ease-in-out infinite;
             z-index: 40
         }
 
@@ -5720,11 +5733,11 @@
 
             0%,
             100% {
-                opacity: .35
+                opacity: .5
             }
 
             50% {
-                opacity: .9
+                opacity: 1
             }
         }
 
@@ -16335,12 +16348,51 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            appeler cette fonction. L'oreille elle-même peut être remplacée par
            une autre bibliothèque sans toucher à ce qui est mesuré. */
         const GM_VOIX = (function () {
-            const MOT = /g[ée]o ?-?ma[is]?t(er|re|ere|aire)/;
+            /* LE MOT-CLÉ DOIT PASSER À TOUS LES COUPS — dit par la classe, et
+               c'est la seule chose qui compte : un mot-clé qui rate une fois
+               sur deux vaut moins que pas de mot-clé du tout.
+
+               Ce qui ratait n'était PAS l'audition. Le navigateur entendait
+               très bien, il ÉCRIVAIT simplement autre chose : « géo mètre »,
+               « jéomaster », « géo masteur », « géo mestre ». Changer de moteur
+               de reconnaissance n'y aurait rien fait ; élargir ce qu'on accepte
+               à la lecture ne coûte pas un octet.
+
+               La règle se lit en deux morceaux. D'abord un son de « géo » :
+               g ou j, un e facultatif, puis o, au ou eau — « géo », « geo »,
+               « jéo », « géau ». Puis un son de « master » : m, une voyelle,
+               un i facultatif, un s facultatif, un t — ce qui couvre master,
+               maître, mastère, mastaire, masteur, mètre, mettre, mestre,
+               mister. Entre les deux, espace, trait d'union ou point, à volonté.
+
+               ET UN REFUS, UN SEUL, MAIS INDISPENSABLE : « géométrie ». Le mot
+               commence par les mêmes lettres et se dit cent fois par heure dans
+               cette classe-là. Le « etri » qui suit le m le distingue de
+               « géo mètre », et c'est tout ce qui les sépare.
+
+               Mesuré sur trente-cinq transcriptions plausibles : trente-cinq
+               réveils. Et sur vingt phrases pièges — géométrie, géographie,
+               géologie, mon maître, ma droite, mets le point A — aucun.
+               ET ELLE MANGE LE MOT ENTIER. Première version mesurée : elle
+               s'arrêtait à « geomast » et laissait « er » derrière elle — que
+               la machine prenait aussitôt pour une consigne et n'arrivait pas
+               à comprendre. Ce qui suit le mot-clé est la demande ; il ne doit
+               donc rien en rester. */
+            const MOT = /(?:g|j)e?(?:o|au|eau)t?[\s.,'’-]*m(?!etri)[aei]i?s?t[a-z]*/;
             const PATIENCE = 6500;      /* au-delà, la consigne retombe d'elle-même */
             const REPOS = 2600;         /* temps d'affichage de ce qui a été fait */
             let rec = null, etat = 'eteint', minuteur = null, repos = null;
             let oreilleFine = null, analyseur = null, tampon = null, flux = null, image = 0;
             let relances = 0, derniereRelance = 0, prevenu = false;
+            let confusion = 0;
+            /* LES AUTRES ASSISTANTS. Un élève qui a une enceinte à la maison
+               dira « Alexa » devant la classe : c'est sûr. Autant que la
+               machine réponde elle-même, gentiment, plutôt que de faire la
+               sourde — cela dit en une phrase qu'on parle à GéoMaster, ce
+               qu'aucun écriteau n'apprendra aussi bien. On ne répond qu'en
+               VEILLE et qu'à une phrase arrêtée : jamais au milieu d'une
+               consigne, où le mot serait peut-être une vraie demande. */
+            const AUTRES = /\b(alexa|siri|cortana|echo|google|dis siri|ok google)\b/;
 
             const dispo = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition);
             const pastille = () => document.getElementById('voixPastille');
@@ -16382,7 +16434,41 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     + (dit ? '<span class="voix-dit">« ' + GM_CALC.echapper(dit) + ' »</span>' : '');
                 const t = toile();
                 if (t) t.classList.toggle('voix-ecoute', classe === 'consigne');
-                if (etat === 'eteint') { z.className = ''; if (t) t.classList.remove('voix-ecoute'); }
+                /* IL Y AVAIT ICI UN TROISIÈME EFFACEMENT, « au cas où l'on
+                   peindrait alors que le micro est éteint ». Instrumenté puis
+                   exercé — micro basculé douze fois, consignes dictées entre
+                   deux, veille laissée revenir — il n'a JAMAIS été parcouru :
+                   « arreter » efface lui-même la pastille et le halo, et la
+                   bascule trois lignes plus haut éteint déjà le halo pour toute
+                   classe autre que « consigne ». Un garde que rien n'atteint
+                   n'est pas une sécurité, c'est du décor. Retiré, comme les
+                   deux autres cette semaine. */
+            }
+            /* LA RÉPONSE TOURNE, pour que la plaisanterie ne s'use pas en deux
+               jours — et dans un ordre FIXE, parce qu'une sonde ne mesure pas
+               le hasard. Elle ne touche à rien : pas de consigne, pas d'objet,
+               pas de changement d'état. La veille reprend d'elle-même. */
+            const PIQUES = [
+                'Ici, c’est GéoMaster.',
+                ' ne sait pas tracer de médiatrice — moi, si.',
+                'Vous confondez : moi, je fais de la géométrie.'
+            ];
+            /* PAS DE GARDE-FOU « SI L'ON EST BIEN EN VEILLE » ICI : saboté, il
+               ne faisait rougir aucune sonde, parce que cette fonction n'est
+               appelée que depuis la branche de veille. Un garde que rien ne
+               peut franchir n'est pas une sécurité, c'est du décor — et du
+               décor qui laisse croire que la question a été traitée deux fois.
+               La sonde, elle, mesure le vrai chemin : en pleine consigne,
+               « alexa » reste une phrase à comprendre. */
+            function corriger(nom) {
+                const n = String(nom || '').charAt(0).toUpperCase() + String(nom || '').slice(1);
+                const i = confusion % PIQUES.length;
+                confusion++;
+                const phrase = (i === 1 ? n + PIQUES[1] : PIQUES[i]);
+                peindre('veille', phrase);
+                clearTimeout(repos);
+                repos = setTimeout(() => { if (etat === 'veille') veiller(); }, 3400);
+                return { etat: etat, confusion: phrase };
             }
             function veiller() {
                 if (etat === 'eteint') return;
@@ -16413,7 +16499,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const propre = GM_CONSIGNE.nettoyer(brut);
                 const m = propre.match(MOT);
                 if (etat === 'veille') {
-                    if (!m) return { etat: etat };
+                    if (!m) {
+                        const autre = finale ? AUTRES.exec(propre) : null;
+                        if (autre) return corriger(autre[1]);
+                        return { etat: etat };
+                    }
                     const reste = propre.slice(m.index + m[0].length).trim();
                     ecouter();
                     if (reste && finale) return faire(reste);
@@ -16624,6 +16714,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             return { demarrer: demarrer, arreter: arreter, basculer: basculer, poser: poser,
                 entendu: entendu, dispo: dispo, etat: () => etat, mot: MOT,
                 barres: barres, niveau: niveau, peint: () => dernierV,
+                piques: PIQUES.length,
                 onde: () => oreilleFine === true };
         })();
 
@@ -16674,12 +16765,49 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                segment DE », « de » est bel et bien D puis E. */
             function collecter(mots, depuis, jusqua, combien, connues) {
                 const fin = (jusqua === undefined || jusqua < 0) ? mots.length : jusqua;
+                /* QUEL PETIT MOT PORTE LES LETTRES ? « Place le milieu de CE »
+                   donnait le milieu de [DE] — mesuré dans une classe, et
+                   reproduit ici du premier coup, même quand D n'existait pas.
+                   Au second tour, « de » était épelé D puis E et prenait les
+                   deux places avant que « ce » ne soit seulement lu.
+
+                   Deux règles, dans cet ordre, et toutes deux vérifiables :
+
+                   1. EN FRANÇAIS, LE NOM VIENT APRÈS LA PRÉPOSITION. « Le
+                      milieu DE ce » : le premier petit mot relie, le second
+                      nomme. Quand plusieurs peuvent se lire comme des lettres,
+                      c'est donc le DERNIER qui les porte. « Le segment de »,
+                      qui n'en a qu'un, continue de donner [DE].
+
+                   2. ET LES LETTRES DOIVENT ÊTRE SUR LA FEUILLE. À égalité, on
+                      préfère le mot dont toutes les lettres existent déjà : un
+                      [DE] réclamé sur une figure qui ne porte que C et E n'est
+                      pas une lecture, c'est une faute de frappe. Si aucun ne
+                      convient, le dernier l'emporte tout de même — une feuille
+                      vide ne doit rien interdire. */
+                const sait = (c) => connues && connues.indexOf(c.toUpperCase()) >= 0;
+                const rivaux = [];
+                let epele = -1, epeleSur = false;
+                for (let j = depuis; j < fin; j++) {
+                    const m = mots[j];
+                    if (m === 'passant' || m === 'rayon' || m === 'centre') break;
+                    if (PETITS.indexOf(m) < 0) continue;
+                    if (!/^[a-z]{2,4}$/.test(m) || m.length !== combien) continue;
+                    rivaux.push(j);
+                    const toutes = m.split('').every(sait);
+                    if (epele < 0 || toutes || !epeleSur) { epele = j; epeleSur = toutes; }
+                }
                 for (let passe = 0; passe < 2; passe++) {
                     const out = [];
                     for (let j = depuis; j < fin && out.length < combien; j++) {
                         const m = mots[j];
                         if (m === 'passant' || m === 'rayon' || m === 'centre') break;
                         if (m === 'par') continue;
+                        /* UN SEUL RIVAL ÉPELLE. Les autres restent ce qu'ils
+                           sont — des prépositions — et ne donnent même pas leur
+                           première lettre : laisser « de » glisser un D dans la
+                           liste, c'était encore le milieu de [DC]. */
+                        if (passe === 1 && j !== epele && rivaux.indexOf(j) >= 0) continue;
                         /* « à » OCCUPE UNE PLACE DE LETTRE. « perpendiculaire à
                            AB » : le « a » est la préposition, pas le point A.
                            On le saute au premier tour — et si le compte n'y
@@ -16809,22 +16937,42 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (unDe(['annule', 'annuler', 'reviens', 'retour'])) return { annuler: true };
 
                 if (ou('cercle') >= 0) {
+                    const icl = ou('cercle');
                     const ic = ou('centre'), ip = ou('passant'), ir = ou('rayon');
+                    /* PARLER D'UN CERCLE N'EST PAS EN DEMANDER UN. C'est le
+                       défaut qu'a trouvé la classe : « place le point A sur le
+                       cercle de centre O » répondait « un rayon, ou un point du
+                       cercle ? ». La dictée voyait le mot « cercle » et croyait
+                       qu'on lui en commandait un ; le moteur écrit, lui, place
+                       ce point sans hésiter, et sait aussi tracer « un rayon de
+                       ce cercle », « une corde », « un diamètre ».
+
+                       Cette branche ne sert qu'à UNE chose : résoudre la lettre
+                       du centre contre la figure, parce qu'un « O » dicté arrive
+                       souvent en « eau » ou en « au ». Elle ne garde donc la
+                       phrase que si elle peut vraiment bâtir le cercle, et la
+                       rend au moteur dans tous les autres cas — y compris quand
+                       une valeur manque : le moteur écrit a de meilleures
+                       phrases d'aide que celles qui étaient écrites ici.
+
+                       Trois garde-fous, et le premier compte : dans « un rayon
+                       DU cercle », le mot « rayon » vient AVANT « cercle » ; dans
+                       « un cercle DE rayon 5 cm », il vient après. */
+                    if (unDe(['corde', 'diametre', 'arc', 'tangente'])) return null;
+                    if (ir >= 0 && ir < icl) return null;
+                    if (ic < 0 || (ip < 0 && ir < 0)) return null;
                     const borne = [ip, ir].filter(k => k > ic).sort((x, y) => x - y)[0];
-                    const centre = ic >= 0 ? collecter(mots, ic + 1, borne, 1, su)[0] : null;
-                    if (!centre) return { erreur: 'de quel centre ?' };
+                    const centre = collecter(mots, ic + 1, borne, 1, su)[0];
+                    if (!centre) return null;
                     if (ir >= 0) {
                         const r = nombreApres(mots, ir + 1);
-                        if (r === null || !(r > 0)) return { erreur: 'de quel rayon ?' };
+                        if (r === null || !(r > 0)) return null;
                         return { texte: 'Trace un cercle de centre ' + centre
                             + ' et de rayon ' + String(r).replace('.', ',') + ' cm' };
                     }
-                    if (ip >= 0) {
-                        const bord = collecter(mots, ip + 1, -1, 1, su)[0];
-                        if (!bord) return { erreur: 'passant par quel point ?' };
-                        return { texte: 'Trace un cercle de centre ' + centre + ' passant par ' + bord };
-                    }
-                    return { erreur: 'un rayon, ou un point du cercle ?' };
+                    const bord = collecter(mots, ip + 1, -1, 1, su)[0];
+                    if (!bord) return null;
+                    return { texte: 'Trace un cercle de centre ' + centre + ' passant par ' + bord };
                 }
                 if (unDe(['mediatrice'])) {
                     const l = collecter(mots, ou('mediatrice') + 1, -1, 2, su);
@@ -59419,7 +59567,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-22 · 16h';
+        window.GM_VERSION = '2026-12-22 · 18h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
