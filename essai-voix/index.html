@@ -5668,8 +5668,8 @@
         #voixPastille .voix-onde {
             display: none;
             align-items: center;
-            gap: 2px;
-            height: 18px;
+            gap: 3px;
+            height: 26px;
             flex-shrink: 0
         }
 
@@ -5691,8 +5691,8 @@
 
         #voixPastille .voix-onde i {
             display: block;
-            width: 3px;
-            height: 3px;
+            width: 4px;
+            height: 4px;
             border-radius: 2px;
             background: #ff6b6b;
             transition: height .07s linear
@@ -16362,7 +16362,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const hauts = [];
                 const els = z.querySelectorAll('.voix-onde i');
                 for (let i = 0; i < els.length; i++) {
-                    const h = 3 + Math.round(n * FORME[i % FORME.length] * 15);
+                    const h = 4 + Math.round(n * FORME[i % FORME.length] * 22);
                     els[i].style.height = h + 'px';
                     hauts.push(h);
                 }
@@ -16458,7 +16458,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const md = navigator.mediaDevices;
                 const AC = window.AudioContext || window.webkitAudioContext;
                 if (!md || !md.getUserMedia || !AC) return;
-                md.getUserMedia({ audio: true }).then((f) => {
+                /* ON DEMANDE LE SON BRUT. Par défaut le navigateur applique à
+                   un flux de micro la réduction de bruit, l'annulation d'écho
+                   et le gain automatique — réglages faits pour la visioconfé-
+                   rence, qui écrasent justement ce qu'on veut mesurer : un son
+                   émis à 0,03 était lu 0,006, cinq fois plus bas, et l'onde
+                   restait collée au fond quoi qu'on dise. Ce flux-ci ne sert
+                   qu'à mesurer un niveau, jamais à être écouté ni transmis. */
+                md.getUserMedia({
+                    audio: {
+                        echoCancellation: false,
+                        noiseSuppression: false,
+                        autoGainControl: false
+                    }
+                }).catch(() => md.getUserMedia({ audio: true })).then((f) => {
                     flux = f;
                     const ctx = new AC();
                     const src = ctx.createMediaStreamSource(f);
@@ -16492,7 +16505,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     const d = (tampon[i] - 128) / 128;
                     somme += d * d;
                 }
-                return Math.min(1, Math.sqrt(somme / tampon.length) * 4.5);
+                /* LE GAIN A ÉTÉ MESURÉ, PAS DEVINÉ. Trois sons de synthèse ont
+                   été envoyés dans le micro du navigateur d'essai, aux moyennes
+                   quadratiques 0,03, 0,09 et 0,25 — la voix basse, la voix
+                   ordinaire et la voix forte. Le réglage visé : qu'une voix
+                   ORDINAIRE remplisse à peu près la MOITIÉ de l'onde, ce qui
+                   laisse voir aussi bien les montées que les creux. À 4,5, elle
+                   atteignait sept pixels sur dix-huit et l'onde ne bougeait pas
+                   à l'œil — ce qui ne vaut guère mieux qu'un décor. À 13, les
+                   trois voix se lisent 0,19, 0,51 et 1 ; le plafond empêche une
+                   classe bruyante de tout saturer. */
+                return Math.min(1, Math.sqrt(somme / tampon.length) * 13);
             }
             function animer() {
                 if (etat !== 'consigne' || !oreilleFine) { image = 0; barres(0); return; }
@@ -59396,7 +59419,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-22 · 15h';
+        window.GM_VERSION = '2026-12-22 · 16h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
