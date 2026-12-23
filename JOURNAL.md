@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quatre-vingt-dix-sept entrées à ce jour, et presque autant de
+Cent quatre-vingt-dix-huit entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -26,6 +26,52 @@ une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
 
 ---
+
+### Le micro était autorisé, et ça n'y changeait rien
+
+*« J'ai ça, mais j'ai autorisé dans les réglages de l'iPhone pour Chrome le
+micro pourtant. »* — avec la capture : **« le micro a été refusé — autorisez-le
+dans le navigateur »**.
+
+Le message était faux, et il faisait accuser le téléphone. **Apple réserve la
+reconnaissance vocale à Safari.** Sur iPhone, tous les navigateurs tournent sur
+le même moteur ; tous exposent l'objet de reconnaissance — si bien que la
+détection d'usage répond OUI et que le bouton s'allume — puis le démarrage
+échoue avec `service-not-allowed`. Le micro leur est accordé ; **la parole ne
+l'est pas**, et aucun interrupteur des réglages n'y change quoi que ce soit.
+
+Mon message envoyait donc chercher un réglage qui n'existe pas. Il nomme
+maintenant la cause et le remède, **avant d'allumer** : démarrer refuse tout de
+suite, au lieu d'allumer la pastille, de laisser croire qu'on écoute, et de
+rendre une erreur une seconde plus tard — le temps qu'il faut pour commencer à
+parler dans le vide.
+
+**DEUX PIÈGES DE RECONNAISSANCE, TOUS DEUX MESURÉS.**
+
+- **L'iPad récent se déclare « Macintosh ».** On le distingue d'un vrai Mac par
+  l'écran tactile, qu'un Mac n'a pas.
+- **Safari se reconnaît par élimination.** Tous les navigateurs d'iPhone se
+  disent « Safari » dans leur signature et n'y ajoutent qu'un sigle à eux
+  (`CriOS`, `FxiOS`, `EdgiOS`…). Chercher « Safari » les prendrait tous pour
+  Safari.
+
+**ET LA SONDE A REPRIS UN SEUIL QUE J'AVAIS POSÉ AU HASARD.** J'avais écrit
+« plus d'un point de contact » pour reconnaître l'iPad. Un vrai iPad en annonce
+cinq, donc ça passait ; le banc d'essai en annonce un, donc ça rougissait. Le
+seuil n'avait aucune raison d'être réglé : un Mac n'a pas d'écran tactile, donc
+**le moindre point de contact** sous une signature « Macintosh » désigne un
+iPad. Corrigé en `> 0`, et le sabotage qui remet `> 1` rougit.
+
+**CE QUE CETTE SONDE NE MESURE PAS, ET QUI EST ÉCRIT DANS SON EN-TÊTE.** Elle
+mesure la reconnaissance du navigateur sur huit signatures, et le message qui en
+découle. Elle ne mesure **pas** le refus d'Apple lui-même : il n'y a pas
+d'iPhone ici, et aucun navigateur de cette machine ne le reproduit. Elle ne
+mesure pas non plus le message tardif — celui que rend la reconnaissance quand
+elle échoue vraiment — parce qu'il faudrait provoquer l'erreur et que l'objet
+n'est pas accessible du dehors. Ce sont des limites ; elles sont écrites, et on
+ne les contourne pas en faisant semblant.
+
+**Sept sabotages, sept rouges.** Sondes : 187.
 
 ### Posées, mais jamais jouées
 
