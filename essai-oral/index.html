@@ -64571,119 +64571,287 @@ var qrcode = function() {
     </div>
 
 <!-- ====================================================================
-     ZONE D'ESSAI TACTILE — « un GéoMaster quasi vide, avec juste le
-     déplacement des points et du canvas », pour essayer dehors, au
-     téléphone, sans rien d'autre à l'écran.
+     ZONE D'ESSAI ORAL — « tester la compréhension orale quand je ne suis
+     pas devant mon ordi », et « ça crée un rapport ».
 
-     C'EST LA VRAIE PAGE, pas une maquette : même moteur, même code
-     tactile, mêmes aimants. Une page écrite exprès ne prouverait rien de
-     GéoMaster — elle prouverait qu'un canevas écrit ce matin répond au
-     doigt. On masque donc l'habillage, on ne le remplace pas.
+     C'EST LA VRAIE PAGE, pas une maquette : même reconnaissance, même
+     dictée, même moteur. On masque l'habillage, on ne le remplace pas —
+     une page écrite exprès ne prouverait rien de GéoMaster.
 
-     ET ELLE N'ÉCRIT RIEN. Le téléphone partage son localStorage entre
-     toutes les pages du même domaine : la page d'essai et la vraie
-     GéoMaster se servent dans le même tiroir. Une sauvegarde automatique
-     d'ici écraserait donc le travail de là-bas. On la débranche.
+     LE RAPPORT EST LE PRODUIT, pas la figure. On note TOUT : ce que le
+     téléphone a entendu, ce que la dictée en a écrit, ce que le moteur en
+     a fait — et les phrases où le mot-clé n'a pas été reconnu, qui sont
+     justement celles qu'on ne voit jamais depuis un bureau.
+
+     ET ELLE N'ÉCRIT QUE CHEZ ELLE. Le téléphone range les sauvegardes par
+     DOMAINE : cette page et la vraie GéoMaster puisent dans le même
+     tiroir. La sauvegarde automatique est débranchée, et le rapport vit
+     sous sa propre clé.
      ==================================================================== -->
-<style id="gmTactileStyle">
+<style id="gmOralStyle">
     header, .toolbar, #premiereLigne, #panelToggle, #rightPanel, #gmDecor,
-    #stylePalettePanel, #barrePages, #toast-notification,
-    #gm-player-fab, #gm-player-veil {
+    #stylePalettePanel, #barrePages, #gm-player-fab, #gm-player-veil {
         display: none !important;
     }
     .main-container { top: 0 !important; height: 100% !important; }
     .canvas-container { top: 0 !important; height: 100% !important; }
-    html, body { overscroll-behavior: none; touch-action: none; }
-    #gmTactileBarre {
-        position: fixed; left: 0; right: 0; bottom: 0; z-index: 9999;
-        display: flex; align-items: center; gap: 10px;
-        padding: 7px 12px calc(7px + env(safe-area-inset-bottom)) 12px;
-        background: rgba(255,255,255,.92); border-top: 1px solid #e3e6ea;
-        font: 13px/1.2 system-ui, -apple-system, sans-serif; color: #44505e;
+    html, body { overscroll-behavior: none; }
+    #gmOralBarre {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 10000;
+        display: flex; align-items: center; gap: 9px;
+        padding: 8px 11px calc(8px + env(safe-area-inset-bottom)) 11px;
+        background: rgba(255,255,255,.95); border-top: 1px solid #e3e6ea;
+        font: 14px/1.25 system-ui, -apple-system, sans-serif; color: #44505e;
     }
-    #gmTactileBarre button {
-        font: inherit; padding: 8px 13px; border: 1px solid #d3d8de;
-        border-radius: 9px; background: #fff; color: #2d3742;
+    #gmOralBarre button {
+        font: inherit; padding: 11px 14px; border: 1px solid #d3d8de;
+        border-radius: 11px; background: #fff; color: #2d3742; white-space: nowrap;
     }
-    #gmTactileBarre button:active { background: #eef2f6; }
-    #gmTactileLu { margin-left: auto; font-variant-numeric: tabular-nums; }
+    #gmOralMicro { font-weight: 600; }
+    #gmOralMicro.ecoute { background: #fdecec; border-color: #e9a7a7; color: #a22; }
+    #gmOralEtat { flex: 1; min-width: 0; font-size: 12.5px; color: #6a7684; }
+    #gmOralPanneau {
+        position: fixed; inset: 0; z-index: 10001; display: flex; flex-direction: column;
+        background: #fff; font: 14px/1.45 system-ui, -apple-system, sans-serif; color: #2d3742;
+    }
+    #gmOralPanneau[hidden] { display: none; }
+    #gmOralEntete, #gmOralPied {
+        display: flex; align-items: center; gap: 9px; padding: 11px 13px;
+        border-bottom: 1px solid #e8ebef;
+    }
+    #gmOralPied { border-bottom: 0; border-top: 1px solid #e8ebef;
+        padding-bottom: calc(11px + env(safe-area-inset-bottom)); }
+    #gmOralPied button, #gmOralEntete button {
+        font: inherit; padding: 10px 13px; border: 1px solid #d3d8de;
+        border-radius: 10px; background: #fff; color: #2d3742;
+    }
+    #gmOralEntete strong { flex: 1; font-size: 15px; }
+    #gmOralListe { flex: 1; overflow: auto; padding: 6px 13px 14px; }
+    .gmOralLigne { padding: 9px 0; border-bottom: 1px solid #f0f2f5; }
+    .gmOralDit { font-weight: 600; }
+    .gmOralSuite { color: #58646f; font-size: 13px; margin-left: 17px; }
+    .gmOralOk { color: #1d7a3e; }
+    .gmOralNon { color: #b02a2a; }
+    .gmOralRate { color: #9a6a16; }
+    .gmOralVide { color: #8a939d; padding: 22px 0; }
 </style>
-<div id="gmTactileBarre">
-    <button type="button" id="gmTactileRaz">Remettre</button>
-    <button type="button" id="gmTactilePlus">+ un point</button>
-    <span id="gmTactileLu">—</span>
+<div id="gmOralBarre">
+    <button type="button" id="gmOralMicro">🎙️ Écouter</button>
+    <span id="gmOralEtat">micro éteint</span>
+    <button type="button" id="gmOralVoir">Rapport <span id="gmOralCompte">0</span></button>
+</div>
+<div id="gmOralPanneau" hidden>
+    <div id="gmOralEntete">
+        <strong>Rapport d'écoute</strong>
+        <button type="button" id="gmOralFermer">Fermer</button>
+    </div>
+    <div id="gmOralListe"></div>
+    <div id="gmOralPied">
+        <button type="button" id="gmOralCopier">Copier</button>
+        <button type="button" id="gmOralEnvoyer">Envoyer</button>
+        <button type="button" id="gmOralVider">Vider</button>
+    </div>
 </div>
 <script>
-(function gmTactile() {
-    if (!window.app || !window.app.render || typeof Point === 'undefined') {
-        setTimeout(gmTactile, 60); return;
+(function gmOral() {
+    if (!window.app || !window.app.render || typeof GM_VOIX === 'undefined') {
+        setTimeout(gmOral, 70); return;
     }
     const a = window.app;
+    const CLE = 'gm_essai_oral';
 
-    /* LA SAUVEGARDE EST DÉBRANCHÉE, PAS VIDÉE. Effacer la clé казалось plus
-       simple ; ce serait effacer la figure de la vraie page. */
+    /* LA SAUVEGARDE DE LA VRAIE PAGE N'EST PAS TOUCHÉE. */
     a.saveToLocalStorage = function () { };
     a.checkAutoSave = function () { };
     const modale = document.getElementById('customModal');
     if (modale) modale.style.display = 'none';
-
-    const LETTRES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    /* LE POINT DOIT TOMBER DANS L'ÉCRAN DU TÉLÉPHONE, PAS DANS LA FEUILLE.
-       Premier jet, mesuré : A posé en (660, 600) alors que la fenêtre fait
-       430 × 860 — il naissait hors champ. La feuille fait 3000 × 2000 et c'est
-       le CONTENEUR qui en montre un bout, en le faisant défiler ; la vue
-       (app.view) ajoute son décalage et son zoom par-dessus. La zone visible se
-       lit donc sur le conteneur, et se ramène en coordonnées de feuille. */
-    function fenetre() {
-        const ct = document.querySelector('.canvas-container');
-        const v = a.view || { x: 0, y: 0, zoom: 1 };
-        const z = v.zoom || 1;
-        return {
-            x0: (ct.scrollLeft - v.x) / z, y0: (ct.scrollTop - v.y) / z,
-            l: ct.clientWidth / z, h: ct.clientHeight / z
-        };
-    }
-    function poser() {
-        const f = fenetre();
-        const pris = a.entities.filter(e => e instanceof Point).map(e => e.label);
-        const nom = LETTRES.split('').find(l => pris.indexOf(l) < 0) || '·';
-        /* ÉTALÉS, PAS EN GRAPPE. Premier jet mesuré à l'écran : les trois
-           points tenaient dans un coin de 100 px, on ne pouvait éprouver ni
-           l'aimant ni le déplacement long. */
-        const t = pris.length;
-        const cx = [0.22, 0.74, 0.5, 0.3, 0.8, 0.6][t % 6];
-        const cy = [0.26, 0.38, 0.66, 0.82, 0.74, 0.46][t % 6];
-        const p = new Point(f.x0 + f.l * cx, f.y0 + f.h * cy, nom);
-        a.addEntity(p);
-        a.render();
-        return p;
-    }
-    function remettre() {
-        a.entities = [];
-        if (a.historyPast) a.historyPast.length = 0;
-        if (a.historyFuture) a.historyFuture.length = 0;
-        if (a.view) { a.view.x = 0; a.view.y = 0; a.view.zoom = 1; }
-        const ct = document.querySelector('.canvas-container');
-        if (ct) { ct.scrollLeft = 0; ct.scrollTop = 0; }
-        for (let i = 0; i < 3; i++) poser();
-        a.render();
-    }
-    document.getElementById('gmTactileRaz').addEventListener('click', remettre);
-    document.getElementById('gmTactilePlus').addEventListener('click', () => poser());
-
-    /* L'OUTIL QUI DÉPLACE S'APPELLE « move », PAS « select ». Mesuré en
-       comparant avec la vraie page, même geste au doigt : 86 px de
-       déplacement là-bas, ZÉRO ici tant que l'outil était « select ». */
     try { if (a.setTool) a.setTool('move'); } catch (e) { void e; }
 
-    const lu = document.getElementById('gmTactileLu');
+    let journal = [];
+    try { journal = JSON.parse(localStorage.getItem(CLE) || '[]') || []; } catch (e) { journal = []; }
+
+    function garder(e) {
+        e.t = Date.now();
+        journal.push(e);
+        if (journal.length > 400) journal = journal.slice(-400);
+        try { localStorage.setItem(CLE, JSON.stringify(journal)); } catch (x) { void x; }
+        majCompte();
+        if (!panneau.hidden) dessinerListe();
+    }
+
+    /* LES DEUX CROCHETS. Tout ce que la voix fait passe par `app` : la
+       consigne par consigneDictee, et les ratés par compterUsage — c'est là
+       que la voix range « mot-clé manqué » et « consigne refusée ». On pose
+       donc les crochets sur l'objet, pas sur la reconnaissance, qui appelle
+       ses fonctions internes sans passer par nous. */
+    const dicteeVraie = a.consigneDictee.bind(a);
+    a.consigneDictee = function (phrase) {
+        const r = dicteeVraie(phrase);
+        try {
+            garder({
+                k: (r && r.ok) ? 'ok' : 'non',
+                dit: String(phrase || ''),
+                ecrit: (r && r.texte) || '',
+                rep: (r && r.message) || ''
+            });
+        } catch (x) { void x; }
+        return r;
+    };
+    if (a.compterUsage) {
+        const usageVrai = a.compterUsage.bind(a);
+        a.compterUsage = function (rayon, cle, combien) {
+            if (rayon === 'voix' && /mot-cl/.test(String(cle))) {
+                try { garder({ k: 'rate', dit: String(cle).replace(/^[^·]*·\s*/, '') }); }
+                catch (x) { void x; }
+            }
+            return usageVrai(rayon, cle, combien);
+        };
+    }
+
+    const bMicro = document.getElementById('gmOralMicro');
+    const sEtat = document.getElementById('gmOralEtat');
+    const sCompte = document.getElementById('gmOralCompte');
+    const panneau = document.getElementById('gmOralPanneau');
+    const liste = document.getElementById('gmOralListe');
+
+    const DITS = {
+        eteint: 'micro éteint',
+        veille: 'en veille — dites « GéoMaster »',
+        consigne: 'j\'écoute la consigne',
+        rendu: 'je fais…'
+    };
+    function majCompte() {
+        const n = journal.length;
+        const bons = journal.filter(e => e.k === 'ok').length;
+        sCompte.textContent = n ? (bons + '/' + n) : '0';
+    }
+
+    /* L'ÉCRAN QUI S'ÉTEINT COUPE LA RECONNAISSANCE, et dehors c'est la
+       première chose qui arrive. On demande à le garder allumé tant qu'on
+       écoute — le navigateur accorde ou non, on n'en dépend pas. */
+    let veilleuse = null;
+    async function tenirEcran(oui) {
+        try {
+            if (oui && navigator.wakeLock && !veilleuse) {
+                veilleuse = await navigator.wakeLock.request('screen');
+            } else if (!oui && veilleuse) {
+                await veilleuse.release(); veilleuse = null;
+            }
+        } catch (e) { veilleuse = null; }
+    }
+
+    bMicro.addEventListener('click', function () {
+        if (!GM_VOIX.dispo()) {
+            sEtat.textContent = 'ce navigateur ne sait pas écouter';
+            return;
+        }
+        GM_VOIX.basculer();
+        setTimeout(() => tenirEcran(GM_VOIX.etat() !== 'eteint'), 300);
+    });
+
     setInterval(function () {
-        const n = a.entities.filter(e => e instanceof Point).length;
-        const z = Math.round((a.zoom || 1) * 100);
-        lu.textContent = n + ' point' + (n > 1 ? 's' : '') + ' · ' + z + ' %';
+        const e = GM_VOIX.etat ? GM_VOIX.etat() : 'eteint';
+        sEtat.textContent = DITS[e] || e;
+        bMicro.classList.toggle('ecoute', e !== 'eteint');
+        bMicro.textContent = (e === 'eteint') ? '🎙️ Écouter' : '■ Arrêter';
     }, 400);
 
-    remettre();
+    /* « ÉCRIT : » NE SE CACHE QUE SI LA DICTÉE N'A RIEN CHANGÉ. Comparer
+       sans la casse effaçait justement ce qu'on vient éprouver : « mnp » rendu
+       « MNP ». On ne neutralise donc que la majuscule de tête, celle que toute
+       phrase reçoit et qui n'apprend rien. */
+    function nu(x) {
+        return String(x || '').replace(/^(\s*)(\S)/, (m, a, b) => a + b.toLowerCase());
+    }
+    function heure(t) {
+        const d = new Date(t);
+        return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    }
+    function dessinerListe() {
+        if (!journal.length) {
+            liste.innerHTML = '<div class="gmOralVide">Rien encore. Allumez le micro, '
+                + 'dites « GéoMaster », puis votre consigne.</div>';
+            return;
+        }
+        liste.innerHTML = journal.slice().reverse().map(function (e) {
+            const sig = e.k === 'ok' ? '<span class="gmOralOk">✓</span>'
+                : e.k === 'non' ? '<span class="gmOralNon">✗</span>'
+                    : '<span class="gmOralRate">⌁</span>';
+            const dit = String(e.dit || '').replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;');
+            const rep = String(e.rep || '').replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;');
+            const ecrit = String(e.ecrit || '').replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;');
+            let h = '<div class="gmOralLigne">' + sig + ' <span class="gmOralDit">'
+                + heure(e.t) + ' « ' + dit + ' »</span>';
+            if (e.k === 'rate') h += '<div class="gmOralSuite">mot-clé non reconnu</div>';
+            else {
+                if (ecrit && nu(ecrit) !== nu(dit)) {
+                    h += '<div class="gmOralSuite">écrit : ' + ecrit + '</div>';
+                }
+                if (rep) h += '<div class="gmOralSuite">' + rep + '</div>';
+            }
+            return h + '</div>';
+        }).join('');
+    }
+    function texteRapport() {
+        const n = journal.length;
+        const bons = journal.filter(e => e.k === 'ok').length;
+        const rates = journal.filter(e => e.k === 'rate').length;
+        const d = new Date();
+        let t = 'RAPPORT D\'ÉCOUTE — GéoMaster, essai oral\n';
+        t += 'version ' + (window.GM_VERSION || '?') + '\n';
+        t += d.toLocaleDateString('fr-FR') + ' — ' + n + ' essai' + (n > 1 ? 's' : '')
+            + ', ' + bons + ' compris, ' + rates + ' où le mot-clé n\'est pas passé\n';
+        t += '\n';
+        journal.forEach(function (e) {
+            if (e.k === 'rate') {
+                t += '⌁ ' + heure(e.t) + '  mot-clé manqué · « ' + e.dit + ' »\n';
+                return;
+            }
+            t += (e.k === 'ok' ? '✓ ' : '✗ ') + heure(e.t) + '  « ' + e.dit + ' »\n';
+            if (e.ecrit && nu(e.ecrit) !== nu(e.dit)) {
+                t += '        écrit : ' + e.ecrit + '\n';
+            }
+            if (e.rep) t += '        ' + e.rep + '\n';
+        });
+        return t;
+    }
+    document.getElementById('gmOralVoir').addEventListener('click', function () {
+        dessinerListe(); panneau.hidden = false;
+    });
+    document.getElementById('gmOralFermer').addEventListener('click', function () {
+        panneau.hidden = true;
+    });
+    document.getElementById('gmOralCopier').addEventListener('click', async function () {
+        const t = texteRapport();
+        try { await navigator.clipboard.writeText(t); this.textContent = 'Copié'; }
+        catch (e) {
+            /* SANS PRESSE-PAPIERS, ON MONTRE LE TEXTE : il vaut mieux pouvoir
+               le sélectionner à la main que ne rien avoir du tout. */
+            liste.innerHTML = '<pre style="white-space:pre-wrap;font:12px/1.4 ui-monospace,'
+                + 'monospace">' + t.replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;') + '</pre>';
+            this.textContent = 'sélectionnez';
+        }
+        setTimeout(() => { this.textContent = 'Copier'; }, 1800);
+    });
+    document.getElementById('gmOralEnvoyer').addEventListener('click', async function () {
+        const t = texteRapport();
+        try { await navigator.share({ title: 'Rapport d\'écoute GéoMaster', text: t }); }
+        catch (e) { this.textContent = 'pas de partage'; setTimeout(() => { this.textContent = 'Envoyer'; }, 1800); }
+    });
+    document.getElementById('gmOralVider').addEventListener('click', function () {
+        if (!journal.length) return;
+        if (this.dataset.sur !== '1') {
+            this.dataset.sur = '1'; this.textContent = 'sûr ?';
+            setTimeout(() => { this.dataset.sur = ''; this.textContent = 'Vider'; }, 2600);
+            return;
+        }
+        journal = [];
+        try { localStorage.removeItem(CLE); } catch (x) { void x; }
+        this.dataset.sur = ''; this.textContent = 'Vider';
+        majCompte(); dessinerListe();
+    });
+
+    majCompte();
 })();
 </script>
 
