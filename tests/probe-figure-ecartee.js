@@ -1,0 +1,426 @@
+/* « EST-CE QUE QUAND ON NE PRÉCISE PAS, IL FAUT ESSAYER DE VOIR OÙ IL Y A DE
+ *   LA PLACE POUR TRACER ? »
+ *
+ * Oui, et la capture d'une vraie séance le criait : un cube, un pavé droit, une
+ * rosace et deux cercles empilés au même endroit, la feuille illisible.
+ *
+ * Mesuré avant de rien toucher : la place libre était cherchée pour le CENTRE
+ * de la figure, pas pour la figure. Un triangle trouvait un centre dégagé À
+ * L'INTÉRIEUR d'un carré déjà tracé. Trente-deux bâtisseurs demandent une
+ * place, et aucun ne connaît sa taille au moment où il la demande ; on écarte
+ * donc la figure APRÈS COUP, quand sa taille n'est plus une hypothèse.
+ *
+ * CE QUE CETTE SONDE PROTÈGE SURTOUT, c'est le contraire : une figure qui
+ * S'APPUIE sur une autre ne doit JAMAIS bouger. Une corde de ce cercle, un
+ * diamètre, un point sur le cercle, les médiatrices d'un triangle — les
+ * déplacer ne serait pas un défaut d'esthétique, ce serait une faute de
+ * géométrie. Le corpus d'attaches est donc le premier, et le plus surveillé.
+ *
+ * LE SEUIL EST UNE MESURE, PAS UN RÉGLAGE. Un point bâti sur un objet y est à
+ * zéro, ou à 2,8·10⁻¹⁴ quand la trigonométrie a parlé. Un point qui passe par
+ * là n'est jamais descendu sous 2,4 px. Premier essai à deux pixels : un cube
+ * avait un sommet à 1,28 px d'une médiatrice, par hasard, et restait planté au
+ * milieu du cercle.
+ */
+const { chromium } = require('playwright');
+const path = require('path');
+
+const PAGE = 'file://' + path.resolve(__dirname, '..', 'index.html');
+
+/* LA SONDE SE CALCULE SES PROPRES BOÎTES. Mesuré : tant qu'elle demandait
+   la sienne au logiciel, retirer le rayon des cercles ne la faisait pas
+   rougir — les deux rétrécissaient ensemble, et une rosace réduite à son
+   centre ne chevauchait plus rien, sur le papier comme dans la mesure. */
+const BOITE = `(function (liste) {
+    let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+    const manger = (x, y) => {
+        if (!isFinite(x) || !isFinite(y)) return;
+        if (x < x1) x1 = x; if (x > x2) x2 = x;
+        if (y < y1) y1 = y; if (y > y2) y2 = y;
+    };
+    liste.forEach(e => {
+        if (e.visible === false) return;
+        if (e instanceof Point) { manger(e.x, e.y); return; }
+        const c = e.center || e.centre || e.p1;
+        let r = 0;
+        if (typeof e.radius === 'number') r = e.radius;
+        else if (e.p1 && e.p2 && (e instanceof Circle)) {
+            r = Math.hypot(e.p2.x - e.p1.x, e.p2.y - e.p1.y);
+        }
+        if (c && r > 0) { manger(c.x - r, c.y - r); manger(c.x + r, c.y + r); }
+    });
+    if (x1 === Infinity) return null;
+    return { x1, y1, x2, y2 };
+})`;
+
+let fail = 0;
+const ck = (nom, ok, detail) => {
+    console.log(`  ${ok ? '\x1b[32m✓\x1b[0m' : '\x1b[31m✗\x1b[0m'} ${nom}${detail ? ' — ' + detail : ''}`);
+    if (!ok) fail++;
+};
+
+(async () => {
+    const nav = await chromium.launch({ executablePath: process.env.GM_CHROME });
+    const ctx = await nav.newContext({ viewport: { width: 1500, height: 950 } });
+    const page = await ctx.newPage();
+    const erreurs = [];
+    page.on('pageerror', e => erreurs.push(String(e).slice(0, 120)));
+    await page.goto(PAGE);
+    await page.waitForFunction(() => window.app);
+    await page.waitForTimeout(600);
+    await page.evaluate(() => {
+        const m = document.getElementById('customModal');
+        if (m) m.style.display = 'none';
+        window.app.checkAutoSave = () => {};
+    });
+
+    console.log('\n=== ce qui s\'appuie ne bouge pas ===');
+    /* LE PREMIER CORPUS, ET LE PLUS IMPORTANT. */
+    const colles = await page.evaluate(() => {
+        const a = window.app;
+        const cas = [
+            ['trace un cercle de centre o et de rayon 5 cm', 'trace une corde de ce cercle'],
+            ['trace un cercle de centre o et de rayon 5 cm', 'trace un diametre'],
+            ['trace un cercle de centre o et de rayon 5 cm', 'place le point a sur le cercle'],
+            ['trace un triangle abc', 'trace les mediatrices du triangle abc'],
+            ['trace un segment ab', 'place le milieu de ab']
+        ];
+        return cas.map(([prep, ph]) => {
+            a.entities = []; a.historyPast = [];
+            if (a.cslOublier) a.cslOublier();
+            a.consigneDictee(prep);
+            try { a.stopAnimation(); } catch (e) { void e; }
+            const vieux = a.entities.slice();
+            const av = a.entities.length;
+            const r = a.consigneDictee(ph);
+            try { a.stopAnimation(); } catch (e) { void e; }
+            const np = a.entities.slice(av).filter(e => e instanceof Point);
+            let d = Infinity;
+            np.forEach(q => vieux.forEach(e => {
+                if (e.visible === false) return;
+                const x = a.cslDistanceA(q, e);
+                if (x < d) d = x;
+            }));
+            return { ph, ok: r.ok, d, n: np.length };
+        });
+    });
+    colles.forEach(v => {
+        /* un point au moins doit être resté EXACTEMENT sur la figure d'avant */
+        ck('« ' + v.ph + ' » reste collée', v.ok && v.n > 0 && v.d < 0.01,
+            'distance mini = ' + (v.d === Infinity ? '∞' : v.d.toExponential(1))
+            + (v.d >= 0.01 ? ' — la figure a été arrachée à son support' : ''));
+    });
+
+    console.log('\n=== et ce qui ne s\'appuie sur rien va se mettre à côté ===');
+    const libres = await page.evaluate((src) => {
+        const a = window.app;
+        const boite = eval(src);
+        a.entities = []; a.historyPast = [];
+        if (a.cslOublier) a.cslOublier();
+        const boites = [];
+        const chevauche = (x, y) => !(x.x2 < y.x1 - 8 || x.x1 > y.x2 + 8
+            || x.y2 < y.y1 - 8 || x.y1 > y.y2 + 8);
+        /* ET DEUX FIGURES COLLÉES L'UNE À L'AUTRE SONT AUSSI ILLISIBLES QUE
+           deux figures superposées : on exige un vrai blanc entre elles. */
+        const ecart = (x, y) => Math.max(x.x1 - y.x2, y.x1 - x.x2,
+            x.y1 - y.y2, y.y1 - x.y2);
+        return ['trace un carre de 5 cm de cote', 'trace un triangle',
+            'trace une rosace', 'trace un cube', 'trace un pave droit',
+            'trace un hexagone'].map(ph => {
+            const av = a.entities.length;
+            const r = a.consigneDictee(ph);
+            try { a.stopAnimation(); } catch (e) { void e; }
+            const B = boite(a.entities.slice(av));
+            const n = boites.filter(X => X && B && chevauche(X, B)).length;
+            const serre = boites.filter(X => X && B && ecart(X, B) < 40).length;
+            boites.push(B);
+            /* ET PAS POUSSÉE HORS DE LA FEUILLE : une figure dehors est pire
+               qu'une figure superposée — on ne la retrouve plus. */
+            const W = (a.canvas && a.canvas.width) || 3000;
+            const H = (a.canvas && a.canvas.height) || 2000;
+            const dedans = !!B && B.x1 >= 0 && B.y1 >= 0 && B.x2 <= W && B.y2 <= H;
+            return { ph, ok: r.ok, n, dedans, serre };
+        });
+    }, BOITE);
+    libres.forEach(v => ck('« ' + v.ph + ' » ne tombe sur rien', v.ok && v.n === 0,
+        v.n + ' chevauchement(s)'));
+    ck('et aucune n\'est poussée hors de la feuille', libres.every(v => v.dedans),
+        libres.filter(v => !v.dedans).map(v => v.ph).join(' · '));
+    ck('aucune n\'est collée à sa voisine non plus',
+        libres.every(v => v.serre === 0),
+        libres.filter(v => v.serre).map(v => v.ph).join(' · ') || 'au moins 40 px partout');
+
+    console.log('\n=== mais un cercle garde le droit d\'en couper un autre ===');
+    /* ET CE N'EST PAS UN OUBLI, C'EST LA GÉOMÉTRIE. La suite complète l'a dit
+       en dix-neuf rouges : écarter tout ce qui ne s'appuie sur rien, c'était
+       écarter deux cercles de même rayon jusqu'à ce qu'ils ne se coupent plus —
+       et la construction au compas, celle de toutes les médiatrices du
+       programme, devenait impossible. Deux cercles qui se chevauchent ne sont
+       pas un défaut de rangement : c'est le dessin. L'écarteur s'en tient donc
+       aux vraies figures — au moins trois points neufs et un trait pour les
+       relier. */
+    const compas = await page.evaluate(() => {
+        const a = window.app;
+        a.entities = []; a.historyPast = [];
+        if (a.cslOublier) a.cslOublier();
+        a.consigneDictee('trace un cercle c1 de centre a et de rayon 4 cm');
+        try { a.stopAnimation(); } catch (e) { void e; }
+        a.consigneDictee('trace un cercle c2 de centre b et de rayon 4 cm');
+        try { a.stopAnimation(); } catch (e) { void e; }
+        const A = a.entities.find(e => e.label === 'A');
+        const B = a.entities.find(e => e.label === 'B');
+        if (!A || !B) return { d: null };
+        /* 4 cm valent 200 px ; pour que les deux cercles se coupent il faut que
+           leurs centres soient à moins de 400 px. */
+        return { d: Math.hypot(A.x - B.x, A.y - B.y) };
+    });
+    ck('deux cercles de 4 cm tracés l\'un après l\'autre se coupent encore',
+        compas.d !== null && compas.d < 400,
+        compas.d === null ? 'centres introuvables'
+            : 'centres à ' + Math.round(compas.d) + ' px, pour des rayons de 200');
+
+    console.log('\n=== une place demandée se respecte ===');
+    /* « EN BAS À DROITE » EST UN ORDRE, PAS UNE SUGGESTION. */
+    /* ET LA MESURE EST LA COMPARAISON, PAS UNE RÉGION. Mesuré : exiger
+       seulement « plus bas et plus à droite que la vue » laissait passer le
+       retrait du drapeau — l'écarteur poussait le triangle à droite du carré,
+       ce qui est AUSSI en bas à droite. On demande donc la MÊME place qu'il
+       aurait prise sur une feuille vide : c'est cela, respecter l'ordre. */
+    const demande = await page.evaluate((src) => {
+        const a = window.app;
+        const boite = eval(src);
+        const pose = (avant) => {
+            a.entities = []; a.historyPast = [];
+            if (a.cslOublier) a.cslOublier();
+            avant.forEach(x => {
+                a.consigneDictee(x);
+                try { a.stopAnimation(); } catch (e) { void e; }
+            });
+            const av = a.entities.length;
+            a.consigneDictee('trace un triangle en bas a droite');
+            try { a.stopAnimation(); } catch (e) { void e; }
+            return boite(a.entities.slice(av));
+        };
+        /* ET LES DEUX FIGURES SE DISPUTENT LE MÊME COIN. Mesuré : un carré au
+           centre et un triangle « en bas à droite » ne se gênaient pas, donc
+           retirer le drapeau ne changeait rien et le sabotage restait vert — la
+           sonde ne mesurait pas ce qu'elle croyait. On demande donc les DEUX
+           en bas à droite : là, sans le drapeau, l'écarteur chasse le second. */
+        return {
+            seul: pose([]),
+            encombre: pose(['trace un carre de 5 cm de cote en bas a droite'])
+        };
+    }, BOITE);
+    const bouge = demande.seul && demande.encombre
+        ? Math.max(Math.abs(demande.seul.x1 - demande.encombre.x1),
+            Math.abs(demande.seul.y1 - demande.encombre.y1)) : Infinity;
+    ck('un triangle « en bas à droite » y reste, feuille vide ou pleine',
+        bouge < 1, bouge === Infinity ? 'pas de boîte' : 'écart de ' + Math.round(bouge) + ' px');
+
+    console.log('\n=== le déplacement tient, et ne coûte pas une annulation de plus ===');
+    const tenue = await page.evaluate(() => {
+        const a = window.app;
+        a.entities = []; a.historyPast = [];
+        if (a.cslOublier) a.cslOublier();
+        a.consigneDictee('trace un carre de 5 cm de cote');
+        try { a.stopAnimation(); } catch (e) { void e; }
+        const nCarre = a.entities.length;
+        const av = a.entities.length;
+        a.consigneDictee('trace un triangle');
+        const apresTrace = a.cslBoite(a.entities.slice(av));
+        /* L'INSTANTANÉ EST PRIS AVANT LE DÉPLACEMENT : sans mise à jour, un
+           arrêt de l'animation remettait la figure là où elle gênait. */
+        try { a.stopAnimation(); } catch (e) { void e; }
+        const apresArret = a.cslBoite(a.entities.slice(av));
+        /* ET UNE SEULE ANNULATION DOIT SUFFIRE À EFFACER LA FIGURE. */
+        a.undo();
+        return {
+            bouge: apresTrace && apresArret
+                && Math.abs(apresTrace.x1 - apresArret.x1) < 1
+                && Math.abs(apresTrace.y1 - apresArret.y1) < 1,
+            apresUndo: a.entities.length, nCarre
+        };
+    });
+    ck('l\'arrêt de l\'animation ne défait pas le déplacement', tenue.bouge === true,
+        tenue.bouge ? '' : 'la figure est revenue là où elle gênait');
+    ck('une seule annulation efface la figure déplacée',
+        tenue.apresUndo === tenue.nCarre,
+        tenue.apresUndo + ' objets au lieu de ' + tenue.nCarre);
+
+    console.log('\n=== la séance qui a posé la question ===');
+    /* Relevé tel quel : cercle, corde, diamètre, triangle, médiatrices, carré
+       demandé en bas à droite, cube, pavé droit, rosace. */
+    const seance = await page.evaluate((src) => {
+        const a = window.app;
+        const boite = eval(src);
+        a.entities = []; a.historyPast = [];
+        if (a.cslOublier) a.cslOublier();
+        const chevauche = (x, y) => !(x.x2 < y.x1 - 8 || x.x1 > y.x2 + 8
+            || x.y2 < y.y1 - 8 || x.y1 > y.y2 + 8);
+        const dessus = [];
+        ['trace un cercle de centre a et de rayon 5 cm', 'trace une corde',
+            'trace un diametre', 'trace un triangle efg',
+            'trace les mediatrices du triangle efg', 'trace un carre en bas a droite',
+            'trace un cube', 'trace un pave droit', 'trace une rosace'].forEach(ph => {
+            const av = a.entities.length;
+            /* TOUT CE QUI EST DÉJÀ LÀ, pas seulement les volumes entre eux :
+               sur la capture, c'est SUR LE CERCLE que le cube s'était posé.
+               Mais OBJET PAR OBJET, et non contre un rectangle qui les enferme
+               tous : une fois trois médiatrices tracées, ce rectangle couvre la
+               feuille, et une figure posée dans un vrai trou aurait été
+               comptée comme empilée. Mesuré — la sonde accusait le code. */
+            const avant = a.entities.slice().filter(e => e.visible !== false)
+                .map(e => boite([e])).filter(Boolean);
+            const r = a.consigneDictee(ph);
+            try { a.stopAnimation(); } catch (e) { void e; }
+            if (!r.ok) return;
+            if (!/cube|pave|rosace/.test(ph)) return;
+            const B = boite(a.entities.slice(av));
+            /* marge zéro : la sonde ne redemande pas l'écart confortable que le
+               code s'impose, elle demande seulement qu'on ne dessine pas PAR
+               DESSUS. Deux exigences différentes, donc une vraie mesure. */
+            if (B && avant.some(o => !(B.x2 < o.x1 || B.x1 > o.x2
+                || B.y2 < o.y1 || B.y1 > o.y2))) dessus.push(ph);
+        });
+        return { dessus, n: a.entities.length };
+    }, BOITE);
+    ck('le cube, le pavé et la rosace ne se posent plus sur la figure d\'avant',
+        seance.dessus.length === 0,
+        seance.dessus.length ? seance.dessus.join(' · ') : seance.n + ' objets');
+
+    console.log('\n=== deux carrés d\'affilée restent côte à côte ===');
+    /* ET PAS EN BANDEAU. L'écarteur cherche en tournant autour de l'endroit
+       voulu, et s'arrête à la PREMIÈRE place libre : la seconde figure se pose
+       donc tout près de la première, pas au bout d'une file qui s'allonge vers
+       la droite à chaque consigne. */
+    const tranquille = await page.evaluate((src) => {
+        const a = window.app;
+        const boite = eval(src);
+        a.entities = []; a.historyPast = [];
+        if (a.cslOublier) a.cslOublier();
+        a.consigneDictee('trace un carre de 5 cm de cote');
+        try { a.stopAnimation(); } catch (e) { void e; }
+        const A = boite(a.entities.slice());
+        const av = a.entities.length;
+        a.consigneDictee('trace un carre de 5 cm de cote');
+        try { a.stopAnimation(); } catch (e) { void e; }
+        return { A, B: boite(a.entities.slice(av)) };
+    }, BOITE);
+    ck('le second carré ne part pas à droite du premier',
+        tranquille.B && tranquille.B.x1 < tranquille.A.x2,
+        'second carré en x = ' + Math.round(tranquille.B.x1)
+        + ', premier finit en ' + Math.round(tranquille.A.x2));
+
+    console.log('\n=== et la feuille a des bords ===');
+    /* UNE FIGURE POUSSÉE DEHORS EST PIRE QU'UNE FIGURE SUPERPOSÉE : on ne la
+       retrouve plus. Dix figures d'affilée finissent par buter sur le bord
+       droit ; à ce moment-là l'écarteur doit renoncer, pas déborder. */
+    const bords = await page.evaluate((src) => {
+        const a = window.app;
+        const boite = eval(src);
+        a.entities = []; a.historyPast = [];
+        if (a.cslOublier) a.cslOublier();
+        const W = (a.canvas && a.canvas.width) || 3000;
+        const H = (a.canvas && a.canvas.height) || 2000;
+        const dehors = [];
+        for (let i = 0; i < 10; i++) {
+            const av = a.entities.length;
+            const r = a.consigneDictee('trace un carre de 5 cm de cote');
+            try { a.stopAnimation(); } catch (e) { void e; }
+            if (!r.ok) continue;
+            const B = boite(a.entities.slice(av));
+            if (!B) continue;
+            if (B.x1 < 0 || B.y1 < 0 || B.x2 > W || B.y2 > H) {
+                dehors.push('n°' + (i + 1) + ' [' + Math.round(B.x1) + ','
+                    + Math.round(B.y1) + '→' + Math.round(B.x2) + ',' + Math.round(B.y2) + ']');
+            }
+        }
+        return { dehors, W, H };
+    }, BOITE);
+    ck('dix carrés d\'affilée restent tous sur la feuille',
+        bords.dehors.length === 0,
+        bords.dehors.length ? bords.dehors.slice(0, 3).join(' · ') + ' — feuille '
+            + bords.W + '×' + bords.H : 'feuille ' + bords.W + '×' + bords.H);
+
+    console.log('\n=== passer à côté n\'est pas être construit dessus ===');
+    /* LE SEUIL, MIS EN SCÈNE. Dans une vraie séance, un cube avait un sommet à
+       1,28 px d'une médiatrice par pur hasard, et refusait de bouger. On ne
+       peut pas attendre que le hasard se reproduise : on le fabrique.
+
+       PAS AVEC UN POINT : mesuré, la recherche de place évite les points, et
+       poser un témoin près d'un sommet déplaçait le carré de cent pixels avant
+       même que l'écarteur ait son mot à dire — la mise en scène se détruisait
+       elle-même. C'est d'ailleurs ce qui explique d'où vient le hasard dans la
+       vraie vie : jamais d'un point, toujours d'un TRAIT qui passe loin du
+       centre de la figure et tout près d'un de ses sommets.
+
+       On trace donc le carré seul, on relève son côté haut, et on recommence
+       avec un long segment posé 1,3 px au-dessus. Le carré doit s'écarter : il
+       frôle ce trait, il n'est pas bâti dessus. */
+    const frole = await page.evaluate(() => {
+        const a = window.app;
+        const carre = () => {
+            const av = a.entities.length;
+            a.consigneDictee('trace un carre de 5 cm de cote');
+            try { a.stopAnimation(); } catch (e) { void e; }
+            return a.entities.slice(av).filter(e => e instanceof Point);
+        };
+        a.entities = []; a.historyPast = [];
+        if (a.cslOublier) a.cslOublier();
+        const seul = carre().map(q => ({ x: q.x, y: q.y }));
+        const hautY = Math.min(...seul.map(q => q.y));
+        a.entities = []; a.historyPast = [];
+        if (a.cslOublier) a.cslOublier();
+        /* ses deux bouts sont loin : ce sont des points, et les points, eux,
+           seraient évités */
+        const g = new Point(80, hautY - 1.3, '');
+        const d = new Point(2900, hautY - 1.3, '');
+        a.addEntity(g); a.addEntity(d);
+        a.addEntity(new Segment(g, d));
+        const pts = carre();
+        /* distance de chaque sommet à la droite du témoin */
+        const dist = pts.map(q => Math.abs(q.y - (hautY - 1.3)));
+        return { d: Math.min(...dist), n: pts.length, hautY };
+    });
+    ck('un carré qui frôle un trait à 1,3 px s\'écarte quand même',
+        frole.n > 0 && frole.d > 40,
+        'sommet le plus proche du trait : ' + (isFinite(frole.d) ? frole.d.toFixed(1) + ' px' : '—'));
+
+    console.log('\n=== un repère de construction ne pousse personne ===');
+    /* LES CONSTRUCTIONS AUX INSTRUMENTS LAISSENT DES POINTS INVISIBLES — neuf
+       sur quatre-vingt-quatre pour un triangle et ses médiatrices. Ils ne sont
+       pas dessinés ; ils ne doivent donc pas interdire un emplacement. Sinon la
+       feuille se remplit de trous qu'on ne voit pas. */
+    const fantomes = await page.evaluate((src) => {
+        const a = window.app;
+        const boite = eval(src);
+        a.entities = []; a.historyPast = [];
+        if (a.cslOublier) a.cslOublier();
+        a.consigneDictee('trace un triangle abc');
+        try { a.stopAnimation(); } catch (e) { void e; }
+        a.consigneDictee('trace les mediatrices du triangle abc');
+        try { a.stopAnimation(); } catch (e) { void e; }
+        /* on ne garde QUE les repères invisibles, plus un objet visible au loin
+           pour que la feuille ne soit pas vide */
+        const caches = a.entities.filter(e => e instanceof Point && e.visible === false);
+        a.entities = caches.slice();
+        a.entities.push(new Point(2600, 1700, 'Z'));
+        a.historyPast = [];
+        const av = a.entities.length;
+        a.consigneDictee('trace un carre de 5 cm de cote');
+        try { a.stopAnimation(); } catch (e) { void e; }
+        const B = boite(a.entities.slice(av));
+        const dedans = caches.filter(q => B && q.x >= B.x1 && q.x <= B.x2
+            && q.y >= B.y1 && q.y <= B.y2).length;
+        return { caches: caches.length, dedans };
+    }, BOITE);
+    ck('un carré peut se poser sur des repères invisibles',
+        fantomes.caches > 0 && fantomes.dedans > 0,
+        fantomes.dedans + ' repère(s) sous le carré, sur ' + fantomes.caches + ' cachés');
+
+    ck('aucune erreur JS', erreurs.length === 0, erreurs.slice(0, 2).join(' | '));
+
+    await nav.close();
+    console.log(`\n${fail ? `=== ${fail} échec(s) ===` : '=== tout passe ==='}`);
+    process.exit(fail ? 1 : 0);
+})();

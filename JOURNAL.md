@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Deux cent une entrées à ce jour, et presque autant de
+Deux cent trois entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -24,6 +24,142 @@ Les défauts des **sondes** y figurent au même titre que ceux du logiciel. Ils
 n'ont jamais atteint personne, mais ils portent la leçon centrale du projet :
 une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
+
+---
+
+### Est-ce qu'il faut regarder où il y a de la place ?
+
+La question est arrivée avec une capture, et la capture répondait avant moi : un
+cube, un pavé droit, une rosace et deux cercles, tous les cinq posés au même
+endroit, superposés jusqu'à l'illisible. Dessous, le rapport d'écoute disait que
+les cinq consignes avaient été **comprises**. Le logiciel avait tout entendu et
+tout dessiné ; il avait seulement tout dessiné au même endroit.
+
+Il y avait pourtant déjà une recherche de place. Elle part du centre de la vue,
+tourne en spirale, évite les points à 55 px et les traits à 42, et rend un
+emplacement libre. Mesuré : elle fait exactement ce qu'elle promet. **Elle
+cherche une place pour un POINT.** Les trente-deux bâtisseurs qui l'appellent
+lui demandent où poser le centre de leur figure, et aucun ne sait encore quelle
+taille cette figure aura — c'est précisément ce qu'ils s'apprêtent à calculer.
+Un triangle trouvait donc un centre bien dégagé **à l'intérieur** d'un carré
+déjà tracé, et la réponse était juste : le centre, lui, était libre.
+
+Reprendre les trente-deux appels, c'était trente-deux occasions de se tromper,
+et trente-deux fois la même devinette sur la taille à venir. On écarte donc la
+figure **après coup**, une fois pour toutes, à l'endroit le plus extérieur où
+une consigne passe : là, la taille n'est plus une hypothèse, c'est une mesure.
+
+**Ce qui m'a demandé le plus de soin n'est pas de déplacer, c'est de ne pas
+déplacer.** Une corde de ce cercle, un diamètre, un point sur le cercle, les
+médiatrices d'un triangle : les écarter ne serait pas un défaut d'esthétique, ce
+serait une faute de géométrie. Je suis allé chercher le lien structurel —
+l'objet neuf doit bien garder une référence vers la figure d'appui — et il n'y
+en a pas. Mesuré : une corde crée ses deux points sur le cercle et s'en va ; son
+tableau `parents` est vide, son segment ne pointe sur rien d'ancien. Le lien est
+**géométrique**, et c'est comme tel qu'il faut le lire.
+
+Le seuil, alors, n'est pas un réglage : c'est une mesure. Un point bâti sur un
+objet y est à **zéro**, ou à 2,8·10⁻¹⁴ quand la trigonométrie a parlé. Un point
+qui passe par là n'est jamais descendu sous **2,4 px** sur tout le corpus. Entre
+les deux il y a un facteur deux cents, et un centième de pixel tranche sans
+hésiter. J'avais d'abord écrit deux pixels, tirés d'un échantillon trop petit —
+et une vraie séance a montré un sommet de cube à **1,28 px** d'une médiatrice,
+par pur hasard : le cube refusait de bouger et restait planté au milieu du
+cercle.
+
+Trois autres choses ont été apprises en route, et elles viennent toutes de la
+sonde.
+
+**L'instantané est pris avant le déplacement.** Le lecteur rejoue la
+construction à partir de l'état enregistré par le bâtisseur ; mon écartement
+arrive après. Sans rien faire, un simple arrêt de l'animation remettait la
+figure là où elle gênait. On remplace donc le dernier instantané au lieu d'en
+empiler un second — sinon « annule » ne ferait que reposer la figure sur
+l'autre, et il faudrait annuler deux fois pour l'effacer.
+
+**Quatre côtés ne suffisent pas.** J'ai commencé par essayer la droite, le
+dessous, la gauche, le dessus de la boîte qui enferme tout ce qui est déjà
+là. Ça tient trois figures et ça lâche à la quatrième : cette boîte grossit
+jusqu'à couvrir la feuille et plus aucun des quatre côtés n'y entre. On cherche
+maintenant comme on cherche une place sur un parking — en tournant autour de
+l'endroit voulu, de plus en plus loin, et en s'arrêtant à la première place
+vraiment libre, libre vis-à-vis de **chaque objet** et non d'un rectangle qui
+les enferme tous.
+
+**Et la feuille a des bords**, ce que personne ne vérifiait. Dix carrés
+d'affilée, et le quatrième se posait à y = −40, au-dessus de la feuille, hors de
+tout. Ce défaut-là n'était pas le mien : la spirale d'origine tourne sans
+regarder les bords. L'écarteur sait ramener une figure ; il n'y avait pas de
+raison qu'il ne le fasse que pour les chevauchements.
+
+**Et puis la suite complète a parlé, en dix-neuf rouges d'un coup.** C'est la
+partie dont je suis le moins fier et celle qui a le plus appris. Un centre de
+gravité ne pose aucun point sur les côtés du triangle ; un orthocentre non plus ;
+un centre de cercle circonscrit non plus. Mon test géométrique les croyait
+libres et les envoyait se ranger ailleurs, loin du triangle dont ils sont le
+centre. Un point posé à ses coordonnées dans un repère n'était plus en (3 ; 2).
+
+Il fallait donc un second témoin, et il y avait un endroit pour le poser :
+`cslPointNomme`, le seul guichet où l'on retrouve un point qui existe déjà, et
+où passent cent quarante-huit appels. Une construction qui rappelle un point
+d'avant s'appuie dessus, même si elle n'y touche pas.
+
+**Mais le rouge le plus instructif était ailleurs.** Deux cercles de même rayon,
+tracés l'un après l'autre, étaient écartés jusqu'à ne plus se couper. Autrement
+dit : la construction au compas — celle de toutes les médiatrices du programme —
+devenait impossible. En géométrie, deux cercles qui se chevauchent ne sont pas
+un défaut de rangement, **c'est le dessin.** Un point non plus n'a pas besoin de
+place : il en a besoin d'une seule, la sienne.
+
+Ce qui encombrait la feuille de la vraie séance, ce n'étaient ni des points ni
+des cercles, c'étaient des **figures** — un cube, un pavé droit, une rosace,
+posés l'un sur l'autre. L'écarteur s'en tient donc à celles-là : au moins trois
+points neufs, et au moins un trait pour les relier. Le reste est laissé
+exactement où la géométrie le veut.
+
+**Ce que je n'ai pas réussi à mesurer**, et je préfère l'écrire que le taire :
+remettre le seuil à deux pixels ne fait plus rougir la sonde. La coïncidence
+d'origine ne se laisse pas rejouer, parce que la recherche de place évite tout
+ce que je pose près d'un sommet — un point, un segment, une droite infinie : le
+témoin se déplace lui-même hors de portée avant que la mesure commence. Le
+seuil tient sur la distribution mesurée, pas sur un sabotage. Un sabotage de
+treize est donc resté vert, et il reste vert.
+
+Sur la séance qui a posé la question, le compte est le suivant : avant, le
+triangle chevauchait une figure et le cube deux ; après, le cube, le pavé droit
+et la rosace ne se posent plus sur rien, et la corde, le diamètre et les
+médiatrices sont restés exactement où la géométrie les voulait — à zéro pixel de
+leur support. Suite complète : **cent quatre-vingt-onze sondes vertes en 830
+secondes.**
+
+---
+
+### Le mot-clé n'était écouté que par celui qui dormait
+
+*« Et parfois je répète Géomaster et il l'interprète de façon bizarre. »*
+
+Il avait raison, et la cause tient en une phrase : **le mot-clé n'était consulté
+que depuis la veille.** Une fois le logiciel réveillé, les mots suivants
+partaient au moteur de consignes sans qu'on regarde plus jamais si « GéoMaster »
+y était.
+
+Mesuré, deux comportements, aussi déroutants l'un que l'autre. Répété pendant
+qu'une consigne s'écrivait, « leo master » partait **entier** au moteur, qui
+faisait de son mieux avec ça. Répété juste après une construction, il était
+**avalé sans un mot** : la phrase ne commençait par aucun verbe, la garde
+d'enchaînement l'écartait, et la pastille ne disait rien. On appelait le
+logiciel par son nom et il ne répondait pas.
+
+Le mot-clé se reconnaît donc maintenant dans **tous les états**, par le motif
+comme par la comparaison de forme, et il réarme toujours : la pastille affiche
+« je vous écoute… ». Dit seul, il rouvre l'écoute ; suivi d'une consigne, il la
+fait. Mesuré sur les trois états : `geomaster`, `leo master` et `jemaster`
+réveillent les trois fois, et `geomaster trace un triangle abc` donne un
+triangle ABC depuis les trois.
+
+Ce changement a rendu du code inatteignable — la branche qui cherchait le
+mot-clé dans la veille, et celle qui rattrapait le reste de la phrase après
+lui — et ce code a été retiré plutôt que laissé à décorer.
 
 ---
 
