@@ -21,9 +21,14 @@ rouge, puis la consigne : certains navigateurs coupent la phrase en deux.
 
 ## Le rapport, et la note de ce qu'on voulait dire
 
-En bas à gauche, un bouton **« Rapport »** avec le compte des essais compris.
-Il ouvre la liste de la séance : ce qui a été entendu, ce qui en a été écrit,
-ce que le logiciel a répondu.
+Dans la barre du haut, **juste après le micro** : une bulle de parole, avec le
+nombre d'essais en pastille — verte si tout a été compris, rouge sinon. Elle
+ouvre la liste de la séance : ce qui a été entendu, ce qui en a été écrit, ce
+que le logiciel a répondu.
+
+*(Elle a d'abord été posée en bas à gauche, et personne ne l'y trouvait : on ne
+cherche pas un bouton là où l'on ne regarde jamais. Elle est maintenant au seul
+endroit où l'on regarde forcément, puisque c'est là qu'on allume l'écoute.)*
 
 Sur chaque ligne, **« ✎ ce que je voulais dire »**. C'est la pièce qui manquait :
 le rapport savait dire ce que le téléphone a ENTENDU et ce que le logiciel en a

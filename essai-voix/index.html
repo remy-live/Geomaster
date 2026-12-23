@@ -16823,6 +16823,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 rec.interimResults = true;
                 rec.maxAlternatives = 3;
                 rec.onresult = (ev) => {
+                    /* UNE RECONNAISSANCE QUI LIVRE DES MOTS MARCHE, quel que soit
+                       son rythme de relance. Le compteur d'abandon ne comptait
+                       que les fins rapprochées et ne se remettait à zéro qu'au
+                       rallumage : une session qui va bien mais que le navigateur
+                       recoupe vite pouvait l'épuiser et faire éteindre le micro
+                       sous prétexte que « la reconnaissance ne tient pas ». */
+                    relances = 0;
                     for (let i = ev.resultIndex; i < ev.results.length; i++) {
                         const res = ev.results[i];
                         let texte = res[0].transcript;
@@ -16877,9 +16884,56 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         const z = pastille(); if (z) z.className = 'vu rate';
                         return;
                     }
-                    try { rec.start(); } catch (e) { void e; }
+                    reprendre(1);
                 };
             }
+            /* « LE MICRO SE COUPE ASSEZ VITE APRÈS LA FIN DE MA PHRASE. »
+             *
+             * Mesuré sur une fausse reconnaissance, puisqu'il n'y a pas de micro
+             * ici : il suffisait que start() refuse UNE FOIS pour que le micro
+             * soit mort, définitivement, sans que rien ne le relance — et la
+             * pastille continuait d'afficher « dites GéoMaster ». On parlait
+             * dans le vide devant un témoin qui disait le contraire.
+             *
+             * Or ce refus n'a rien d'exceptionnel : c'est exactement ce que
+             * rend Chrome quand on redémarre la reconnaissance avant qu'elle
+             * ait fini de s'arrêter — donc juste après une phrase, au moment
+             * précis où l'on vient de parler. Le `catch` l'avalait en silence.
+             *
+             * On réessaie donc, en espaçant, et si l'on n'y arrive pas on le
+             * DIT : un micro mort qui se croit vivant est pire qu'un micro
+             * éteint. */
+            /* UNE SEULE CHAÎNE D'ESSAIS À LA FOIS.
+             *
+             * Mesuré, et c'est la première régression qu'a trouvée la suite :
+             * éteindre puis rallumer aussitôt tuait le micro. La raison tient
+             * en une course. L'extinction demande l'arrêt ; le rallumage repose
+             * l'état sur « veille » et lance une chaîne d'essais ; puis le
+             * `onend` TARDIF de la session éteinte arrive, voit un état qui
+             * n'est plus « eteint », et lance une SECONDE chaîne. Les deux
+             * s'appellent start() à tour de rôle, se le refusent l'une à
+             * l'autre, et la première à bout de patience éteint tout.
+             *
+             * Un jeton, donc : une chaîne qui n'a plus le jeton se retire sans
+             * bruit. Et plus de patience — une reconnaissance qu'on vient
+             * d'arrêter met près d'une seconde à se libérer. */
+            let jetonReprise = 0;
+            function reprendre(essai, jeton) {
+                if (etat === 'eteint' || !rec) return;
+                if (jeton === undefined) jeton = ++jetonReprise;
+                else if (jeton !== jetonReprise) return;
+                try { rec.start(); return; } catch (e) { void e; }
+                if (essai > 7) {
+                    arreter();
+                    peindre('rate', 'le micro n\'a pas pu repartir — rallumez-le');
+                    const z = pastille(); if (z) z.className = 'vu rate';
+                    return;
+                }
+                setTimeout(() => {
+                    if (etat !== 'eteint') reprendre(essai + 1, jeton);
+                }, 250 * essai);
+            }
+
             /* La question « est-ce qu'on m'appelle ? », posée d'un seul endroit :
                le motif d'abord, la forme ensuite. */
             function reveille(propre) {
@@ -16904,7 +16958,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (!rec) brancher();
                 etat = 'veille';
                 relances = 0;
-                try { rec.start(); } catch (e) { void e; }
+                reprendre(1);
                 ouvrirOreilleFine();
                 veiller();
                 if (!prevenu && window.app && window.app.showToast) {
@@ -16915,6 +16969,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 return true;
             }
             function arreter() {
+                /* ON NE BOUGE PAS LE JETON ICI : un sabotage resté vert l'a
+                   désigné. Poser l'état sur « eteint » suffit — chaque essai le
+                   vérifie avant de repartir, et un rallumage prend de toute
+                   façon un jeton neuf. Cinquième garde de décor. */
                 etat = 'eteint';
                 fermerOreilleFine();
                 clearTimeout(minuteur); clearTimeout(repos);
@@ -60569,7 +60627,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-23 · 21h';
+        window.GM_VERSION = '2026-12-23 · 23h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
@@ -64966,26 +65024,36 @@ var qrcode = function() {
      carnets, et le dépouillement ne les mélange pas.
      ==================================================================== -->
 <style id="gmRapStyle">
+    /* ON NE LE CHERCHE PAS : IL EST À CÔTÉ DU MICRO.
+     *
+     * Deux fois posée, la question : « je le trouve où, ce rapport ? » D'abord
+     * blanc sur la colonne d'outils blanche ; puis ardoise, et introuvable
+     * encore, parce qu'un bouton flottant en bas à gauche n'est nulle part.
+     * On ne cherche pas un bouton là où l'on ne regarde jamais.
+     *
+     * Il va donc dans la barre du haut, JUSTE APRÈS LE MICRO — le seul endroit
+     * où l'on regarde forcément, puisque c'est là qu'on allume l'écoute. Il
+     * prend l'habillage des autres boutons de la barre, et porte son compte en
+     * pastille. Si la barre n'existe pas, il retombe en bas à gauche. */
     #gmRapFab {
-        /* LES ÉTAGES DE LA PAGE VONT JUSQU'À 999999. Posé à 9000, le panneau
-           se faisait traverser par le bouton du lecteur et par la loupe —
-           mesuré sur un écran de téléphone, les deux ronds flottaient en plein
-           milieu du rapport. On relève le bouton au-dessus de la loupe et sous
-           le lecteur, et le panneau au-dessus de tout. */
+        position: relative;
+    }
+    #gmRapFab.flottant {
         position: fixed; left: 12px; bottom: 76px; z-index: 10020;
         font: 600 13px/1 system-ui, -apple-system, sans-serif;
         padding: 10px 13px; border: 0; border-radius: 11px;
-        /* IL ÉTAIT BLANC SUR UNE COLONNE BLANCHE. « Je le trouve où, ce
-           rapport ? » — posé en bas à gauche, il tombe sur la colonne des
-           outils, qui est blanche elle aussi ; un filet gris clair sur du blanc
-           ne se voit pas. Un fond plein, donc : c'est le seul bouton de la page
-           qui ne serve pas à tracer, il a le droit de ne ressembler à rien
-           d'autre. */
         background: #2d3742; color: #fff;
         box-shadow: 0 3px 12px rgba(20,30,45,.3); cursor: pointer;
     }
-    #gmRapFab b { color: #7fe0a3; font-weight: 700; }
-    #gmRapFab.rate b { color: #ffb3b3; }
+    #gmRapCompte {
+        position: absolute; top: -3px; right: -4px; min-width: 15px; height: 15px;
+        padding: 0 3px; border-radius: 999px; box-sizing: border-box;
+        font: 700 10px/15px system-ui, -apple-system, sans-serif;
+        text-align: center; color: #fff; background: #1d7a3e;
+    }
+    #gmRapFab.rate #gmRapCompte { background: #b02a2a; }
+    #gmRapFab.vide #gmRapCompte { display: none; }
+    #gmRapFab.flottant #gmRapCompte { top: -5px; right: -5px; }
     #gmRapPan {
         position: fixed; inset: 0; z-index: 1000001; display: flex; flex-direction: column;
         background: #fff; font: 14px/1.45 system-ui, -apple-system, sans-serif; color: #2d3742;
@@ -65017,7 +65085,14 @@ var qrcode = function() {
     }
     #gmRapVide { color: #8a939d; padding: 24px 0; }
 </style>
-<button type="button" id="gmRapFab">Rapport <b>0</b></button>
+<button type="button" id="gmRapFab" class="top-btn vide" aria-label="Rapport d'écoute"
+    data-tooltip="Rapport d'écoute — ce qui a été entendu, et ce que vous vouliez dire">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z" />
+        <path d="M8.5 9.5h7M8.5 13h4.5" />
+    </svg><span id="gmRapCompte">0</span>
+</button>
 <div id="gmRapPan" hidden>
     <div id="gmRapTete">
         <strong>Rapport d'écoute</strong>
@@ -65104,10 +65179,23 @@ var qrcode = function() {
     const pan = document.getElementById('gmRapPan');
     const liste = document.getElementById('gmRapListe');
 
+    /* LE BOUTON VA SE RANGER PRÈS DU MICRO. */
+    (function poser() {
+        const micro = document.getElementById('btnVoix');
+        if (micro && micro.parentNode) {
+            micro.parentNode.insertBefore(fab, micro.nextSibling);
+            return;
+        }
+        fab.classList.add('flottant');
+        fab.innerHTML = 'Rapport <span id="gmRapCompte">0</span>';
+    })();
+
     function majFab() {
         const n = journal.length;
         const bons = journal.filter(e => e.k === 'ok').length;
-        fab.innerHTML = 'Rapport <b>' + (n ? (bons + '/' + n) : '0') + '</b>';
+        const c = document.getElementById('gmRapCompte');
+        if (c) c.textContent = n ? String(n) : '0';
+        fab.classList.toggle('vide', n === 0);
         fab.classList.toggle('rate', n > 0 && bons < n);
     }
     const ech = (x) => String(x || '').replace(/[<&"]/g,

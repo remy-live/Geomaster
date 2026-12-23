@@ -16823,6 +16823,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 rec.interimResults = true;
                 rec.maxAlternatives = 3;
                 rec.onresult = (ev) => {
+                    /* UNE RECONNAISSANCE QUI LIVRE DES MOTS MARCHE, quel que soit
+                       son rythme de relance. Le compteur d'abandon ne comptait
+                       que les fins rapprochées et ne se remettait à zéro qu'au
+                       rallumage : une session qui va bien mais que le navigateur
+                       recoupe vite pouvait l'épuiser et faire éteindre le micro
+                       sous prétexte que « la reconnaissance ne tient pas ». */
+                    relances = 0;
                     for (let i = ev.resultIndex; i < ev.results.length; i++) {
                         const res = ev.results[i];
                         let texte = res[0].transcript;
@@ -16877,9 +16884,56 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         const z = pastille(); if (z) z.className = 'vu rate';
                         return;
                     }
-                    try { rec.start(); } catch (e) { void e; }
+                    reprendre(1);
                 };
             }
+            /* « LE MICRO SE COUPE ASSEZ VITE APRÈS LA FIN DE MA PHRASE. »
+             *
+             * Mesuré sur une fausse reconnaissance, puisqu'il n'y a pas de micro
+             * ici : il suffisait que start() refuse UNE FOIS pour que le micro
+             * soit mort, définitivement, sans que rien ne le relance — et la
+             * pastille continuait d'afficher « dites GéoMaster ». On parlait
+             * dans le vide devant un témoin qui disait le contraire.
+             *
+             * Or ce refus n'a rien d'exceptionnel : c'est exactement ce que
+             * rend Chrome quand on redémarre la reconnaissance avant qu'elle
+             * ait fini de s'arrêter — donc juste après une phrase, au moment
+             * précis où l'on vient de parler. Le `catch` l'avalait en silence.
+             *
+             * On réessaie donc, en espaçant, et si l'on n'y arrive pas on le
+             * DIT : un micro mort qui se croit vivant est pire qu'un micro
+             * éteint. */
+            /* UNE SEULE CHAÎNE D'ESSAIS À LA FOIS.
+             *
+             * Mesuré, et c'est la première régression qu'a trouvée la suite :
+             * éteindre puis rallumer aussitôt tuait le micro. La raison tient
+             * en une course. L'extinction demande l'arrêt ; le rallumage repose
+             * l'état sur « veille » et lance une chaîne d'essais ; puis le
+             * `onend` TARDIF de la session éteinte arrive, voit un état qui
+             * n'est plus « eteint », et lance une SECONDE chaîne. Les deux
+             * s'appellent start() à tour de rôle, se le refusent l'une à
+             * l'autre, et la première à bout de patience éteint tout.
+             *
+             * Un jeton, donc : une chaîne qui n'a plus le jeton se retire sans
+             * bruit. Et plus de patience — une reconnaissance qu'on vient
+             * d'arrêter met près d'une seconde à se libérer. */
+            let jetonReprise = 0;
+            function reprendre(essai, jeton) {
+                if (etat === 'eteint' || !rec) return;
+                if (jeton === undefined) jeton = ++jetonReprise;
+                else if (jeton !== jetonReprise) return;
+                try { rec.start(); return; } catch (e) { void e; }
+                if (essai > 7) {
+                    arreter();
+                    peindre('rate', 'le micro n\'a pas pu repartir — rallumez-le');
+                    const z = pastille(); if (z) z.className = 'vu rate';
+                    return;
+                }
+                setTimeout(() => {
+                    if (etat !== 'eteint') reprendre(essai + 1, jeton);
+                }, 250 * essai);
+            }
+
             /* La question « est-ce qu'on m'appelle ? », posée d'un seul endroit :
                le motif d'abord, la forme ensuite. */
             function reveille(propre) {
@@ -16904,7 +16958,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (!rec) brancher();
                 etat = 'veille';
                 relances = 0;
-                try { rec.start(); } catch (e) { void e; }
+                reprendre(1);
                 ouvrirOreilleFine();
                 veiller();
                 if (!prevenu && window.app && window.app.showToast) {
@@ -16915,6 +16969,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 return true;
             }
             function arreter() {
+                /* ON NE BOUGE PAS LE JETON ICI : un sabotage resté vert l'a
+                   désigné. Poser l'état sur « eteint » suffit — chaque essai le
+                   vérifie avant de repartir, et un rallumage prend de toute
+                   façon un jeton neuf. Cinquième garde de décor. */
                 etat = 'eteint';
                 fermerOreilleFine();
                 clearTimeout(minuteur); clearTimeout(repos);
@@ -60569,7 +60627,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-23 · 21h';
+        window.GM_VERSION = '2026-12-23 · 23h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
