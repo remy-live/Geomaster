@@ -119,6 +119,46 @@ const ck = (nom, ok, detail) => {
     };
     lettres.forEach(l => ck('« ' + l.t + ' »', !l.boum && l.noms === att[l.t],
         l.boum ? 'BOUM ' + l.boum : l.noms + (l.noms === att[l.t] ? '' : ' au lieu de ' + att[l.t])));
+    console.log('\n=== un mot français n\'est pas une liste de sommets ===');
+    /* RELEVÉ D'UNE VRAIE SÉANCE, et le rapport les comptait RÉUSSIES :
+     *   « trace un triangle compas »        → Triangle COM
+     *   « trace le triangle avec sa stop »  → Triangle AVE
+     *   « trace un triangle sympa »         → Triangle SYM
+     * Une figure fausse naissait sans un mot, sous un nom que personne n'avait
+     * dit. Le moteur mettait en majuscules TOUT mot de une à six lettres après
+     * « triangle » ; la dictée, elle, refusait déjà — elle tient la liste des
+     * mots de la langue. Elle l'expose maintenant, et le moteur s'en sert. */
+    const MOTS = await page.evaluate(() => {
+        const a = window.app;
+        const dit = (t) => {
+            a.entities = []; a.historyPast = [];
+            if (a.consignesListe) a.consignesListe().length = 0;
+            if (a.cslOublier) a.cslOublier();
+            let r;
+            try { r = a.consigneDictee(t); } catch (e) { return { t, boum: e.message }; }
+            try { a.stopAnimation(); } catch (e) { void e; }
+            return { t, noms: a.entities.filter(e => e instanceof Point && e.label)
+                .map(e => e.label).join('') };
+        };
+        return ['trace un triangle compas', 'trace un triangle sympa',
+            'trace le triangle avec sa stop', 'trace un triangle vite',
+            'trace un triangle merci', 'trace un triangle iks',
+            'trace un triangle abc avec le compas'].map(dit);
+    });
+    const ATT = {
+        'trace un triangle compas': 'ABC',
+        'trace un triangle sympa': 'ABC',
+        'trace le triangle avec sa stop': 'ABC',
+        'trace un triangle vite': 'ABC',
+        'trace un triangle merci': 'ABC',
+        /* CE QUI N'EST PAS UN MOT RESTE DES SOMMETS : la règle ne doit pas
+           avaler les lettres qu'on dicte vraiment. */
+        'trace un triangle iks': 'IKS',
+        'trace un triangle abc avec le compas': 'ABC'
+    };
+    MOTS.forEach(v => ck('« ' + v.t + ' »', !v.boum && v.noms === ATT[v.t],
+        v.boum ? 'BOUM ' + v.boum : v.noms + (v.noms === ATT[v.t] ? '' : ' au lieu de ' + ATT[v.t])));
+
     /* La couleur dictée ne doit pas être mangée par la mise en majuscules. */
     const bleu = lettres.find(l => l.t === 'trace un carre bleu mnpq');
     ck('« carré bleu MNPQ » garde SA COULEUR', /bleu/i.test(bleu.msg), bleu.msg.slice(0, 40));

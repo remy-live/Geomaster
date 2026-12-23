@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quatre-vingt-dix-huit entrées à ce jour, et presque autant de
+Cent quatre-vingt-dix-neuf entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -26,6 +26,75 @@ une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
 
 ---
+
+### Ce qu'une vraie séance a dit, et que je n'avais pas deviné
+
+*« Je trouve qu'il a du mal avec le mot-clef GéoMaster, ça manque de
+réactivité. »* Puis, pour trancher : *« Non, ce n'est pas la consigne — la
+consigne est plutôt bien comprise, c'est vraiment le mot-clef. »*
+
+**LE MOT-CLÉ, MESURÉ AVANT DE TOUCHER À RIEN.** Vingt-sept rendus plausibles
+d'un moteur français à qui l'on dit « GéoMaster » : **dix-huit** passaient. Les
+neuf autres sont exactement ceux qu'on n'énumère jamais, parce qu'on ne les
+imagine pas — `gio master`, `leo master`, `theo master`, `neo master`,
+`geo m aster`, `j o master`.
+
+On ne pouvait pas allonger la liste, et surtout pas en élargissant la première
+lettre : **« Léo, mets ton cahier » réveillerait la machine au milieu d'une
+classe**. On compare donc la FORME ENTIÈRE du mot, par distance d'édition bornée
+à deux sur `geomaster`. « leomaster » est à un ; « leomets » est à six. Résultat
+mesuré : **30 rendus sur 30 réveillent, et aucun des 40 bouts de classe ne
+réveille** — ce second corpus est le plus gros des deux, parce qu'un mot-clé qui
+se déclenche trop est pire que celui qui se déclenche mal.
+
+**PUIS LE RAPPORT D'UNE VRAIE SÉANCE EST ARRIVÉ**, quinze essais, et il valait
+mieux que tout ce que j'avais supposé.
+
+- **« je master »** y figure : une prononciation que je n'avais pas listée. La
+  comparaison de forme la prend — elle est à deux de `geomaster`. Écrite la
+  veille, vérifiée par le relevé du lendemain.
+- **« trace un triangle compas » → Triangle COM.** Et le rapport le comptait
+  **RÉUSSI**. « Trace le triangle avec sa stop » → Triangle AVE ; « un triangle
+  sympa » → Triangle SYM. **Une figure fausse naissait sans un mot, sous un nom
+  que personne n'avait dit.** Le moteur mettait en majuscules TOUT mot de une à
+  six lettres après « triangle ». La dictée, elle, refusait déjà : elle tient la
+  liste des mots de la langue. Elle l'expose maintenant, et le moteur s'en sert
+  — plutôt que d'en tenir une seconde, qui divergerait dès la semaine suivante.
+  Il a fallu y ajouter **la langue de la classe** : les six listes tiennent les
+  verbes, les figures, les couleurs, les styles, mais pas un compas posé sur la
+  table, pas un « stop », pas un « vite ». C'est pourtant là que les sommets se
+  font voler leurs lettres.
+- **« Trace un cercle de centre A et de rayon [AB] »** — la tournure du manuel,
+  avec la figure à l'appui. Le moteur écrit la lisait **déjà** : au clavier, elle
+  trace le cercle, et `[AB]` se mesure à 250 px sur un carré de 5 cm. C'est la
+  DICTÉE qui abandonnait, faute de NOMBRE après « rayon », et rendait la phrase
+  brute — donc en minuscules, « centre a et de rayon ab », que le moteur ne sait
+  plus relire. La lettre du centre, résolue trois lignes plus haut, était perdue
+  avec le reste.
+
+**ET LE RAMASSEUR DE LETTRES A PRIS « DE » POUR DEUX POINTS.** Première version
+du rayon-segment : « un cercle de 5 cm de rayon **de** centre O », qui passait,
+s'est mise à tracer un rayon « [DE] ». On n'accepte donc comme lettres que ce
+qui n'est pas un mot — et pour les petits mots de deux lettres, qui sont aussi
+deux points possibles, **c'est la feuille qui tranche** : « de rayon ON » est le
+mot le plus courant de la langue, sauf si O et N sont tous deux sur la figure.
+La même phrase, deux figures, deux lectures.
+
+**TROIS GARDES DE DÉCOR RETIRÉES EN UN JOUR**, chacune désignée par un sabotage
+resté VERT : une fenêtre de longueur et une exception pour « géométrie » que la
+distance d'édition rendait inatteignables — `geometrie` est à **cinq** de
+`geomaster` —, et un appel à la liste des mots que l'enjambement des petits mots
+avait déjà rendu inutile. Un garde que rien n'atteint n'est pas une sécurité.
+
+**Seize sabotages, treize rouges, trois qui ont désigné du code mort.**
+Sondes : 188.
+
+**CE QUE LE RELEVÉ MONTRE ET QUE JE N'AI PAS TRAITÉ**, écrit ici pour ne pas
+l'oublier : une phrase coupée en deux par le moteur — « traces moi un cercle de
+centre Z », puis « et de rayon 3 cm » — donne deux consignes dont aucune ne
+tient debout ; et « un **sel** de centre Z et de rayon 3 cm » montre qu'une
+phrase dont la structure est limpide (un centre, un rayon) pourrait se lire même
+quand le nom de la figure a été mal entendu.
 
 ### Le micro était autorisé, et ça n'y changeait rien
 

@@ -16504,6 +16504,66 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             /* CE QUE L'ON FAIT D'UNE PHRASE. Deux cas, et le premier est celui
                qu'on emploie naturellement : « GéoMaster, trace le segment AB »
                dit tout d'un trait. On exécute alors ce qui suit le mot. */
+            /* « IL A DU MAL AVEC LE MOT-CLEF GÉOMASTER. »
+             *
+             * Le motif énumère les prononciations prévues — « géo master »,
+             * « jo mastère », « géo maître ». Mesuré sur vingt-sept rendus
+             * plausibles d'un moteur français : DIX-HUIT passaient. Les neuf
+             * autres sont exactement ce qu'on n'énumère jamais, parce qu'on ne
+             * les imagine pas : « gio master », « léo master », « théo master »,
+             * « néo master », « géo m aster », « j o master ».
+             *
+             * ON NE PEUT PAS ALLONGER LA LISTE INDÉFINIMENT, et surtout pas en
+             * élargissant la première lettre : « léo mets ton cahier » réveille-
+             * rait alors la machine au milieu d'une classe. On compare donc la
+             * FORME ENTIÈRE du mot, pas son début.
+             *
+             * Distance d'édition bornée à deux sur « geomaster » : il faut que
+             * presque tout le mot y soit. « leomaster » est à un ; « leomets »
+             * est à six, et ne réveille rien. Le calcul s'arrête dès que la
+             * distance dépasse deux, donc il ne coûte rien sur du texte qui n'a
+             * rien à voir.
+             *
+             * Le bloc se construit sur un, deux ou trois mots collés : le moteur
+             * coupe « géomaster » où il veut, et « géo m aster » est trois mots.
+             */
+            const CIBLE = 'geomaster';
+            function distanceBornee(a, b, max) {
+                if (Math.abs(a.length - b.length) > max) return max + 1;
+                let prec = [];
+                for (let j = 0; j <= b.length; j++) prec[j] = j;
+                for (let i = 1; i <= a.length; i++) {
+                    const cour = [i];
+                    let mini = i;
+                    for (let j = 1; j <= b.length; j++) {
+                        cour[j] = Math.min(
+                            prec[j] + 1,
+                            cour[j - 1] + 1,
+                            prec[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+                        if (cour[j] < mini) mini = cour[j];
+                    }
+                    /* toute la ligne est au-delà : la suite ne peut que monter */
+                    if (mini > max) return max + 1;
+                    prec = cour;
+                }
+                return prec[b.length];
+            }
+            /* Rend le NOMBRE DE MOTS que le mot-clé a mangés, ou 0. C'est ce
+               nombre qui dit où commence la consigne. */
+            function sonneCommeGeomaster(propre) {
+                const mots = String(propre || '').split(/\s+/).filter(Boolean);
+                /* IL Y AVAIT ICI DEUX GARDES, et deux sabotages restés VERTS les
+                   ont désignées : une fenêtre de longueur, et une exception pour
+                   « géométrie ». Mesuré : la distance d'édition les rend l'une et
+                   l'autre inatteignables — un bloc hors de sept à onze lettres est
+                   déjà refusé par l'écart de longueur, et « geometrie » est à CINQ
+                   de « geomaster », « geometre » à quatre. Un garde que rien
+                   n'atteint n'est pas une sécurité, c'est du décor. */
+                for (let n = 1; n <= 3 && n <= mots.length; n++) {
+                    if (distanceBornee(mots.slice(0, n).join(''), CIBLE, 2) <= 2) return n;
+                }
+                return 0;
+            }
             function entendu(texte, finale) {
                 if (etat === 'eteint') return { etat: etat };
                 const brut = String(texte || '');
@@ -16511,6 +16571,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const m = propre.match(MOT);
                 if (etat === 'veille') {
                     if (!m) {
+                        /* LE MOTIF N'A PAS RECONNU : on regarde la forme. */
+                        const manges = sonneCommeGeomaster(propre);
+                        if (manges > 0) {
+                            const suite = propre.split(/\s+/).slice(manges).join(' ').trim();
+                            ecouter();
+                            if (suite && finale) return faire(suite);
+                            return { etat: etat, reveil: true, approche: true };
+                        }
                         const autre = finale ? AUTRES.exec(propre) : null;
                         if (autre) return corriger(autre[1]);
                         /* ON NE GARDE QUE LE DÉBUT. Un mot-clé manqué est au
@@ -16662,9 +16730,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         let texte = res[0].transcript;
                         /* on relit les autres hypothèses : le mot-clé passe
                            souvent dans la deuxième */
-                        if (etat === 'veille' && !MOT.test(GM_CONSIGNE.nettoyer(texte))) {
+                        if (etat === 'veille' && !reveille(GM_CONSIGNE.nettoyer(texte))) {
                             for (let k = 1; k < res.length; k++) {
-                                if (MOT.test(GM_CONSIGNE.nettoyer(res[k].transcript))) { texte = res[k].transcript; break; }
+                                if (reveille(GM_CONSIGNE.nettoyer(res[k].transcript))) { texte = res[k].transcript; break; }
                             }
                         }
                         entendu(texte, res.isFinal);
@@ -16713,6 +16781,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     }
                     try { rec.start(); } catch (e) { void e; }
                 };
+            }
+            /* La question « est-ce qu'on m'appelle ? », posée d'un seul endroit :
+               le motif d'abord, la forme ensuite. */
+            function reveille(propre) {
+                return MOT.test(propre) || sonneCommeGeomaster(propre) > 0;
             }
             function demarrer() {
                 if (!dispo()) return false;
@@ -16816,6 +16889,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             }
             return { demarrer: demarrer, arreter: arreter, basculer: basculer, poser: poser,
                 ratees: ratees, iosHorsSafari: iosHorsSafari,
+                reveille: reveille, mange: sonneCommeGeomaster,
                 entendu: entendu, dispo: dispo, etat: () => etat, mot: MOT,
                 barres: barres, niveau: niveau, peint: () => dernierV,
                 piques: PIQUES.length,
@@ -17102,9 +17176,45 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     if (!centre) return null;
                     if (ir >= 0) {
                         const r = nombreApres(mots, ir + 1);
-                        if (r === null || !(r > 0)) return null;
-                        return { texte: 'Trace un cercle de centre ' + centre
-                            + ' et de rayon ' + String(r).replace('.', ',') + ' cm' };
+                        if (r !== null && r > 0) {
+                            return { texte: 'Trace un cercle de centre ' + centre
+                                + ' et de rayon ' + String(r).replace('.', ',') + ' cm' };
+                        }
+                        /* LE RAYON SE DONNE AUSSI PAR UN SEGMENT.
+                         *
+                         * « Il n'a pas compris "trace un cercle de centre A et de
+                         *   rayon [AB]" », avec la figure à l'appui — et c'est la
+                         * tournure du manuel, pas une fantaisie.
+                         *
+                         * Le moteur écrit, lui, la comprend très bien : au clavier,
+                         * « de rayon [AB] » trace le cercle, et la longueur se lit
+                         * à 250 px sur un carré de 5 cm. C'est ICI que ça cassait :
+                         * faute de NOMBRE après « rayon », toute la branche
+                         * abandonnait et rendait la phrase telle quelle — donc en
+                         * minuscules, « centre a et de rayon ab », que le moteur ne
+                         * sait plus relire. La lettre du centre, résolue trois
+                         * lignes plus haut, était perdue avec le reste.
+                         *
+                         * On lit donc les DEUX lettres comme on lit celles d'une
+                         * médiatrice, et on rend les crochets que le moteur attend :
+                         * « AB » tout court, lui, ne lui suffit pas (mesuré).
+                         *
+                         * ET ON NE RAMASSE PAS N'IMPORTE QUOI. Première version :
+                         * le ramasseur de lettres ordinaire lisait « de rayon DE
+                         * centre O » et en tirait un rayon « [DE] » — il avait pris
+                         * le mot « de » pour deux points. La phrase « un cercle de
+                         * 5 cm de rayon de centre O », qui passait, s'est mise à
+                         * tracer n'importe quoi. On n'accepte donc comme lettres
+                         * que ce qui N'EST PAS UN MOT : « ab » oui, « de » non. Les
+                         * lettres seules échappent à cette règle, puisque « a » est
+                         * à la fois un mot et un nom de point — mais les petits
+                         * mots qui les précèdent ont déjà été enjambés. */
+                        const seg = paireApres(mots, ir + 1, su);
+                        if (seg) {
+                            return { texte: 'Trace un cercle de centre ' + centre
+                                + ' et de rayon [' + seg[0] + seg[1] + ']' };
+                        }
+                        return null;
                     }
                     const bord = collecter(mots, ip + 1, -1, 1, su)[0];
                     if (!bord) return null;
@@ -17197,9 +17307,27 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 'reguliere', 'aplati'];
             const sautable = (m) => !!m && (ADJ.indexOf(m) >= 0
                 || COULEURS.indexOf(m) >= 0 || STYLES.indexOf(m) >= 0);
+            /* NI UN INSTRUMENT NI UN MOT DE CLASSE NE NOMME UNE FIGURE.
+             *
+             * Relevé d'une vraie séance : « trace un triangle compas » rendait
+             * Triangle COM, « trace un triangle sympa » rendait Triangle SYM, et
+             * le rapport les comptait RÉUSSIES. Une figure fausse naissait sans un
+             * mot, sous un nom que personne n'avait dit.
+             *
+             * Les six listes existantes tiennent la langue de la géométrie — les
+             * verbes, les figures, les couleurs, les styles. Elles ne tiennent pas
+             * la langue de la CLASSE : un instrument posé sur la table, un « stop »,
+             * un « vite ». C'est pourtant là que les sommets vont se faire voler
+             * leurs lettres, puisque ces mots-là suivent le nom de la figure. */
+            const CLASSE = ['compas', 'regle', 'regles', 'equerre', 'rapporteur', 'crayon',
+                'gomme', 'cahier', 'tableau', 'trousse', 'stop', 'svp', 'merci', 'pardon',
+                'sympa', 'joli', 'jolie', 'super', 'vite', 'voila', 'bon', 'alors',
+                'ensuite', 'apres', 'encore', 'pareil', 'idem', 'moi', 'nous', 'vous',
+                'ici', 'gros', 'grosse', 'chef', 'maitre', 'maitresse'];
             const motConnu = (m) => !!m && (PETITS.indexOf(m) >= 0 || VERBES.indexOf(m) >= 0
                 || RICHES.indexOf(m) >= 0 || COULEURS.indexOf(m) >= 0
-                || STYLES.indexOf(m) >= 0 || APRES.indexOf(m) >= 0);
+                || STYLES.indexOf(m) >= 0 || APRES.indexOf(m) >= 0
+                || CLASSE.indexOf(m) >= 0);
             function lettrer(mots, connues) {
                 const out = mots.slice();
                 for (let i = 0; i < out.length - 1; i++) {
@@ -17241,6 +17369,41 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     if (l) out[i + 1] = l;
                 }
                 return out;
+            }
+            /* DEUX LETTRES DERRIÈRE UN MOT, et rien qui soit un mot français.
+               Rend ['A','B'] ou null. */
+            const ENJAMBE = /^(?:de|du|d|le|la|les|l|un|une|mesure|longueur|segment)$/;
+            /* LES PETITS MOTS DE DEUX LETTRES SONT AUSSI DEUX POINTS POSSIBLES.
+               « De rayon ON » : le mot le plus courant de la langue, et les points
+               O et N d'une figure. On tranche par LA FEUILLE — si O et N y sont
+               tous deux, c'est le segment ; sinon c'est le mot. Les lettres qui ne
+               font pas un mot (« ab ») n'ont pas besoin de cette preuve, puisque
+               le moteur sait les poser lui-même. */
+            const MOTS2 = /^(?:on|en|et|ou|au|ce|se|ne|il|je|tu|me|te|sa|ma|ta|si|ni|or|ta|va|vu|su|eu)$/;
+            function paireApres(mots, debut, connues) {
+                let i = debut;
+                while (i < mots.length && ENJAMBE.test(mots[i])) i++;
+                const m = mots[i];
+                if (!m) return null;
+                if (/^[a-z]{2}$/.test(m)) {
+                    /* IL Y AVAIT ICI UN APPEL À motConnu, et un sabotage resté VERT
+                       l'a désigné : les petits mots sont déjà enjambés au-dessus,
+                       ou jugés sur la figure juste en dessous. Rien ne l'atteignait.
+                       Troisième garde de décor retirée aujourd'hui. */
+                    const A = m[0].toUpperCase(), B = m[1].toUpperCase();
+                    if (MOTS2.test(m)) {
+                        const su = connues || [];
+                        if (su.indexOf(A) < 0 || su.indexOf(B) < 0) return null;
+                    }
+                    return [A, B];
+                }
+                if (/^[a-z]$/.test(m)) {
+                    const suiv = mots[i + 1];
+                    if (suiv && /^[a-z]$/.test(suiv)) {
+                        return [m.toUpperCase(), suiv.toUpperCase()];
+                    }
+                }
+                return null;
             }
             /* LE SEUIL PUBLIC : une phrase entendue, une phrase écrite. */
             function ecrire(phrase, connues) {
@@ -17299,6 +17462,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     instruments: instruments, via: 'direct' };
             }
             return { ecrire: ecrire, forme: forme, chiffrer: chiffrer,
+                /* LE MOTEUR ÉCRIT A BESOIN DE LA MÊME LISTE. Il met en majuscules
+                   ce qui suit « triangle », et prenait « compas » pour des
+                   sommets — COM. La dictée, elle, refusait déjà : elle a la liste
+                   des mots de la langue. On l'expose plutôt que d'en tenir une
+                   seconde, qui divergerait dès la semaine suivante. */
+                motConnu: motConnu,
                 nettoyer: nettoyer, lettreDe: lettreDe,
                 nombreApres: nombreApres, collecter: collecter };
         })();
@@ -44646,6 +44815,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 s = s.replace(/\b(triangles?|carr[ée]s?|rectangles?|losanges?|parall[ée]logrammes?|quadrilat[èe]res?|trap[èe]zes?|pentagones?|hexagones?|heptagones?|octogones?|polygones?|segments?|droites?|demi-droites?|cercles?|angles?|points?|sommets?|milieux?)\s+([a-z]{1,6})('{0,2})(?![a-zàâäçéèêëîïôöûùüÿ0-9])/g,
                     (m, mot, nom, pr) => {
                         if (garde.test(nom)) return m;
+                        /* « TRACE UN TRIANGLE COMPAS » DONNAIT UN TRIANGLE COM.
+                         *
+                         * Relevé d'une vraie séance : « trace un triangle compas »
+                         * → Triangle COM, « trace le triangle avec sa stop » →
+                         * Triangle AVE, « trace un triangle sympa » → Triangle SYM.
+                         * Le rapport les comptait RÉUSSIES : une figure fausse était
+                         * née sans un mot, sous un nom que personne n'avait dit.
+                         *
+                         * La petite liste de gardes au-dessus ne pouvait pas suivre
+                         * — il aurait fallu y verser le dictionnaire. On demande donc
+                         * à la dictée, qui tient déjà la liste des mots de la langue :
+                         * un mot français n'est pas une suite de sommets. « MNP »,
+                         * « IKS », « ABCD » n'en sont pas, et passent. */
+                        if (GM_CONSIGNE.motConnu && GM_CONSIGNE.motConnu(nom)) return m;
                         /* UNE DROITE SE NOMME EN MINUSCULE. « la droite d », « la
                            droite d' » : c'est la convention du cours, et en faire
                            un point D inventait un point que personne n'a demandé.
@@ -60288,7 +60471,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-23 · 14h';
+        window.GM_VERSION = '2026-12-23 · 17h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

@@ -97,6 +97,16 @@ const CORPUS = [
 ['trace un cercle qui passe par A de centre O', /cercle/i],
 ['trace un cercle de 5 cm de rayon de centre O', /cercle/i],
 ['trace un cercle dont le centre est O et le rayon 5 cm', /centre O/i],
+/* LE RAYON SE DONNE AUSSI PAR UN SEGMENT — « il n'a pas compris "trace un
+   cercle de centre A et de rayon [AB]" », la tournure du manuel. Le moteur
+   écrit la lisait déjà ; c'est la DICTÉE qui abandonnait faute de nombre après
+   « rayon », et rendait la phrase brute, en minuscules, que le moteur ne sait
+   plus relire. On exige donc la phrase ÉCRITE, crochets compris : c'est elle
+   qui dit que les deux lettres ont été lues comme des points. */
+['trace un cercle de centre A et de rayon AB', /de rayon \[AB\]/i],
+['trace un cercle de centre A et de rayon A B', /de rayon \[AB\]/i],
+['trace un cercle de centre A de rayon AB', /de rayon \[AB\]/i],
+['trace le cercle de centre B et de rayon BC', /de rayon \[BC\]/i],
 ['trace un cercle de rayon 5 cm et de centre O', /cercle/i],
 ['place un point A sur le cercle', /A/],
 ['place un point sur le cercle', /sur le cercle/i],
@@ -289,6 +299,10 @@ const CORPUS = [
                 prep('Trace un cercle de centre O et de rayon 5 cm');
                 if (/tangente/.test(phrase)) prep('Place le point A sur le cercle');
             }
+            /* « DE RAYON AB » PRÉSUPPOSE QUE AB EXISTE : c'est un segment de la
+               figure qu'on reporte au compas, pas une mesure. On donne donc à la
+               phrase la figure qu'elle suppose — celle de la capture, un carré. */
+            if (/\brayon\s+[A-Za-z]\s?[A-Za-z]\b/.test(phrase)) prep('Trace un carre ABCD de cote 5 cm');
             if (/\b(?:annul|r[ée]tabli|refais)\b/.test(phrase)) { prep('Trace le segment [AB]'); a.undo(); }
             let res;
             try { res = a.consigneDictee(phrase); }
@@ -307,6 +321,47 @@ const CORPUS = [
         x.boum ? 'BOUM ' + x.boum : (x.msg || '(rien)').slice(0, 64)));
     ck('tout le corpus oral passe', rates.length === 0,
         rates.length ? rates.length + ' phrase(s) perdue(s)' : r.length + ' sur ' + r.length);
+
+    /* LE RAYON DONNÉ PAR UN SEGMENT SE JUGE SUR LA PHRASE ÉCRITE, pas sur la
+       réponse : c'est là qu'on voit si les deux lettres ont été lues comme des
+       points — et surtout si un MOT a été pris pour des points. Le ramasseur
+       ordinaire lisait « de rayon DE centre O » et en tirait « [DE] ». */
+    console.log('\n=== ce que la dictée écrit d\'un rayon ===');
+    const RAYONS = [
+        [[], 'trace un cercle de centre a et de rayon ab', /de rayon \[AB\]$/],
+        [[], 'trace un cercle de centre a et de rayon a b', /de rayon \[AB\]$/],
+        [[], 'trace un cercle de centre a et de rayon du segment ab', /de rayon \[AB\]$/],
+        /* LA RÉGRESSION QU'IL NE FAUT PAS REPRENDRE : ici « de » n'est pas
+           deux points, et la phrase doit repartir ENTIÈRE au moteur, qui sait
+           lire « 5 cm de rayon ». */
+        [[], 'trace un cercle de 5 cm de rayon de centre o', /5 cm de rayon de centre o$/],
+        [[], 'trace un cercle de centre o et de rayon 5 cm', /de rayon 5 cm$/],
+        /* « ON » EST UN MOT AVANT D'ÊTRE DEUX POINTS — sauf si la feuille les
+           porte tous les deux. La même phrase, deux figures, deux lectures. */
+        [['Trace un cercle de centre O et de rayon 5 cm'],
+            'trace un cercle de centre a et de rayon on', /rayon on$/],
+        [['Trace un triangle ONM'],
+            'trace un cercle de centre m et de rayon on', /de rayon \[ON\]$/]
+    ];
+    const rr = await page.evaluate((RAYONS) => {
+        const a = window.app;
+        return RAYONS.map(([prep, phrase, _m]) => {
+            a.entities = []; a.historyPast = [];
+            if (a.consignesListe) a.consignesListe().length = 0;
+            if (a.cslOublier) a.cslOublier();
+            (prep || []).forEach(q => { try { a.executerConsigneAvec(q, false); } catch (e) { void e; } });
+            const co = a.consigneLettres ? a.consigneLettres() : null;
+            let d;
+            try { d = GM_CONSIGNE.ecrire(phrase, co); } catch (e) { return { phrase, boum: e.message }; }
+            return { phrase, ecrit: (d && d.texte) || '' };
+        });
+    }, RAYONS);
+    rr.forEach((v, i) => {
+        const motif = RAYONS[i][2];
+        ck('  « ' + v.phrase.slice(0, 44) + ' »',
+            !v.boum && motif.test(v.ecrit || ''),
+            v.boum ? 'BOUM ' + v.boum : '→ ' + (v.ecrit || '(vide)'));
+    });
 
     /* ET LES MÊMES TOURNURES AU CLAVIER. Le professeur parle, mais il tape
        aussi — et les deux chemins ne sont pas le même : la dictée réécrit la
