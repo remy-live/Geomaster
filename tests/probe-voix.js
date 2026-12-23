@@ -913,7 +913,18 @@ const ck = (nom, ok, detail) => {
         GM_VOIX.entendu('géomaster', true);
         GM_VOIX.entendu('trace le segment ab', true);
     });
+    /* L'INERTIE S'EST ALLONGÉE, ET CETTE MESURE L'IGNORAIT. Elle attendait
+       trois secondes et exigeait la veille : c'était l'ancien délai, deux
+       secondes six. Il est passé à sept — mesuré, une construction aux
+       instruments dure de douze à trente secondes, et la fenêtre se refermait
+       pendant le film. Plutôt que d'allonger l'attente en silence, on mesure
+       LES DEUX BORNES : à trois secondes il écoute ENCORE, à huit il s'est
+       refermé. La sonde gagne un point au lieu d'en perdre un. */
     await page.waitForTimeout(3000);
+    v = await lu();
+    ck('trois secondes après la consigne, il écoute encore',
+       v.etat === 'rendu', v.etat);
+    await page.waitForTimeout(5200);
     v = await lu();
     ck('après la consigne, il se remet à attendre le mot',
        v.etat === 'veille' && !v.halo, v.etat + ' · halo ' + v.halo);

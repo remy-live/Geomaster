@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quatre-vingt-dix-neuf entrées à ce jour, et presque autant de
+Deux cents entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -26,6 +26,73 @@ une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
 
 ---
+
+### Faut-il une inertie ? Il y en avait une, et elle tombait pendant le film
+
+*« Je le trouve où, ce rapport ? »* — il était là, en bas à gauche, cliquable,
+**blanc sur la colonne d'outils blanche**. Un filet gris clair sur du blanc ne
+se voit pas. Fond plein ardoise, et on le trouve.
+
+*« Faut-il une petite inertie avec une construction sans dire GéoMaster ? »*
+
+**IL Y EN AVAIT UNE : DEUX SECONDES SIX.** Et la mesure dit tout de suite
+pourquoi elle ne servait à rien. Une construction « avec les instruments de
+géométrie » dure, mesurée :
+
+```
+  cercle au compas .......... 12,7 s
+  triangle et ses médiatrices  > 30 s
+  hexagone régulier .......... > 30 s
+```
+
+La fenêtre expirait **à trois secondes**, pendant que le compas tournait encore.
+On regardait le film, on parlait à la fin, et la machine n'écoutait plus depuis
+vingt secondes. L'inertie existait et n'avait jamais pu servir une seule fois
+depuis que les constructions s'animent — c'est-à-dire depuis ce matin.
+
+**Le compte ne court donc plus pendant le film.** On ne pouvait pas poser un
+délai égal à la durée : elle n'est pas connue d'avance et le lecteur s'arrête à
+la main. On surveille, et on part quand il s'arrête. Sept secondes alors, et
+non deux six, parce qu'on regarde la figure avant de dire la suite.
+
+**MAIS ALLONGER LA FENÊTRE SANS GARDE AURAIT ÉTÉ LE VRAI DANGER.** Pendant tout
+ce temps, n'importe quelle phrase passant devant le micro partait au moteur — et
+le micro est allumé dans une salle de classe. C'était offrir sept secondes de
+dictée libre à vingt enfants. On exige donc qu'une suite **commence comme une
+consigne** : un verbe, ou un mot qui recolle à la phrase d'avant SUIVI d'un
+verbe ou d'un complément. Quatorze suites passent, seize phrases de classe
+tombent — et le corpus de refus est le plus gros, comme pour le mot-clé.
+
+Première liste écrite, mesurée aussitôt : elle portait « alors », et **« alors
+on recopie la figure »** — dite au tableau, pas à la machine — passait le garde.
+« Maintenant sortez vos cahiers » aussi. Un mot de recollage ne suffit pas seul.
+
+**ET LE MOT DE RECOLLAGE NE PART PAS AU MOTEUR.** Mesuré : « puis place le point
+A sur le cercle » rendait « Quel rayon ? », la même phrase sans « puis » rendait
+« A sur le cercle de centre O ». « ensuite » et « maintenant » passaient déjà :
+le moteur en connaît certains et pas d'autres, et ce n'est pas à l'oreille de
+deviner lesquels.
+
+**DEUX SABOTAGES VERTS QUI ACCUSAIENT LA SONDE, ET ILS AVAIENT RAISON.**
+Débrancher la surveillance du film ne faisait pas rougir : la sonde regardait à
+quatre secondes, et à quatre secondes ce sont les sept secondes qui tiennent,
+pas l'attente. Il fallait regarder **au-delà de la fenêtre**, à neuf secondes,
+pendant que le film tourne encore. Puis : empêcher la surveillance de relancer
+le compte ne faisait pas rougir non plus — or ce défaut-là **laisse la fenêtre
+ouverte pour toujours**, le pire qui puisse arriver à un micro de salle de
+classe. La sonde mesurait la fermeture sur une construction qui n'anime rien.
+Deux fois, « je ne reproduis pas » n'était pas une conclusion.
+
+**Douze sabotages, onze rouges** — dont ces deux-là, qui n'ont rougi qu'une fois
+la sonde corrigée — **et un qui a désigné du décor**, un `clearInterval` que nul
+chemin n'atteint. Quatrième garde de décor retirée en deux jours.
+Sondes : 189.
+
+**ET LA PAGE D'ESSAI NE TOUCHE PLUS À LA VRAIE.** Trouvé en posant le bouton de
+rapport : le navigateur range les sauvegardes PAR DOMAINE, pas par page. Témoin
+posé dans la clé de la vraie page, carré tracé sur la copie d'essai, témoin
+disparu. Chaque séance d'essai effaçait en silence la figure laissée en cours
+là-bas, depuis que cette page existe. Elle a son tiroir maintenant.
 
 ### Ce qu'une vraie séance a dit, et que je n'avais pas deviné
 
