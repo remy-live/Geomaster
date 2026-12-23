@@ -34,7 +34,20 @@ plein écran », « sors du plein écran ».
 Les commandes de regard ne restent pas dans l'énoncé : elles déplacent la vue
 et la ligne se vide.
 
-## Ce qui vient d'être ajouté (version 21h)
+## Ce qui vient d'être ajouté (version 2026-12-23 · 9h)
+
+- **Les lettres dictées survivent à l'adjectif.** « Trace un triangle
+  **équilatéral MNP** » traçait ABC : la règle ne regardait que le mot juste
+  après « triangle », y trouvait un mot français et renonçait. Vaut aussi pour
+  « isocèle », « rectangle » et la couleur — « un triangle bleu MNP ».
+- **Avec les outils, la construction se montre pour de bon.** Deux instruments
+  ne sortaient jamais : le **compas** quand on dit « avec le compas, trace un
+  cercle de centre O et de rayon 5 cm », et le **rapporteur**, qui n'avait
+  jamais servi. Dites « avec le rapporteur, trace un angle de 40 degrés » : la
+  règle trace le premier côté, le rapporteur se pose sur le sommet, et le 40 se
+  lit du bon côté.
+
+## Ce qui avait été ajouté avant (version 21h)
 
 Cent soixante et onze phrases dites à voix haute ont été relevées et mesurées
 une à une. **Nouvelles tournures comprises :**
