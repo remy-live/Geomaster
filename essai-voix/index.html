@@ -64876,12 +64876,18 @@ var qrcode = function() {
            le lecteur, et le panneau au-dessus de tout. */
         position: fixed; left: 12px; bottom: 76px; z-index: 10020;
         font: 600 13px/1 system-ui, -apple-system, sans-serif;
-        padding: 10px 13px; border: 1px solid #d3d8de; border-radius: 11px;
-        background: rgba(255,255,255,.96); color: #2d3742;
-        box-shadow: 0 2px 10px rgba(20,30,45,.13); cursor: pointer;
+        padding: 10px 13px; border: 0; border-radius: 11px;
+        /* IL ÉTAIT BLANC SUR UNE COLONNE BLANCHE. « Je le trouve où, ce
+           rapport ? » — posé en bas à gauche, il tombe sur la colonne des
+           outils, qui est blanche elle aussi ; un filet gris clair sur du blanc
+           ne se voit pas. Un fond plein, donc : c'est le seul bouton de la page
+           qui ne serve pas à tracer, il a le droit de ne ressembler à rien
+           d'autre. */
+        background: #2d3742; color: #fff;
+        box-shadow: 0 3px 12px rgba(20,30,45,.3); cursor: pointer;
     }
-    #gmRapFab b { color: #1d7a3e; font-weight: 700; }
-    #gmRapFab.rate b { color: #b02a2a; }
+    #gmRapFab b { color: #7fe0a3; font-weight: 700; }
+    #gmRapFab.rate b { color: #ffb3b3; }
     #gmRapPan {
         position: fixed; inset: 0; z-index: 1000001; display: flex; flex-direction: column;
         background: #fff; font: 14px/1.45 system-ui, -apple-system, sans-serif; color: #2d3742;
