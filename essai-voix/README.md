@@ -19,6 +19,37 @@ sans toucher à la page de tous les jours.
 Si rien ne se passe au mot-clé, dire « GéoMaster » **séparément**, attendre le
 rouge, puis la consigne : certains navigateurs coupent la phrase en deux.
 
+## Le rapport, et la note de ce qu'on voulait dire
+
+En bas à gauche, un bouton **« Rapport »** avec le compte des essais compris.
+Il ouvre la liste de la séance : ce qui a été entendu, ce qui en a été écrit,
+ce que le logiciel a répondu.
+
+Sur chaque ligne, **« ✎ ce que je voulais dire »**. C'est la pièce qui manquait :
+le rapport savait dire ce que le téléphone a ENTENDU et ce que le logiciel en a
+FAIT, il ne savait pas dire ce qu'on VOULAIT. Or c'est cet écart-là qui se
+corrige — sans l'intention, une ligne ratée n'apprend rien, on ne sait pas si
+c'est l'oreille, la dictée ou le moteur qui a cédé.
+
+**Copier** met tout dans le presse-papiers, les notes comprises, sous la forme :
+
+```
+✗ 14:22  « trace la licorne »
+        Je n'ai pas compris.
+    ➜ JE VOULAIS DIRE : un carré bleu en haut à gauche
+```
+
+**Envoyer** passe par le partage du téléphone (courriel, messages). **Vider**
+demande confirmation. Le carnet tient 400 essais et survit au rechargement.
+
+## Cette page ne touche plus à la vraie
+
+Le navigateur range les sauvegardes **par domaine**, pas par page : cette copie
+et la GéoMaster de tous les jours puisaient dans le même tiroir, et une séance
+d'essai effaçait en silence la figure laissée en cours là-bas. Mesuré, puis
+corrigé : la page d'essai a désormais **son propre tiroir**. Elle garde son
+travail, la vraie garde le sien.
+
 ## Ce qu'on peut dire
 
 **Construire** : tout ce que la case « Écrivez ce que vous voulez tracer »

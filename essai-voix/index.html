@@ -64848,6 +64848,286 @@ var qrcode = function() {
         </div>
         <div class="gm-rj-fleche" aria-hidden="true"></div>
     </div>
+
+<!-- ====================================================================
+     RAPPORT D'ÉCOUTE AVEC NOTE D'INTENTION — page d'essai vocale.
+
+     « Rajoute-moi un bouton de rapport avec la possibilité pour moi de
+     mettre une note sur ce que je voulais dire. »
+
+     C'est la pièce qui manquait. Le rapport savait dire ce que le
+     téléphone a ENTENDU et ce que le logiciel en a FAIT ; il ne savait
+     pas dire ce qu'on VOULAIT. Or c'est cet écart-là qui se corrige :
+     sans l'intention, une ligne ratée n'apprend rien — on ne sait pas si
+     c'est l'oreille, la dictée ou le moteur qui a cédé.
+
+     La note se pose sur UNE ligne, pas sur la séance : c'est un essai
+     précis qu'on veut expliquer, pas une humeur générale.
+
+     Clé de rangement séparée de celle de la page orale : deux pages, deux
+     carnets, et le dépouillement ne les mélange pas.
+     ==================================================================== -->
+<style id="gmRapStyle">
+    #gmRapFab {
+        /* LES ÉTAGES DE LA PAGE VONT JUSQU'À 999999. Posé à 9000, le panneau
+           se faisait traverser par le bouton du lecteur et par la loupe —
+           mesuré sur un écran de téléphone, les deux ronds flottaient en plein
+           milieu du rapport. On relève le bouton au-dessus de la loupe et sous
+           le lecteur, et le panneau au-dessus de tout. */
+        position: fixed; left: 12px; bottom: 76px; z-index: 10020;
+        font: 600 13px/1 system-ui, -apple-system, sans-serif;
+        padding: 10px 13px; border: 1px solid #d3d8de; border-radius: 11px;
+        background: rgba(255,255,255,.96); color: #2d3742;
+        box-shadow: 0 2px 10px rgba(20,30,45,.13); cursor: pointer;
+    }
+    #gmRapFab b { color: #1d7a3e; font-weight: 700; }
+    #gmRapFab.rate b { color: #b02a2a; }
+    #gmRapPan {
+        position: fixed; inset: 0; z-index: 1000001; display: flex; flex-direction: column;
+        background: #fff; font: 14px/1.45 system-ui, -apple-system, sans-serif; color: #2d3742;
+    }
+    #gmRapPan[hidden] { display: none; }
+    #gmRapTete, #gmRapPied {
+        display: flex; align-items: center; gap: 9px; padding: 11px 14px;
+        border-bottom: 1px solid #e8ebef; flex: 0 0 auto;
+    }
+    #gmRapPied { border-bottom: 0; border-top: 1px solid #e8ebef;
+        padding-bottom: calc(11px + env(safe-area-inset-bottom)); }
+    #gmRapTete strong { flex: 1; font-size: 15px; }
+    #gmRapPan button {
+        font: inherit; padding: 9px 12px; border: 1px solid #d3d8de;
+        border-radius: 10px; background: #fff; color: #2d3742; cursor: pointer;
+    }
+    #gmRapListe { flex: 1; overflow: auto; padding: 4px 14px 16px; }
+    .gmRapL { padding: 10px 0; border-bottom: 1px solid #f0f2f5; }
+    .gmRapDit { font-weight: 600; }
+    .gmRapS { color: #58646f; font-size: 13px; margin-left: 18px; }
+    .gmRapOk { color: #1d7a3e; } .gmRapNon { color: #b02a2a; } .gmRapRate { color: #9a6a16; }
+    .gmRapNote { margin-left: 18px; margin-top: 5px; }
+    .gmRapNote button { padding: 5px 9px; font-size: 12.5px; border-radius: 8px; }
+    .gmRapVu { color: #2d4a8a; font-size: 13px; margin-left: 18px; margin-top: 4px;
+        background: #eef3fc; border-radius: 8px; padding: 6px 9px; display: inline-block; }
+    .gmRapNote input {
+        font: inherit; padding: 8px 10px; border: 1px solid #c8d0db; border-radius: 9px;
+        width: 100%; max-width: 420px; box-sizing: border-box;
+    }
+    #gmRapVide { color: #8a939d; padding: 24px 0; }
+</style>
+<button type="button" id="gmRapFab">Rapport <b>0</b></button>
+<div id="gmRapPan" hidden>
+    <div id="gmRapTete">
+        <strong>Rapport d'écoute</strong>
+        <button type="button" id="gmRapFermer">Fermer</button>
+    </div>
+    <div id="gmRapListe"></div>
+    <div id="gmRapPied">
+        <button type="button" id="gmRapCopier">Copier</button>
+        <button type="button" id="gmRapEnvoyer">Envoyer</button>
+        <button type="button" id="gmRapVider">Vider</button>
+    </div>
+</div>
+<script>
+(function gmRapport() {
+    if (!window.app || !window.app.consigneDictee) { setTimeout(gmRapport, 80); return; }
+    const a = window.app;
+    const CLE = 'gm_essai_voix';
+
+    /* ================================================================
+       CETTE PAGE NE DOIT PAS ÉCRASER LE TRAVAIL DE LA VRAIE.
+
+       Le navigateur range les sauvegardes PAR DOMAINE, pas par page : cette
+       page d'essai et la GéoMaster de tous les jours puisaient dans le même
+       tiroir. Mesuré : un témoin posé dans la clé de la vraie page, un carré
+       tracé ici, et le témoin avait disparu. Une séance d'essai effaçait donc
+       en silence la figure laissée en cours là-bas.
+
+       La page orale, elle, débranche la sauvegarde — elle ne garde rien. Ici
+       on fait mieux : on lui donne SON tiroir. Elle garde son travail, et la
+       vraie page garde le sien. Une seule clé est détournée, celle de la
+       sauvegarde ; tout le reste passe normalement.
+       ================================================================ */
+    (function tiroirAPart() {
+        const VRAIE = 'geoMaster_backup', MIENNE = 'geoMaster_backup_essai_voix';
+        const ls = window.localStorage;
+        const mettre = ls.setItem.bind(ls), prendre = ls.getItem.bind(ls),
+            oter = ls.removeItem.bind(ls);
+        try {
+            ls.setItem = (k, v) => mettre(k === VRAIE ? MIENNE : k, v);
+            ls.getItem = (k) => prendre(k === VRAIE ? MIENNE : k);
+            ls.removeItem = (k) => oter(k === VRAIE ? MIENNE : k);
+        } catch (e) { void e; }
+    })();
+
+    let journal = [];
+    try { journal = JSON.parse(localStorage.getItem(CLE) || '[]') || []; } catch (e) { journal = []; }
+    const ranger = () => {
+        try { localStorage.setItem(CLE, JSON.stringify(journal)); } catch (x) { void x; }
+    };
+    let numero = journal.reduce((n, e) => Math.max(n, e.id || 0), 0);
+
+    function garder(e) {
+        e.t = Date.now(); e.id = ++numero;
+        journal.push(e);
+        if (journal.length > 400) journal = journal.slice(-400);
+        ranger(); majFab();
+        if (!pan.hidden) dessiner();
+    }
+
+    /* LES DEUX CROCHETS, posés sur `app` et non sur la reconnaissance, qui
+       appelle ses fonctions internes sans passer par nous : consigneDictee pour
+       ce qui est compris, compterUsage pour les mots-clés manqués. */
+    const dicteeVraie = a.consigneDictee.bind(a);
+    a.consigneDictee = function (phrase) {
+        const r = dicteeVraie(phrase);
+        try {
+            garder({ k: (r && r.ok) ? 'ok' : 'non', dit: String(phrase || ''),
+                ecrit: (r && r.texte) || '', rep: (r && r.message) || '' });
+        } catch (x) { void x; }
+        return r;
+    };
+    if (a.compterUsage) {
+        const usageVrai = a.compterUsage.bind(a);
+        a.compterUsage = function (rayon, cle, combien) {
+            if (rayon === 'voix' && /mot-cl/.test(String(cle))) {
+                try { garder({ k: 'rate', dit: String(cle).replace(/^[^·]*·\s*/, '') }); }
+                catch (x) { void x; }
+            }
+            return usageVrai(rayon, cle, combien);
+        };
+    }
+
+    const fab = document.getElementById('gmRapFab');
+    const pan = document.getElementById('gmRapPan');
+    const liste = document.getElementById('gmRapListe');
+
+    function majFab() {
+        const n = journal.length;
+        const bons = journal.filter(e => e.k === 'ok').length;
+        fab.innerHTML = 'Rapport <b>' + (n ? (bons + '/' + n) : '0') + '</b>';
+        fab.classList.toggle('rate', n > 0 && bons < n);
+    }
+    const ech = (x) => String(x || '').replace(/[<&"]/g,
+        c => c === '<' ? '&lt;' : c === '&' ? '&amp;' : '&quot;');
+    const heure = (t) => {
+        const d = new Date(t);
+        return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    };
+    const nu = (x) => String(x || '').replace(/^(\s*)(\S)/, (m, b, c) => b + c.toLowerCase());
+
+    function dessiner() {
+        if (!journal.length) {
+            liste.innerHTML = '<div id="gmRapVide">Rien encore. Allumez le micro, '
+                + 'dites « GéoMaster », puis votre consigne.</div>';
+            return;
+        }
+        liste.innerHTML = journal.slice().reverse().map(function (e) {
+            const sig = e.k === 'ok' ? '<span class="gmRapOk">✓</span>'
+                : e.k === 'non' ? '<span class="gmRapNon">✗</span>'
+                    : '<span class="gmRapRate">⌁</span>';
+            let h = '<div class="gmRapL" data-id="' + e.id + '">' + sig
+                + ' <span class="gmRapDit">' + heure(e.t) + ' « ' + ech(e.dit) + ' »</span>';
+            if (e.k === 'rate') h += '<div class="gmRapS">mot-clé non reconnu</div>';
+            else {
+                if (e.ecrit && nu(e.ecrit) !== nu(e.dit)) {
+                    h += '<div class="gmRapS">écrit : ' + ech(e.ecrit) + '</div>';
+                }
+                if (e.rep) h += '<div class="gmRapS">' + ech(e.rep) + '</div>';
+            }
+            if (e.note) {
+                h += '<div class="gmRapVu">je voulais dire : ' + ech(e.note) + '</div>';
+            }
+            h += '<div class="gmRapNote"><button type="button" class="gmRapEdit">'
+                + (e.note ? '✎ corriger ma note' : '✎ ce que je voulais dire') + '</button></div>';
+            return h + '</div>';
+        }).join('');
+    }
+
+    /* LA NOTE S'ÉCRIT SUR PLACE. Une boîte de dialogue du navigateur
+       couperait la lecture du rapport et, sur téléphone, cacherait la ligne
+       qu'on est en train d'expliquer. */
+    liste.addEventListener('click', function (ev) {
+        const b = ev.target.closest('.gmRapEdit');
+        if (!b) return;
+        const ligne = b.closest('.gmRapL');
+        const id = Number(ligne.getAttribute('data-id'));
+        const e = journal.find(x => x.id === id);
+        if (!e) return;
+        const boite = b.parentElement;
+        boite.innerHTML = '<input type="text" placeholder="ce que je voulais dire…">';
+        const champ = boite.querySelector('input');
+        champ.value = e.note || '';
+        champ.focus();
+        const finir = () => {
+            e.note = champ.value.trim();
+            if (!e.note) delete e.note;
+            ranger(); dessiner();
+        };
+        champ.addEventListener('keydown', (k) => {
+            if (k.key === 'Enter') { k.preventDefault(); finir(); }
+            if (k.key === 'Escape') dessiner();
+        });
+        champ.addEventListener('blur', finir);
+    });
+
+    function texteRapport() {
+        const n = journal.length;
+        const bons = journal.filter(e => e.k === 'ok').length;
+        const rates = journal.filter(e => e.k === 'rate').length;
+        const notes = journal.filter(e => e.note).length;
+        let t = 'RAPPORT D\'ÉCOUTE — GéoMaster, essai vocal\n';
+        t += 'version ' + (window.GM_VERSION || '?') + '\n';
+        t += new Date().toLocaleDateString('fr-FR') + ' — ' + n + ' essai' + (n > 1 ? 's' : '')
+            + ', ' + bons + ' compris, ' + rates + ' où le mot-clé n\'est pas passé'
+            + (notes ? ', ' + notes + ' annoté' + (notes > 1 ? 's' : '') : '') + '\n\n';
+        journal.forEach(function (e) {
+            if (e.k === 'rate') {
+                t += '⌁ ' + heure(e.t) + '  mot-clé manqué · « ' + e.dit + ' »\n';
+            } else {
+                t += (e.k === 'ok' ? '✓ ' : '✗ ') + heure(e.t) + '  « ' + e.dit + ' »\n';
+                if (e.ecrit && nu(e.ecrit) !== nu(e.dit)) t += '        écrit : ' + e.ecrit + '\n';
+                if (e.rep) t += '        ' + e.rep + '\n';
+            }
+            if (e.note) t += '    ➜ JE VOULAIS DIRE : ' + e.note + '\n';
+        });
+        return t;
+    }
+
+    fab.addEventListener('click', function () { dessiner(); pan.hidden = false; });
+    document.getElementById('gmRapFermer').addEventListener('click', function () { pan.hidden = true; });
+    document.getElementById('gmRapCopier').addEventListener('click', async function () {
+        const t = texteRapport();
+        try { await navigator.clipboard.writeText(t); this.textContent = 'Copié'; }
+        catch (e) {
+            liste.innerHTML = '<pre style="white-space:pre-wrap;font:12px/1.4 ui-monospace,monospace">'
+                + ech(t) + '</pre>';
+            this.textContent = 'sélectionnez';
+        }
+        setTimeout(() => { this.textContent = 'Copier'; }, 1800);
+    });
+    document.getElementById('gmRapEnvoyer').addEventListener('click', async function () {
+        try { await navigator.share({ title: 'Rapport d\'écoute GéoMaster', text: texteRapport() }); }
+        catch (e) {
+            this.textContent = 'pas de partage';
+            setTimeout(() => { this.textContent = 'Envoyer'; }, 1800);
+        }
+    });
+    document.getElementById('gmRapVider').addEventListener('click', function () {
+        if (!journal.length) return;
+        if (this.dataset.sur !== '1') {
+            this.dataset.sur = '1'; this.textContent = 'sûr ?';
+            setTimeout(() => { this.dataset.sur = ''; this.textContent = 'Vider'; }, 2600);
+            return;
+        }
+        journal = [];
+        try { localStorage.removeItem(CLE); } catch (x) { void x; }
+        this.dataset.sur = ''; this.textContent = 'Vider';
+        majFab(); dessiner();
+    });
+
+    majFab();
+})();
+</script>
+
 </body>
 
 </html>
