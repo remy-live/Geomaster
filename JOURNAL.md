@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Deux cents entrées à ce jour, et presque autant de
+Deux cent une entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -26,6 +26,88 @@ une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
 
 ---
+
+### Le micro mourait d'un seul refus, et la pastille disait le contraire
+
+*« Je ne trouve pas où le rapport des phrases, et le micro se coupe assez vite
+après la fin de ma phrase. »* Deux choses, et la seconde était grave.
+
+**LE MICRO.** Mesuré sur une fausse reconnaissance, puisqu'il n'y a pas de micro
+ici : il suffisait que `start()` refuse **une seule fois** pour que le micro soit
+mort, définitivement, sans que rien ne le relance. Et pendant ce temps la
+pastille affichait **« dites GéoMaster »**. On parlait dans le vide devant un
+témoin qui disait le contraire — c'est le pire état qu'une machine puisse
+prendre, pire qu'une panne franche.
+
+Or ce refus n'a rien d'exceptionnel. C'est exactement ce que rend Chrome quand
+on redémarre la reconnaissance avant qu'elle ait fini de s'arrêter — donc
+**juste après une phrase**, au moment précis où l'on vient de parler. Le `catch`
+l'avalait en silence :
+
+```js
+try { rec.start(); } catch (e) { void e; }
+```
+
+Deux lignes qui ne faisaient rien, placées exactement là où tout se jouait. On
+réessaie maintenant, en espaçant — 180 ms, 360, 540… — et si l'on n'y arrive
+vraiment pas, **on le dit** : « le micro n'a pas pu repartir — rallumez-le ».
+
+**ET LE COMPTEUR D'ABANDON NE REPARTAIT PAS SUR UN RÉSULTAT.** Il ne comptait
+que les fins rapprochées et ne se remettait à zéro qu'au rallumage : une session
+qui va très bien mais que le navigateur recoupe vite pouvait l'épuiser et faire
+éteindre le micro sous prétexte que « la reconnaissance ne tient pas ». Une
+reconnaissance qui livre des mots marche, quel que soit son rythme de relance.
+Mesuré des deux côtés : douze coupures rapprochées **avec** des mots entre
+chacune, il tient ; douze coupures **muettes**, il abandonne et le dit.
+
+**COMMENT ON MESURE UN MICRO QUAND ON N'EN A PAS.** On remplace la
+reconnaissance du navigateur par une fausse, posée avant que la page s'exécute,
+qui compte ses départs et qu'on peut faire refuser à volonté. C'est l'automate
+qu'on mesure — la discipline de relance — pas l'écoute, qui n'a pas lieu ici.
+La limite est écrite dans l'en-tête de la sonde : le rythme auquel Chrome rend
+vraiment la main dépend de la version, de la machine et du réseau ; on mesure ce
+que le code fait de ce rythme, quel qu'il soit.
+
+**LE BOUTON, DEUX FOIS INTROUVABLE.** D'abord blanc sur la colonne d'outils
+blanche — un filet gris clair sur du blanc ne se voit pas. Puis ardoise, bien
+visible… et introuvable quand même, **parce qu'un bouton flottant en bas à
+gauche n'est nulle part**. On ne cherche pas un bouton là où l'on ne regarde
+jamais. Il est maintenant dans la barre du haut, **juste après le micro** : le
+seul endroit où l'on regarde forcément, puisque c'est là qu'on allume l'écoute.
+Une bulle de parole, et son compte en pastille rouge quand une phrase a raté.
+Il m'aura fallu deux essais pour comprendre que la couleur n'était pas le sujet.
+
+**ET MA SONDE A ROUGI EN ACCUSANT LE CODE À TORT.** La section précédente
+laissait la fausse reconnaissance avec quatre-vingt-dix refus en réserve, et la
+suivante héritait d'un micro condamné d'avance. Une sonde qui dépend de l'état
+laissé par sa voisine ne mesure pas ce qu'elle croit — c'est la deuxième fois
+que ce piège se referme sur moi dans ce fichier, et la note est maintenant dans
+le code.
+
+**ET LA SUITE A TROUVÉ UNE RÉGRESSION QUE MA SONDE NE VOYAIT PAS.** Éteindre
+puis rallumer dans la même seconde tuait le micro. Une course : l'extinction
+demande l'arrêt, le rallumage lance une chaîne d'essais, puis le `onend`
+**tardif** de la session éteinte voit un état qui n'est plus « eteint » et lance
+une **seconde** chaîne. Les deux s'appellent `start()` à tour de rôle, se le
+refusent l'une à l'autre, et la première à bout de patience éteint tout. Un
+jeton, donc : une chaîne qui ne l'a plus se retire sans bruit. Et plus de
+patience — une reconnaissance qu'on vient d'arrêter met près d'une seconde à se
+libérer. C'est un geste qu'on fait vraiment : on éteint le micro d'un doigt et
+on le rallume du suivant.
+
+**DEUX SABOTAGES DU JETON SONT RESTÉS VERTS, et ils accusaient ma fausse
+reconnaissance.** Elle acceptait `start()` sur une session déjà démarrée, ce que
+Chrome refuse. Sans ce refus-là, les deux chaînes concurrentes réussissent
+toutes les deux et la course ne se voit pas. Une ligne manquante dans le décor
+d'essai, et le défaut devenait invisible — c'est le danger propre aux doublures :
+elles ne mentent pas sur ce qu'elles font, elles mentent sur ce qu'elles
+refusent. Le troisième est resté vert pour de bon : remettre le jeton dans
+`arreter()` ne sert à rien, puisque l'état « eteint » suffit. Cinquième garde de
+décor retirée.
+
+**Douze sabotages, onze rouges** — dont deux qui n'ont rougi qu'après avoir
+resserré la fausse reconnaissance — **et un qui a désigné du décor**.
+Sondes : 190.
 
 ### Faut-il une inertie ? Il y en avait une, et elle tombait pendant le film
 
