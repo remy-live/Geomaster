@@ -48,6 +48,18 @@ a cédé :
 Le rapport survit à la fermeture de la page : il est rangé sous sa propre clé,
 jusqu'à **400 essais**. **Vider** l'efface (il faut appuyer deux fois).
 
+## Dire « avec les instruments »
+
+Commencez la consigne par **« avec les instruments »**, ou nommez-en un —
+« avec le compas », « avec la règle », « avec le rapporteur » — et la
+construction **se déroule sous les yeux** au lieu d'apparaître d'un coup : le
+compas s'ouvre, pique et tourne ; la règle se pose le long du trait ; le
+rapporteur se met sur le sommet.
+
+Pendant ce temps **la feuille ne répond pas** — c'est le lecteur qui tient la
+main. Un bouton **■** paraît à côté du micro pour l'arrêter quand vous voulez.
+Sans les instruments, la figure arrive instantanément, comme avant.
+
 ## Deux choses à savoir avant de sortir
 
 - **Le navigateur.** La reconnaissance vocale n'existe que sur **Chrome, Edge et

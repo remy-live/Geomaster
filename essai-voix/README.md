@@ -34,7 +34,16 @@ plein écran », « sors du plein écran ».
 Les commandes de regard ne restent pas dans l'énoncé : elles déplacent la vue
 et la ligne se vide.
 
-## Ce qui vient d'être ajouté (version 2026-12-23 · 9h)
+## Ce qui vient d'être ajouté (version 2026-12-23 · 11h)
+
+- **La construction se met en route toute seule.** Les instruments étaient bien
+  posés depuis ce matin, mais personne ne lançait le lecteur : on voyait la
+  figure finie, et il fallait penser à appuyer sur ▶. Dites « avec les
+  instruments » et le compas s'ouvre, pique et tourne sous vos yeux. Sur une
+  feuille déjà pleine, le rejeu reprend **à la consigne**, pas au début.
+  Pendant qu'il joue, la feuille ne répond pas : **■** l'arrête.
+
+## Ce qui avait été ajouté avant (version 9h)
 
 - **Les lettres dictées survivent à l'adjectif.** « Trace un triangle
   **équilatéral MNP** » traçait ABC : la règle ne regardait que le mot juste
