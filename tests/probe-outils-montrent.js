@@ -36,6 +36,22 @@
  *     sur le chemin parcouru, et un chemin nul donne la durée plancher ;
  *   — posé, il annonçait 140° pour un angle de 40 : son zéro était à l'autre
  *     bout, et une animation n'avait aucun moyen de le retourner.
+ *
+ * ET UN QUATRIÈME, LE PLUS GROS : PERSONNE NE LANÇAIT LE LECTEUR.
+ *
+ *   « Quand on dit avec les instruments de géométrie, on doit voir la
+ *     construction SE METTRE EN ROUTE. »
+ *
+ * Les animations étaient posées — seize pour un triangle équilatéral — mais
+ * isPlaying restait faux et l'index de rejeu était déjà au bout. On voyait donc
+ * la figure finie, et les instruments ne sortaient que si l'on pensait à
+ * appuyer sur ▶ : jamais à la voix, où la barre du lecteur n'est pas sous la
+ * main. Compter les animations ne suffisait pas à le voir — cette sonde les
+ * comptait, et elle était verte.
+ *
+ * Le départ se pose APRÈS saveState, et c'est tout le piège : saveState finit
+ * par `replayIndex = entities.length`, que le calcul des bornes ramène à 0.
+ * Poser l'index avant l'appel le fait effacer sans un mot — mesuré.
  */
 const { chromium } = require('playwright');
 const path = require('path');
@@ -204,6 +220,96 @@ const ck = (nom, ok, detail) => {
     ck('le lecteur le retourne : 40° se lit 40, pas 140', rap.retourne === true,
         'isReversed = ' + rap.retourne);
     ck('et le lecteur le met bien sur le sommet', rap.surB === true);
+
+    console.log('\n=== la construction se met en route toute seule ===');
+    const route = await page.evaluate(() => {
+        const a = window.app;
+        const essai = (t, prep) => {
+            a.entities = []; a.historyPast = [];
+            if (a.consignesListe) a.consignesListe().length = 0;
+            if (a.cslOublier) a.cslOublier();
+            try { a.stopAnimation(); } catch (e) { void e; }
+            (prep || []).forEach(q => { try { a.executerConsigneAvec(q, false); } catch (e) { void e; } });
+            const avant = a.entities.length;
+            let r;
+            try { r = a.consigneDictee(t); } catch (e) { return { t, boum: e.message }; }
+            const vu = { t, ok: !!(r && r.ok), avant, joue: !!a.isPlaying, idx: a.replayIndex };
+            try { a.stopAnimation(); } catch (e) { void e; }
+            return vu;
+        };
+        const CHARGEE = ['Trace un triangle ABC', 'Trace un carre DEFG'];
+        return {
+            nue: essai('avec les instruments trace un triangle equilateral MNP'),
+            compas: essai('avec le compas trace un cercle de centre O et de rayon 5 cm'),
+            chargee: essai('avec les instruments trace la mediatrice de [AB]', CHARGEE),
+            sansOutils: essai('trace un triangle equilateral MNP'),
+            /* UN REFUS NE DOIT RIEN LANCER : il n'y a aucune construction à
+               montrer, et un lecteur qui démarre sur rien verrouille la barre. */
+            refus: essai('avec les instruments trace la bissectrice de l\'angle ZZZ')
+        };
+    });
+    ck('« avec les instruments » démarre le lecteur',
+        route.nue.joue === true && route.nue.ok, 'joue = ' + route.nue.joue);
+    ck('« avec le compas » aussi', route.compas.joue === true, 'joue = ' + route.compas.joue);
+    ck('sur une feuille déjà pleine, il reprend à la consigne, pas à zéro',
+        route.chargee.joue === true && route.chargee.idx === route.chargee.avant
+            && route.chargee.avant > 0,
+        'reprend à ' + route.chargee.idx + ', feuille de ' + route.chargee.avant);
+    ck('sans les outils, rien ne démarre', route.sansOutils.joue === false,
+        'joue = ' + route.sansOutils.joue);
+    ck('un refus ne lance rien', route.refus.ok === false && route.refus.joue === false,
+        'ok = ' + route.refus.ok + ', joue = ' + route.refus.joue);
+
+    /* LE BOUTON ▶ NE DOIT PAS AVOIR CHANGÉ : appelé sans argument, il rejoue
+       TOUT depuis le début, y compris ce qui précédait la consigne. */
+    const bouton = await page.evaluate(() => {
+        const a = window.app;
+        a.entities = []; a.historyPast = [];
+        if (a.consignesListe) a.consignesListe().length = 0;
+        if (a.cslOublier) a.cslOublier();
+        try { a.stopAnimation(); } catch (e) { void e; }
+        a.executerConsigneAvec('Trace un triangle ABC', false);
+        a.executerConsigneAvec('Trace un carre DEFG', false);
+        a.playFromStart();
+        const idx = a.replayIndex;
+        try { a.stopAnimation(); } catch (e) { void e; }
+        return idx;
+    });
+    ck('le bouton ▶ rejoue toujours tout depuis le début', bouton === 0, 'index ' + bouton);
+
+    console.log('\n=== et on le voit vraiment à l\'écran ===');
+    /* COMPTER LES ANIMATIONS NE PROUVE RIEN DE CE QU'ON VOIT. On regarde donc
+       l'écran pendant la lecture : le compas doit être là AVANT que le cercle
+       ne soit posé, et parti après. */
+    await page.evaluate(() => {
+        const a = window.app;
+        a.entities = []; a.historyPast = [];
+        if (a.consignesListe) a.consignesListe().length = 0;
+        if (a.cslOublier) a.cslOublier();
+        try { a.stopAnimation(); } catch (e) { void e; }
+        if (a.setSpeed) a.setSpeed(5);
+        a.consigneDictee('avec le compas trace un cercle de centre O et de rayon 5 cm');
+    });
+    let avantCercle = 0, apresCercle = 0;
+    for (let i = 0; i < 40; i++) {
+        const v = await page.evaluate(() => {
+            const a = window.app;
+            return {
+                joue: a.isPlaying, idx: a.replayIndex,
+                iC: a.entities.findIndex(x => x instanceof Circle),
+                compas: !!(a.activeWidgets && a.activeWidgets.compass)
+            };
+        });
+        if (v.compas && v.idx <= v.iC) avantCercle++;
+        if (v.compas && v.idx > v.iC) apresCercle++;
+        if (!v.joue && i > 3) break;
+        await page.waitForTimeout(120);
+    }
+    await page.evaluate(() => { try { window.app.stopAnimation(); } catch (e) { void e; } });
+    ck('le compas est à l\'écran avant que le cercle ne soit tracé',
+        avantCercle >= 3, avantCercle + ' image(s)');
+    ck('et il n\'y traîne pas une fois le cercle posé', apresCercle === 0,
+        apresCercle + ' image(s)');
 
     ck('aucune erreur JS', erreurs.length === 0, erreurs.slice(0, 2).join(' | '));
 

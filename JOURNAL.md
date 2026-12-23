@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quatre-vingt-seize entrées à ce jour, et presque autant de
+Cent quatre-vingt-dix-sept entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -26,6 +26,65 @@ une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
 
 ---
+
+### Posées, mais jamais jouées
+
+*« Quand on dit avec les instruments de géométrie, on doit voir la construction
+se mettre en route. »*
+
+Hier, j'ai mesuré que les animations étaient bien créées — seize pour un
+triangle équilatéral, quatre pour un cercle au compas, zéro sans les outils — et
+je l'ai écrit noir sur blanc. **C'était vrai, et ça ne servait à rien.**
+
+```
+  « avec les instruments trace un triangle equilateral MNP »
+      16 animations posées · isPlaying = false · index de rejeu = 25 (la fin)
+```
+
+Le lecteur ne démarrait pas. Les instruments étaient dans la liste des objets,
+rangés dans l'ordre, prêts à se dérouler — et il fallait penser à appuyer sur
+**▶** pour les voir. À la voix, où la barre du lecteur n'est même pas sous la
+main, autant dire jamais.
+
+**COMPTER LES ANIMATIONS NE PROUVE RIEN DE CE QU'ON VOIT.** Ma sonde de la
+veille les comptait, et elle était verte. Elle mesurait ce que le moteur
+*produit*, pas ce que le maître *voit*. Elle regarde maintenant l'écran pendant
+la lecture : **dix-neuf images avec le compas avant que le cercle ne soit tracé,
+zéro après.**
+
+**LE PIÈGE ÉTAIT DANS L'ORDRE DES LIGNES.** On ne veut pas rejouer toute la
+feuille : sur une figure qui porte déjà dix objets, repartir de zéro ferait
+attendre une minute pour voir une médiatrice, et redessinerait sous les yeux ce
+qui était déjà là. Il faut donc reprendre à l'objet d'avant la consigne. Or
+poser l'index puis appeler le lecteur **ne marche pas** : sa première ligne est
+`saveState()`, qui finit par `replayIndex = entities.length`, que le calcul des
+bornes ramène aussitôt à zéro. L'index posé était effacé sans un mot — mesuré :
+posé à 6, relu à 0. Le point de départ se passe donc **en argument**, et se pose
+après.
+
+Trois gardes, chacune mesurée :
+
+- **sans les instruments, rien ne démarre** — une consigne ordinaire reste
+  instantanée, comme avant ;
+- **un refus ne lance rien** — il n'y a aucune construction à montrer, et un
+  lecteur qui démarre sur rien verrouille la barre ;
+- **le bouton ▶ n'a pas changé** — appelé sans argument, il rejoue tout depuis
+  le début, y compris ce qui précédait.
+
+**UNE AUTRE SONDE A ROUGI, ET ELLE AVAIT RAISON DE LE FAIRE.** Le lecteur
+verrouille l'interface pendant qu'il joue — c'est le contrat du bouton ▶ depuis
+toujours, et la voix l'atteint maintenant aussi. `probe-droite-nommee-outils`
+lançait une phrase « avec les instruments », puis cliquait sur la feuille dans
+la section suivante : son clic était avalé, et elle accusait l'invitation
+d'accueil de ne plus s'effacer. C'est sa préparation qui était en retard, pas le
+code — elle remettait la feuille à neuf sans arrêter le rejeu. Vérifié ensuite
+qu'une fois corrigée elle rougit toujours si l'invitation casse pour de vrai :
+on ne corrige pas une sonde en la tuant.
+
+À retenir pour l'usage : pendant que la construction se déroule, la feuille ne
+répond pas. **■ l'arrête à tout moment.**
+
+**Dix-neuf sabotages sur cette sonde, dix-neuf rouges.** Sondes : 186.
 
 ### L'adjectif mangeait les lettres
 

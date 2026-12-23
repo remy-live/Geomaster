@@ -34322,7 +34322,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 this.showPencil = !this.showPencil;
                 this.majBoutonCrayon();
             }
-            playFromStart() {
+            /* `depuis` : REPRENDRE À UN OBJET DONNÉ au lieu du début.
+             *
+             * Le bouton ▶ n'en passe pas, et rejoue tout — c'est ce qu'on attend
+             * de lui. Mais une consigne dite « avec les instruments » ne veut
+             * montrer QUE sa propre construction : sur une feuille qui porte déjà
+             * dix objets, repartir de zéro ferait attendre une minute et
+             * redessinerait sous les yeux ce qui était déjà là.
+             *
+             * Le point de départ se pose APRÈS saveState, et c'est tout le
+             * sujet : saveState finit par `replayIndex = entities.length`, que le
+             * calcul des bornes ramène aussitôt à 0. Un appelant qui poserait
+             * l'index AVANT l'appel le verrait donc effacé sans un mot. */
+            playFromStart(depuis) {
                 this.saveState();
                 if (this.isPlaying) return;
                 this.activeWidgets = { compass: false, protractor: false, setsquare: false, ruler: false };
@@ -34347,6 +34359,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     if (this.replayIndex >= limit) {
                         this.replayIndex = 0;
                     }
+                }
+                if (typeof depuis === 'number' && depuis >= 0 && depuis < limit) {
+                    this.replayIndex = depuis;
                 }
                 if (this.replayIndex > 0) {
                     this.fastForward(this.replayIndex);
@@ -55554,6 +55569,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     this.majConsignes(i);
                     return false;
                 }
+                const avantConsigne = this.entities.length;
                 const r = this.executerConsigneAvec(texte, !!c.instruments);
                 /* CE QU'ON DEMANDE ET QUE LE LOGICIEL NE COMPREND PAS est le plus
                    instructif de tout : c'est la liste de ce qu'il lui reste à
@@ -55567,6 +55583,30 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 c.astuce = r.astuce || '';
                 c.faite = !!r.ok;
                 c.signature = texte;
+                /* « QUAND ON DIT AVEC LES INSTRUMENTS DE GÉOMÉTRIE, ON DOIT VOIR LA
+                 * CONSTRUCTION SE METTRE EN ROUTE. »
+                 *
+                 * Les animations étaient bien posées — seize pour un triangle
+                 * équilatéral, quatre pour un cercle au compas — mais PERSONNE NE
+                 * LANÇAIT LE LECTEUR. Mesuré : isPlaying restait faux et l'index
+                 * de rejeu était déjà au bout. On voyait donc la figure finie, et
+                 * les instruments ne sortaient que si l'on pensait à appuyer sur ▶
+                 * — autant dire jamais, et jamais du tout à la voix, où la barre
+                 * du lecteur n'est pas sous la main.
+                 *
+                 * ON REPREND À L'INDEX D'AVANT LA CONSIGNE, PAS À ZÉRO. Sur une
+                 * feuille qui porte déjà dix objets, rejouer tout depuis le début
+                 * ferait attendre une minute pour voir une médiatrice, et
+                 * redessinerait sous les yeux ce qui était déjà là. fastForward
+                 * pose le déjà-fait d'un coup, et seule la construction demandée
+                 * se déroule.
+                 *
+                 * Rien ne démarre sans les instruments : une consigne ordinaire
+                 * reste instantanée, comme avant. */
+                if (r.ok && c.instruments && this.entities.length > avantConsigne
+                    && !this.isPlaying && this.playFromStart) {
+                    this.playFromStart(avantConsigne);
+                }
                 /* UN REFUS QUI DEMANDE UNE EXPLICATION L'OBTIENT EN GRAND.
                  *
                  * « Si ce n'est pas possible, il faut expliquer pourquoi (avec
@@ -60192,7 +60232,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-23 · 9h';
+        window.GM_VERSION = '2026-12-23 · 11h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
