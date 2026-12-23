@@ -16392,6 +16392,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             const MOT = /(?:g|j)e?(?:o|au|eau)t?[\s.,'’-]*m(?!etri)[aei]i?s?t[a-z]*/;
             const PATIENCE = 6500;      /* au-delà, la consigne retombe d'elle-même */
             const REPOS = 2600;         /* temps d'affichage de ce qui a été fait */
+            /* COMBIEN DE TEMPS ON PEUT ENCHAÎNER SANS REDIRE LE MOT.
+             *
+             * « Faut-il une petite inertie avec une construction sans dire
+             * GéoMaster ? » Il y en avait une : deux secondes six. Mesuré, elle
+             * tombait au pire moment — une construction aux instruments dure de
+             * DOUZE à TRENTE SECONDES, et la fenêtre expirait à trois, pendant
+             * que le compas tournait encore. On regardait le film, on parlait à
+             * la fin, et la machine n'écoutait plus depuis longtemps.
+             *
+             * Deux corrections, donc : le compte ne court pas tant que le
+             * lecteur tourne, et il est plus long une fois qu'il s'arrête —
+             * parce qu'on regarde la figure avant de dire la suite. */
+            const SUITE = 7000;
             let rec = null, etat = 'eteint', minuteur = null, repos = null;
             let oreilleFine = null, analyseur = null, tampon = null, flux = null, image = 0;
             let relances = 0, derniereRelance = 0, prevenu = false;
@@ -16482,6 +16495,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 return { etat: etat, confusion: phrase };
             }
             function veiller() {
+                /* ON NE COUPE PAS LA SURVEILLANCE DU FILM ICI : un sabotage resté
+                   VERT l'a désigné. Aucun chemin n'amène veiller() pendant qu'un
+                   film tourne — le compte n'est pas encore parti, et la seconde
+                   consigne repasse par attendrePuisVeiller, qui coupe en tête.
+                   La surveillance se coupe d'elle-même dès que le lecteur
+                   s'arrête, micro éteint compris. Quatrième garde de décor. */
                 if (etat === 'eteint') return;
                 etat = 'veille';
                 clearTimeout(minuteur); minuteur = null;
@@ -16497,9 +16516,25 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     if (etat === 'consigne') { peindre('rate', 'je n\'ai rien entendu'); attendrePuisVeiller(); }
                 }, PATIENCE);
             }
-            function attendrePuisVeiller() {
+            let film = 0;
+            function attendrePuisVeiller(montre) {
                 clearTimeout(repos);
-                repos = setTimeout(veiller, REPOS);
+                clearInterval(film); film = 0;
+                const partir = () => { repos = setTimeout(veiller, montre ? SUITE : REPOS); };
+                /* LE COMPTE NE COURT PAS PENDANT LE FILM. On ne peut pas poser
+                   un délai égal à la durée du film : elle n'est pas connue
+                   d'avance et le lecteur peut être arrêté à la main. On
+                   surveille donc, et on part quand il s'arrête. */
+                const a = window.app;
+                if (montre && a && a.isPlaying) {
+                    film = setInterval(() => {
+                        if (!window.app || !window.app.isPlaying) {
+                            clearInterval(film); film = 0; partir();
+                        }
+                    }, 250);
+                    return;
+                }
+                partir();
             }
             /* CE QUE L'ON FAIT D'UNE PHRASE. Deux cas, et le premier est celui
                qu'on emploie naturellement : « GéoMaster, trace le segment AB »
@@ -16564,6 +16599,49 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 return 0;
             }
+            /* LES DÉBUTS QUI DISENT « JE TE PARLE ENCORE ». Les verbes de
+               construction, ceux de la vue, et les mots qui recollent à la
+               phrase d'avant. */
+            const VERBE_TETE = new RegExp('^(?:'
+                + 'trace|tracer|dessine|dessiner|construis|construire|reporte|reporter'
+                + '|place|placer|pose|poser|mets|mettre|ajoute|ajouter|marque|marquer'
+                + '|fais|faire|cree|creer|affiche|montre|montrer|nomme|nommer|note|noter'
+                + '|relie|relier|joins|joindre|prolonge|prolonger|coupe|couper|code|coder'
+                + '|efface|effacer|annule|annuler|recommence|rejoue|rejouer|continue'
+                + '|zoome|zoomer|dezoome|agrandis|reduis|eloigne|rapproche|cadre|centre'
+                + '|colore|colorie|change|mesure|mesurer|ecris|ecrire|numerote'
+                + '|double|triple|repete|refais|redessine|retrace|deplace|tourne|symetrique'
+                + ')\\b');
+            /* UN MOT DE RECOLLAGE NE SUFFIT PAS À LUI SEUL. Première liste
+               écrite, mesurée aussitôt : elle portait « alors », et « alors on
+               recopie la figure » — dite au tableau, pas à la machine — passait
+               le garde. On exige donc, APRÈS le mot de recollage, soit un verbe,
+               soit le début d'un complément : « et DE rayon 3 cm », « puis
+               TRACE le diamètre ». « Maintenant sortez vos cahiers » tombe. */
+            const RECOLLE = /^(?:et|puis|ensuite|maintenant|apres)\s+/;
+            const QUEUE = /^(?:de|du|d|des|par|qui|avec|en|au|aux|sur|vers|jusqu)\b/;
+            function enchaine(propre) {
+                const t = String(propre || '').trim();
+                if (VERBE_TETE.test(t)) return true;
+                const m = t.match(RECOLLE);
+                if (!m) return false;
+                const reste = t.slice(m[0].length);
+                return VERBE_TETE.test(reste) || QUEUE.test(reste);
+            }
+            /* ET LE MOT DE RECOLLAGE NE PART PAS AU MOTEUR. Mesuré : « puis
+               place le point A sur le cercle » rendait « Quel rayon ? », la
+               même phrase sans « puis » rendait « A sur le cercle de centre O ».
+               « ensuite » et « maintenant », eux, passaient déjà — le moteur en
+               connaît certains et pas d'autres, et ce n'est pas à l'oreille de
+               deviner lesquels. On ne retire que devant un VERBE : « et de
+               rayon 3 cm » garde son « et », qui porte peut-être un sens qu'on
+               saura lire un jour. */
+            function sansRecollage(t) {
+                const m = String(t || '').match(RECOLLE);
+                if (m && VERBE_TETE.test(t.slice(m[0].length))) return t.slice(m[0].length);
+                return t;
+            }
+
             function entendu(texte, finale) {
                 if (etat === 'eteint') return { etat: etat };
                 const brut = String(texte || '');
@@ -16595,6 +16673,26 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     ecouter();
                     if (reste && finale) return faire(reste);
                     return { etat: etat, reveil: true };
+                }
+                /* CE QU'ON ACCEPTE SANS REDIRE LE MOT.
+                 *
+                 * La fenêtre d'enchaînement est ouverte sept secondes après une
+                 * construction. Pendant ce temps, TOUT ce qui passe devant le
+                 * micro partait au moteur — et le micro est allumé dans une
+                 * salle de classe. Allonger la fenêtre sans garde, c'était
+                 * offrir sept secondes de dictée libre à vingt enfants.
+                 *
+                 * On exige donc qu'une suite COMMENCE COMME UNE CONSIGNE : un
+                 * verbe de construction, ou un mot qui recolle à la phrase
+                 * d'avant — « et de rayon 3 cm », « puis place le point A ».
+                 * Le reste est ignoré sans bruit, et la fenêtre continue de
+                 * courir : on n'a rien dit à la machine, elle n'a rien à dire.
+                 *
+                 * Rien de tout cela ne s'applique juste après le mot-clé : là,
+                 * on vient de l'appeler, ce qui suit lui est adressé. */
+                if (etat === 'rendu' && !m && finale) {
+                    if (!enchaine(propre)) return { etat: etat, ignore: true };
+                    return faire(sansRecollage(propre));
                 }
                 /* en consigne : on montre ce qui arrive, on exécute au point final */
                 const sansMot = m ? propre.slice(m.index + m[0].length).trim() : propre;
@@ -16630,7 +16728,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 peindre(r.ok ? 'fait' : 'rate', (r.ok ? '✓ ' : '') + (r.message || 'je n\'ai pas compris'),
                     r.texte || phrase);
                 if (!r.ok) noterVoix('consigne refusée', phrase);
-                attendrePuisVeiller();
+                attendrePuisVeiller(true);
                 return { etat: etat, fait: r.ok, message: r.message, phrase: phrase, texte: r.texte };
             }
             /* LA RECONNAISSANCE DU NAVIGATEUR S'ARRÊTE TOUTE SEULE — au bout
@@ -60471,7 +60569,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-23 · 17h';
+        window.GM_VERSION = '2026-12-23 · 21h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
