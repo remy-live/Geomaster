@@ -16647,32 +16647,50 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const brut = String(texte || '');
                 const propre = GM_CONSIGNE.nettoyer(brut);
                 const m = propre.match(MOT);
-                if (etat === 'veille') {
-                    if (!m) {
-                        /* LE MOTIF N'A PAS RECONNU : on regarde la forme. */
-                        const manges = sonneCommeGeomaster(propre);
-                        if (manges > 0) {
-                            const suite = propre.split(/\s+/).slice(manges).join(' ').trim();
-                            ecouter();
-                            if (suite && finale) return faire(suite);
-                            return { etat: etat, reveil: true, approche: true };
-                        }
-                        const autre = finale ? AUTRES.exec(propre) : null;
-                        if (autre) return corriger(autre[1]);
-                        /* ON NE GARDE QUE LE DÉBUT. Un mot-clé manqué est au
-                           commencement de ce qu'on a dit ; quatre mots suffisent
-                           à le lire, et au-delà on ne consignerait plus un essai
-                           mais une phrase de classe. */
-                        if (finale && GEOISH.test(propre)) {
-                            noterVoix('mot-clé manqué',
-                                propre.split(/\s+/).slice(0, 4).join(' '));
-                        }
-                        return { etat: etat };
+                /* « PARFOIS JE RÉPÈTE GÉOMASTER ET IL L'INTERPRÈTE DE FAÇON
+                 * BIZARRE. »
+                 *
+                 * Le mot-clé n'était consulté QUE depuis la veille. Mesuré :
+                 * répété pendant une consigne, « leo master » partait entier au
+                 * moteur, qui répondait « je n'ai pas compris » ; répété juste
+                 * après une construction, il était avalé sans un mot. Et même
+                 * reconnu, il ne RÉARMAIT pas l'écoute — la pastille restait sur
+                 * le résultat précédent, donc rien ne disait qu'on avait été
+                 * entendu.
+                 *
+                 * Or on répète le mot-clé précisément quand on doute d'avoir été
+                 * entendu. C'est le moment où la machine doit être la plus
+                 * claire, pas le plus sourde. Il se reconnaît donc dans TOUS les
+                 * états, et il réarme toujours : « je vous écoute… ». */
+                let apresMot = null;
+                if (m) apresMot = propre.slice(m.index + m[0].length).trim();
+                else {
+                    const manges = sonneCommeGeomaster(propre);
+                    if (manges > 0) {
+                        apresMot = propre.split(/\s+/).slice(manges).join(' ').trim();
                     }
-                    const reste = propre.slice(m.index + m[0].length).trim();
+                }
+                if (apresMot !== null) {
+                    const neuf = (etat !== 'consigne');
                     ecouter();
-                    if (reste && finale) return faire(reste);
-                    return { etat: etat, reveil: true };
+                    if (apresMot && finale) return faire(apresMot);
+                    return { etat: etat, reveil: true, rearme: !neuf };
+                }
+                /* PASSÉ CE POINT, LE MOT-CLÉ N'EST PAS LÀ — ni par le motif,
+                   ni par la forme : les deux sont lus plus haut, pour tous les
+                   états. Ce qui suit ne traite donc que les phrases SANS appel. */
+                if (etat === 'veille') {
+                    const autre = finale ? AUTRES.exec(propre) : null;
+                    if (autre) return corriger(autre[1]);
+                    /* ON NE GARDE QUE LE DÉBUT. Un mot-clé manqué est au
+                       commencement de ce qu'on a dit ; quatre mots suffisent
+                       à le lire, et au-delà on ne consignerait plus un essai
+                       mais une phrase de classe. */
+                    if (finale && GEOISH.test(propre)) {
+                        noterVoix('mot-clé manqué',
+                            propre.split(/\s+/).slice(0, 4).join(' '));
+                    }
+                    return { etat: etat };
                 }
                 /* CE QU'ON ACCEPTE SANS REDIRE LE MOT.
                  *
@@ -16690,15 +16708,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                  *
                  * Rien de tout cela ne s'applique juste après le mot-clé : là,
                  * on vient de l'appeler, ce qui suit lui est adressé. */
-                if (etat === 'rendu' && !m && finale) {
+                if (etat === 'rendu' && finale) {
                     if (!enchaine(propre)) return { etat: etat, ignore: true };
                     return faire(sansRecollage(propre));
                 }
                 /* en consigne : on montre ce qui arrive, on exécute au point final */
-                const sansMot = m ? propre.slice(m.index + m[0].length).trim() : propre;
                 if (!finale) return { etat: etat };   /* l'onde suffit : pas d'hypothèse affichée */
-                if (!sansMot) { return { etat: etat }; }
-                return faire(sansMot);
+                if (!propre) { return { etat: etat }; }
+                return faire(propre);
             }
             /* ON NE NOTE PAS TOUT CE QU'ON ENTEND. Le micro reste allumé dans une
                salle de classe : enregistrer les phrases qui passent devant lui
@@ -45019,7 +45036,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 return s;
             }
             cslPointNomme(nom) {
-                return this.entities.find(e => e instanceof Point && e.label === nom) || null;
+                const p = this.entities.find(e => e instanceof Point && e.label === nom) || null;
+                /* LE SEUL GUICHET OÙ L'ON RETROUVE UN POINT QUI EXISTE DÉJÀ, et
+                   cent quarante-huit appels y passent. C'est donc ici, et nulle
+                   part ailleurs, qu'on sait qu'une construction S'APPUIE sur ce
+                   qui était là avant — même quand elle n'y touche pas.
+                   Mesuré : un centre de gravité ne pose aucun point sur les
+                   côtés du triangle, un orthocentre non plus, un centre de
+                   cercle circonscrit non plus. Le test géométrique les croyait
+                   libres et les envoyait se ranger ailleurs, loin du triangle
+                   dont ils sont le centre. Dix-neuf sondes l'ont dit d'un coup. */
+                if (p && this._cslVieux && this._cslVieux.has(p)) this._cslAppuye = true;
+                return p;
             }
             cslCentreVue() {
                 const c = this.canvas.parentElement.getBoundingClientRect();
@@ -45344,6 +45372,225 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                taille, et doit la déclarer. L'écart est donc un argument, calculé
                sur la boîte de la figure qu'on s'apprête à poser — et les trente
                autres appelants, qui posent des points, ne bougent pas d'un cheveu. */
+            /* ================================================================
+               « EST-CE QUE QUAND ON NE PRÉCISE PAS, IL FAUT ESSAYER DE VOIR OÙ
+                 IL Y A DE LA PLACE POUR TRACER ? »
+
+               Oui, et la capture d'une vraie séance le criait : un cube, un pavé
+               droit, une rosace et deux cercles empilés au même endroit, la
+               feuille illisible. Mesuré : la place libre était cherchée pour le
+               CENTRE de la figure, pas pour la figure — un triangle trouvait un
+               centre dégagé À L'INTÉRIEUR d'un carré déjà tracé.
+
+               Trente-deux bâtisseurs demandent une place, et AUCUN ne connaît sa
+               propre taille au moment où il la demande. Les reprendre un par un
+               aurait été trente-deux occasions de se tromper. On écarte donc la
+               figure APRÈS COUP, quand sa taille n'est plus une hypothèse mais
+               une mesure.
+
+               TROIS CONDITIONS, et chacune protège quelque chose :
+                 — la place n'a pas été demandée (« en bas à droite » se respecte) ;
+                 — la figure neuve ne S'APPUIE sur rien d'ancien — une corde de
+                   ce cercle, les médiatrices de ce triangle doivent rester
+                   collées à leur figure ;
+                 — et elle chevauche vraiment ce qui est déjà là.
+               ================================================================ */
+            cslBoite(liste) {
+                let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+                const manger = (x, y) => {
+                    if (!isFinite(x) || !isFinite(y)) return;
+                    if (x < x1) x1 = x; if (x > x2) x2 = x;
+                    if (y < y1) y1 = y; if (y > y2) y2 = y;
+                };
+                liste.forEach(e => {
+                    if (e.visible === false) return;
+                    if (e instanceof Point) { manger(e.x, e.y); return; }
+                    /* UN CERCLE N'EST PAS SON CENTRE. Sans le rayon, une rosace
+                       de six pétales se résumait à un point et ne chevauchait
+                       jamais rien — mesuré. */
+                    const c = e.center || e.centre || e.p1;
+                    let r = 0;
+                    if (typeof e.radius === 'number') r = e.radius;
+                    else if (e.p1 && e.p2 && (e instanceof Circle)) {
+                        r = Math.hypot(e.p2.x - e.p1.x, e.p2.y - e.p1.y);
+                    }
+                    if (c && r > 0) { manger(c.x - r, c.y - r); manger(c.x + r, c.y + r); }
+                    /* ET UN TRAIT A UNE LONGUEUR. Sans ces deux lignes, un
+                       segment ne comptait pour RIEN dans les obstacles : seuls
+                       ses sommets occupaient la place. Mesuré, trois triangles
+                       d'affilée se recouvraient de 40 % — leurs sommets étaient
+                       bien à 70 px les uns des autres, et leurs côtés se
+                       croisaient allègrement. */
+                    else if (e.p1 && e.p2) { manger(e.p1.x, e.p1.y); manger(e.p2.x, e.p2.y); }
+                });
+                if (x1 === Infinity) return null;
+                return { x1, y1, x2, y2 };
+            }
+            /* À QUELLE DISTANCE CE POINT EST-IL DE CET OBJET ? */
+            cslDistanceA(q, e) {
+                if (e instanceof Point) return Math.hypot(q.x - e.x, q.y - e.y);
+                const c = e.center || e.centre;
+                if (c && typeof e.radius === 'number') {
+                    return Math.abs(Math.hypot(q.x - c.x, q.y - c.y) - e.radius);
+                }
+                if (e instanceof Circle && e.p1 && e.p2) {
+                    const r = Math.hypot(e.p2.x - e.p1.x, e.p2.y - e.p1.y);
+                    return Math.abs(Math.hypot(q.x - e.p1.x, q.y - e.p1.y) - r);
+                }
+                if (e.p1 && e.p2) {
+                    const ux = e.p2.x - e.p1.x, uy = e.p2.y - e.p1.y;
+                    const L = Math.hypot(ux, uy);
+                    if (!L) return Infinity;
+                    if (e instanceof Segment) {
+                        const k = Math.max(0, Math.min(1,
+                            ((q.x - e.p1.x) * ux + (q.y - e.p1.y) * uy) / (L * L)));
+                        return Math.hypot(q.x - (e.p1.x + ux * k), q.y - (e.p1.y + uy * k));
+                    }
+                    return Math.abs((q.x - e.p1.x) * uy - (q.y - e.p1.y) * ux) / L;
+                }
+                return Infinity;
+            }
+            cslEcarter(avant) {
+                if (this._cslOuDemande) return false;
+                /* ELLE S'APPUIE SUR CE QUI ÉTAIT LÀ, même sans y toucher. */
+                if (this._cslAppuye) return false;
+                const neufs = this.entities.slice(avant);
+                if (!neufs.length) return false;
+                const vieux = this.entities.slice(0, avant);
+                if (!vieux.length) return false;
+                const neufsPts = neufs.filter(e => e instanceof Point);
+                /* ET ON NE DÉPLACE QUE DE VRAIES FIGURES.
+                 *
+                 * La première version déplaçait tout ce qui ne s'appuyait sur
+                 * rien, et la suite complète a dit en dix-neuf rouges ce que je
+                 * n'avais pas vu : un point posé à SES coordonnées dans un
+                 * repère n'était plus en (3 ; 2) ; un point libre se décalait de
+                 * trois crans au lieu d'un ; et surtout DEUX CERCLES DE MÊME
+                 * RAYON, tracés l'un après l'autre, étaient écartés jusqu'à ne
+                 * plus se couper — c'est-à-dire que la construction au compas,
+                 * celle de toutes les médiatrices du programme, devenait
+                 * impossible.
+                 *
+                 * En géométrie, deux cercles qui se chevauchent ne sont pas un
+                 * défaut de rangement : c'est le dessin. Un point non plus n'a
+                 * pas besoin de place, il en a besoin d'une seule, la sienne.
+                 * Ce qui encombrait la feuille de la vraie séance, c'étaient les
+                 * FIGURES — un cube, un pavé droit, une rosace, posés l'un sur
+                 * l'autre. On s'en tient donc à celles-là : au moins trois
+                 * points neufs, et au moins un trait pour les relier. */
+                if (neufsPts.length < 3) return false;
+                if (!neufs.some(e => !(e instanceof Point))) return false;
+                /* S'APPUIE-T-ELLE SUR CE QUI EST DÉJÀ LÀ ?
+                 *
+                 * Pas par ses champs : mesuré, une corde de ce cercle ne garde
+                 * AUCUN lien vers le cercle — elle crée ses deux points et s'en
+                 * va. Le lien est GÉOMÉTRIQUE, et il se lit comme tel.
+                 *
+                 * Le seuil s'écrit tout seul une fois mesuré — mais il faut le
+                 * mesurer au bon endroit. Premier essai : deux pixels, tiré d'un
+                 * petit échantillon où les figures libres ne descendaient pas
+                 * sous 4,9. Mesuré ensuite sur une vraie séance : un cube avait
+                 * un sommet à 1,28 px d'une médiatrice, PAR HASARD, et refusait
+                 * de bouger — il est resté au milieu du cercle.
+                 *
+                 * La bonne mesure n'est pas « proche », c'est « construit
+                 * dessus ». Un point bâti sur un objet y est à ZÉRO, ou à
+                 * 2,8·10⁻¹⁴ quand la trigonométrie a parlé. Un point qui passe
+                 * par là n'est jamais descendu sous 2,4 px en mesure. Entre les
+                 * deux il y a un facteur deux cents : un centième de pixel
+                 * tranche sans hésiter, et ne tranchera pas de travers. */
+                const COLLE = 0.01;
+                for (const q of neufsPts) {
+                    for (const e of vieux) {
+                        /* ON NE SAUTE PAS LES REPÈRES INVISIBLES ICI. Un sabotage
+                           l'a désigné et la réflexion a tranché dans l'autre
+                           sens : être bâti sur un repère de construction, c'est
+                           être attaché quand même. Le sauter aurait fait
+                           arracher une figure à son appui parce que cet appui
+                           ne se voyait pas. */
+                        if (this.cslDistanceA(q, e) < COLLE) return false;
+                    }
+                }
+                const A = this.cslBoite(neufs);
+                if (!A) return false;
+                const M = 70;
+                const W = (this.canvas && this.canvas.width) || 3000;
+                const Ht = (this.canvas && this.canvas.height) || 2000;
+                /* ET SORTIR DE LA FEUILLE COMPTE AUSSI COMME ÊTRE MAL POSÉ.
+                   Trouvé par la sonde, et ce n'était pas mon ouvrage : la
+                   recherche de place tourne en spirale sans regarder les bords,
+                   et au quatrième carré d'affilée elle en posait un à y = −40,
+                   au-dessus de la feuille. L'écarteur sait ramener une figure ;
+                   il n'y a pas de raison qu'il ne le fasse que pour les
+                   chevauchements. */
+                const dehors = (z) => z.x1 < 24 || z.y1 < 24 || z.x2 > W - 24 || z.y2 > Ht - 24;
+                /* IL Y AVAIT ICI UN RACCOURCI — « si la figure ne chevauche rien
+                   et ne déborde pas, on ne touche à rien » — et un sabotage l'a
+                   désigné : sans lui, ni la disposition ni le temps ne changent.
+                   Mesuré sur quatre carrés d'affilée, les deux rangements se
+                   valent à l'œil ; mesuré sur une feuille de 57 objets, une
+                   consigne coûte 3,95 ms avec, 3,88 ms sans. La spirale part de
+                   l'endroit voulu et s'arrête à la première place libre : quand
+                   la figure y est déjà bien, elle la repose à côté, et c'est
+                   tout. On ne garde pas un garde qui ne garde rien. */
+                const cx = (A.x1 + A.x2) / 2, cy = (A.y1 + A.y2) / 2;
+                /* PREMIER ESSAI : quatre côtés de la boîte de TOUT ce qui est
+                   déjà là. Mesuré, ça tient trois figures et ça lâche à la
+                   quatrième — cette boîte globale grossit jusqu'à couvrir la
+                   feuille, et plus aucun des quatre côtés ne rentre.
+                   On cherche donc comme on cherche une place sur un parking :
+                   en tournant autour de l'endroit voulu, de plus en plus loin,
+                   et en s'arrêtant à la PREMIÈRE qui est vraiment libre — libre
+                   vis-à-vis de chaque objet, pas d'un rectangle qui les
+                   enferme tous. */
+                const obstacles = [];
+                vieux.forEach(e => {
+                    /* IL Y AVAIT ICI UN SECOND TEST DE VISIBILITÉ : sabotage resté
+                       vert, parce que cslBoite écarte déjà ce qui ne se voit pas
+                       et rend null. Un repère de construction n'interdit donc
+                       aucune place — mesuré, quatre d'entre eux passent sous un
+                       carré nouvellement tracé. */
+                    const z = this.cslBoite([e]);
+                    if (!z) return;
+                    /* IL Y AVAIT ICI UN HALO DE 30 px AUTOUR DES POINTS, pour
+                       que leur lettre ait de la place. Sabotage resté vert, et
+                       la mesure dit pourquoi : la marge de 70 px laisse déjà
+                       85 px entre un point ancien et la figure neuve, quand une
+                       lettre s'écrit à dix-huit. Le halo ne protégeait rien. */
+                    obstacles.push(z);
+                });
+                const libre = (z) => !dehors(z) && !obstacles.some(o =>
+                    !(z.x2 < o.x1 - M || z.x1 > o.x2 + M || z.y2 < o.y1 - M || z.y1 > o.y2 + M));
+                const essais = [];
+                for (let r = 1; r <= 22; r++) {
+                    const d = r * 90;
+                    const tours = r * 6;
+                    for (let k = 0; k < tours; k++) {
+                        const t = 2 * Math.PI * k / tours;
+                        essais.push({ x: cx + d * Math.cos(t), y: cy + d * Math.sin(t) });
+                    }
+                }
+                for (const e of essais) {
+                    const dx = e.x - cx, dy = e.y - cy;
+                    const C = { x1: A.x1 + dx, y1: A.y1 + dy, x2: A.x2 + dx, y2: A.y2 + dy };
+                    if (!libre(C)) continue;
+                    neufsPts.forEach(o => { o.x += dx; o.y += dy; });
+                    /* L'INSTANTANÉ A ÉTÉ PRIS AVANT LE DÉPLACEMENT, et sans cette
+                       ligne le lecteur le défaisait : mesuré, un arrêt de
+                       l'animation remettait la figure là où elle gênait. On
+                       REMPLACE le dernier état au lieu d'en empiler un second —
+                       sinon « annule » ne ferait que reposer la figure sur
+                       l'autre, et il faudrait annuler deux fois pour l'effacer. */
+                    try {
+                        if (this.historyPast && this.historyPast.length) {
+                            this.historyPast[this.historyPast.length - 1] = this.serialize();
+                        }
+                    } catch (e) { void e; }
+                    this.render();
+                    return true;
+                }
+                return false;
+            }
             cslPlaceLibre(dx = 0, dy = 0, ecart = 0) {
                 const c = this.cslCentreVue();
                 /* La place demandée par la phrase s'ajoute à celle du bâtisseur. */
@@ -46001,8 +46248,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    d'en dessous liraient les mêmes mots deux fois. */
                 if (!this._cslRelecture) {
                     this._cslRelecture = true;
-                    try { return this.cslDireFautes(this.executerConsigne(phrase), phrase); }
-                    finally { this._cslRelecture = false; }
+                    this._cslOuDemande = false;
+                    this._cslAppuye = false;
+                    const avantTout = this.entities.length;
+                    this._cslVieux = new Set(this.entities);
+                    try {
+                        const r = this.cslDireFautes(this.executerConsigne(phrase), phrase);
+                        try { this.cslEcarter(avantTout); } catch (e) { void e; }
+                        return r;
+                    }
+                    finally { this._cslRelecture = false; this._cslVieux = null; }
                 }
                 const methode = this.cslDemandeDeMethode(this.cslNettoyer(phrase));
                 if (methode !== null) {
@@ -46490,6 +46745,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     /* La place demandée vaut pour TOUTE la consigne : elle est lue
                        une fois, et cslPlaceLibre s'en sert pour chaque point posé. */
                     this._cslOu = this.cslOu(t);
+                    /* ON SE SOUVIENT QU'UNE PLACE A ÉTÉ DEMANDÉE. Le drapeau est
+                       lu bien après, quand la figure est bâtie, pour savoir si
+                       l'on a le droit de la déplacer : une figure qu'on a voulue
+                       « en bas à droite » reste où on l'a voulue. */
+                    if (this._cslOu) this._cslOuDemande = true;
                     /* UNE PLACE LUE N'EST PLUS UN MOT. cslOterLesPlaces, plus
                        haut, exige les DEUX moitiés — la tournure ET le support
                        — parce que « au milieu de [AB] » est un milieu et non
@@ -60627,7 +60887,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-23 · 23h';
+        window.GM_VERSION = '2026-12-24 · 1h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
@@ -65004,7 +65264,6 @@ var qrcode = function() {
         </div>
         <div class="gm-rj-fleche" aria-hidden="true"></div>
     </div>
-
 <!-- ====================================================================
      ZONE D'ESSAI ORAL — « tester la compréhension orale quand je ne suis
      pas devant mon ordi », et « ça crée un rapport ».
