@@ -34,7 +34,16 @@ plein écran », « sors du plein écran ».
 Les commandes de regard ne restent pas dans l'énoncé : elles déplacent la vue
 et la ligne se vide.
 
-## Ce qui vient d'être ajouté (version 2026-12-23 · 11h)
+## Ce qui vient d'être ajouté (version 2026-12-23 · 14h)
+
+- **Sur iPhone, il faut Safari — et la page le dit enfin.** Elle répondait « le
+  micro a été refusé, autorisez-le dans le navigateur », ce qui envoyait chercher
+  un réglage qui n'existe pas : **Apple réserve la reconnaissance vocale à
+  Safari**. Les autres navigateurs d'iPhone ont l'air d'écouter puis échouent,
+  micro autorisé ou non. Le refus arrive maintenant **avant** l'allumage, et il
+  nomme Safari.
+
+## Ce qui avait été ajouté avant (version 11h)
 
 - **La construction se met en route toute seule.** Les instruments étaient bien
   posés depuis ce matin, mais personne ne lançait le lecteur : on voyait la

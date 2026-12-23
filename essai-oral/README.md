@@ -62,11 +62,14 @@ Sans les instruments, la figure arrive instantanément, comme avant.
 
 ## Deux choses à savoir avant de sortir
 
-- **Le navigateur.** La reconnaissance vocale n'existe que sur **Chrome, Edge et
-  leur famille** — sur Android, c'est Chrome. Sur iPhone, c'est Apple qui
-  écoute, et la reconnaissance s'arrête souvent après chaque phrase : redites
+- **SUR IPHONE, IL FAUT SAFARI.** Pas Chrome, pas Firefox, pas Edge : **Apple
+  réserve la reconnaissance vocale à Safari**. Les autres navigateurs d'iPhone
+  tournent tous sur le même moteur, ils ont l'air d'écouter, et le démarrage
+  échoue — **même avec le micro autorisé dans les réglages**. Ce n'est pas un
+  réglage à trouver : il n'y en a pas. La page le dit maintenant à l'ouverture,
+  et le bouton y reste gris. Sur Android, c'est Chrome.
+- **Sur iPhone, la reconnaissance s'arrête souvent après chaque phrase.** Redites
   « GéoMaster » à chaque consigne, et rappuyez sur Écouter si le micro s'éteint.
-  Si le navigateur ne sait pas écouter du tout, la barre le dit.
 - **L'écran qui s'éteint coupe tout.** La page demande au téléphone de le garder
   allumé pendant l'écoute ; tous ne l'accordent pas. En cas de doute, gardez
   l'écran réveillé.

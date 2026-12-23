@@ -16674,7 +16674,24 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     if (ev.error === 'no-speech' || ev.error === 'aborted') return;
                     if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
                         arreter();
-                        peindre('rate', 'le micro a été refusé — autorisez-le dans le navigateur');
+                        /* SUR IPHONE, CE N'EST PAS UN RÉGLAGE À CHANGER.
+                         *
+                         * « J'ai autorisé dans les réglages de l'iPhone, pour
+                         *   Chrome, le micro pourtant. »
+                         *
+                         * Et ça ne pouvait pas marcher. Apple réserve la
+                         * reconnaissance vocale à Safari : les autres navigateurs
+                         * d'iPhone tournent tous sur le même moteur, exposent
+                         * l'objet — si bien que la détection d'usage le croit
+                         * disponible — puis échouent à démarrer. Le micro leur est
+                         * accordé, la PAROLE ne l'est pas, et aucun interrupteur
+                         * des réglages n'y change rien.
+                         *
+                         * L'ancien message envoyait donc chercher un réglage qui
+                         * n'existe pas, et faisait accuser le téléphone. */
+                        peindre('rate', GM_VOIX.iosHorsSafari()
+                            ? 'sur iPhone, seul Safari sait écouter — ouvrez la page dans Safari'
+                            : 'le micro a été refusé — autorisez-le dans le navigateur');
                         const z = pastille(); if (z) z.className = 'vu rate';
                         setTimeout(() => { const y = pastille(); if (y && etat === 'eteint') y.className = ''; }, 6000);
                         return;
@@ -16699,6 +16716,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             }
             function demarrer() {
                 if (!dispo()) return false;
+                /* ON LE DIT AVANT D'ALLUMER, pas après l'échec. Sur un iPhone hors
+                   Safari, démarrer allume la pastille, fait croire qu'on écoute,
+                   puis rend une erreur une seconde plus tard — le temps qu'il faut
+                   pour commencer à parler dans le vide. */
+                if (iosHorsSafari()) {
+                    peindre('rate', 'sur iPhone, seul Safari sait écouter — ouvrez la page dans Safari');
+                    if (window.app && window.app.showToast) {
+                        window.app.showToast('🎤 Sur iPhone, Apple réserve la reconnaissance vocale à Safari. '
+                            + 'Les autres navigateurs ne peuvent pas écouter, même micro autorisé : '
+                            + 'ouvrez cette page dans Safari.', 8000);
+                    }
+                    return false;
+                }
                 if (etat !== 'eteint') return true;
                 if (!rec) brancher();
                 etat = 'veille';
@@ -16758,8 +16788,34 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         .sort((a, b) => b.fois - a.fois);
                 } catch (e) { void e; return []; }
             }
+            /* UN IPHONE QUI N'EST PAS DANS SAFARI N'ÉCOUTERA PAS.
+             *
+             * Tous les navigateurs d'iPhone tournent sur le même moteur, et tous
+             * exposent l'objet de reconnaissance — `dispo()` répond donc OUI, le
+             * bouton s'allume, et le démarrage échoue. Il faut le dire AVANT, pas
+             * après : autrement on cherche un réglage qui n'existe pas.
+             *
+             * L'iPad récent se déclare « Macintosh » : on le reconnaît à ce
+             * qu'un Mac n'a pas d'écran tactile. Et Safari se reconnaît par
+             * ÉLIMINATION — un navigateur d'iPhone qui n'est aucun des autres —
+             * parce que tous se disent « Safari » dans leur signature, en
+             * ajoutant seulement un sigle à eux. */
+            function iosHorsSafari() {
+                try {
+                    const ua = navigator.userAgent || '';
+                    /* UN MAC N'A PAS D'ÉCRAN TACTILE : sous une signature
+                       « Macintosh », le moindre point de contact désigne un iPad.
+                       Le seuil n'a donc pas à être réglé — il suffit qu'il y en
+                       ait UN. (Un Mac de bureau sous Chrome ne risque rien : sa
+                       signature ne porte aucun des sigles d'iPhone.) */
+                    const ios = /iPhone|iPad|iPod/.test(ua)
+                        || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 0);
+                    if (!ios) return false;
+                    return /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|YaBrowser|DuckDuckGo|Brave/i.test(ua);
+                } catch (e) { void e; return false; }
+            }
             return { demarrer: demarrer, arreter: arreter, basculer: basculer, poser: poser,
-                ratees: ratees,
+                ratees: ratees, iosHorsSafari: iosHorsSafari,
                 entendu: entendu, dispo: dispo, etat: () => etat, mot: MOT,
                 barres: barres, niveau: niveau, peint: () => dernierV,
                 piques: PIQUES.length,
@@ -60232,7 +60288,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-23 · 11h';
+        window.GM_VERSION = '2026-12-23 · 14h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
