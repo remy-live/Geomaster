@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent quatre-vingt-treize entrées à ce jour, et presque autant de
+Cent quatre-vingt-seize entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -26,6 +26,110 @@ une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
 
 ---
+
+### L'adjectif mangeait les lettres
+
+*« J'ai demandé un triangle équilatéral MNP »* — capture à l'appui : le logiciel
+avait tracé **CDH**.
+
+La règle qui met les sommets en majuscules avait été écrite la veille, et
+mesurée la veille : « trace un triangle mnp » rend bien MNP. Elle ne regardait
+que le mot **juste après** la forme. Dans « triangle ÉQUILATÉRAL mnp », elle y
+trouve un mot français, en conclut que ce ne sont pas des sommets, et renonce.
+
+```
+  « trace un triangle mnp »               → MNP
+  « trace un triangle equilateral mnp »   → ABC
+  « trace un triangle isocele mnp »       → ABC
+  « trace un triangle rectangle mnp »     → ABC
+  « trace un triangle bleu mnp »          → ABC
+```
+
+Elle enjambe maintenant les qualificatifs — la nature du triangle, la couleur,
+le style — puis cherche les lettres derrière. **La liste reste courte à
+dessein** : enjamber tout mot connu ferait revenir le défaut que cette règle
+corrige, celui où « un triangle TEL que AB = 5 cm » partait en sommets, et où
+« trace un carré BLEU » perdait sa couleur. Les pièges sont donc mesurés avec
+les cas qui marchent : cinq tournures justes et trois pièges, dans la même
+sonde.
+
+### Avec les outils, il doit montrer la construction
+
+*« Et quand on dit avec les outils de géométrie, il faut qu'il montre la
+construction. »*
+
+Mesuré avant de toucher à quoi que ce soit — et le relevé disait que **presque
+tout marchait déjà** :
+
+```
+  montre  « avec les instruments trace un hexagone ABCDEF »    27 animations
+  montre  « avec les instruments trace un losange ABCD »       15
+  montre  « avec les instruments place le milieu de [AB] »     12
+  montre  « avec les instruments trace la bissectrice ABC »    11
+  RIEN    « avec le compas trace un cercle de centre O … »      0
+  RIEN    « avec le rapporteur trace un angle de 40 degrés »    0
+```
+
+Deux trous, et ce sont les deux qu'on attendait le plus. **Le compas pour le
+geste le plus élémentaire qui soit** — ouvrir, piquer, tourner — et **le
+rapporteur, qui n'avait jamais servi de sa vie** : le lecteur sait le piloter
+depuis toujours, une branche entière lui est écrite dans `applyInterpolation`,
+et aucune construction ne la lui avait jamais demandée.
+
+**TROIS DÉFAUTS DE PLUS SONT SORTIS EN MESURANT CELUI-LÀ**, et aucun ne se
+serait vu en relisant le code :
+
+- **Le cercle naissait après que le compas avait disparu.** L'ordre des entités
+  disait `compas, compas, compasHide, Cercle` : l'instrument tournait sur une
+  feuille vide, puis le cercle apparaissait une fois le compas rangé. Le reste
+  du fichier le faisait déjà dans le bon ordre.
+- **Le rapporteur posé en « move » restait invisible** : zéro image sur soixante
+  où l'instrument soit à l'écran. La durée d'une animation se calcule sur la
+  longueur du chemin parcouru, et un rapporteur qu'on pose sans le déplacer a un
+  chemin nul, donc la durée plancher. La règle, elle, se tient immobile en
+  « trace » — cinq fois plus longtemps. Même convention, et il se voit.
+- **Posé, il annonçait 140° pour un angle de 40.** Son zéro était à l'autre
+  bout. Un vrai rapporteur porte deux graduations et l'élève choisit celle qui
+  part de son côté ; ici c'est le bouton ⇄, et une animation n'avait aucun moyen
+  d'y toucher. Elle le peut désormais, et la capture le montre : le zéro sur A,
+  et C qui tombe pile sur 40.
+
+Le geste montré est celui de la classe, dans son ordre : la règle trace le
+premier côté, le rapporteur se pose sur le sommet **aligné sur ce côté** — c'est
+là qu'on lit la mesure, et c'est pourquoi il ne tourne pas — puis la règle trace
+le second côté.
+
+**Sondes : 186, toutes vertes en 828 s.** La nouvelle,
+`probe-outils-montrent.js`, exige les deux moitiés — l'instrument sort AVEC les
+outils, et ne sort PAS sans — et a rougi aux **douze sabotages** qu'on lui a
+faits.
+
+### Une zone d'essai tactile, pour dehors
+
+*« Tu pourrais me faire une zone pour téléphone portable où je pourrais tester à
+l'extérieur, genre un GéoMaster quasi vide, avec juste le déplacement des points
+et du canvas. »*
+
+C'est **la vraie page dont on masque l'habillage**, pas une maquette. Une page
+écrite exprès ne prouverait rien de GéoMaster — elle prouverait qu'un canevas
+écrit ce matin répond au doigt. On cache les panneaux, on ne les remplace pas.
+Mesuré dans une fenêtre de téléphone, à coups de vrais touchers : **un doigt sur
+un point le déplace de 87 px, deux doigts déplacent la feuille de (0,0) à
+(−80,−60), un doigt dans le vide ne fait rien.**
+
+Deux défauts trouvés en l'éprouvant, tous deux de la page d'essai :
+
+- **les points naissaient hors champ.** La feuille fait 3000 × 2000 et le
+  conteneur n'en montre qu'un bout ; j'avais pris la taille du canevas pour
+  celle de l'écran, et A tombait en (660, 600) dans une fenêtre de 430 × 860.
+- **l'outil qui déplace s'appelle « move », pas « select ».** Comparé à la vraie
+  page, même geste au doigt : 86 px là-bas, **zéro** ici tant que l'outil était
+  « select ». C'est la comparaison qui l'a dit, pas la lecture du code.
+
+**Et elle n'écrit rien.** Le téléphone range les sauvegardes **par domaine**,
+pas par page : la page d'essai et la vraie GéoMaster puisent dans le même
+tiroir. Une sauvegarde automatique d'ici écraserait le travail de là-bas. Elle
+est débranchée — cette page ne garde rien, et ne peut rien effacer.
 
 ### Ce qu'on dit vraiment à voix haute
 

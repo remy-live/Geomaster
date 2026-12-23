@@ -17127,6 +17127,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 'haut', 'bas', 'droit', 'gauche', 'egal', 'egale', 'meme', 'tout', 'tous',
                 'cote', 'cotes', 'long', 'court', 'grand', 'petit', 'base', 'dans', 'sous',
                 'quand', 'comme', 'aussi', 'bien', 'fois', 'deux', 'trois', 'quatre'];
+            /* L'ADJECTIF S'ENJAMBE. « Trace un triangle MNP » rendait bien MNP ;
+               « trace un triangle ÉQUILATÉRAL MNP » rendait ABC, et le professeur
+               voyait ses lettres ignorées sans un mot. La règle ne regardait que le
+               mot JUSTE APRÈS la forme, y trouvait un mot français et renonçait.
+               Elle enjambe maintenant les qualificatifs — la nature du triangle, la
+               couleur, le style — puis cherche les lettres derrière. La liste reste
+               COURTE à dessein : enjamber tout mot connu ferait revenir le défaut
+               qu'elle corrige, où « un triangle TEL que AB = 5 cm » partait en
+               sommets. */
+            const ADJ = ['equilateral', 'equilaterale', 'equilateraux', 'isocele',
+                'isoceles', 'rectangle', 'quelconque', 'scalene', 'regulier',
+                'reguliere', 'aplati'];
+            const sautable = (m) => !!m && (ADJ.indexOf(m) >= 0
+                || COULEURS.indexOf(m) >= 0 || STYLES.indexOf(m) >= 0);
             const motConnu = (m) => !!m && (PETITS.indexOf(m) >= 0 || VERBES.indexOf(m) >= 0
                 || RICHES.indexOf(m) >= 0 || COULEURS.indexOf(m) >= 0
                 || STYLES.indexOf(m) >= 0 || APRES.indexOf(m) >= 0);
@@ -17135,7 +17149,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 for (let i = 0; i < out.length - 1; i++) {
                     const n = SOMMETS[out[i]];
                     if (n) {
-                        const suite = out[i + 1];
+                        let k = i + 1;
+                        while (sautable(out[k])) k++;
+                        const suite = out[k];
                         /* UN MOT FRANÇAIS N'EST PAS UNE LISTE DE SOMMETS. Première
                            version de cette règle, mesurée le lendemain : « trace un
                            carré BLEU », « un triangle QUI est isocèle », « un
@@ -17147,16 +17163,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         if (motConnu(suite)) continue;
                         /* « triangle mnp » : un seul mot qui porte tout */
                         if (suite && suite.length === n && /^[a-z]+$/.test(suite)) {
-                            out[i + 1] = suite.toUpperCase(); continue;
+                            out[k] = suite.toUpperCase(); i = k; continue;
                         }
                         const lus = [];
-                        for (let j = i + 1; j < out.length && lus.length < n; j++) {
+                        for (let j = k; j < out.length && lus.length < n; j++) {
                             const l = /^[A-Za-z]$/.test(out[j]) ? out[j].toUpperCase()
                                 : lettreDe(out[j], connues);
                             if (!l) break;
                             lus.push([j, l]);
                         }
-                        if (lus.length === n) lus.forEach(c => { out[c[0]] = c[1]; });
+                        if (lus.length === n) {
+                            lus.forEach(c => { out[c[0]] = c[1]; });
+                            i = lus[lus.length - 1][0];
+                        }
                         continue;
                     }
                     if (out[i] !== 'centre') continue;
@@ -33683,6 +33702,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     }
                     if (w.radius !== undefined && s.radius !== undefined) {
                         w.radius = lerp(s.radius, e.radius, ease);
+                    }
+                    /* LE SENS DE LECTURE DU RAPPORTEUR SE DONNE AUSSI. Posé sur un
+                       sommet, aligné sur le premier côté, il annonçait 140° pour un
+                       angle de 40 : son zéro était à l'autre bout. Un vrai
+                       rapporteur porte DEUX graduations et l'élève choisit celle qui
+                       part de son côté — ici c'est le bouton ⇄, et une animation
+                       n'avait aucun moyen d'y toucher. */
+                    if (typeof s.reversed === 'boolean' && 'isReversed' in w) {
+                        w.isReversed = s.reversed;
                     }
                 }
             }
@@ -50807,6 +50835,81 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                cercle et l'on se place au milieu du plus grand arc vide. C'est
                reproductible, et c'est toujours le plus loin possible de ce qui
                existe, ce que le hasard ne garantit jamais. */
+            /* LE COMPAS DOIT SE VOIR TOURNER. « Avec le compas, trace un cercle
+               de centre O et de rayon 5 cm » posait le cercle d'un coup, sans un
+               instrument à l'écran : mesuré, ZÉRO animation, quand la médiatrice
+               en produit douze et l'hexagone vingt-sept. C'est le geste le plus
+               élémentaire du compas, et c'était le seul que le logiciel ne
+               montrait pas.
+
+               ON COUPE LE BALAYAGE EN MORCEAUX D'AU PLUS UN DEMI-TOUR : de 0 à 2π,
+               le départ et l'arrivée sont le même angle, et selon la façon dont il
+               est interpolé le compas peut ne rien parcourir du tout. On ouvre
+               d'abord le compas sur place — c'est prendre l'écartement — puis on
+               tourne. Une seule méthode pour le cercle, le demi-cercle et l'arc :
+               trois copies de ces douze lignes auraient divergé au premier
+               réglage. */
+            cslCompasTourne(centre, r, a1, a2, tracer) {
+                const ouvre = new ToolAnimation('move',
+                    { x: centre.x, y: centre.y, angle: a1, radius: 0 },
+                    { x: centre.x, y: centre.y, angle: a1, radius: r });
+                ouvre.widgetType = 'compass';
+                this.addEntity(ouvre);
+                const pas = Math.max(1, Math.ceil(Math.abs(a2 - a1) / Math.PI));
+                for (let i = 0; i < pas; i++) {
+                    const tr = new ToolAnimation('trace',
+                        { x: centre.x, y: centre.y, angle: a1 + (a2 - a1) * i / pas, radius: r },
+                        { x: centre.x, y: centre.y, angle: a1 + (a2 - a1) * (i + 1) / pas, radius: r });
+                    tr.widgetType = 'compass';
+                    tr.counterClockwise = a2 < a1;
+                    this.addEntity(tr);
+                }
+                /* LE TRAIT NAÎT SOUS LA POINTE, PAS APRÈS. Première version,
+                   mesurée dans l'ordre des entités : compas, compas, compasHide,
+                   PUIS le cercle — l'instrument tournait sur une feuille vide et
+                   le cercle apparaissait une fois le compas rangé. Le reste du
+                   fichier le fait déjà dans le bon ordre : l'arc est posé juste
+                   après le balayage qui le trace. */
+                if (tracer) tracer();
+                this.addEntity(new ToolAnimation('compassHide', {}, {}));
+            }
+            /* LE RAPPORTEUR N'AVAIT JAMAIS SERVI. Le lecteur sait le piloter
+               depuis toujours — `applyInterpolation` lui ouvre une branche entière
+               — mais aucune construction ne le lui demandait : mesuré, « avec le
+               rapporteur, trace un angle de 40 degrés » produisait ZÉRO animation.
+               On montre le geste de la classe, dans son ordre : la règle trace le
+               premier côté, le rapporteur se pose sur le sommet ALIGNÉ SUR CE
+               CÔTÉ — c'est là qu'on lit la mesure, et c'est pourquoi il ne tourne
+               pas — puis la règle trace le second côté. Les deux bâtisseurs
+               d'angle l'appellent : celui qui nomme les points et celui qui les
+               invente. */
+            cslAngleAuRapporteur(sommet, base, vers, trait1, trait2) {
+                const regle = (ang) => {
+                    const e = { x: sommet.x, y: sommet.y, angle: ang };
+                    const w = new ToolAnimation('trace', e, e);
+                    w.widgetType = 'ruler';
+                    this.addEntity(w);
+                };
+                regle(base);
+                trait1();
+                this.addEntity(new ToolAnimation('rulerHide', {}, {}));
+                /* LE RAPPORTEUR SE POSE EN « TRACE », PAS EN « MOVE ». Écrit en
+                   « move », il restait INVISIBLE : mesuré, zéro image sur soixante
+                   où l'instrument soit à l'écran. La durée d'un déplacement vaut
+                   une unité de rejeu, celle d'un tracé en vaut cinq — et c'est
+                   justement « trace » que la règle emploie dans ce fichier pour se
+                   TENIR IMMOBILE pendant qu'un trait se pose. Le rapporteur, lui,
+                   ne bouge pas non plus : on l'aligne sur le premier côté et on y
+                   lit la mesure. Même convention, donc, et le même temps de pose. */
+                const e1 = { x: sommet.x, y: sommet.y, angle: base, reversed: true };
+                const rap = new ToolAnimation('trace', e1, e1);
+                rap.widgetType = 'protractor';
+                this.addEntity(rap);
+                this.addEntity(new ToolAnimation('protractorHide', {}, {}));
+                regle(vers);
+                trait2();
+                this.addEntity(new ToolAnimation('rulerHide', {}, {}));
+            }
             cslAngleLibre(O, R, eviter) {
                 const pris = this.entities
                     .filter(e => e instanceof Point && e !== O
@@ -50913,7 +51016,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     while (ecart > Math.PI) ecart -= Math.PI * 2;
                     if (ecart < 0) { const g = a1; a1 = a2; a2 = g; }
                     const arc = new Arc(O, R, a1, a2);
-                    this.addEntity(arc);
+                    if (this.cslDetaille()) {
+                        this.cslCompasTourne(O, R, a1, a2, () => this.addEntity(arc));
+                    } else this.addEntity(arc);
                     return fait(`Arc ${A.label}${B.label} du cercle de centre ${O.label || '·'}`);
                 }
                 // une corde : deux points du cercle, reliés
@@ -51291,7 +51396,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     const stA = this.cslStyle();
                     arc.color = stA.color; arc.lineWidth = stA.width;
                     if (stA.dash) { arc.dash = [5, 5]; arc.styleDemande = true; }
-                    this.addEntity(arc);
+                    if (this.cslDetaille()) {
+                        this.cslCompasTourne(centre, r, a1, a1 + Math.PI, () => this.addEntity(arc));
+                    } else this.addEntity(arc);
                     return fait(`Demi-cercle ${dit}`.trim());
                 }
                 const bord = new Point(centre.x + r, centre.y, '');
@@ -51305,7 +51412,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         c.fillColor = this._cslRemplissage.couleur;
                     }
                 }
-                this.addEntity(c);
+                /* LE COMPAS DOIT SE VOIR TOURNER. « Avec le compas, trace un
+                   cercle de centre O et de rayon 5 cm » posait le cercle d'un
+                   coup, sans un instrument à l'écran : mesuré, zéro animation,
+                   quand la médiatrice en produit douze et l'hexagone vingt-sept.
+                   C'est le geste le plus élémentaire du compas, et c'était le
+                   seul que le logiciel ne montrait pas.
+
+                   DEUX DEMI-TOURS, PAS UN TOUR ENTIER : un balayage de 0 à 2π
+                   part et arrive au même angle, et selon la façon dont il est
+                   interpolé il peut ne rien parcourir du tout. On ouvre d'abord
+                   le compas sur place — c'est prendre l'écartement — puis on
+                   tourne en deux moitiés. */
+                if (this.cslDetaille()) {
+                    this.cslCompasTourne(centre, r, 0, Math.PI * 2, () => this.addEntity(c));
+                } else this.addEntity(c);
                 /* « Trace le cercle C1 de centre O » : le cercle porte un nom, et
                    les phrases suivantes s'en servent — « il coupe le cercle C1 ». */
                 const nomCercle = this.cslNomDeCercle(brut);
@@ -52845,8 +52966,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     const a2 = base - val * Math.PI / 180;
                     const p2 = new Point(s.x + Math.cos(a2) * R, s.y + Math.sin(a2) * R, n2);
                     this.addEntity(p2);
-                    this.addEntity(this.cslPoserStyle(new Ray(s, p1)));
-                    this.addEntity(this.cslPoserStyle(new Ray(s, p2)));
+                    const bras1 = () => this.addEntity(this.cslPoserStyle(new Ray(s, p1)));
+                    const bras2 = () => this.addEntity(this.cslPoserStyle(new Ray(s, p2)));
+                    if (this.cslDetaille()) {
+                        this.cslAngleAuRapporteur(s, base, a2, bras1, bras2);
+                    } else { bras1(); bras2(); }
                     const ang = new Angle(p1, s, p2);
                     this.addEntity(ang);
                     return fait(`Angle ${n1}${nomS}${n2} = ${deg0[1]}°`);
@@ -52882,8 +53006,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         const q = new Point(pB0.x + Math.cos(vers) * R, pB0.y + Math.sin(vers) * R, nC);
                         this.addEntity(q); return q;
                     })();
-                    this.addEntity(this.cslPoserStyle(new Ray(pB0, pA0)));
-                    this.addEntity(this.cslPoserStyle(new Ray(pB0, pC0)));
+                    /* LE RAPPORTEUR N'AVAIT JAMAIS SERVI. Le lecteur sait le
+                       piloter depuis toujours — `applyInterpolation` lui ouvre une
+                       branche entière — mais aucune construction ne le lui
+                       demandait : mesuré, « avec le rapporteur, trace un angle de
+                       40 degrés » produisait ZÉRO animation. On montre donc le
+                       geste de la classe, dans son ordre : la règle trace le
+                       premier côté, le rapporteur se pose sur le sommet ALIGNÉ SUR
+                       CE CÔTÉ — c'est là qu'on lit la mesure, et c'est pourquoi il
+                       ne tourne pas — puis la règle trace le second côté. */
+                    const cote1 = () => this.addEntity(this.cslPoserStyle(new Ray(pB0, pA0)));
+                    const cote2 = () => this.addEntity(this.cslPoserStyle(new Ray(pB0, pC0)));
+                    if (this.cslDetaille()) {
+                        this.cslAngleAuRapporteur(pB0, base, vers, cote1, cote2);
+                    } else { cote1(); cote2(); }
                     this.addEntity(new Angle(pA0, pB0, pC0));
                     return fait(`Angle ${nA}${nB}${nC} = ${deg0 ? deg0[1] : Math.round(val)}°`);
                 }
@@ -60056,7 +60192,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-22 · 21h';
+        window.GM_VERSION = '2026-12-23 · 9h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
