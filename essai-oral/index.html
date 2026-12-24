@@ -45112,6 +45112,34 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                              x2: (dx - this.view.x) / z, y2: (dy - this.view.y) / z };
                 } catch (e) { void e; return null; }
             }
+            /* ON AMÈNE LA FIGURE SOUS LES YEUX, ET SEULEMENT SI ELLE N'Y EST PAS.
+               Le rangement cherche d'abord une place dans la fenêtre et garde la
+               feuille en secours ; quand l'écran est plein, la figure part donc
+               se poser hors de vue — mieux que sur une autre, mais invisible.
+               Mesuré sur la séance du 24 décembre, un cercle de 5 cm puis un
+               triangle et ses médiatrices : la seconde figure fait 540 × 544 et
+               la première 500 × 500 ; dans une fenêtre de 1332 × 849 il n'existe
+               AUCUN emplacement où les deux tiennent côte à côte. Le rangement
+               faisait ce qu'il pouvait, et l'on ne voyait rien.
+
+               La règle du logiciel était « on ne déplace pas la vue de quelqu'un
+               qui travaillait déjà ». Elle reste juste, et elle ne s'applique pas
+               ici : une figure qu'on ne voit pas n'est pas une vue qu'on préserve,
+               c'est une consigne exécutée dans le noir. On ne recadre donc que
+               lorsque la figure neuve sort du champ. */
+            cslAmenerEnVue(avant) {
+                try {
+                    const neufs = this.entities.slice(avant);
+                    if (!neufs.length) return false;
+                    const B = this.cslBoite(neufs);
+                    const V = this.cslBordsVus();
+                    if (!B || !V) return false;
+                    if (B.x1 >= V.x1 && B.y1 >= V.y1 && B.x2 <= V.x2 && B.y2 <= V.y2) return false;
+                    if (!this.cadrerSurFigure) return false;
+                    this.cadrerSurFigure();
+                    return true;
+                } catch (e) { void e; return false; }
+            }
             cslCentreVue() {
                 const c = this.canvas.parentElement.getBoundingClientRect();
                 const z = this.view.zoom || 1;
@@ -45673,6 +45701,35 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     const C = { x1: A.x1 + dx, y1: A.y1 + dy, x2: A.x2 + dx, y2: A.y2 + dy };
                     if (!libre(C)) continue;
                     neufsPts.forEach(o => { o.x += dx; o.y += dy; });
+                    /* ET LES OUTILS SUIVENT. Sans ces quatre lignes, la règle et
+                       le compas restent où la figure a été BÂTIE, pendant que la
+                       figure, elle, est allée se ranger ailleurs : au rejeu, le
+                       compas tourne au milieu de l'écran et l'arc apparaît à
+                       trente centimètres de là. C'est le défaut rapporté le
+                       24 décembre — « les figures sont sorties du canevas visible
+                       alors que les outils de géométrie étaient au centre » — et
+                       le fichier joint le disait chiffre pour chiffre : animation
+                       de règle en (633,8 ; 596,2), segment [AB] tracé en y = 1103.
+                       Mesuré : trente-sept animations sur quarante-huit égarées
+                       pour un triangle et ses médiatrices. Les points sont les
+                       seuls objets à porter des coordonnées propres avec elles —
+                       arcs, segments, angles et polygones suivent leurs points. */
+                    /* UN ÉTAT NE SE DÉCALE QU'UNE FOIS. Six animations de règle
+                       sur trente-sept passent le MÊME objet pour leur début et
+                       leur fin — « new ToolAnimation('trace', rStart, rStart) » —
+                       et la boucle naïve les décalait deux fois : 369 px au lieu
+                       de 185. La règle partait deux fois plus loin que son trait,
+                       ce qui est exactement le défaut qu'on vient de corriger,
+                       retourné. */
+                    const dejaVus = new Set();
+                    neufs.forEach(o => {
+                        if (!o || !o.startState) return;
+                        [o.startState, o.endState].forEach(e2 => {
+                            if (!e2 || typeof e2.x !== 'number' || dejaVus.has(e2)) return;
+                            dejaVus.add(e2);
+                            e2.x += dx; e2.y += dy;
+                        });
+                    });
                     /* L'INSTANTANÉ A ÉTÉ PRIS AVANT LE DÉPLACEMENT, et sans cette
                        ligne le lecteur le défaisait : mesuré, un arrêt de
                        l'animation remettait la figure là où elle gênait. On
@@ -46448,6 +46505,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     try {
                         const r = this.cslDireFautes(this.executerConsigne(phrase), phrase);
                         try { this.cslEcarter(avantTout); } catch (e) { void e; }
+                        try { this.cslAmenerEnVue(avantTout); } catch (e) { void e; }
                         return r;
                     }
                     finally { this._cslRelecture = false; this._cslVieux = null; }
@@ -61114,7 +61172,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-24 · 5h';
+        window.GM_VERSION = '2026-12-24 · 6h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
