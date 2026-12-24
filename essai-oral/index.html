@@ -17613,6 +17613,63 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     + '(?:(?:les?|tes|mes|vos|nos|ses)\\s+)?' + INSTRU + SUITE + '\\s*(?:et\\s+)?');
                 const AVEC = new RegExp('\\b(?:avec|a|au|aux)\\s+(?:(?:l(?:a|e|es)?|tes|mes|vos)\\s+)?'
                     + INSTRU + SUITE);
+                /* ===============================================================
+                   « MONTRE COMMENT ON TRACE UN CARRÉ » EST UNE DEMANDE
+                     D'INSTRUMENTS.
+
+                   « Ce qui serait cool et classe, c'est que si je dis GéoMaster
+                     montre comment on trace un carré ou un triangle et ses
+                     médiatrices, il l'interprète comme le fait d'utiliser les
+                     outils de géométrie. »
+
+                   Et c'est juste : on ne demande pas à voir un carré, on demande
+                   à voir COMMENT on le trace. La figure finie ne répond pas à la
+                   question ; la règle et le compas, si.
+
+                   Mesuré avant : les douze formulations essayées partaient
+                   telles quelles au moteur, qui n'en faisait rien.
+
+                   Le reste de la phrase n'a pas besoin d'être réécrit — mesuré,
+                   le moteur accepte « trace un carré », « tracer un carré »,
+                   « construire un hexagone » et même « un carré » tout court.
+                   Il suffit donc de retirer l'annonce, exactement comme pour
+                   « avec les instruments ».
+
+                   ET « MONTRE » SEUL NE SUFFIT PAS. « Montre en plein écran »,
+                   « montre toutes les longueurs », « montre les angles » sont
+                   d'autres commandes : ce qui déclenche, c'est « comment », ou
+                   « la construction de », ou « apprends-moi à ». =============== */
+                const AQUI = '(?:\\s+(?:moi|nous|lui|leur))?';
+                const CIVIL = '(?:\\s+(?:stp|svp|s\\s+il\\s+te\\s+plait|un\\s+peu|donc|vite))*';
+                const DEMANDE = '(?:montre[rsz]?|explique[rsz]?|rappelle[rsz]?|dis|dites'
+                    + '|raconte[rsz]?|apprends?|apprenez|apprendre)';
+                const VOIR = '(?:(?:je\\s+(?:veux|voudrais|souhaite)|j\\s+aimerais'
+                    + '|on\\s+(?:veut|aimerait|voudrait))\\s+voir|(?:fais|faites)' + AQUI + '\\s+voir)';
+                /* « comment on fait pour tracer », « comment on s'y prend pour » */
+                const COMMENT = 'comment(?:\\s+(?:on|l\\s+on|tu|vous))?'
+                    + '(?:\\s+(?:fait|fais|faire|procede|s\\s+y\\s+prend)\\s+pour)?';
+                const FACON = '(?:la\\s+(?:construction|methode|facon|maniere)'
+                    + '|le\\s+(?:trace|programme\\s+de\\s+construction))'
+                    + '(?:\\s+(?:de\\s+la|de\\s+l|du|des|de|d|pour))?';
+                /* LE PRONOM PASSE DEVANT LE VERBE QUAND IL Y A UN MODAL :
+                   on dit « montre-MOI comment », mais « tu peux ME montrer
+                   comment ». Mesuré — sans cette place-là, « tu peux me montrer
+                   comment on trace un carré » était la seule des vingt-cinq
+                   formulations à passer à travers. */
+                const MODAL = '(?:(?:est\\s+ce\\s+que\\s+)?(?:tu\\s+|vous\\s+)?'
+                    + '(?:peux|pourrais|pouvez|pourriez)(?:\\s+(?:tu|vous))?'
+                    + '(?:\\s+(?:me|m|nous|te|lui|leur))?\\s+)?';
+                const DEMO = new RegExp('^' + MODAL + '(?:'
+                    + DEMANDE + AQUI + CIVIL + '\\s+' + COMMENT
+                    + '|' + DEMANDE + AQUI + CIVIL + '\\s+' + FACON
+                    + '|(?:apprends?|apprenez|apprendre|montre[rsz]?)' + AQUI + CIVIL + '\\s+a'
+                    + '|' + VOIR + CIVIL + '\\s+(?:' + COMMENT + '|' + FACON + ')'
+                    + '|' + COMMENT
+                    + ')\\s+');
+                if (DEMO.test(txt)) {
+                    instruments = true;
+                    txt = txt.replace(DEMO, ' ').replace(/\s+/g, ' ').trim();
+                }
                 if (PREAMBULE.test(txt)) {
                     instruments = true;
                     txt = txt.replace(PREAMBULE, ' ').replace(/\s+/g, ' ').trim();
@@ -60887,7 +60944,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-24 · 1h';
+        window.GM_VERSION = '2026-12-24 · 3h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
