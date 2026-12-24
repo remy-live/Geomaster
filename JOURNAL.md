@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Deux cent trois entrées à ce jour, et presque autant de
+Deux cent quatre entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -24,6 +24,60 @@ Les défauts des **sondes** y figurent au même titre que ceux du logiciel. Ils
 n'ont jamais atteint personne, mais ils portent la leçon centrale du projet :
 une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
+
+---
+
+### « Montre comment on trace un carré » n'est pas une demande de carré
+
+*« Ce qui serait cool et classe, c'est que si je dis GéoMaster montre comment on
+trace un carré ou un triangle et ses médiatrices, il l'interprète comme le fait
+d'utiliser les outils de géométrie. » — « Et donc les formulations similaires. »*
+
+L'idée est juste, et elle est plus fine qu'elle n'en a l'air. **On ne demande
+pas à voir un carré : on demande à voir comment on le trace.** La figure finie
+ne répond pas à la question. La règle et le compas, si.
+
+Mesuré avant de rien toucher : les douze premières formulations essayées
+partaient **telles quelles** au moteur, qui n'en faisait rien. « Montre comment
+on trace un carré » ne traçait même pas de carré.
+
+Il y avait pourtant déjà une annonce d'instruments, et elle était bien faite :
+elle ne liste pas des phrases, elle décrit une tournure — un nom d'outil précédé
+d'une préposition (« avec la règle », « au compas ») ou posé en tête comme un
+préambule (« les outils de géométrie, … »). Il suffisait d'une **seconde
+annonce**, celle de la démonstration, lue et retirée au même endroit.
+
+Le reste de la phrase n'a pas eu besoin d'être réécrit, et c'est la bonne
+surprise de la journée : mesuré, le moteur accepte « trace un carré », « tracer
+un carré », « construire un hexagone » et même « un carré » tout court. Une fois
+l'annonce enlevée, il se débrouille.
+
+**Ce qui demandait de la prudence, c'est le mot « montre ».** Il est déjà un mot
+de commande : « montre en plein écran », « montre toutes les longueurs »,
+« montre les angles », « montre la correction ». Une annonce qui se
+déclencherait sur lui les emporterait toutes. Ce qui déclenche n'est donc pas le
+verbe, c'est la suite : **« comment »**, **« la construction de »**, ou
+**« apprends-moi à »**. Trente demandes basculent, quatorze autres commandes
+restent intactes.
+
+Un détail de langue a résisté une mesure de plus : le pronom ne se place pas au
+même endroit selon qu'il y a un modal ou non. On dit « montre-MOI comment », mais
+« tu peux ME montrer comment ». Sans cette place-là, « tu peux me montrer comment
+on trace un carré » était la seule des vingt-cinq premières formulations à passer
+à travers.
+
+**Et le drapeau ne prouve rien.** Ce qui compte est que le compas tourne. La
+sonde compare donc la même figure trois fois — sans rien, avec l'annonce
+explicite des instruments, et avec la question. Un carré « montré » : 28 objets
+et 2 arcs, exactement comme un carré « aux instruments », contre 9 objets et
+aucun arc pour un carré posé tout fait. Un triangle et ses médiatrices :
+84 objets et 14 arcs des deux côtés.
+
+Dernière chose apprise par un sabotage resté vert : exiger que l'annonce soit
+retirée ne suffit pas, il faut exiger que le reste soit **exactement** la
+consigne. Sans le contrôle au mot près, retirer le groupe « on fait pour »
+laissait « fait pour tracer un carré » ; le moteur s'en arrangeait, la figure
+sortait juste, et la barre affichait une phrase que personne n'avait dite.
 
 ---
 
