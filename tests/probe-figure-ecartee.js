@@ -117,7 +117,21 @@ const ck = (nom, ok, detail) => {
         const boite = eval(src);
         a.entities = []; a.historyPast = [];
         if (a.cslOublier) a.cslOublier();
-        const boites = [];
+        const groupes = [];
+        /* ON MESURE OBJET PAR OBJET, PAS RECTANGLE CONTRE RECTANGLE.
+         *
+         * Premier critère : la boîte de la figure neuve contre la boîte de
+         * chaque figure d'avant. Il a déclaré un chevauchement là où le dessin
+         * n'en a aucun — un cube à 7 px du RECTANGLE de la rosace, et à 82 px
+         * de son arc le plus proche. Une rosace est une fleur d'arcs : son
+         * rectangle n'enferme presque que du vide, et deux figures qui ne se
+         * touchent nulle part étaient comptées l'une sur l'autre.
+         *
+         * Ce n'est pas la sonde qu'on tue, c'est le grain qu'on corrige : le
+         * rangement, lui, a toujours raisonné objet par objet, et c'est bien ce
+         * que « posées l'une sur l'autre » veut dire. Mesuré après correction :
+         * chaque figure garde de 81 à 115 px de tout objet des précédentes,
+         * donc le seuil de 40 px garde toute sa marge de manœuvre. */
         const chevauche = (x, y) => !(x.x2 < y.x1 - 8 || x.x1 > y.x2 + 8
             || x.y2 < y.y1 - 8 || x.y1 > y.y2 + 8);
         /* ET DEUX FIGURES COLLÉES L'UNE À L'AUTRE SONT AUSSI ILLISIBLES QUE
@@ -131,9 +145,18 @@ const ck = (nom, ok, detail) => {
             const r = a.consigneDictee(ph);
             try { a.stopAnimation(); } catch (e) { void e; }
             const B = boite(a.entities.slice(av));
-            const n = boites.filter(X => X && B && chevauche(X, B)).length;
-            const serre = boites.filter(X => X && B && ecart(X, B) < 40).length;
-            boites.push(B);
+            const objets = a.entities.slice(av).map(e => boite([e])).filter(Boolean);
+            let n = 0, serre = 0;
+            groupes.forEach(G => {
+                if (G.some(x => objets.some(y => chevauche(x, y)))) n++;
+                let mini = Infinity;
+                G.forEach(x => objets.forEach(y => {
+                    const g = ecart(x, y);
+                    if (g < mini) mini = g;
+                }));
+                if (mini < 40) serre++;
+            });
+            groupes.push(objets);
             /* ET PAS POUSSÉE HORS DE LA FEUILLE : une figure dehors est pire
                qu'une figure superposée — on ne la retrouve plus. */
             const W = (a.canvas && a.canvas.width) || 3000;
@@ -400,6 +423,150 @@ const ck = (nom, ok, detail) => {
         fenetre.dehors.length === 0,
         fenetre.dehors.length ? fenetre.dehors.slice(0, 3).join(' · ')
             : 'fenêtre ' + fenetre.vue + ' dans une feuille de ' + fenetre.feuille);
+
+    console.log('\n=== les outils suivent la figure qu\'ils tracent ===');
+    /* « LES FIGURES SONT SORTIES DU CANEVAS VISIBLE ALORS QUE LES OUTILS DE
+       GÉOMÉTRIE ÉTAIENT AU CENTRE. » Le fichier joint au rapport le disait
+       chiffre pour chiffre : animation de règle en (633,8 ; 596,2), segment [AB]
+       tracé en y = 1103. Le rangement déplaçait les POINTS — arcs, segments,
+       angles et polygones suivent les leurs — mais pas les animations d'outils,
+       qui portent leurs propres coordonnées. Au rejeu, le compas tournait au
+       milieu de l'écran et l'arc apparaissait trente centimètres plus bas.
+
+       ON NE MESURE PAS « L'OUTIL EST PRÈS DE LA FIGURE », qui demanderait un
+       seuil inventé. On mesure que LA GÉOMÉTRIE RELATIVE NE CHANGE PAS : la même
+       figure bâtie sans rangement et avec rangement doit donner exactement les
+       mêmes écarts entre chaque outil et le premier point. C'est vrai au
+       centième de pixel ou c'est faux.
+
+       La première version de ce correctif a échoué sur six animations de règle,
+       et la sonde l'a dit : elles passent le MÊME objet pour leur début et leur
+       fin, et se décalaient deux fois — 369 px au lieu de 185. */
+    const outils = await page.evaluate(async (suites) => {
+        const a = window.app;
+        const releve = async (avecRangement, suite) => {
+            a.entities = []; a.historyPast = [];
+            if (a.cslOublier) a.cslOublier();
+            const vrai = a.cslEcarter.bind(a);
+            if (!avecRangement) a.cslEcarter = () => false;
+            for (const ph of suite.slice(0, -1)) {
+                a.consigneDictee(ph);
+                await new Promise(x => setTimeout(x, 700));
+                try { a.stopAnimation(); } catch (e) { void e; }
+            }
+            const av = a.entities.length;
+            a.consigneDictee(suite[suite.length - 1]);
+            await new Promise(x => setTimeout(x, 1700));
+            try { a.stopAnimation(); } catch (e) { void e; }
+            const neufs = a.entities.slice(av);
+            const pts = neufs.filter(e => e.constructor.name === 'Point');
+            a.cslEcarter = vrai;
+            if (!pts.length) return null;
+            const ref = { x: pts[0].x, y: pts[0].y };
+            return neufs.filter(e => e.startState && typeof e.startState.x === 'number')
+                .map(e => [
+                    +(e.startState.x - ref.x).toFixed(2), +(e.startState.y - ref.y).toFixed(2),
+                    (e.endState && typeof e.endState.x === 'number')
+                        ? +(e.endState.x - ref.x).toFixed(2) : null,
+                    (e.endState && typeof e.endState.y === 'number')
+                        ? +(e.endState.y - ref.y).toFixed(2) : null
+                ]);
+        };
+        const out = [];
+        for (const [nom, suite] of suites) {
+            const sans = await releve(false, suite);
+            const avec = await releve(true, suite);
+            if (!sans || !avec || sans.length !== avec.length) {
+                out.push({ nom, n: 0, faux: -1 }); continue;
+            }
+            let faux = 0;
+            sans.forEach((s, i) => {
+                const v = avec[i];
+                for (let k = 0; k < 4; k++) {
+                    if (s[k] === null) continue;
+                    if (Math.abs(s[k] - v[k]) > 0.01) { faux++; return; }
+                }
+            });
+            out.push({ nom, n: sans.length, faux });
+        }
+        return out;
+    }, [
+        ['triangle et médiatrices', ['trace un cercle de centre o et de rayon 5 cm',
+            'montre-nous comment on trace un triangle abc et ses mediatrices']],
+        ['carré montré', ['trace un cercle de centre o et de rayon 5 cm',
+            'montre-nous comment on trace un carre']],
+        ['hexagone aux instruments', ['trace un cercle de centre o et de rayon 5 cm',
+            'avec les instruments trace un hexagone']]
+    ]);
+    outils.forEach(v => {
+        ck('les outils du ' + v.nom + ' restent sur leur figure',
+            v.faux === 0 && v.n > 0,
+            v.faux < 0 ? 'les deux relevés n\'ont pas la même taille'
+                : v.n + ' animations situées, ' + v.faux + ' mal placée(s)');
+    });
+
+    console.log('\n=== une figure qu\'on ne voit pas est une consigne exécutée dans le noir ===');
+    /* LE RANGEMENT GARDE LA FEUILLE EN SECOURS, et c'est la bonne règle : mieux
+       vaut une figure hors de vue qu'une figure posée sur une autre. Mais hors de
+       vue veut dire invisible. Mesuré sur la séance du rapport — un cercle de
+       5 cm puis un triangle et ses médiatrices : la seconde figure fait 540 × 544
+       et la première 500 × 500 ; dans une fenêtre de 1332 × 849 il n'existe AUCUN
+       emplacement où les deux tiennent côte à côte. Le rangement faisait ce qu'il
+       pouvait, et l'on ne voyait rien. On recadre donc, et SEULEMENT quand la
+       figure neuve sort du champ. */
+    const envue = await page.evaluate(async (suite) => {
+        const a = window.app;
+        a.entities = []; a.historyPast = [];
+        if (a.cslOublier) a.cslOublier();
+        /* La sonde se calcule sa propre fenêtre plutôt que de demander la sienne
+           au code qu'elle juge. */
+        const vue = () => {
+            const c = a.canvas.parentElement.getBoundingClientRect();
+            const z = a.view.zoom || 1;
+            const gx = Math.max(0, -c.left), gy = Math.max(0, -c.top);
+            const dx = Math.min(c.width, window.innerWidth - c.left);
+            const dy = Math.min(c.height, window.innerHeight - c.top);
+            return { x1: (gx - a.view.x) / z, y1: (gy - a.view.y) / z,
+                     x2: (dx - a.view.x) / z, y2: (dy - a.view.y) / z };
+        };
+        const out = [];
+        for (const ph of suite) {
+            const av = a.entities.length;
+            a.consigneDictee(ph);
+            await new Promise(x => setTimeout(x, 1500));
+            try { a.stopAnimation(); } catch (e) { void e; }
+            const neufs = a.entities.slice(av).filter(e => e.visible !== false);
+            const B = a.cslBoite(neufs);
+            if (!B) continue;
+            const V = vue();
+            const marge = Math.max(V.x1 - B.x1, B.x2 - V.x2, V.y1 - B.y1, B.y2 - V.y2);
+            out.push({ ph, hors: marge > 0, marge: Math.round(marge), zoom: +a.view.zoom.toFixed(2) });
+        }
+        return out;
+    }, ['trace un cercle de centre o et de rayon 5 cm',
+        'montre-nous comment on trace un triangle abc et ses mediatrices',
+        'montre-nous comment on trace un carre',
+        'trace moi un hexagone',
+        'montre moi comment on trace un losange']);
+    /* UNE SECTION REND LE BANC COMME ELLE L'A TROUVÉ. Celle-ci recadre par
+       construction — c'est ce qu'elle mesure — et laissait la vue à 0,58 : la
+       section suivante trouvait une fenêtre deux fois plus grande que celle
+       qu'elle avait toujours eue, et son verdict changeait. Un déplacement de
+       vue mesuré ici ne doit rien dire sur le reste de la sonde. */
+    await page.evaluate(() => {
+        const a = window.app;
+        a.view.x = 0; a.view.y = 0; a.view.zoom = 1;
+        a.entities = []; a.historyPast = [];
+        if (a.cslOublier) a.cslOublier();
+        a.render();
+    });
+
+    const invisibles = envue.filter(v => v.hors);
+    ck('chaque figure neuve est amenée sous les yeux',
+        invisibles.length === 0,
+        invisibles.length
+            ? invisibles.map(v => '« ' + v.ph.slice(0, 32) + '… » déborde de ' + v.marge + ' px').join(' · ')
+            : envue.length + ' consignes, zoom final ' + envue[envue.length - 1].zoom);
 
     console.log('\n=== passer à côté n\'est pas être construit dessus ===');
     /* LE SEUIL, MIS EN SCÈNE. Dans une vraie séance, un cube avait un sommet à

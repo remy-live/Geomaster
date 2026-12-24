@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Deux cent six entrées à ce jour, et presque autant de
+Deux cent neuf entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -24,6 +24,109 @@ Les défauts des **sondes** y figurent au même titre que ceux du logiciel. Ils
 n'ont jamais atteint personne, mais ils portent la leçon centrale du projet :
 une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
+
+---
+
+### « Les outils de géométrie étaient au centre »
+
+*« Il y a eu un gros bug, les figures sont sorties du canevas visible alors que
+les outils de géométrie étaient au centre. »* — avec, joint, le fichier de la
+séance.
+
+Ce fichier dit le défaut chiffre pour chiffre, et il vaut mieux qu'une capture :
+
+```
+ToolAnimation règle   x 633,8  y 596,2      ← l'outil
+Segment [AB]                   y 1103,6    ← le trait qu'il est censé tracer
+CompassArc centre A  (818,5 ; 1103,6)       ← l'arc
+```
+
+La veille, on avait appris au logiciel à **ranger une figure après coup**, pour
+qu'elle ne se pose pas sur une autre. Ce rangement déplace les **points** — et
+c'était, croyais-je, suffisant : un segment, un arc, un angle, un polygone ne
+portent pas de coordonnées, ils suivent leurs points. Une **animation d'outil**,
+si. Elle garde dans `startState` et `endState` l'endroit exact où la règle se
+pose et où le compas tourne, en absolu. La figure partait se ranger, les outils
+restaient où elle avait été **bâtie**.
+
+Séance rejouée à trois tailles de fenêtre, et le compte est pire que la plainte :
+**trente-sept animations sur quarante-huit égarées** pour un triangle et ses
+médiatrices — y compris à 2000 × 1270, où la figure, elle, restait bien visible.
+Le défaut ne se voyait que quand il déplaçait aussi la figure ; il était là tout
+le temps.
+
+**La sonde ne demande pas « l'outil est-il près de la figure ».** Ce serait un
+seuil inventé, et un seuil est une mesure, pas un réglage. Elle bâtit la même
+figure deux fois — une fois rangement débranché, une fois branché — et exige que
+l'écart entre chaque outil et le premier point de la figure **ne change pas d'un
+centième de pixel**. C'est vrai ou c'est faux ; il n'y a rien à régler.
+
+**Et ce critère a mordu sur ma propre correction.** Première version : six
+animations de règle sur trente-sept restaient fausses. Elles passent le **même
+objet** pour leur début et pour leur fin — `new ToolAnimation('trace', rStart,
+rStart)` — et ma boucle les décalait donc **deux fois** : 369 px au lieu de 185.
+La règle finissait deux fois plus loin que son trait : le défaut qu'on venait de
+corriger, retourné. Un `Set` règle ça en une ligne. Trois figures mesurées
+ensuite — triangle et médiatrices, carré montré, hexagone aux instruments —
+soixante-cinq animations situées, **zéro mal placée**.
+
+---
+
+### Une figure qu'on ne voit pas est une consigne exécutée dans le noir
+
+Le même fichier posait une seconde question, et la plainte la nommait en
+premier : **les figures sortaient de la fenêtre**. La veille, pourtant, on avait
+appris au rangement que *« la fenêtre a ses propres bords, qui ne sont pas ceux
+de la feuille »*, et la sonde le mesurait. Séance rejouée : à 1000 × 635 comme à
+1440 × 900, la deuxième et la troisième figure sont **hors de vue**.
+
+Et le rangement ne fautait pas. Mesuré : un cercle de 5 cm occupe 500 × 500, un
+triangle avec ses trois médiatrices 540 × 544. Dans une fenêtre utile de
+1332 × 849, il n'existe **aucun** emplacement où les deux tiennent côte à côte —
+il faudrait 500 + 70 + 540 = 1110 px de large, ce qui passe, mais pas à partir de
+l'endroit où le cercle est déjà posé. Le rangement cherchait, ne trouvait pas,
+et retombait sur la feuille : exactement ce qu'on lui avait demandé de faire,
+parce qu'une figure hors de vue reste préférable à une figure posée sur une
+autre.
+
+Le vrai manque était ailleurs : **personne ne ramenait la figure sous les yeux.**
+Le logiciel savait déjà le faire — `cadrerSurFigure`, écrit pour les énoncés,
+avec un commentaire qui dit la bonne règle : *« on ne déplace pas la vue de
+quelqu'un qui travaillait déjà »*. Cette règle reste juste, et elle ne
+s'applique pas ici : une figure qu'on ne voit pas n'est pas une vue qu'on
+préserve. On recadre donc, **et seulement quand la figure neuve sort du champ**.
+
+Cette condition n'est pas une précaution de style, elle est mesurée : le
+sabotage qui recadre sans condition fait rougir *« trace un triangle en bas à
+droite »* — on demande un coin, on reçoit un recadrage qui l'annule. Cinq
+consignes d'affilée, trois tailles de fenêtre : **toutes les figures visibles**,
+aucune erreur.
+
+---
+
+### Le cube était à 7 px du rectangle, et à 82 px de la rosace
+
+En ajoutant le recadrage, la sonde a déclaré un cube posé sur la rosace. Réflexe
+du dépôt : on mesure avant de croire.
+
+Le cube occupe x 658 → 929. Le **rectangle** de la rosace commence à x 936 : sept
+pixels. Mais l'arc de rosace le plus proche, lui, est à **82 px**. Une rosace est
+une fleur d'arcs ; son rectangle englobe surtout du vide, et deux figures qui ne
+se touchent nulle part étaient comptées l'une sur l'autre.
+
+Le rangement, lui, avait toujours raisonné **objet par objet** — c'est écrit dans
+son commentaire, et c'est bien ce que « posées l'une sur l'autre » veut dire. La
+sonde comparait des rectangles. **C'était donc un critère trop gros d'un cran**,
+et il n'avait passé jusque-là que par chance de placement : le recadrage a
+déplacé la recherche de quelques dizaines de pixels, et la chance a tourné.
+*Parfois la sonde, en se défendant, accuse le code ; parfois elle s'accuse
+elle-même.*
+
+Elle compare désormais au même grain, avec sa propre mesure. Résultat : chaque
+figure garde **de 81 à 115 px** de tout objet des figures précédentes, et le
+seuil de 40 px garde toute sa marge de manœuvre. Ce n'est pas la sonde qu'on
+tue — le sabotage qui ramène l'écart entre figures de 70 à 2 px la fait rougir en
+trois lignes, et celui qui débranche le rangement en cinq.
 
 ---
 
