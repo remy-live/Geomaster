@@ -342,6 +342,65 @@ const ck = (nom, ok, detail) => {
         bords.dehors.length ? bords.dehors.slice(0, 3).join(' · ') + ' — feuille '
             + bords.W + '×' + bords.H : 'feuille ' + bords.W + '×' + bords.H);
 
+    console.log('\n=== et la FENÊTRE a des bords, qui ne sont pas ceux de la feuille ===');
+    /* LA FEUILLE FAIT 3000 × 2000 ; L'ÉCRAN N'EN MONTRE QU'UN MORCEAU — 1333 × 849
+       sur un portable de 1440 × 900, moins encore hors du plein écran. Tant que
+       le rangement ne regardait que les bords de la feuille, une figure avait le
+       droit d'aller se poser là où personne ne la voit.
+
+       Ce n'est pas une inquiétude de principe, c'est un rapport d'usage :
+       « quand j'ai demandé le rectangle je n'étais pas en plein écran mais
+       c'était quand même fort collé en bas ; pour le losange j'étais en plein
+       écran et ça reste fort collé en bas. » Mesuré en rejouant la séance : le
+       losange pendait 31 px sous le bas de la fenêtre, l'hexagone 234 px à
+       droite.
+
+       On rejoue donc la séance en mesurant contre LA FENÊTRE. Le seuil n'est pas
+       « toutes » : quand l'écran est plein, il vaut mieux une figure hors de vue
+       qu'une figure posée sur une autre, et la mesure dit où est ce moment —
+       huit figures dans 1333 × 849, la neuvième ne tient plus nulle part. */
+    const fenetre = await page.evaluate((src) => {
+        const a = window.app;
+        const boite = eval(src);
+        a.entities = []; a.historyPast = [];
+        if (a.cslOublier) a.cslOublier();
+        /* LA SONDE SE CALCULE SA PROPRE FENÊTRE. Demander la sienne au code
+           reviendrait à le laisser se noter lui-même. */
+        const vue = () => {
+            const c = a.canvas.parentElement.getBoundingClientRect();
+            const z = a.view.zoom || 1;
+            const gx = Math.max(0, -c.left), gy = Math.max(0, -c.top);
+            const dx = Math.min(c.width, window.innerWidth - c.left);
+            const dy = Math.min(c.height, window.innerHeight - c.top);
+            return { x1: (gx - a.view.x) / z, y1: (gy - a.view.y) / z,
+                     x2: (dx - a.view.x) / z, y2: (dy - a.view.y) / z };
+        };
+        const V = vue();
+        const dehors = [];
+        const suite = ['trace moi un cercle de centre o et de rayon 5 cm',
+            'ajoute une corde du cercle', 'trace un diametre du cercle',
+            'trace moi un carre', 'trace moi un rectangle', 'trace moi un losange',
+            'trace moi un triangle', 'trace moi un hexagone'];
+        suite.forEach((ph, i) => {
+            const av = a.entities.length;
+            const r = a.consigneDictee(ph);
+            try { a.stopAnimation(); } catch (e) { void e; }
+            if (!r || !r.ok) return;
+            const B = boite(a.entities.slice(av));
+            if (!B) return;
+            if (B.x1 < V.x1 || B.y1 < V.y1 || B.x2 > V.x2 || B.y2 > V.y2) {
+                dehors.push('n°' + (i + 1) + ' (' + ph.slice(0, 22) + ') déborde de '
+                    + Math.round(Math.max(V.x1 - B.x1, B.x2 - V.x2, V.y1 - B.y1, B.y2 - V.y2)) + ' px');
+            }
+        });
+        return { dehors, vue: Math.round(V.x2 - V.x1) + '×' + Math.round(V.y2 - V.y1),
+                 feuille: a.canvas.width + '×' + a.canvas.height };
+    }, BOITE);
+    ck('les huit figures de la séance tiennent dans la fenêtre',
+        fenetre.dehors.length === 0,
+        fenetre.dehors.length ? fenetre.dehors.slice(0, 3).join(' · ')
+            : 'fenêtre ' + fenetre.vue + ' dans une feuille de ' + fenetre.feuille);
+
     console.log('\n=== passer à côté n\'est pas être construit dessus ===');
     /* LE SEUIL, MIS EN SCÈNE. Dans une vraie séance, un cube avait un sommet à
        1,28 px d'une médiatrice par pur hasard, et refusait de bouger. On ne

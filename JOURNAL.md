@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Deux cent quatre entrées à ce jour, et presque autant de
+Deux cent six entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -31,53 +31,181 @@ semaines à mesurer le vide en affichant un ✓.
 
 *« Ce qui serait cool et classe, c'est que si je dis GéoMaster montre comment on
 trace un carré ou un triangle et ses médiatrices, il l'interprète comme le fait
-d'utiliser les outils de géométrie. » — « Et donc les formulations similaires. »*
+d'utiliser les outils de géométrie. » — « Et donc les formulations
+similaires. » — « As-tu fait TOUTES les formulations ? »*
 
 L'idée est juste, et elle est plus fine qu'elle n'en a l'air. **On ne demande
 pas à voir un carré : on demande à voir comment on le trace.** La figure finie
 ne répond pas à la question. La règle et le compas, si.
 
-Mesuré avant de rien toucher : les douze premières formulations essayées
-partaient **telles quelles** au moteur, qui n'en faisait rien. « Montre comment
-on trace un carré » ne traçait même pas de carré.
+**Et cette entrée commence par une erreur de ma part, parce qu'elle est la
+leçon du jour.** J'ai mesuré douze formulations, vu qu'aucune ne déclenchait
+l'annonce des instruments, et écrit une seconde reconnaissance dans la couche de
+dictée. Elle marchait : trente formulations sur trente, douze sabotages, douze
+rouges, suite complète verte, commit, publication. Tout était vrai sauf
+l'essentiel.
 
-Il y avait pourtant déjà une annonce d'instruments, et elle était bien faite :
-elle ne liste pas des phrases, elle décrit une tournure — un nom d'outil précédé
-d'une préposition (« avec la règle », « au compas ») ou posé en tête comme un
-préambule (« les outils de géométrie, … »). Il suffisait d'une **seconde
-annonce**, celle de la démonstration, lue et retirée au même endroit.
+En allant ajouter ces tournures au catalogue, j'y ai trouvé un groupe nommé
+**« Montrer la méthode »**, quatorze phrases, antérieur de plusieurs semaines.
+Le logiciel savait déjà faire : `cslDemandeDeMethode` lit une demande de
+méthode, force les instruments, et autorise même les bâtisseurs à poser leur
+propre exemple quand la phrase n'en nomme aucun. J'avais regardé le drapeau que
+produisait la dictée, pas ce que le moteur faisait de la phrase ensuite, et j'en
+avais conclu « ça ne marche pas ».
 
-Le reste de la phrase n'a pas eu besoin d'être réécrit, et c'est la bonne
-surprise de la journée : mesuré, le moteur accepte « trace un carré », « tracer
-un carré », « construire un hexagone » et même « un carré » tout court. Une fois
-l'annonce enlevée, il se débrouille.
+La mesure, enfin faite correctement — les trente formulations rejouées contre la
+version d'avant — a dit : **vingt des trente passaient déjà.** J'avais ajouté un
+mécanisme entier pour dix phrases, et deux listes de tournures à tenir d'accord,
+dans un dépôt dont la moitié des pages raconte ce que coûtent deux listes. Le
+second mécanisme a été retiré. Ce qui reste est l'élargissement du premier, et
+une ligne dans `consigneDictee` qui pose la question à **la même fonction** —
+une mesure, consultée deux fois, jamais deux règles.
+
+*« Je ne reproduis pas » n'est pas une conclusion ; « ça ne marche pas » non
+plus, tant qu'on n'a pas regardé où ça marche déjà.*
+
+**« Toutes les formulations » est une mesure, pas une impression.** Cent
+vingt-sept façons de demander une démonstration, dites à voix haute, écrites
+sans accents ni tirets comme la dictée les rend. Premier passage : **cent**.
+
+Ce qui manquait ne manquait pas par exotisme. **La dictée n'apporte ni tirets ni
+apostrophes** : « est-ce que » arrive en « est ce que », « d'un carré » en « d un
+carré », « s'y prend » en « s y prend », « j'aimerais » en « j aimerais ». La
+règle, écrite pour du français tapé au clavier, exigeait les signes que la bouche
+ne prononce pas. S'y ajoutaient le vouvoiement (« pouvez-vous me montrer »), la
+politesse (« montre-moi STP comment »), le « fais voir » qu'on dit cent fois par
+jour devant une classe, « apprends-moi à », et deux familles entières :
+
+- **« comment » rejeté au milieu ou à la fin.** À l'écrit on demande « comment
+  trace-t-on un carré » ; à l'oral on dit « on fait comment pour tracer un
+  carré », ou « un carré, ça se trace comment ». Trois réécritures remettent ces
+  phrases dans la tournure que la règle sait déjà lire — plutôt qu'une seconde
+  règle à côté, cette fois.
+- **la demande mise en suffixe.** « Trace un carré ÉTAPE PAR ÉTAPE » est une
+  consigne ordinaire suivie d'une demande de méthode. Rien devant ne l'annonce,
+  et la règle, qui ne lit que les débuts, passait à côté.
+
+Au deuxième passage : **cent vingt-cinq sur cent vingt-sept**. Les deux qui
+restent ne sont pas des manques. « Refais la construction du carré » rejoue
+l'animation — c'est une autre commande, et sa réponse est juste. « Montre-moi la
+construction étape par étape » ne nomme aucune figure : le refus est la bonne
+réponse.
 
 **Ce qui demandait de la prudence, c'est le mot « montre ».** Il est déjà un mot
 de commande : « montre en plein écran », « montre toutes les longueurs »,
-« montre les angles », « montre la correction ». Une annonce qui se
-déclencherait sur lui les emporterait toutes. Ce qui déclenche n'est donc pas le
-verbe, c'est la suite : **« comment »**, **« la construction de »**, ou
-**« apprends-moi à »**. Trente demandes basculent, quatorze autres commandes
-restent intactes.
+« montre la correction ». Une annonce qui se déclencherait sur lui les
+emporterait toutes. Ce qui déclenche n'est donc pas le verbe, c'est la suite :
+« comment », « la construction de », « apprends-moi à ». Vingt-quatre commandes
+ordinaires ont été repassées : aucune ne bascule.
 
-Un détail de langue a résisté une mesure de plus : le pronom ne se place pas au
-même endroit selon qu'il y a un modal ou non. On dit « montre-MOI comment », mais
-« tu peux ME montrer comment ». Sans cette place-là, « tu peux me montrer comment
-on trace un carré » était la seule des vingt-cinq premières formulations à passer
-à travers.
+**Et le critère de la sonde était faux, lui aussi.** Je comptais les arcs de
+compas : avec des arcs, la construction se montre ; sans, elle ne se montre pas.
+**Deux droites parallèles se tracent à l'équerre.** Zéro arc, et pourtant treize
+objets au lieu de cinq — la construction se déroulait bel et bien, et mon
+critère la déclarait ratée. Le bon témoin n'est pas le compas, c'est la
+comparaison : la même consigne, sans la question, ne pose que la figure finie.
 
-**Et le drapeau ne prouve rien.** Ce qui compte est que le compas tourne. La
-sonde compare donc la même figure trois fois — sans rien, avec l'annonce
-explicite des instruments, et avec la question. Un carré « montré » : 28 objets
-et 2 arcs, exactement comme un carré « aux instruments », contre 9 objets et
-aucun arc pour un carré posé tout fait. Un triangle et ses médiatrices :
-84 objets et 14 arcs des deux côtés.
+Trois défauts de français parlé sont sortis en route, et ils ne venaient pas de
+ce chantier :
 
-Dernière chose apprise par un sabotage resté vert : exiger que l'annonce soit
-retirée ne suffit pas, il faut exiger que le reste soit **exactement** la
-consigne. Sans le contrôle au mot près, retirer le groupe « on fait pour »
-laissait « fait pour tracer un carré » ; le moteur s'en arrangeait, la figure
-sortait juste, et la barre affichait une phrase que personne n'avait dite.
+- « comment on **fait pour** tracer un carré » donnait la consigne « Trace FAIT
+  POUR tracer un carré ». Le dépouillement connaissait « fait-on pour », avec le
+  tiret de l'écrit ; pas la tournure parlée. La figure sortait juste — c'est la
+  barre qui affichait une phrase que personne n'avait dite.
+- « trace **deux** droites parallèles », dicté, ressort en « trace **2** droites
+  parallèles », et la règle qui reconnaît cette figure ne connaissait que la
+  lettre. Elle répondait « à quelle droite ? » à qui n'en avait nommé aucune.
+  Défaut présent depuis toujours, indépendant de la démonstration.
+- « comment on place le milieu d'un segment ? » était refusée **par la dictée
+  elle-même** — « le milieu de quel segment ? » — alors que le moteur sait
+  répondre à cette question-là et pose l'exemple lui-même. On exigeait un
+  segment nommé de qui demandait justement comment on s'y prend.
+
+Quinze sabotages sur cette sonde, quinze rouges ; la suite complète passe à
+**193 sondes vertes en 917 s**.
+
+---
+
+### « Trace un point M sur le cercle » traçait un cercle
+
+Dans le rapport d'écoute du 24 décembre, deux lignes se suivent :
+
+> ✗ « traces moi un point m sur le cercle » → *Quel rayon ? Écrivez « … passant
+> par B », « … de rayon 3 cm »…*
+> ✓ « place moi un point m sur le cercle » → *D sur le cercle de centre O*
+
+Deux phrases qui veulent la même chose, deux réponses. En cherchant, j'ai trouvé
+pire que le refus : **« Trace un point M sur le cercle » répondait « Cercle de
+centre A » et traçait un cercle de plus.** Un point demandé, un cercle reçu,
+annoncé comme une réussite.
+
+C'est le fil de tout ce journal : le refus se voit, la fausse réussite
+s'installe dans la figure. L'élève ne saura pas qu'on ne l'a pas écouté ; il
+verra un cercle et croira s'être trompé.
+
+Mesuré sur les verbes qu'on emploie pour poser un point : « place » et
+« marque » le posaient ; « trace » et « dessine » traçaient un cercle ; « mets »
+et « ajoute » demandaient un rayon. **Trois comportements pour une seule
+intention.** On ramène donc tous ces verbes au seul que le moteur sait lire —
+poser un point sur quelque chose n'est pas tracer ce quelque chose, quel que
+soit le verbe.
+
+**Et la lettre, pendant ce temps, se perdait.** « Place-moi un point M sur le
+cercle » n'entre dans aucune forme que la dictée sache réécrire : la phrase
+repart telle quelle, en minuscules, et le moteur — qui attend une majuscule —
+posait un point nommé A, puis D, puis ce qui venait. *« J'ai demandé un point M,
+j'ai eu un D »* revient deux fois dans les rapports. C'est le genre de faute qui
+donne l'impression de ne pas être écouté, et ce n'était qu'une casse.
+
+**Un sabotage m'a retourné.** J'avais exigé un « sur » derrière le nom du point,
+pour que la règle ne morde pas trop large. Le retirer ne faisait rougir aucune
+ligne. En cherchant le témoin qui manquait, j'ai trouvé l'inverse de ce que je
+croyais : **la garde nuisait.** « Trace le point I intersection des diagonales
+de ABCD » répondait « De quoi et de quoi ? », parce que la règle du centre d'une
+figure n'écoute elle aussi que « place » et « marque ». Ramenée à « Place », la
+même phrase rend « I — centre de ABCD, au croisement des diagonales ». Dix
+tournures passées des deux façons : une seule change, et elle change pour le
+mieux.
+
+*Un sabotage qui ne rougit pas accuse la sonde — et parfois la sonde, en se
+défendant, accuse le code.*
+
+Deux défauts de la même famille sont sortis de cette mesure et attendent leur
+tour, notés dans la sonde : « Trace le point centre du carré » **trace un carré
+entier**, et « Trace le point de la droite le plus proche de C » **trace une
+droite**. Les deux répondent « ✓ ».
+
+---
+
+### « C'était quand même fort collé en bas »
+
+*« Quand j'ai demandé de tracer le rectangle je n'étais pas en plein écran mais
+c'était quand même fort collé en bas ; pour le losange j'étais en plein écran et
+ça reste fort collé en bas. »*
+
+Le rangement des figures, écrit la veille, regardait les bords de **la
+feuille** : 3000 × 2000, généreuse, et fausse. **L'écran n'en montre qu'un
+morceau** — 1333 × 849 sur un portable de 1440 × 900, moins encore hors du plein
+écran. Tant qu'on ne regarde que la feuille, une figure a parfaitement le droit
+d'aller se poser là où personne ne la voit, et le rangement se déclare content.
+
+La séance du rapport, rejouée et mesurée contre la fenêtre : le losange pendait
+**31 px** sous le bas, l'hexagone **234 px** à droite. La plainte était exacte au
+pixel près.
+
+On rend donc le morceau visible, en coordonnées de feuille, et le rangement
+essaie d'abord là. **Il garde la feuille en secours** : quand l'écran est plein,
+mieux vaut une figure hors de vue qu'une figure posée sur une autre. Mesuré,
+c'est huit figures dans 1333 × 849 au lieu de six, et la neuvième — un pentagone
+de 243 × 230 — ne tenait vraiment plus nulle part.
+
+**Deux rouages ajoutés en chemin sont repartis le soir même.** Un essai
+intermédiaire qui resserrait l'écart entre figures de 70 à 26 px avant de
+renoncer, et un quadrillage de la fenêtre ajouté aux candidats de la spirale,
+dans l'idée qu'elle ratait des poches. Mesuré sur dix figures d'affilée : les
+dix se posent **aux mêmes pixels** avec ou sans, et la séance passe de 85 ms à
+85 ms. Quand l'écran est plein, il est plein. On ne garde pas deux rouages qui
+ne tournent rien.
 
 ---
 

@@ -8,9 +8,14 @@
  *
  * DEUX SORTIES, UNE SEULE VÉRITÉ. Le fichier .md s'adresse à qui lit le dépôt ;
  * le tableau window.GM_CATALOGUE, écrit DANS index.html, s'adresse au logiciel
- * lui-même — pour que l'aide et la recherche puissent un jour dire les 218
+ * lui-même — pour que l'aide et la recherche puissent un jour dire les 242
  * phrases au lieu des 89 écrites à la main, et sans pouvoir mentir. Mesuré :
- * 19,7 ko dans un fichier de 4,8 Mo, soit +0,41 % — et 4,5 ko une fois gzippé.
+ * 27 ko dans un fichier de 5,8 Mo, soit +0,46 %.
+ *
+ * LES TOURNURES PARLÉES Y SONT ENTRÉES LE 24 DÉCEMBRE. Cent vingt-cinq façons
+ * de demander une démonstration ont été mesurées une par une ; dix sont au
+ * catalogue, une par famille. Une liste d'exemples qui ne contient que du
+ * français écrit ment par omission à qui parle au micro.
  *
  * Elles sont écrites DU MÊME PASSAGE : il n'y a donc pas deux listes à tenir
  * d'accord, il y a une mesure et deux copies.
@@ -294,6 +299,21 @@ const GROUPES = [
     ['Quelles sont les étapes de la construction du milieu de [AB] ?', { prep: ['Trace [AB]'] }],
     "C'est quoi la méthode pour tracer une bissectrice",
     "Tu peux m'expliquer comment on reporte une longueur au compas",
+    /* LES TOURNURES PARLÉES. Celles d'au-dessus sont écrites comme on écrit ;
+       celles-ci sont dites comme on parle, et cent vingt-cinq d'entre elles ont
+       été mesurées une par une le 24 décembre. On en garde ici une par famille :
+       le « comment » rejeté à la fin, la demande mise en suffixe, l'aveu, le
+       vouvoiement, « apprends-moi à », « fais voir », « le pas à pas ». */
+    'Apprends-moi à tracer un carré',
+    'Fais-moi voir la construction d\'un hexagone',
+    'On fait comment pour tracer un carré ?',
+    'Un losange, ça se trace comment ?',
+    'Trace un carré étape par étape',
+    'Je ne sais pas comment on trace un triangle équilatéral',
+    'Pouvez-vous me montrer comment on trace deux droites parallèles ?',
+    'Montre-moi le pas à pas du carré',
+    'Le programme de construction du carré',
+    ['Comment on place le milieu d\'un segment ?', { pts: VIDE }],
   ]],
   ['Mesures, codages, couleurs', [
     ['AB = 5 cm', { prep: ['Trace [AB]'], genre: 'agit' }],
