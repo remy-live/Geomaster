@@ -65697,6 +65697,8 @@ var qrcode = function() {
             background: #f3f5f8; border: 1px solid #d7dbe3; border-radius: 7px; color: #1d2330;
         }
         #gmMaq button.on { background: #1f2937; border-color: #1f2937; color: #fff; }
+        #gmMaq .gmMaqVieux button { font-weight: 500; color: #5d6475; padding: 3px 0; font-size: 12px; }
+        #gmMaq .gmMaqVieux button.on { color: #fff; }
         #gmMaq .gmMaqNote { font-size: 12px; color: #5d6475; }
         #gmMaq .gmMaqNote b { color: #1d2330; }
         #gmMaq .gmMaqFerme {
@@ -65746,13 +65748,28 @@ var qrcode = function() {
                 'aide': 'Aide', 'don': 'Soutenir Géomaster', 'gmHorloge': 'Horloge',
                 'effacer': 'Tout effacer', 'btnCopy': 'Copier', 'fichier': 'Menu Fichier…',
                 'consignes': 'Afficher les consignes', 'btnScenarioToggle': 'Scénario',
+                'btnConsigneEclair': 'Écrire une consigne', 'btnVoix': 'Consigne vocale',
             };
             const AFFICHAGE = { titre: 'Affichage', membres: ['btn-tableau', 'btn-projection', 'btn-fullscreen'] };
             const AIMANT = { titre: 'Aimantation', membres: ['btnMagnetGrid', 'btnMagnetObject'] };
             const DOSSIER = { titre: 'Fichier', membres: ['fichier', 'btnCopy', 'effacer'] };
             const APROPOS = { titre: 'À propos', membres: ['aide', 'don'] };
+            /* LA FAMILLE DE LA CONSIGNE. « Je trouve tout utile, peut-être
+               juste regrouper tout ce qui est consigne. » Quatre boutons
+               parlent de la même chose : écrire une consigne, la dicter, la
+               montrer, et dérouler le scénario. Le micro est le seul dont on
+               peut douter : c'est l'outil du moment, et le mettre à deux clics
+               se paierait chaque séance — d'où un degré qui le laisse dehors,
+               pour qu'on puisse sentir la différence au lieu d'en discuter. */
+            const CONSIGNE4 = { titre: 'Consignes',
+                membres: ['btnConsigneEclair', 'btnVoix', 'consignes', 'btnScenarioToggle'] };
+            const CONSIGNE3 = { titre: 'Consignes',
+                membres: ['btnConsigneEclair', 'consignes', 'btnScenarioToggle'] };
             const PLANS = {
                 actuelle: [],
+                D: [CONSIGNE4],
+                E: [CONSIGNE3],
+                F: [CONSIGNE3, AFFICHAGE],
                 A: [AFFICHAGE, APROPOS],
                 B: [AFFICHAGE, AIMANT, DOSSIER, { titre: 'Vue', membres: ['tourner', 'recentrer'] }, APROPOS],
                 C: [AFFICHAGE, AIMANT, DOSSIER,
@@ -65855,6 +65872,11 @@ var qrcode = function() {
                 (PLANS[degre] || []).forEach(plan => {
                     const membres = plan.membres
                         .map(c => liste.find(e => clef(e) === c)).filter(Boolean)
+                        /* ON NE REPLIE PAS CE QUI EST DÉJÀ CACHÉ. Le micro
+                           disparaît de lui-même là où le navigateur ne sait pas
+                           écouter : le ranger dans un tiroir y ferait une ligne
+                           qui ne mène nulle part. */
+                        .filter(el => el.getBoundingClientRect().width > 0)
                         .map(el => ({ el, pere: el.parentNode, suivant: el.nextSibling,
                                       affAvant: el.style.display }));
                     if (!membres.length) return;
@@ -65901,8 +65923,14 @@ var qrcode = function() {
                 d.id = 'gmMaq';
                 d.innerHTML = '<button class="gmMaqFerme" title="Replier">×</button>'
                     + '<h4>Maquette de la barre</h4><div class="gmMaqRang">'
-                    + ['actuelle', 'A', 'B', 'C'].map(k => '<button data-deg="' + k + '">'
-                        + (k === 'actuelle' ? 'Actuelle' : k) + '</button>').join('')
+                    + '<button data-deg="actuelle">Actuelle</button>'
+                    + '<button data-deg="D">Consignes</button>'
+                    + '<button data-deg="E">sans le micro</button>'
+                    + '</div><div class="gmMaqRang">'
+                    + '<button data-deg="F">sans le micro, + un tiroir Affichage</button>'
+                    + '</div><div class="gmMaqRang gmMaqVieux">'
+                    + ['A', 'B', 'C'].map(k => '<button data-deg="' + k + '">' + k
+                        + '</button>').join('')
                     + '</div><div class="gmMaqNote" id="gmMaqNote"></div>';
                 document.body.appendChild(d);
                 const ruban = document.createElement('button');
@@ -65923,7 +65951,7 @@ var qrcode = function() {
             window.addEventListener('resize', () => { fermer(); majNote(); });
             function demarrer() {
                 if (!window.app || !document.querySelector('header')) return setTimeout(demarrer, 160);
-                boite(); appliquer('B');
+                boite(); appliquer('D');
             }
             if (document.readyState === 'loading') {
                 document.addEventListener('DOMContentLoaded', () => setTimeout(demarrer, 500));
