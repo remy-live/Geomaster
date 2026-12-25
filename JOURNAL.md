@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Deux cent quatorze entrées à ce jour, et presque autant de
+Deux cent quinze entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -24,6 +24,48 @@ Les défauts des **sondes** y figurent au même titre que ceux du logiciel. Ils
 n'ont jamais atteint personne, mais ils portent la leçon centrale du projet :
 une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
+
+---
+
+### Le rapport d'écoute rentre dans l'application, et par une porte fermée
+
+*« Tu peux le commiter dans le main, plus la peine de le mettre dans essai-voix,
+juste n'affiche le rapport d'écoute que dans un `?debug=1`. »*
+
+Deux gestes en un. La voix quitte sa page d'essai pour la vraie application —
+`main` avait **trois mille cent seize lignes de retard** sur la branche vocale —
+et le rapport, lui, ne sort plus que si on l'appelle.
+
+**Il avait été écrit pour une page où l'on vient exprès mesurer.** Dans une
+classe, il n'a rien à y faire : un bouton de plus dans une barre qui déborde
+déjà, et un carnet qui se remplit tout seul de phrases qu'on ne relira pas. La
+porte est donc fermée **avant tout** — ni bouton posé, ni crochet sur la dictée,
+ni lecture du carnet. Un rapport qu'on n'ouvre pas ne doit rien coûter, pas même
+une ligne de journal.
+
+**Le premier morceau retiré en intégrant fut un détournement.** La page d'essai
+écrivait ses sauvegardes dans un tiroir à part, `geoMaster_backup_essai_voix`,
+parce que le navigateur range par domaine et qu'une séance d'essai effaçait en
+silence la figure laissée en cours dans la vraie page. Ici, on EST la vraie
+page : garder ce détournement aurait fait perdre la figure à chaque
+rechargement. Il est parti, et la sonde le vérifie des deux côtés de la porte.
+
+**« Caché » ne veut pas dire « absent ».** Mon premier jet laissait le bouton et
+le panneau dans le balisage, avec l'attribut `hidden`, et seul le script les
+révélait. La suite a rendu 191 sur 193 : le bouton porte la classe `top-btn` et
+le panneau quatre boutons de plus, si bien que la sonde du repère comptait
+vingt-cinq commandes au lieu de vingt-quatre, et celle du mode tableau
+soixante-trois cibles dont une de 34 px là où elle en exige 44. Un rapport qu'on
+n'ouvre pas ne doit rien coûter, pas même une ligne de document : il se bâtit
+maintenant sous la porte, et seulement là.
+
+**La sonde mesure les deux côtés, et c'est le premier qui compte.** Qu'un bouton
+apparaisse avec la clé ne prouve rien s'il écrit quand même sans elle. Elle
+ouvre donc la page nue, dicte une phrase, regarde le carnet — zéro ligne — puis
+la même page avec la clé et exige l'inverse. Elle exige aussi que la dictée
+trace pareil des deux côtés : le rapport écoute, il ne décide de rien.
+
+Cinq sabotages, cinq rouges.
 
 ---
 

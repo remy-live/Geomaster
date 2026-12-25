@@ -1190,6 +1190,72 @@ const ck = (nom, ok, detail) => {
         a.render();
     });
 
+    console.log('\n=== le rapport d\'écoute ne sort que sur demande ===');
+    /* « Juste n'affiche le rapport d'écoute que dans un ?debug=1. »
+
+       Il a été écrit pour une page d'essai, où l'on vient exprès pour mesurer
+       ce que l'oreille comprend. Dans la classe il n'a rien à faire : un
+       bouton de plus dans une barre qui déborde déjà, et un carnet qui se
+       remplit tout seul de phrases qu'on ne relira pas.
+
+       ON MESURE LES DEUX CÔTÉS, et c'est le premier qui compte : qu'il
+       apparaisse avec la clé ne prouve rien si, sans elle, il écrit quand
+       même. La sonde ouvre donc la page NUE, dicte une phrase, et regarde le
+       carnet ; puis la même page avec la clé, et exige l'inverse. */
+    const rap = {};
+    for (const [nom, q] of [['nu', ''], ['debug', '?debug=1']]) {
+        const pg = await nav.newPage({ viewport: { width: 1400, height: 1000 } });
+        await pg.goto(PAGE + q);
+        await pg.waitForFunction(() => window.app);
+        await pg.waitForTimeout(1200);
+        rap[nom] = await pg.evaluate(async () => {
+            const a = window.app;
+            const m = document.getElementById('customModal'); if (m) m.style.display = 'none';
+            const att = (ms) => new Promise(r => setTimeout(r, ms));
+            try { localStorage.removeItem('gm_rapport_ecoute'); } catch (e) { void e; }
+            const fab = document.getElementById('gmRapFab');
+            const r = fab ? fab.getBoundingClientRect() : null;
+            a.entities = [];
+            a.consigneDictee('trace un carré');
+            await att(700);
+            let carnet = null;
+            try { carnet = JSON.parse(localStorage.getItem('gm_rapport_ecoute') || 'null'); }
+            catch (e) { void e; }
+            /* ET LA SAUVEGARDE NE DOIT PLUS ÊTRE DÉTOURNÉE. La page d'essai
+               écrivait dans un tiroir à part pour ne pas écraser le travail de
+               la vraie ; ici on EST la vraie, et ce détournement ferait perdre
+               la figure en cours à chaque rechargement. */
+            try { localStorage.removeItem('geoMaster_backup'); } catch (e) { void e; }
+            try { a.saveToLocalStorage(); } catch (e) { void e; }
+            return {
+                existe: !!fab,
+                montre: !!fab && !fab.hidden && !!r && r.width > 0,
+                lignes: carnet ? carnet.length : 0,
+                objets: a.entities.length,
+                vraieCle: !!localStorage.getItem('geoMaster_backup'),
+                detournee: !!localStorage.getItem('geoMaster_backup_essai_voix'),
+            };
+        });
+        await pg.close();
+    }
+    ck('sans la clé, aucun bouton de rapport', rap.nu.montre === false,
+       rap.nu.existe ? 'présent mais caché' : 'absent du document');
+    ck('  et le carnet ne s\'écrit pas tout seul', rap.nu.lignes === 0,
+       rap.nu.lignes + ' ligne(s)');
+    ck('avec ?debug=1, le bouton est là', rap.debug.montre === true);
+    ck('  et la phrase dictée s\'y consigne', rap.debug.lignes === 1,
+       rap.debug.lignes + ' ligne(s)');
+    /* La dictée elle-même ne change pas d'un côté à l'autre : le rapport
+       ÉCOUTE, il ne décide de rien. */
+    ck('  la dictée trace pareil des deux côtés',
+       rap.nu.objets > 0 && rap.nu.objets === rap.debug.objets,
+       rap.nu.objets + ' contre ' + rap.debug.objets + ' objets');
+    ck('la sauvegarde va dans la vraie clé, des deux côtés',
+       rap.nu.vraieCle && rap.debug.vraieCle
+       && !rap.nu.detournee && !rap.debug.detournee,
+       JSON.stringify([rap.nu.vraieCle, rap.debug.vraieCle,
+                       rap.nu.detournee, rap.debug.detournee]));
+
     console.log('\n=== aucune erreur JS ===');
     ck('la page n\'a rien cassé', erreurs.length === 0, erreurs.slice(0, 3).join(' | '));
 

@@ -61380,7 +61380,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-25 · 2h';
+        window.GM_VERSION = '2026-12-25 · 3h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
@@ -65766,6 +65766,323 @@ var qrcode = function() {
         </div>
         <div class="gm-rj-fleche" aria-hidden="true"></div>
     </div>
+
+    <!-- ===================================================================
+         RAPPORT D'ÉCOUTE — visible seulement avec ?debug=1.
+
+         « Rajoute-moi un bouton de rapport avec la possibilité pour moi de
+         mettre une note sur ce que je voulais dire. » C'est la pièce qui
+         manquait : le rapport savait dire ce que le téléphone a ENTENDU et
+         ce que le logiciel en a FAIT, pas ce qu'on VOULAIT. Sans
+         l'intention, une ligne ratée n'apprend rien — on ne sait pas si
+         c'est l'oreille, la dictée ou le moteur qui a cédé.
+
+         La note se pose sur UNE ligne, pas sur la séance : c'est un essai
+         précis qu'on veut expliquer, pas une humeur générale.
+         =================================================================== -->
+<style id="gmRapStyle">
+    /* ON NE LE CHERCHE PAS : IL EST À CÔTÉ DU MICRO.
+     *
+     * Deux fois posée, la question : « je le trouve où, ce rapport ? » D'abord
+     * blanc sur la colonne d'outils blanche ; puis ardoise, et introuvable
+     * encore, parce qu'un bouton flottant en bas à gauche n'est nulle part.
+     * On ne cherche pas un bouton là où l'on ne regarde jamais.
+     *
+     * Il va donc dans la barre du haut, JUSTE APRÈS LE MICRO — le seul endroit
+     * où l'on regarde forcément, puisque c'est là qu'on allume l'écoute. Il
+     * prend l'habillage des autres boutons de la barre, et porte son compte en
+     * pastille. Si la barre n'existe pas, il retombe en bas à gauche. */
+    #gmRapFab {
+        position: relative;
+    }
+    #gmRapFab.flottant {
+        position: fixed; left: 12px; bottom: 76px; z-index: 10020;
+        font: 600 13px/1 system-ui, -apple-system, sans-serif;
+        padding: 10px 13px; border: 0; border-radius: 11px;
+        background: #2d3742; color: #fff;
+        box-shadow: 0 3px 12px rgba(20,30,45,.3); cursor: pointer;
+    }
+    #gmRapCompte {
+        position: absolute; top: -3px; right: -4px; min-width: 15px; height: 15px;
+        padding: 0 3px; border-radius: 999px; box-sizing: border-box;
+        font: 700 10px/15px system-ui, -apple-system, sans-serif;
+        text-align: center; color: #fff; background: #1d7a3e;
+    }
+    #gmRapFab.rate #gmRapCompte { background: #b02a2a; }
+    #gmRapFab.vide #gmRapCompte { display: none; }
+    #gmRapFab.flottant #gmRapCompte { top: -5px; right: -5px; }
+    #gmRapPan {
+        position: fixed; inset: 0; z-index: 1000001; display: flex; flex-direction: column;
+        background: #fff; font: 14px/1.45 system-ui, -apple-system, sans-serif; color: #2d3742;
+    }
+    #gmRapPan[hidden] { display: none; }
+    #gmRapTete, #gmRapPied {
+        display: flex; align-items: center; gap: 9px; padding: 11px 14px;
+        border-bottom: 1px solid #e8ebef; flex: 0 0 auto;
+    }
+    #gmRapPied { border-bottom: 0; border-top: 1px solid #e8ebef;
+        padding-bottom: calc(11px + env(safe-area-inset-bottom)); }
+    #gmRapTete strong { flex: 1; font-size: 15px; }
+    #gmRapPan button {
+        font: inherit; padding: 9px 12px; border: 1px solid #d3d8de;
+        border-radius: 10px; background: #fff; color: #2d3742; cursor: pointer;
+    }
+    #gmRapListe { flex: 1; overflow: auto; padding: 4px 14px 16px; }
+    .gmRapL { padding: 10px 0; border-bottom: 1px solid #f0f2f5; }
+    .gmRapDit { font-weight: 600; }
+    .gmRapS { color: #58646f; font-size: 13px; margin-left: 18px; }
+    .gmRapOk { color: #1d7a3e; } .gmRapNon { color: #b02a2a; } .gmRapRate { color: #9a6a16; }
+    .gmRapNote { margin-left: 18px; margin-top: 5px; }
+    .gmRapNote button { padding: 5px 9px; font-size: 12.5px; border-radius: 8px; }
+    .gmRapVu { color: #2d4a8a; font-size: 13px; margin-left: 18px; margin-top: 4px;
+        background: #eef3fc; border-radius: 8px; padding: 6px 9px; display: inline-block; }
+    .gmRapNote input {
+        font: inherit; padding: 8px 10px; border: 1px solid #c8d0db; border-radius: 9px;
+        width: 100%; max-width: 420px; box-sizing: border-box;
+    }
+    #gmRapVide { color: #8a939d; padding: 24px 0; }
+</style>
+    <script>
+(function gmRapport() {
+    /* ========================================================================
+       LE RAPPORT D'ÉCOUTE NE SORT QUE SUR DEMANDE.
+
+       « Juste n'affiche le rapport d'écoute que dans un ?debug=1. »
+
+       Il a été écrit pour une page d'essai, où l'on vient exprès pour mesurer
+       ce que l'oreille comprend. Dans la classe, il n'a rien à faire : un
+       bouton de plus dans une barre qui déborde déjà, et un carnet qui se
+       remplit tout seul de phrases qu'on ne relira pas.
+
+       La porte est fermée AVANT TOUT : ni bouton posé, ni crochet sur la
+       dictée, ni lecture du carnet. Un rapport qu'on n'ouvre pas ne doit rien
+       coûter — pas même une ligne de journal.
+       ======================================================================== */
+    const gmDebug = (() => {
+        try { return new URLSearchParams(location.search).get('debug') === '1'; }
+        catch (e) { void e; return false; }
+    })();
+    if (!gmDebug) return;
+    if (!window.app || !window.app.consigneDictee) { setTimeout(gmRapport, 80); return; }
+    const a = window.app;
+    const CLE = 'gm_rapport_ecoute';
+
+
+    let journal = [];
+    try { journal = JSON.parse(localStorage.getItem(CLE) || '[]') || []; } catch (e) { journal = []; }
+    const ranger = () => {
+        try { localStorage.setItem(CLE, JSON.stringify(journal)); } catch (x) { void x; }
+    };
+    let numero = journal.reduce((n, e) => Math.max(n, e.id || 0), 0);
+
+    function garder(e) {
+        e.t = Date.now(); e.id = ++numero;
+        journal.push(e);
+        if (journal.length > 400) journal = journal.slice(-400);
+        ranger(); majFab();
+        if (!pan.hidden) dessiner();
+    }
+
+    /* LES DEUX CROCHETS, posés sur `app` et non sur la reconnaissance, qui
+       appelle ses fonctions internes sans passer par nous : consigneDictee pour
+       ce qui est compris, compterUsage pour les mots-clés manqués. */
+    const dicteeVraie = a.consigneDictee.bind(a);
+    a.consigneDictee = function (phrase) {
+        const r = dicteeVraie(phrase);
+        try {
+            garder({ k: (r && r.ok) ? 'ok' : 'non', dit: String(phrase || ''),
+                ecrit: (r && r.texte) || '', rep: (r && r.message) || '' });
+        } catch (x) { void x; }
+        return r;
+    };
+    if (a.compterUsage) {
+        const usageVrai = a.compterUsage.bind(a);
+        a.compterUsage = function (rayon, cle, combien) {
+            if (rayon === 'voix' && /mot-cl/.test(String(cle))) {
+                try { garder({ k: 'rate', dit: String(cle).replace(/^[^·]*·\s*/, '') }); }
+                catch (x) { void x; }
+            }
+            return usageVrai(rayon, cle, combien);
+        };
+    }
+
+    /* RIEN DANS LA PAGE TANT QU'ON N'A PAS LA CLÉ. Première version : le
+       bouton et le panneau dormaient dans le balisage, cachés. « Caché » ne
+       veut pas dire « absent » : le bouton porte la classe top-btn et le
+       panneau quatre boutons de plus, et deux sondes les ont comptés — la
+       barre passait à vingt-cinq commandes, et le mode tableau trouvait
+       soixante-trois cibles dont une de 34 px là où il en exige 44. Un
+       rapport qu'on n'ouvre pas ne doit rien coûter, pas même une ligne de
+       document. On le bâtit donc ici, et seulement ici. */
+    const gmRapHote = document.createElement('div');
+    gmRapHote.innerHTML = `<button type="button" id="gmRapFab" class="top-btn vide" aria-label="Rapport d'écoute"
+    data-tooltip="Rapport d'écoute — ce qui a été entendu, et ce que vous vouliez dire">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z" />
+        <path d="M8.5 9.5h7M8.5 13h4.5" />
+    </svg><span id="gmRapCompte">0</span>
+</button>
+<div id="gmRapPan" hidden>
+    <div id="gmRapTete">
+        <strong>Rapport d'écoute</strong>
+        <button type="button" id="gmRapFermer">Fermer</button>
+    </div>
+    <div id="gmRapListe"></div>
+    <div id="gmRapPied">
+        <button type="button" id="gmRapCopier">Copier</button>
+        <button type="button" id="gmRapEnvoyer">Envoyer</button>
+        <button type="button" id="gmRapVider">Vider</button>
+    </div>
+</div>
+`;
+    while (gmRapHote.firstChild) document.body.appendChild(gmRapHote.firstChild);
+
+    const fab = document.getElementById('gmRapFab');
+    const pan = document.getElementById('gmRapPan');
+    const liste = document.getElementById('gmRapListe');
+
+    /* LE BOUTON VA SE RANGER PRÈS DU MICRO. */
+    (function poser() {
+        const micro = document.getElementById('btnVoix');
+        if (micro && micro.parentNode) {
+            micro.parentNode.insertBefore(fab, micro.nextSibling);
+            return;
+        }
+        fab.classList.add('flottant');
+        fab.innerHTML = 'Rapport <span id="gmRapCompte">0</span>';
+    })();
+
+    function majFab() {
+        const n = journal.length;
+        const bons = journal.filter(e => e.k === 'ok').length;
+        const c = document.getElementById('gmRapCompte');
+        if (c) c.textContent = n ? String(n) : '0';
+        fab.classList.toggle('vide', n === 0);
+        fab.classList.toggle('rate', n > 0 && bons < n);
+    }
+    const ech = (x) => String(x || '').replace(/[<&"]/g,
+        c => c === '<' ? '&lt;' : c === '&' ? '&amp;' : '&quot;');
+    const heure = (t) => {
+        const d = new Date(t);
+        return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    };
+    const nu = (x) => String(x || '').replace(/^(\s*)(\S)/, (m, b, c) => b + c.toLowerCase());
+
+    function dessiner() {
+        if (!journal.length) {
+            liste.innerHTML = '<div id="gmRapVide">Rien encore. Allumez le micro, '
+                + 'dites « GéoMaster », puis votre consigne.</div>';
+            return;
+        }
+        liste.innerHTML = journal.slice().reverse().map(function (e) {
+            const sig = e.k === 'ok' ? '<span class="gmRapOk">✓</span>'
+                : e.k === 'non' ? '<span class="gmRapNon">✗</span>'
+                    : '<span class="gmRapRate">⌁</span>';
+            let h = '<div class="gmRapL" data-id="' + e.id + '">' + sig
+                + ' <span class="gmRapDit">' + heure(e.t) + ' « ' + ech(e.dit) + ' »</span>';
+            if (e.k === 'rate') h += '<div class="gmRapS">mot-clé non reconnu</div>';
+            else {
+                if (e.ecrit && nu(e.ecrit) !== nu(e.dit)) {
+                    h += '<div class="gmRapS">écrit : ' + ech(e.ecrit) + '</div>';
+                }
+                if (e.rep) h += '<div class="gmRapS">' + ech(e.rep) + '</div>';
+            }
+            if (e.note) {
+                h += '<div class="gmRapVu">je voulais dire : ' + ech(e.note) + '</div>';
+            }
+            h += '<div class="gmRapNote"><button type="button" class="gmRapEdit">'
+                + (e.note ? '✎ corriger ma note' : '✎ ce que je voulais dire') + '</button></div>';
+            return h + '</div>';
+        }).join('');
+    }
+
+    /* LA NOTE S'ÉCRIT SUR PLACE. Une boîte de dialogue du navigateur
+       couperait la lecture du rapport et, sur téléphone, cacherait la ligne
+       qu'on est en train d'expliquer. */
+    liste.addEventListener('click', function (ev) {
+        const b = ev.target.closest('.gmRapEdit');
+        if (!b) return;
+        const ligne = b.closest('.gmRapL');
+        const id = Number(ligne.getAttribute('data-id'));
+        const e = journal.find(x => x.id === id);
+        if (!e) return;
+        const boite = b.parentElement;
+        boite.innerHTML = '<input type="text" placeholder="ce que je voulais dire…">';
+        const champ = boite.querySelector('input');
+        champ.value = e.note || '';
+        champ.focus();
+        const finir = () => {
+            e.note = champ.value.trim();
+            if (!e.note) delete e.note;
+            ranger(); dessiner();
+        };
+        champ.addEventListener('keydown', (k) => {
+            if (k.key === 'Enter') { k.preventDefault(); finir(); }
+            if (k.key === 'Escape') dessiner();
+        });
+        champ.addEventListener('blur', finir);
+    });
+
+    function texteRapport() {
+        const n = journal.length;
+        const bons = journal.filter(e => e.k === 'ok').length;
+        const rates = journal.filter(e => e.k === 'rate').length;
+        const notes = journal.filter(e => e.note).length;
+        let t = 'RAPPORT D\'ÉCOUTE — GéoMaster, essai vocal\n';
+        t += 'version ' + (window.GM_VERSION || '?') + '\n';
+        t += new Date().toLocaleDateString('fr-FR') + ' — ' + n + ' essai' + (n > 1 ? 's' : '')
+            + ', ' + bons + ' compris, ' + rates + ' où le mot-clé n\'est pas passé'
+            + (notes ? ', ' + notes + ' annoté' + (notes > 1 ? 's' : '') : '') + '\n\n';
+        journal.forEach(function (e) {
+            if (e.k === 'rate') {
+                t += '⌁ ' + heure(e.t) + '  mot-clé manqué · « ' + e.dit + ' »\n';
+            } else {
+                t += (e.k === 'ok' ? '✓ ' : '✗ ') + heure(e.t) + '  « ' + e.dit + ' »\n';
+                if (e.ecrit && nu(e.ecrit) !== nu(e.dit)) t += '        écrit : ' + e.ecrit + '\n';
+                if (e.rep) t += '        ' + e.rep + '\n';
+            }
+            if (e.note) t += '    ➜ JE VOULAIS DIRE : ' + e.note + '\n';
+        });
+        return t;
+    }
+
+    fab.addEventListener('click', function () { dessiner(); pan.hidden = false; });
+    document.getElementById('gmRapFermer').addEventListener('click', function () { pan.hidden = true; });
+    document.getElementById('gmRapCopier').addEventListener('click', async function () {
+        const t = texteRapport();
+        try { await navigator.clipboard.writeText(t); this.textContent = 'Copié'; }
+        catch (e) {
+            liste.innerHTML = '<pre style="white-space:pre-wrap;font:12px/1.4 ui-monospace,monospace">'
+                + ech(t) + '</pre>';
+            this.textContent = 'sélectionnez';
+        }
+        setTimeout(() => { this.textContent = 'Copier'; }, 1800);
+    });
+    document.getElementById('gmRapEnvoyer').addEventListener('click', async function () {
+        try { await navigator.share({ title: 'Rapport d\'écoute GéoMaster', text: texteRapport() }); }
+        catch (e) {
+            this.textContent = 'pas de partage';
+            setTimeout(() => { this.textContent = 'Envoyer'; }, 1800);
+        }
+    });
+    document.getElementById('gmRapVider').addEventListener('click', function () {
+        if (!journal.length) return;
+        if (this.dataset.sur !== '1') {
+            this.dataset.sur = '1'; this.textContent = 'sûr ?';
+            setTimeout(() => { this.dataset.sur = ''; this.textContent = 'Vider'; }, 2600);
+            return;
+        }
+        journal = [];
+        try { localStorage.removeItem(CLE); } catch (x) { void x; }
+        this.dataset.sur = ''; this.textContent = 'Vider';
+        majFab(); dessiner();
+    });
+
+    majFab();
+})();
+    </script>
+
 </body>
 
 </html>
