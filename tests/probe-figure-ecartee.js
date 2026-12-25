@@ -644,6 +644,129 @@ const ck = (nom, ok, detail) => {
         fantomes.caches > 0 && fantomes.dedans > 0,
         fantomes.dedans + ' repère(s) sous le carré, sur ' + fantomes.caches + ' cachés');
 
+    console.log('\n=== on fait glisser la feuille avant de changer l\'échelle ===');
+    /* « Le problème quand on dessine des droites, c'est que quand je demande de
+       tracer une autre rosace, il dézoome très fort. »
+
+       C'était vrai, et c'était le recadrage ajouté le matin même : dès que la
+       figure neuve sortait du champ, il recadrait sur TOUTE la scène. Rejoué, la
+       séance du rapport — rectangle, rosace, (AB), (BC), rosace — tombait à 0,71
+       sur la dernière consigne, et cela s'aggrave tout seul : chaque figure qui
+       ne tient pas recadre sur une scène plus large, donc rapetisse encore.
+
+       LES DROITES N'Y SONT POUR RIEN, et c'est la sonde qui le dit : la rosace
+       tombe au même pixel sans elles, et la boîte d'une droite est celle de ses
+       deux points, pas celle de la feuille. La plainte visait le bon symptôme et
+       la mauvaise cause — on garde donc les droites dans la séance, pour que la
+       mesure reste celle de la vraie séance, et l'on exige le zoom CONSTANT. */
+    const glisse = await page.evaluate(async (suite) => {
+        const a = window.app;
+        a.entities = []; a.historyPast = [];
+        if (a.cslOublier) a.cslOublier();
+        a.view.x = 0; a.view.y = 0; a.view.zoom = 1;
+        /* la sonde se calcule sa propre fenêtre */
+        const vue = () => {
+            const c = a.canvas.parentElement.getBoundingClientRect();
+            const z = a.view.zoom || 1;
+            const gx = Math.max(0, -c.left), gy = Math.max(0, -c.top);
+            const dx = Math.min(c.width, window.innerWidth - c.left);
+            const dy = Math.min(c.height, window.innerHeight - c.top);
+            return { x1: (gx - a.view.x) / z, y1: (gy - a.view.y) / z,
+                     x2: (dx - a.view.x) / z, y2: (dy - a.view.y) / z };
+        };
+        const out = [];
+        for (const ph of suite) {
+            const av = a.entities.length;
+            a.consigneDictee(ph);
+            await new Promise(x => setTimeout(x, 800));
+            const B = a.cslBoite(a.entities.slice(av).filter(e => e.visible !== false));
+            if (!B) { out.push({ ph, zoom: a.view.zoom, vide: true }); continue; }
+            const V = vue();
+            out.push({ ph, zoom: +a.view.zoom.toFixed(3),
+                       hors: B.x1 < V.x1 || B.y1 < V.y1 || B.x2 > V.x2 || B.y2 > V.y2 });
+        }
+        return out;
+    }, ['trace un rectangle', 'trace une rosace', 'Trace la droite (AB)',
+        'Trace la droite (BC)', 'trace une rosace', 'trace une rosace', 'trace un hexagone']);
+    const rapetisse = glisse.filter(v => v.zoom !== 1);
+    ck('le zoom ne bouge pas de toute la séance', rapetisse.length === 0,
+        rapetisse.length ? rapetisse.map(v => '« ' + v.ph + ' » → ' + v.zoom).join(' · ')
+            : glisse.length + ' consignes, zoom 1 du début à la fin');
+    const perdues = glisse.filter(v => v.hors);
+    ck('  et chaque figure reste visible', perdues.length === 0,
+        perdues.length ? perdues.map(v => '« ' + v.ph + ' »').join(' · ') : '');
+
+    console.log('\n=== la vue voyage avec la figure ===');
+    /* « Et quand on recharge, la rosace n'est plus à la place d'avant. » Elle y
+       était : ses coordonnées sur la feuille sont enregistrées au pixel près. La
+       FENÊTRE, elle, ne l'était pas — le fichier portait titre, figure, énoncé,
+       chapitres et fond, et aucun des trois nombres de la vue. On rouvrait donc
+       au cadrage d'usine, et une feuille de 3000 × 2000 vue par un hublot de
+       1332 × 849 n'a aucune raison de montrer le même coin. */
+    const tour = await page.evaluate(async () => {
+        const a = window.app;
+        a.entities = []; a.historyPast = [];
+        if (a.cslOublier) a.cslOublier();
+        a.view.x = 0; a.view.y = 0; a.view.zoom = 1;
+        for (const ph of ['trace un rectangle', 'trace une rosace',
+                          'Trace la droite (AB)', 'trace une rosace']) {
+            a.consigneDictee(ph);
+            await new Promise(x => setTimeout(x, 700));
+        }
+        const avant = { x: a.view.x, y: a.view.y, z: a.view.zoom };
+        const sommets = (l) => l.filter(e => e.constructor.name === 'Point' && e.label)
+            .map(e => e.label + ':' + Math.round(e.x) + ',' + Math.round(e.y)).join(' ');
+        const sAvant = sommets(a.entities);
+        /* LE TOUR DU DISQUE PASSE PAR LA VRAIE PORTE. Première version : la
+           sonde fabriquait le paquet elle-même, et le sabotage qui retire la
+           vue de saveFile restait vert — elle mesurait sa propre idée du
+           fichier, pas le fichier. On appelle donc saveFile, on attrape le
+           Blob au vol, et c'est son texte qu'on relit. */
+        let attrape = null;
+        const vraiURL = URL.createObjectURL, vraiClic = HTMLAnchorElement.prototype.click;
+        URL.createObjectURL = (bl) => { attrape = bl; return 'blob:sonde'; };
+        HTMLAnchorElement.prototype.click = function () { };
+        try { a.saveFile(); } finally {
+            URL.createObjectURL = vraiURL;
+            HTMLAnchorElement.prototype.click = vraiClic;
+        }
+        const paquet = attrape ? JSON.parse(await attrape.text()) : null;
+        if (!paquet) return { rate: 'saveFile n\'a produit aucun fichier' };
+        /* et la sauvegarde automatique, qui est l'autre porte */
+        localStorage.removeItem('geoMaster_backup');
+        try { a.saveToLocalStorage(); } catch (e) { void e; }
+        let auto = null;
+        try { auto = JSON.parse(localStorage.getItem('geoMaster_backup') || 'null'); } catch (e) { void e; }
+        a.entities = []; a.view.x = 0; a.view.y = 0; a.view.zoom = 1; a.render();
+        a.entities = a.deserialize(paquet.data);
+        const repris = a.restaurerVue(paquet.view);
+        a.render();
+        const apres = { x: a.view.x, y: a.view.y, z: a.view.zoom };
+        /* et un fichier d'avant, qui n'en porte pas, ne doit rien subir */
+        a.view.x = 42; a.view.y = 43; a.view.zoom = 0.44;
+        const vieux = a.restaurerVue(undefined);
+        const abime = a.restaurerVue({ x: 'non', y: null, zoom: 0 });
+        const intact = (a.view.x === 42 && a.view.y === 43 && Math.abs(a.view.zoom - 0.44) < 1e-9);
+        return { avant, apres, repris, sAvant, sApres: sommets(a.entities),
+                 vieux, abime, intact,
+                 aVue: !!(paquet.view && typeof paquet.view.zoom === 'number'),
+                 aVueAuto: !!(auto && auto.view && typeof auto.view.zoom === 'number') };
+    });
+    if (tour.rate) ck('le tour du disque a pu se faire', false, tour.rate);
+    ck('le fichier écrit par saveFile emporte la vue', !!tour.aVue);
+    ck('  et la sauvegarde automatique aussi', !!tour.aVueAuto);
+    ck('  et le rechargement la reprend', !!tour.repris);
+    ck('  et le rechargement les retrouve',
+        tour.avant.x === tour.apres.x && tour.avant.y === tour.apres.y
+        && tour.avant.z === tour.apres.z,
+        'x ' + Math.round(tour.avant.x) + '→' + Math.round(tour.apres.x)
+        + '  y ' + Math.round(tour.avant.y) + '→' + Math.round(tour.apres.y)
+        + '  zoom ' + tour.avant.z.toFixed(2) + '→' + tour.apres.z.toFixed(2));
+    ck('  les sommets, eux, n\'avaient pas bougé', tour.sAvant === tour.sApres,
+        tour.sAvant === tour.sApres ? tour.sAvant.split(' ').length + ' sommets au même pixel' : 'déplacés');
+    ck('  et un fichier d\'avant, sans vue, est laissé tranquille',
+        tour.vieux === false && tour.abime === false && tour.intact);
+
     ck('aucune erreur JS', erreurs.length === 0, erreurs.slice(0, 2).join(' | '));
 
     await nav.close();

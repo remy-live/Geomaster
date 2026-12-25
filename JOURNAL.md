@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Deux cent neuf entrées à ce jour, et presque autant de
+Deux cent treize entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -24,6 +24,126 @@ Les défauts des **sondes** y figurent au même titre que ceux du logiciel. Ils
 n'ont jamais atteint personne, mais ils portent la leçon centrale du projet :
 une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
+
+---
+
+### La sonde accusait un code qui n'avait pas bougé
+
+La suite complète a rendu **192 vertes sur 193**, et la rouge était
+`probe-designation.js`, sur un témoin qui n'a rien à voir avec le travail du
+jour : *« le vrai Q n'a pas bougé d'un millimètre »*. Q avait bougé de 2,79 cm.
+
+Rien dans la grammaire n'avait changé. Ce qui avait changé, c'est que la vue se
+met maintenant à glisser pour ramener une figure sous les yeux — et le placement
+d'une figure dépend de la fenêtre depuis la veille. Or le banc de cette sonde
+vide `entities` entre deux essais et **garde la fenêtre**. Le second essai ne
+bâtissait donc plus la même figure que le premier, et la sonde comparait deux
+choses différentes en croyant comparer deux fois la même.
+
+Mesuré des deux façons, parce qu'une hypothèse n'est pas une mesure : vue
+conservée, Q passe de 15,29 à 18,08 ; vue remise à plat, Q reste à 15,29 au
+centième. Les sept remises à zéro du fichier remettent maintenant `view.x`,
+`view.y` et `zoom` avec le reste.
+
+**Ce n'est pas corriger une sonde en la tuant.** Elle mesure toujours exactement
+ce qu'elle mesurait ; on lui rend simplement un banc qui repart du même état à
+chaque essai, ce qu'elle croyait déjà faire. La leçon est pour les autres :
+chaque fois qu'un état nouveau devient observable, les bancs qui l'ignoraient
+cessent d'être reproductibles — et ils le disent en accusant le code.
+
+---
+
+### « Les points C et D sont mal placés en terme de label »
+
+Un rectangle ABCD, et quatre lettres posées droit au-dessus de leur croix. En
+haut, c'est dehors : A et B tombaient juste, **par accident**. En bas, c'est
+dedans : C et D se posaient DANS la figure, sur leurs propres marques d'angle
+droit.
+
+Le logiciel savait pourtant faire. `computeBestLabelAngle` sort la lettre par le
+coin, et le croquis l'appelle depuis la veille — *« quand tu places les lettres
+sur un rectangle, utilise le placement magique qui fait que la lettre est bien
+placée »*. Mais le chemin des **consignes** ne l'appelait nulle part. Mesuré sur
+sept figures dictées : les trente et une lettres restées à −90°, et chaque
+figure en avait au moins une dans son ventre — C et D pour le rectangle et le
+carré, D pour le losange et le parallélogramme, C, D et E pour l'hexagone, A et
+B pour le trapèze.
+
+**La sonde ne demande pas l'angle, elle regarde où tombe la lettre.** Juger par
+`computeBestLabelAngle` reviendrait à demander au code s'il est d'accord avec
+lui-même. Elle calcule donc la BOÎTE de la lettre — largeur mesurée au pinceau,
+hauteur à la taille de police — et teste ses quatre coins et son centre contre
+l'intérieur du polygone, par la règle du nombre de croisements, écrite dans la
+sonde.
+
+**Le premier correctif ne tenait qu'à l'écran.** Les lettres sortaient bien, et
+revenaient toutes dans le ventre au premier appui sur ■ : `stopAnimation`
+recharge le dernier état de l'historique, enregistré AVANT le rangement. Une
+ligne de plus — réécrire cet état, comme le rangement des figures le fait déjà —
+et les sept figures tiennent sur les trois chemins : à l'écran, après un arrêt
+d'animation, après annuler puis refaire.
+
+**Et un sabotage resté vert a fait retirer du code.** J'avais ajouté une garde :
+ne ranger que les lettres restées à l'angle par défaut, pour laisser à un
+bâtisseur le droit de placer la sienne. Le sabotage ne rougissait pas, et la
+mesure dit pourquoi — sur vingt-trois consignes et soixante-quinze points
+nommés, **aucun bâtisseur ne choisit d'angle**. La garde ne protégeait rien, et
+elle aurait empêché de corriger un angle mal posé. Elle est partie, avec le
+chiffre, pour qu'on sache quoi remettre si un bâtisseur s'y met un jour.
+
+---
+
+### « Il dézoome très fort » — et ce n'étaient pas les droites
+
+*« Le problème quand on dessine des droites, c'est que quand je demande de
+tracer une autre rosace, il dézoome très fort. »*
+
+C'était vrai, et c'était moi : le matin même, j'avais appris au logiciel à
+ramener sous les yeux une figure posée hors du champ, et je l'avais fait avec
+l'outil le plus fort — recadrer sur TOUTE la scène. Rejouée telle quelle, la
+séance du rapport — rectangle, rosace, (AB), (BC), rosace — tombait à **0,71**
+sur la dernière consigne. Et le défaut s'aggrave tout seul : chaque figure qui
+ne tient pas recadre sur une scène plus large que la précédente, donc rapetisse
+encore.
+
+**Les droites n'y sont pour rien, et c'est la mesure qui le dit.** La rosace
+tombe au même pixel sans elles, et la boîte d'une droite, vue par le rangement,
+est celle de ses deux points — pas celle de la feuille. La plainte visait le bon
+symptôme et la mauvaise cause ; c'est une chose qu'il faut écrire, parce que la
+tentation était grande d'aller corriger les droites et de déclarer l'affaire
+close. La séance de la sonde garde donc ses deux droites, pour rester celle de
+la vraie séance.
+
+Changer l'échelle est la réponse forte ; la réponse juste est la plus petite. On
+fait glisser la vue du **minimum** qui ramène la figure neuve dans le champ, à
+zoom constant, et l'on ne rapetisse que si la figure, à elle seule, est plus
+grande que la fenêtre. Mesuré sur sept consignes d'affilée : **zoom 1 du début à
+la fin, et chaque figure visible**.
+
+---
+
+### La figure était à sa place, c'est la fenêtre qui ne l'était pas
+
+*« Et quand on recharge, la rosace n'est plus à la place d'avant. »*
+
+Elle y était. Le fichier enregistre ses coordonnées au pixel près, et la sonde
+le vérifie : les six sommets reviennent exactement où ils étaient. Ce qui
+n'était pas enregistré, c'est la **fenêtre**. Le fichier portait le titre, la
+figure, l'énoncé, les chapitres et le fond — et aucun des trois nombres de la
+vue.
+
+Une feuille de 3000 × 2000 regardée par un hublot de 1332 × 849 n'a aucune
+raison de rouvrir sur le même coin. On rouvrait au cadrage d'usine, et la rosace
+posée en bas à droite n'était tout simplement plus dans le hublot. Trois nombres
+suffisent : `x`, `y`, `zoom`, dans le fichier du disque comme dans la sauvegarde
+automatique, et une seule porte pour les relire. Un fichier d'avant n'en porte
+pas, et le chargement le laisse alors tranquille — un fichier abîmé aussi.
+
+**Un sabotage resté vert a corrigé la sonde, pas le code.** Elle fabriquait son
+paquet elle-même pour simuler le tour du disque : retirer la vue de `saveFile`
+ne la faisait donc pas rougir, puisqu'elle mesurait sa propre idée du fichier.
+Elle appelle maintenant la vraie porte, attrape le Blob au vol et relit son
+texte — et fait de même avec la sauvegarde automatique, qui est l'autre porte.
 
 ---
 

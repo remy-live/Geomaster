@@ -36043,6 +36043,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     cropL: bg.cropL, cropR: bg.cropR, cropT: bg.cropT, cropB: bg.cropB
                 };
             }
+            /* UNE SEULE PORTE POUR LA VUE ENREGISTRÉE, que le fichier vienne du
+               disque ou de la sauvegarde automatique. Un fichier d'avant n'en
+               porte pas : on ne touche alors à rien. */
+            restaurerVue(v) {
+                if (!v || typeof v !== 'object') return false;
+                const n = (x) => (typeof x === 'number' && isFinite(x));
+                if (!n(v.x) || !n(v.y) || !n(v.zoom) || v.zoom <= 0) return false;
+                this.view.x = v.x;
+                this.view.y = v.y;
+                this.view.zoom = v.zoom;
+                return true;
+            }
             restoreBackground(saved) {
                 if (!saved || !saved.src) {
                     this.bgImage = null;   // sinon le fond du projet précédent resterait affiché
@@ -36072,6 +36084,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const saveData = {
                     title: this.projectTitle,
                     data: this.serialize(),
+                    /* LA VUE VOYAGE AVEC LA FIGURE. « Quand on recharge, la rosace
+                       n'est plus à la place d'avant. » Elle y était, en vérité — ses
+                       coordonnées sur la feuille sont enregistrées au pixel près —,
+                       mais la FENÊTRE, elle, ne l'était pas : on rouvrait le fichier
+                       au cadrage d'usine, et une feuille de 3000 × 2000 vue par un
+                       hublot de 1332 × 849 n'a aucune raison de montrer le même coin.
+                       Trois nombres suffisent. Les anciens fichiers n'en ont pas, et
+                       le chargement les laisse alors tranquilles. */
+                    view: { x: this.view.x, y: this.view.y, zoom: this.view.zoom },
                     chapters: this.chapters || [],
                     stepInstructions: this.stepInstructions || {},
                     background: this.serializeBackground(),
@@ -36127,6 +36148,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         this.chapters = parsed.chapters || [];
                         this.stepInstructions = parsed.stepInstructions || {};
                         this.entities = this.deserialize(parsed.data);
+                        this.restaurerVue(parsed.view);
                         if (Array.isArray(parsed.pages) && parsed.pages.length) {
                             this.pages = parsed.pages.slice();
                             this.pageActive = Math.min(parsed.pageActive || 0, this.pages.length - 1);
@@ -45127,6 +45149,55 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                ici : une figure qu'on ne voit pas n'est pas une vue qu'on préserve,
                c'est une consigne exécutée dans le noir. On ne recadre donc que
                lorsque la figure neuve sort du champ. */
+            /* LES LETTRES SE RANGENT AUSSI QUAND LA FIGURE VIENT D'UNE CONSIGNE.
+               « Les points C et D sont mal placés en terme de label. » La capture
+               le montrait sur un rectangle ABCD : A et B au-dessus de leur croix,
+               donc dehors, et C et D au-dessus de la leur, donc DEDANS, posées sur
+               leurs propres marques d'angle droit.
+
+               Le logiciel savait déjà faire : computeBestLabelAngle sort la lettre
+               par le coin, et le croquis l'appelle depuis qu'on le lui a demandé
+               — « utilise le placement magique qui fait que la lettre est bien
+               placée ». Mais le chemin des CONSIGNES ne l'appelait nulle part.
+               Mesuré sur sept figures dictées : les trente et une lettres sont
+               restées à l'angle par défaut, droit au-dessus du point, et chaque
+               figure en avait au moins une dans son ventre — C et D pour le
+               rectangle et le carré, D pour le losange et le parallélogramme,
+               C, D et E pour l'hexagone.
+
+               ON NE RANGE QUE CE QU'ON VIENT DE POSER. Une lettre écartée à la
+               main sur une figure d'à côté ne bouge pas : personne ne l'a mise
+               là par hasard. C'est le slice(avant) qui l'en protège, et la sonde
+               le mesure avec un point Z posé à 0,4242 avant la consigne.
+
+               IL Y AVAIT ICI UNE SECONDE GARDE, et elle est partie : ne ranger
+               que les lettres restées à l'angle par défaut, pour laisser à un
+               bâtisseur le droit de placer la sienne. Sabotage resté vert, et la
+               mesure dit pourquoi — sur vingt-trois consignes et soixante-quinze
+               points nommés, AUCUN bâtisseur ne choisit d'angle. La garde ne
+               protégeait rien, et elle aurait empêché de corriger un angle mal
+               posé. Si un bâtisseur s'y met un jour, c'est ici qu'il faut la
+               remettre, avec le témoin qui manquait. */
+            cslRangerLettres(avant) {
+                try {
+                    if (!this.isAutoLabelMode && !this.autoPlaceLabelsMode) return 0;
+                    const neufs = this.entities.slice(avant)
+                        .filter(e => e instanceof Point && e.label);
+                    if (!neufs.length) return 0;
+                    this.autoPlaceLabels(neufs);
+                    /* ET L'HISTOIRE GARDE LES LETTRES RANGÉES. Sans cette ligne,
+                       le rangement tenait jusqu'au premier arrêt d'animation :
+                       stopAnimation recharge le dernier état de l'historique, qui
+                       avait été enregistré AVANT. Mesuré sur sept figures dictées
+                       — toutes correctes à l'écran, toutes revenues dans leur
+                       ventre après un appui sur ■. C'est le même remède que pour
+                       le rangement des figures, qui réécrit le même état. */
+                    if (this.historyPast && this.historyPast.length) {
+                        this.historyPast[this.historyPast.length - 1] = this.serialize();
+                    }
+                    return neufs.length;
+                } catch (e) { void e; return 0; }
+            }
             cslAmenerEnVue(avant) {
                 try {
                     const neufs = this.entities.slice(avant);
@@ -45135,6 +45206,44 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     const V = this.cslBordsVus();
                     if (!B || !V) return false;
                     if (B.x1 >= V.x1 && B.y1 >= V.y1 && B.x2 <= V.x2 && B.y2 <= V.y2) return false;
+                    /* ON FAIT GLISSER LA FEUILLE AVANT DE CHANGER L'ÉCHELLE.
+                     *
+                     * « Le problème quand on dessine des droites, c'est que quand
+                     *   je demande de tracer une autre rosace, il dézoome très
+                     *   fort. »
+                     *
+                     * C'était vrai, et c'était moi : la première version recadrait
+                     * sur TOUTE la scène dès que la figure neuve sortait du champ.
+                     * Rejoué, la séance du rapport — rectangle, rosace, (AB), (BC),
+                     * rosace — tombait à 0,71 sur la dernière consigne. Et cela
+                     * s'aggrave tout seul : chaque figure qui ne tient pas recadre
+                     * sur une scène plus large que la précédente, donc rapetisse
+                     * encore. (Les droites n'y sont pour rien, mesuré : la rosace
+                     * tombe au même pixel sans elles, et la boîte d'une droite est
+                     * celle de ses deux points, pas de la feuille.)
+                     *
+                     * Changer l'échelle est la réponse forte ; la réponse juste est
+                     * la plus petite. On fait donc glisser la vue du MINIMUM qui
+                     * ramène la figure neuve dans le champ, à zoom constant, et l'on
+                     * ne rapetisse que si la figure, à elle seule, est plus grande
+                     * que la fenêtre. */
+                    const z = this.view.zoom || 1;
+                    const M = 24;
+                    const largeVue = V.x2 - V.x1, hautVue = V.y2 - V.y1;
+                    if ((B.x2 - B.x1) <= largeVue - 2 * M && (B.y2 - B.y1) <= hautVue - 2 * M) {
+                        let dx = 0, dy = 0;
+                        if (B.x1 < V.x1 + M) dx = (V.x1 + M) - B.x1;
+                        else if (B.x2 > V.x2 - M) dx = (V.x2 - M) - B.x2;
+                        if (B.y1 < V.y1 + M) dy = (V.y1 + M) - B.y1;
+                        else if (B.y2 > V.y2 - M) dy = (V.y2 - M) - B.y2;
+                        if (dx || dy) {
+                            this.view.x += dx * z;
+                            this.view.y += dy * z;
+                            this.render();
+                            return true;
+                        }
+                        return false;
+                    }
                     if (!this.cadrerSurFigure) return false;
                     this.cadrerSurFigure();
                     return true;
@@ -46504,6 +46613,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     this._cslVieux = new Set(this.entities);
                     try {
                         const r = this.cslDireFautes(this.executerConsigne(phrase), phrase);
+                        try { this.cslRangerLettres(avantTout); } catch (e) { void e; }
                         try { this.cslEcarter(avantTout); } catch (e) { void e; }
                         try { this.cslAmenerEnVue(avantTout); } catch (e) { void e; }
                         return r;
@@ -60546,6 +60656,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const saveData = {
                     title: this.projectTitle,
                     data: this.serialize(),
+                    /* LA VUE VOYAGE AVEC LA FIGURE. « Quand on recharge, la rosace
+                       n'est plus à la place d'avant. » Elle y était, en vérité — ses
+                       coordonnées sur la feuille sont enregistrées au pixel près —,
+                       mais la FENÊTRE, elle, ne l'était pas : on rouvrait le fichier
+                       au cadrage d'usine, et une feuille de 3000 × 2000 vue par un
+                       hublot de 1332 × 849 n'a aucune raison de montrer le même coin.
+                       Trois nombres suffisent. Les anciens fichiers n'en ont pas, et
+                       le chargement les laisse alors tranquilles. */
+                    view: { x: this.view.x, y: this.view.y, zoom: this.view.zoom },
                     instructions: {
                         html: content,
                         visible: isVisible,
@@ -60606,6 +60725,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                             if (titleInput) titleInput.value = content.title;
                             document.title = "Geomaster - " + content.title;
                             this.entities = this.deserialize(content.data);
+                            this.restaurerVue(content.view);
                         }
                         else {
                             this.entities = this.deserialize(e.target.result);
@@ -61172,7 +61292,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-24 · 6h';
+        window.GM_VERSION = '2026-12-25 · 1h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

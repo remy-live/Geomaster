@@ -349,6 +349,13 @@ for (const [, entrees] of GROUPES)
         for (const [ph, attendu] of liste) {
             try {
                 app.entities = []; app.historyPast = []; app._consignes = []; app._cslSujet = null;
+                /* ET LA VUE AVEC. Un banc doit repartir du même état à chaque
+                   essai : depuis que la feuille glisse pour ramener une figure
+                   sous les yeux, le placement dépend de la fenêtre, et deux
+                   essais de suite ne bâtissaient plus la même figure — Q se
+                   retrouvait 2,79 cm plus bas au second, sans que rien du code
+                   ait changé. */
+                app.view.x = 0; app.view.y = 0; app.view.zoom = 1;
                 if (app.cslOublier) app.cslOublier();
                 for (const c of ['Place les points A et B tels que AB = 6 cm', 'Place un point C'])
                     app.executerConsigneAvec(c, undefined);
@@ -435,6 +442,7 @@ for (const [, entrees] of GROUPES)
     const place = await p.evaluate(async () => {
         try {
             app.entities = [];
+            app.view.x = 0; app.view.y = 0; app.view.zoom = 1;
             if (app.cslOublier) app.cslOublier();
             app.executerConsigneAvec('Tracer au milieu de la page un point Q', undefined);
             await new Promise((r) => setTimeout(r, 170));
@@ -588,6 +596,7 @@ for (const [, entrees] of GROUPES)
         const U = 50 / (app.cmScale || 1);
         const essai = async (phrases) => {
             app.entities = [];
+            app.view.x = 0; app.view.y = 0; app.view.zoom = 1;
             if (app.cslOublier) app.cslOublier();
             let rep = null;
             for (const ph of phrases) {
@@ -667,6 +676,7 @@ for (const [, entrees] of GROUPES)
         const U = 50 / (app.cmScale || 1);
         const essai = async (phrases) => {
             app.entities = [];
+            app.view.x = 0; app.view.y = 0; app.view.zoom = 1;
             if (app.cslOublier) app.cslOublier();
             let rep = null;
             for (const ph of phrases) {
@@ -790,6 +800,7 @@ for (const [, entrees] of GROUPES)
         const U = 50 / (app.cmScale || 1);
         const essai = async (phrases) => {
             app.entities = [];
+            app.view.x = 0; app.view.y = 0; app.view.zoom = 1;
             if (app.cslOublier) app.cslOublier();
             let rep = null;
             for (const ph of phrases) {
@@ -897,6 +908,7 @@ for (const [, entrees] of GROUPES)
         const U = 50 / (app.cmScale || 1);
         const essai = async (phrases) => {
             app.entities = [];
+            app.view.x = 0; app.view.y = 0; app.view.zoom = 1;
             if (app.cslOublier) app.cslOublier();
             let rep = null;
             for (const ph of phrases) {
@@ -1000,6 +1012,7 @@ for (const [, entrees] of GROUPES)
         const U = 50 / (app.cmScale || 1);
         const essai = async (phrases) => {
             app.entities = [];
+            app.view.x = 0; app.view.y = 0; app.view.zoom = 1;
             if (app.cslOublier) app.cslOublier();
             await new Promise((r) => setTimeout(r, 120));
             let rep = null;
