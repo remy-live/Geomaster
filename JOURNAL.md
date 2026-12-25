@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Deux cent treize entrées à ce jour, et presque autant de
+Deux cent quatorze entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -24,6 +24,79 @@ Les défauts des **sondes** y figurent au même titre que ceux du logiciel. Ils
 n'ont jamais atteint personne, mais ils portent la leçon centrale du projet :
 une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
+
+---
+
+### Le tiroir des consignes, et le bouton qui n'avait jamais dit son état
+
+*« Je trouve tout utile, peut-être juste regrouper tout ce qui est consigne »*,
+puis, le lendemain : *« mais sans le micro »*.
+
+« Tout est utile » est une mesure, pas une hésitation. On ne retire donc rien :
+trois boutons qui parlent de la même chose — écrire une consigne, l'afficher,
+dérouler le scénario — tiennent sous un seul. Le micro reste dehors, à portée
+d'un clic, parce que c'est l'outil du moment et que le mettre à deux clics se
+paierait chaque séance.
+
+**Aucun mécanisme nouveau.** La barre a déjà un tiroir, `.header-dropdown`,
+celui du menu Fichier et des constructions magiques : en inventer un second
+aurait été une façon élégante d'alourdir ce qu'on voulait alléger.
+
+**Et la porte du tiroir est une vraie commande** — c'est une sonde qui l'a
+imposé. Mon premier jet ajoutait un bouton muet « Consignes » qui ne faisait
+qu'ouvrir, et rangeait les trois dessous. `probe-consigne-eclair.js` a rougi,
+avec une phrase écrite exprès des mois plus tôt : *« le bouton doit être
+atteignable SANS passer par la grille des commandes, il est en tête de bande,
+comme la loupe »*. On ne casse pas une promesse mesurée pour ranger. C'est donc
+« Écrire une consigne » lui-même qui ouvre le tiroir au survol et qui écrit
+toujours une consigne au clic. La barre y gagne deux fois : le geste le plus
+fréquent garde son clic unique, et il n'y a **pas un bouton de plus** dans le
+document — vingt-quatre comme avant, vingt-deux seulement dans la rangée.
+
+**Et la grille du téléphone a dû apprendre à déplier.** Une autre sonde promet
+que *« toute commande est à un appui »* : cette grille existe parce que, sur un
+téléphone, les consignes étaient hors de la bande et qu'on ne pouvait pas les
+ouvrir du tout. Sa règle écartait le contenu des menus et gardait leur
+déclencheur — bon pour le menu Fichier et ses quinze entrées, ruineux pour un
+tiroir de deux boutons. Le balisage le dit maintenant lui-même,
+`data-grille="membres"`, plutôt qu'un seuil deviné sur le nombre d'entrées.
+
+**Au passage, une panne que personne n'avait vue.** Une cellule de cette grille
+faisait `src.click()`. Or un déclencheur de menu s'ouvre au SURVOL, et un doigt
+ne survole rien ; pire, quand il s'ouvrait, **le même clic** remontait au
+document, qui referme tout menu dont la cible est hors d'un déroulant — il
+s'ouvrait et se refermait dans le même geste. « Fichier » et « Constructions
+magiques » étaient morts dans cette grille depuis toujours. Nul ne s'en
+plaignait : personne n'allait les chercher là.
+
+**La pastille n'est pas un ornement.** Un tiroir fermé doit dire ce qu'il cache
+d'allumé, sinon l'on troque de l'encombrement contre de l'incertitude —
+*« on ne sait pas si c'est activé »* est un reproche déjà entendu, à propos des
+aimants. Elle tient en une règle de style, sans une ligne de script :
+`:has(.active)`.
+
+**Et c'est en voulant lire cet état qu'on a trouvé la panne.**
+`toggleInstructions` cherche son bouton par `button[title="Afficher/Masquer les
+Consignes"]`. Le bouton ne porte pas d'attribut `title` : il a un `aria-label`
+et une infobulle maison. Le sélecteur ne trouvait rien, la classe n'était
+jamais posée, et **rien dans la barre n'avait jamais dit si le panneau des
+consignes était ouvert** — depuis toujours. Le code avait l'air de s'en
+occuper, et c'est ce qui rend ce genre de panne durable : on ne cherche pas ce
+qu'on croit déjà fait. Il a fallu vouloir replier le bouton pour avoir besoin
+de son état, et découvrir qu'il n'en avait pas.
+
+**Un sabotage resté vert a corrigé la sonde.** Je rendais un membre invisible
+par `display:none` et la sonde ne bronchait pas : elle comptait les boutons
+PRÉSENTS dans le document. Or c'est le pire des deux mondes — une ligne du
+tiroir qui ne mène nulle part, et une commande que plus rien n'atteint. Elle
+compte maintenant ceux qu'on VOIT, le tiroir ouvert.
+
+**Ce que ce repli ne fait pas**, et il faut l'écrire : à 1000 px, la largeur
+d'un vidéoprojecteur, la barre **déborde encore**. Elle en débordait de 112 px ;
+deux commandes rangées en ont rendu 78, pas 112. Le `•••` reste donc à cette
+taille, et avec lui la grille — qui, elle, marche mieux qu'avant. Replier
+l'affichage — tableau, projection, plein écran — suffirait à la faire tenir,
+mais personne ne l'a demandé.
 
 ---
 
