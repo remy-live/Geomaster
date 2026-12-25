@@ -168,12 +168,34 @@
             align-items: center
         }
 
+        /* UN TIROIR FERMÉ DIT CE QU'IL CACHE D'ALLUMÉ. Replier des bascules
+           sans ce point reviendrait à troquer de l'encombrement contre de
+           l'incertitude — « on ne sait pas si c'est activé » est un reproche
+           déjà entendu. Pas une ligne de script : le navigateur sait dire
+           « ce tiroir contient quelque chose d'actif ». */
+        .header-dropdown:has(.active) > .top-btn::before {
+            content: '';
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #2563eb;
+            pointer-events: none;
+        }
+
         .header-dropdown:hover .header-dropdown-content {
             display: flex;
             animation: fadeIn .2s
         }
 
-        .header-dropdown .top-btn::after {
+        /* LE CHEVRON EST AU TIROIR, PAS À SON CONTENU. Le sélecteur était
+           descendant : tout .top-btn rangé DANS un menu en aurait hérité un
+           second. Aucun n'y traînait jusqu'ici — mesuré, zéro — donc restreindre
+           aux enfants directs ne change rien à ce qui existe et empêche le
+           tiroir des consignes d'avoir trois chevrons de trop. */
+        .header-dropdown > .top-btn::after {
             content: '▾';
             font-size: 10px;
             margin-left: 2px;
@@ -11741,14 +11763,49 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                      sur un téléphone sans passer par la grille — et son crayon ne
                      se confond pas avec elle : la loupe cherche une COMMANDE, ce
                      crayon écrit une PHRASE. -->
-                <button class="top-btn" id="btnConsigneEclair" onclick="app.ouvrirConsigneEclair()"
+                <!-- LE TIROIR DES CONSIGNES. « Je trouve tout utile, peut-être juste
+                     regrouper tout ce qui est consigne » — puis « mais sans le micro ».
+                     On ne retire donc rien : trois boutons qui parlent de la même chose
+                     — écrire une consigne, l'afficher, dérouler le scénario — tiennent
+                     sous un seul, et le micro reste dehors, à portée d'un clic, parce
+                     que c'est l'outil du moment. Le tiroir est celui que la barre a
+                     déjà (.header-dropdown) : pas un second mécanisme. -->
+                <div class="header-dropdown" id="tiroirConsignes" data-grille="membres">
+                    <!-- LA PORTE DU TIROIR EST UNE VRAIE COMMANDE. Un tiroir dont le
+                         bouton ne fait rien aurait coûté un clic de plus pour écrire
+                         une consigne — le geste le plus fréquent — et une sonde le
+                         défendait nommément : « le bouton doit être atteignable SANS
+                         passer par la grille des commandes, il est en tête de bande,
+                         comme la loupe ». On ne casse pas une promesse mesurée pour
+                         ranger. C'est donc « Écrire une consigne » lui-même qui ouvre
+                         le tiroir au survol et qui écrit toujours une consigne au
+                         clic — et la barre perd un bouton au lieu d'en gagner un. -->
+                    <button class="top-btn" id="btnConsigneEclair" onclick="app.ouvrirConsigneEclair()"
                     aria-label="Écrire une consigne" data-tooltip="Écrire une consigne (Ctrl+E)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M4 17.5l-.9 3.4 3.4-.9L20 6.6a1.8 1.8 0 0 0-2.6-2.6L4 17.5z" />
-                        <path d="M3 8h7M3 12h4" />
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 17.5l-.9 3.4 3.4-.9L20 6.6a1.8 1.8 0 0 0-2.6-2.6L4 17.5z" />
+                    <path d="M3 8h7M3 12h4" />
                     </svg>
-                </button>
+                    </button>
+                    <div class="header-dropdown-content">
+                        <button class="top-btn" onclick="app.toggleInstructions()" aria-label="Afficher/Masquer les Consignes"
+                        data-tooltip="Afficher/Masquer les Consignes">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                        </svg>
+                        </button>
+                        <button class="icon-btn" id="btnScenarioToggle" onclick="app.toggleScenario()"
+                        data-tooltip="Scénario & Consignes">
+                        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none">
+                        <path d="M4 6h16M4 12h16M4 18h7" />
+                        </svg>
+                        </button>
+                    </div>
+                </div>
                 <button class="top-btn" id="btnPan" onclick="app.togglePanMode()"
                     aria-label="Déplacer la feuille (Main)"
                     data-tooltip="Main (M) — déplacer la feuille · appui long : tourner la figure">
@@ -12084,21 +12141,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 </button>
             </div>
             <div class="toolbar-group">
-                <button class="top-btn" onclick="app.toggleInstructions()" aria-label="Afficher/Masquer les Consignes"
-                    data-tooltip="Afficher/Masquer les Consignes">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                        <line x1="16" y1="13" x2="8" y2="13"></line>
-                        <line x1="16" y1="17" x2="8" y2="17"></line>
-                        <polyline points="10 9 9 9 8 9"></polyline>
-                    </svg>
-                </button>
-                <button class="icon-btn" id="btnScenarioToggle" onclick="app.toggleScenario()"
-                    data-tooltip="Scénario & Consignes">
-                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none">
-                        <path d="M4 6h16M4 12h16M4 18h7" />
-                    </svg>
-                </button>
                 <button class="top-btn" id="btnVoix" onclick="GM_VOIX.basculer()" aria-label="Consigne vocale"
                     data-tooltip="Consigne vocale — dites « GéoMaster » puis votre consigne">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -22862,7 +22904,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             }
             toggleInstructions() {
                 const box = document.getElementById('instructionBox');
-                const btnToggle = document.querySelector('button[title="Afficher/Masquer les Consignes"]');
+                /* IL CHERCHAIT UN TITRE QUE LE BOUTON N'A PAS. Le bouton de la
+                   barre porte un aria-label et une infobulle maison, jamais
+                   d'attribut title : le sélecteur ne trouvait rien, la classe
+                   « active » n'était jamais posée, et RIEN dans la barre ne
+                   disait si le panneau des consignes était ouvert. La panne
+                   est aussi vieille que le bouton ; c'est le repli qui l'a
+                   mise au jour, en voulant lire cet état. */
+                const btnToggle = document.querySelector(
+                    '[aria-label="Afficher/Masquer les Consignes"]');
                 if (box && (box.style.display === 'none' || box.style.display === '')) {
                     box.style.display = 'flex';
                     if (typeof this.initInstructionDrag === 'function') this.initInstructionDrag();
@@ -59531,9 +59581,25 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    « Droite » — mesuré, et intenable : la grille ne sert qu'à
                    reconnaître l'outil. Un nom raccourci n'est donc retenu que s'il
                    reste unique ; sinon on garde l'intitulé entier. */
+                /* UN PETIT TIROIR SE DÉPLIE DANS LA GRILLE. La règle d'origine
+                   écartait le contenu des menus et gardait leur déclencheur :
+                   juste pour le menu Fichier, dont les quinze entrées
+                   noieraient la grille. Mais la grille EST le chemin du
+                   téléphone — « toute commande est à un appui » — et un tiroir
+                   de trois boutons y mettrait deux appuis au lieu d'un.
+                   Le balisage le dit lui-même, data-grille="membres", plutôt
+                   qu'un seuil deviné sur le nombre d'entrées. */
                 const outils = [...document.querySelectorAll(source)]
-                    .filter(e => e.id !== 'btnTousOutils' && e.id !== 'btnToutesCommandes'
-                        && !e.closest('.header-dropdown-content') && !e.closest('.magic-menu-content'))
+                    .filter(e => {
+                        if (e.id === 'btnTousOutils' || e.id === 'btnToutesCommandes') return false;
+                        const dedans = e.closest('.header-dropdown-content');
+                        if (dedans) return !!dedans.closest('[data-grille="membres"]');
+                        if (e.closest('.magic-menu-content')) return false;
+                        /* La porte d'un petit tiroir reste listée : ici ce n'est pas un
+                           simple déclencheur mais une commande qui agit — et sur un
+                           téléphone c'est par la grille qu'on l'atteint. */
+                        return true;
+                    })
                     .map(e => {
                         const plein = (e.getAttribute('data-tooltip') || e.getAttribute('aria-label') || '').trim();
                         return { el: e, plein, court: plein.split(/\s[—:]|\s*\(/)[0].trim() || plein };
@@ -59561,8 +59627,30 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     const t = document.createElement('span');
                     t.textContent = nom;
                     cell.appendChild(t);
-                    cell.addEventListener('click', () => {
+                    cell.addEventListener('click', (ev) => {
                         this.fermerTousLesOutils();
+                        /* UN DÉCLENCHEUR DE MENU NE SE CLIQUE PAS, IL S'OUVRE.
+                           Les menus du haut s'ouvrent au survol, et un doigt ne
+                           survole rien : « src.click() » sur « Fichier » ou
+                           « Consignes » n'ouvrait rien du tout. Pire, quand il
+                           ouvrait, LE MÊME CLIC remontait ensuite au document,
+                           qui referme tout menu dont la cible est hors d'un
+                           déroulant — le menu s'ouvrait et se refermait dans le
+                           même geste. D'où les deux précautions : on arrête la
+                           remontée, et l'on ouvre au tour suivant.
+                           La panne valait déjà pour Fichier et pour les
+                           constructions magiques ; nul ne s'en était plaint,
+                           personne n'allant les chercher là. Le repli des
+                           consignes, lui, a rendu ce chemin nécessaire sur un
+                           téléphone — et c'est une sonde qui l'a dit. */
+                        const dd = src.parentElement
+                            && src.parentElement.classList.contains('header-dropdown')
+                            ? src.parentElement : null;
+                        if (dd && window.GM_MENUS) {
+                            ev.stopPropagation();
+                            setTimeout(() => window.GM_MENUS.basculer(dd), 0);
+                            return;
+                        }
                         src.click();
                     });
                     grille.appendChild(cell);
@@ -61292,7 +61380,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-25 · 1h';
+        window.GM_VERSION = '2026-12-25 · 2h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
@@ -64939,6 +65027,15 @@ var qrcode = function() {
             document.addEventListener('keydown', function (e) {
                 if (e.key === 'Escape') closeAll(null);
             });
+
+            /* LA BASCULE EST PARTAGÉE, PAS RECOPIÉE. La grille « toutes les
+               commandes » a besoin d'ouvrir un menu du haut : elle passe par
+               celle-ci, qui referme les autres et met l'en-tête à jour, plutôt
+               que de poser la classe dans son coin et d'oublier le reste. */
+            window.GM_MENUS = {
+                basculer: function (dd) { if (dd) basculer(dd); },
+                fermerTous: function () { closeAll(null); },
+            };
 
             /* --- La recherche de commandes : clavier et champ ---------------
                Ctrl+K (ou Cmd+K) l'ouvre de partout, y compris depuis un champ de
