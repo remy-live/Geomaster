@@ -309,18 +309,52 @@ const ck = (nom, ok, detail) => {
         const n = await page.evaluate(() => ({
             outils: document.querySelectorAll('.tool-btn').length,
             haut: document.querySelectorAll('.top-btn').length,
+            /* ET CE QUE LA RANGÉE MONTRE VRAIMENT. Compter les .top-btn du
+               document répondait à « combien de boutons existent » ; la
+               question posée est « la barre a-t-elle grossi ». Les deux
+               réponses ont divergé le jour où trois commandes sont passées
+               dans un tiroir : un bouton de plus dans le document, deux de
+               moins sous les yeux. */
+            rangee: [...document.querySelectorAll('header .top-btn, header .icon-btn')]
+                .filter(e => !e.closest('.header-dropdown-content')
+                    && !e.closest('.magic-menu-content')
+                    && e.id !== 'btnToutesCommandes'
+                    && e.getBoundingClientRect().width > 0).length,
         }));
         ck('vingt-trois outils, comme avant le repère', n.outils === 23, String(n.outils));
-        /* VINGT-TROIS depuis que le mode tableau a sa porte : « il faut en
-           faire une autre icône pour aller à ce nouveau mode ». Il avait
-           d'abord été glissé dans le troisième cran du projecteur, justement
-           pour ne pas faire bouger ce compte — au prix d'un réglage courant
-           qu'il fallait traverser le mode pour éteindre. (Vingt-deux depuis
-           l'icône de l'horloge, vingt et un avant.) Le compte est là pour
-           qu'un bouton de plus soit une DÉCISION et non une dérive : chacun de
-           ces trois-là a été demandé, et chacun a dû déplacer ce nombre à la
-           main. */
-        ck('  et vingt-trois boutons d\'en-tête', n.haut === 23, String(n.haut));
+        /* VINGT-QUATRE depuis le micro : « j'aimerais bien un micro allumé
+           en continu […] et visuellement on voit qu'il est en consigne ». Un
+           micro qui s'allume et s'éteint, et dont l'état doit se lire d'un
+           coup d'œil, ne peut pas vivre au fond d'un panneau : il lui faut une
+           porte, et un endroit où la classe la cherche. (Vingt-trois depuis le
+           mode tableau — « il faut en faire une autre icône pour aller à ce
+           nouveau mode » —, qui avait d'abord été glissé dans le troisième
+           cran du projecteur, justement pour ne pas faire bouger ce compte, au
+           prix d'un réglage courant qu'il fallait traverser le mode pour
+           éteindre. Vingt-deux depuis l'icône de l'horloge, vingt et un
+           avant.) Le compte est là pour qu'un bouton de plus soit une DÉCISION
+           et non une dérive : chacun de ces quatre-là a été demandé, et chacun
+           a dû déplacer ce nombre à la main.
+
+           CELUI-CI SE RETIRE TOUT SEUL là où le navigateur ne sait pas
+           écouter : sur Firefox la barre en compte vingt-trois. La mesure vaut
+           donc pour le navigateur des sondes, où l'oreille existe.
+
+           ET LE TIROIR DES CONSIGNES N'A RIEN AJOUTÉ — « peut-être juste
+           regrouper tout ce qui est consigne », « mais sans le micro ». Le
+           compte du document reste à vingt-quatre parce que la porte du
+           tiroir n'est pas un bouton neuf : c'est « Écrire une consigne »
+           lui-même, qui agit au clic et ouvre au survol. Un tiroir muet
+           aurait fait vingt-cinq, et coûté un clic de plus au geste le plus
+           fréquent.
+
+           MAIS CE COMPTE NE RÉPONDAIT PLUS À LA QUESTION POSÉE. « Combien de
+           boutons existent » et « la barre a-t-elle grossi » ont cessé d'être
+           la même chose le jour où des commandes sont passées SOUS une autre :
+           la rangée, elle, est tombée de vingt-quatre à vingt-deux. On mesure
+           donc les deux, et c'est la seconde qui dit ce qu'on voulait dire. */
+        ck('  et vingt-quatre boutons d\'en-tête', n.haut === 24, String(n.haut));
+        ck('  dont vingt-deux seulement dans la rangée', n.rangee === 22, String(n.rangee));
     }
 
     ck('aucune erreur JS', erreurs.length === 0, erreurs.slice(0, 2).join(' | '));

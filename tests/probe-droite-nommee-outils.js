@@ -193,6 +193,11 @@ const ck = (nom, ok, detail) => {
     console.log('\n=== et l\'invitation s\'efface dès qu\'on touche la feuille ===');
     await page.evaluate(() => {
         const a = window.app;
+        /* LE LECTEUR TOURNE ENCORE : la phrase d'avant partait « avec les
+           instruments », et depuis que cela met la construction EN ROUTE, elle
+           laisse le rejeu en marche — lequel VERROUILLE l'interface. Le clic de
+           cette section-ci serait avalé, et l'invitation accusée à tort. */
+        try { a.stopAnimation(); } catch (e) { void e; }
         a.entities = []; a.historyPast = [];
         a._invitationEcartee = false; a.setTool('move'); a.render();
     });

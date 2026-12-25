@@ -222,6 +222,113 @@ const tracer = async (page, sommets, relacher) => {
     ck('  et c\'est Z, à son angle', Math.abs((undo.zAngle || 0) - 0.4242) < 1e-9,
        String(undo.zAngle));
 
+    /* ============================================================
+       4. ET UNE FIGURE DICTÉE RANGE SES LETTRES AUSSI
+       ============================================================ */
+    console.log('\n=== « les points C et D sont mal placés en terme de label » ===');
+    /* La capture montrait un rectangle ABCD : A et B au-dessus de leur croix,
+       donc dehors, et C et D au-dessus de la leur, donc DEDANS, posées sur
+       leurs propres marques d'angle droit. Le croquis rangeait ses lettres
+       depuis la section 2 ci-dessus ; le chemin des CONSIGNES, lui, ne le
+       faisait nulle part. Mesuré avant correction sur sept figures dictées :
+       les lettres toutes restées à -90°, et chaque figure en avait au moins
+       une dans son ventre — C et D pour le rectangle et le carré, D pour le
+       losange et le parallélogramme, C, D et E pour l'hexagone, A et B pour
+       le trapèze.
+
+       LA SONDE NE DEMANDE PAS L'ANGLE, ELLE REGARDE OÙ TOMBE LA LETTRE. Juger
+       par computeBestLabelAngle reviendrait à demander au code s'il est
+       d'accord avec lui-même. On calcule donc ici la BOÎTE de la lettre — sa
+       largeur mesurée au pinceau, sa hauteur à la taille de police — et l'on
+       teste ses quatre coins et son centre contre l'intérieur du polygone,
+       par la règle du nombre de croisements, écrite dans la sonde.
+
+       ET ON LE MESURE SUR LES TROIS CHEMINS. Le premier correctif ne tenait
+       qu'à l'écran : stopAnimation recharge le dernier état de l'historique,
+       enregistré AVANT le rangement, et les sept figures revenaient dans leur
+       ventre au premier appui sur ■. */
+    const dictees = await page.evaluate(async (phrases) => {
+        const a = window.app;
+        const ctx = a.canvas.getContext('2d');
+        const dedans = (x, y, pts) => {
+            let d = false;
+            for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+                if (((pts[i].y > y) !== (pts[j].y > y))
+                    && (x < (pts[j].x - pts[i].x) * (y - pts[i].y) / (pts[j].y - pts[i].y) + pts[i].x)) d = !d;
+            }
+            return d;
+        };
+        const juge = () => {
+            const poly = a.entities.find(e => e.constructor.name === 'Polygon');
+            if (!poly) return null;
+            const faute = [];
+            const nommes = a.entities.filter(e => e instanceof Point && e.label);
+            faute.total = nommes.length;
+            nommes.forEach(pt => {
+                const ang = (pt.labelAngle !== undefined) ? pt.labelAngle : -Math.PI / 2;
+                const fs = pt.fontSize || 14;
+                ctx.font = 'bold ' + fs + 'px Arial';
+                const w = ctx.measureText(pt.label).width;
+                const dist = pt.padding + fs / 2;
+                const cx = pt.x + Math.cos(ang) * dist, cy = pt.y + Math.sin(ang) * dist;
+                const touche = [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]
+                    .some(([sx, sy]) => dedans(cx + sx * w / 2, cy + sy * fs / 2, poly.points));
+                if (touche) faute.push(pt.label);
+            });
+            return faute;
+        };
+        const out = [];
+        for (const ph of phrases) {
+            a.entities = []; a.historyPast = [];
+            if (a.cslOublier) a.cslOublier();
+            a.isAutoLabelMode = true;
+            a.consigneDictee(ph);
+            await new Promise(x => setTimeout(x, 900));
+            const direct = juge();
+            try { a.stopAnimation(); } catch (e) { void e; }
+            const arret = juge();
+            a.undo(); a.redo();
+            await new Promise(x => setTimeout(x, 150));
+            const refait = juge();
+            out.push({ ph, direct, arret, refait, total: direct ? direct.total : 0 });
+        }
+        return out;
+    }, ['Trace un rectangle ABCD', 'Trace un carre ABCD', 'Trace un losange ABCD',
+        'Trace un triangle ABC', 'Trace un parallelogramme ABCD',
+        'Trace un hexagone ABCDEF', 'Trace un trapeze ABCD', 'Trace un pentagone ABCDE']);
+    dictees.forEach(v => {
+        const court = v.ph.replace(/^Trace un /, '');
+        ck('« ' + court + ' » garde ses lettres dehors',
+            !!v.direct && v.direct.length === 0,
+            v.direct ? (v.direct.length ? 'dedans : ' + v.direct.join('')
+                : 'les ' + v.total + ' sommets dehors') : 'pas de polygone');
+        ck('  et après un arrêt d\'animation', !!v.arret && v.arret.length === 0,
+            v.arret && v.arret.length ? 'dedans : ' + v.arret.join('') : '');
+        ck('  et après annuler puis refaire', !!v.refait && v.refait.length === 0,
+            v.refait && v.refait.length ? 'dedans : ' + v.refait.join('') : '');
+    });
+
+    /* ON NE RANGE QUE CE QUE PERSONNE N'A PLACÉ EXPRÈS — ici par la consigne,
+       comme la section 3 le mesurait pour le croquis. */
+    console.log('\n=== une lettre écartée à la main ne bouge pas, par consigne non plus ===');
+    const garde = await page.evaluate(async () => {
+        const a = window.app;
+        a.entities = []; a.historyPast = [];
+        if (a.cslOublier) a.cslOublier();
+        a.isAutoLabelMode = true;
+        const z = new Point(1200, 900, 'Z');
+        z.labelAngle = 0.4242;
+        a.addEntity(z); a.saveState();
+        a.consigneDictee('Trace un rectangle ABCD');
+        await new Promise(x => setTimeout(x, 900));
+        const zz = a.entities.find(e => e instanceof Point && e.label === 'Z');
+        return { angle: zz ? zz.labelAngle : null,
+                 pts: a.entities.filter(e => e instanceof Point).length };
+    });
+    ck('la consigne a construit par-dessus', garde.pts >= 5, garde.pts + ' points');
+    ck('  et Z a gardé son angle', Math.abs((garde.angle || 0) - 0.4242) < 1e-9,
+        String(garde.angle));
+
     ck('aucune erreur JS', erreurs.length === 0, erreurs.slice(0, 2).join(' | '));
 
     await nav.close();

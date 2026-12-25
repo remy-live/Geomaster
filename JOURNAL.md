@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Cent soixante-quinze entrées à ce jour, et presque autant de
+Deux cent quatorze entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -27,6 +27,1932 @@ semaines à mesurer le vide en affichant un ✓.
 
 ---
 
+### Le tiroir des consignes, et le bouton qui n'avait jamais dit son état
+
+*« Je trouve tout utile, peut-être juste regrouper tout ce qui est consigne »*,
+puis, le lendemain : *« mais sans le micro »*.
+
+« Tout est utile » est une mesure, pas une hésitation. On ne retire donc rien :
+trois boutons qui parlent de la même chose — écrire une consigne, l'afficher,
+dérouler le scénario — tiennent sous un seul. Le micro reste dehors, à portée
+d'un clic, parce que c'est l'outil du moment et que le mettre à deux clics se
+paierait chaque séance.
+
+**Aucun mécanisme nouveau.** La barre a déjà un tiroir, `.header-dropdown`,
+celui du menu Fichier et des constructions magiques : en inventer un second
+aurait été une façon élégante d'alourdir ce qu'on voulait alléger.
+
+**Et la porte du tiroir est une vraie commande** — c'est une sonde qui l'a
+imposé. Mon premier jet ajoutait un bouton muet « Consignes » qui ne faisait
+qu'ouvrir, et rangeait les trois dessous. `probe-consigne-eclair.js` a rougi,
+avec une phrase écrite exprès des mois plus tôt : *« le bouton doit être
+atteignable SANS passer par la grille des commandes, il est en tête de bande,
+comme la loupe »*. On ne casse pas une promesse mesurée pour ranger. C'est donc
+« Écrire une consigne » lui-même qui ouvre le tiroir au survol et qui écrit
+toujours une consigne au clic. La barre y gagne deux fois : le geste le plus
+fréquent garde son clic unique, et il n'y a **pas un bouton de plus** dans le
+document — vingt-quatre comme avant, vingt-deux seulement dans la rangée.
+
+**Et la grille du téléphone a dû apprendre à déplier.** Une autre sonde promet
+que *« toute commande est à un appui »* : cette grille existe parce que, sur un
+téléphone, les consignes étaient hors de la bande et qu'on ne pouvait pas les
+ouvrir du tout. Sa règle écartait le contenu des menus et gardait leur
+déclencheur — bon pour le menu Fichier et ses quinze entrées, ruineux pour un
+tiroir de deux boutons. Le balisage le dit maintenant lui-même,
+`data-grille="membres"`, plutôt qu'un seuil deviné sur le nombre d'entrées.
+
+**Au passage, une panne que personne n'avait vue.** Une cellule de cette grille
+faisait `src.click()`. Or un déclencheur de menu s'ouvre au SURVOL, et un doigt
+ne survole rien ; pire, quand il s'ouvrait, **le même clic** remontait au
+document, qui referme tout menu dont la cible est hors d'un déroulant — il
+s'ouvrait et se refermait dans le même geste. « Fichier » et « Constructions
+magiques » étaient morts dans cette grille depuis toujours. Nul ne s'en
+plaignait : personne n'allait les chercher là.
+
+**La pastille n'est pas un ornement.** Un tiroir fermé doit dire ce qu'il cache
+d'allumé, sinon l'on troque de l'encombrement contre de l'incertitude —
+*« on ne sait pas si c'est activé »* est un reproche déjà entendu, à propos des
+aimants. Elle tient en une règle de style, sans une ligne de script :
+`:has(.active)`.
+
+**Et c'est en voulant lire cet état qu'on a trouvé la panne.**
+`toggleInstructions` cherche son bouton par `button[title="Afficher/Masquer les
+Consignes"]`. Le bouton ne porte pas d'attribut `title` : il a un `aria-label`
+et une infobulle maison. Le sélecteur ne trouvait rien, la classe n'était
+jamais posée, et **rien dans la barre n'avait jamais dit si le panneau des
+consignes était ouvert** — depuis toujours. Le code avait l'air de s'en
+occuper, et c'est ce qui rend ce genre de panne durable : on ne cherche pas ce
+qu'on croit déjà fait. Il a fallu vouloir replier le bouton pour avoir besoin
+de son état, et découvrir qu'il n'en avait pas.
+
+**Un sabotage resté vert a corrigé la sonde.** Je rendais un membre invisible
+par `display:none` et la sonde ne bronchait pas : elle comptait les boutons
+PRÉSENTS dans le document. Or c'est le pire des deux mondes — une ligne du
+tiroir qui ne mène nulle part, et une commande que plus rien n'atteint. Elle
+compte maintenant ceux qu'on VOIT, le tiroir ouvert.
+
+**Ce que ce repli ne fait pas**, et il faut l'écrire : à 1000 px, la largeur
+d'un vidéoprojecteur, la barre **déborde encore**. Elle en débordait de 112 px ;
+deux commandes rangées en ont rendu 78, pas 112. Le `•••` reste donc à cette
+taille, et avec lui la grille — qui, elle, marche mieux qu'avant. Replier
+l'affichage — tableau, projection, plein écran — suffirait à la faire tenir,
+mais personne ne l'a demandé.
+
+---
+
+### La sonde accusait un code qui n'avait pas bougé
+
+La suite complète a rendu **192 vertes sur 193**, et la rouge était
+`probe-designation.js`, sur un témoin qui n'a rien à voir avec le travail du
+jour : *« le vrai Q n'a pas bougé d'un millimètre »*. Q avait bougé de 2,79 cm.
+
+Rien dans la grammaire n'avait changé. Ce qui avait changé, c'est que la vue se
+met maintenant à glisser pour ramener une figure sous les yeux — et le placement
+d'une figure dépend de la fenêtre depuis la veille. Or le banc de cette sonde
+vide `entities` entre deux essais et **garde la fenêtre**. Le second essai ne
+bâtissait donc plus la même figure que le premier, et la sonde comparait deux
+choses différentes en croyant comparer deux fois la même.
+
+Mesuré des deux façons, parce qu'une hypothèse n'est pas une mesure : vue
+conservée, Q passe de 15,29 à 18,08 ; vue remise à plat, Q reste à 15,29 au
+centième. Les sept remises à zéro du fichier remettent maintenant `view.x`,
+`view.y` et `zoom` avec le reste.
+
+**Ce n'est pas corriger une sonde en la tuant.** Elle mesure toujours exactement
+ce qu'elle mesurait ; on lui rend simplement un banc qui repart du même état à
+chaque essai, ce qu'elle croyait déjà faire. La leçon est pour les autres :
+chaque fois qu'un état nouveau devient observable, les bancs qui l'ignoraient
+cessent d'être reproductibles — et ils le disent en accusant le code.
+
+---
+
+### « Les points C et D sont mal placés en terme de label »
+
+Un rectangle ABCD, et quatre lettres posées droit au-dessus de leur croix. En
+haut, c'est dehors : A et B tombaient juste, **par accident**. En bas, c'est
+dedans : C et D se posaient DANS la figure, sur leurs propres marques d'angle
+droit.
+
+Le logiciel savait pourtant faire. `computeBestLabelAngle` sort la lettre par le
+coin, et le croquis l'appelle depuis la veille — *« quand tu places les lettres
+sur un rectangle, utilise le placement magique qui fait que la lettre est bien
+placée »*. Mais le chemin des **consignes** ne l'appelait nulle part. Mesuré sur
+sept figures dictées : les trente et une lettres restées à −90°, et chaque
+figure en avait au moins une dans son ventre — C et D pour le rectangle et le
+carré, D pour le losange et le parallélogramme, C, D et E pour l'hexagone, A et
+B pour le trapèze.
+
+**La sonde ne demande pas l'angle, elle regarde où tombe la lettre.** Juger par
+`computeBestLabelAngle` reviendrait à demander au code s'il est d'accord avec
+lui-même. Elle calcule donc la BOÎTE de la lettre — largeur mesurée au pinceau,
+hauteur à la taille de police — et teste ses quatre coins et son centre contre
+l'intérieur du polygone, par la règle du nombre de croisements, écrite dans la
+sonde.
+
+**Le premier correctif ne tenait qu'à l'écran.** Les lettres sortaient bien, et
+revenaient toutes dans le ventre au premier appui sur ■ : `stopAnimation`
+recharge le dernier état de l'historique, enregistré AVANT le rangement. Une
+ligne de plus — réécrire cet état, comme le rangement des figures le fait déjà —
+et les sept figures tiennent sur les trois chemins : à l'écran, après un arrêt
+d'animation, après annuler puis refaire.
+
+**Et un sabotage resté vert a fait retirer du code.** J'avais ajouté une garde :
+ne ranger que les lettres restées à l'angle par défaut, pour laisser à un
+bâtisseur le droit de placer la sienne. Le sabotage ne rougissait pas, et la
+mesure dit pourquoi — sur vingt-trois consignes et soixante-quinze points
+nommés, **aucun bâtisseur ne choisit d'angle**. La garde ne protégeait rien, et
+elle aurait empêché de corriger un angle mal posé. Elle est partie, avec le
+chiffre, pour qu'on sache quoi remettre si un bâtisseur s'y met un jour.
+
+---
+
+### « Il dézoome très fort » — et ce n'étaient pas les droites
+
+*« Le problème quand on dessine des droites, c'est que quand je demande de
+tracer une autre rosace, il dézoome très fort. »*
+
+C'était vrai, et c'était moi : le matin même, j'avais appris au logiciel à
+ramener sous les yeux une figure posée hors du champ, et je l'avais fait avec
+l'outil le plus fort — recadrer sur TOUTE la scène. Rejouée telle quelle, la
+séance du rapport — rectangle, rosace, (AB), (BC), rosace — tombait à **0,71**
+sur la dernière consigne. Et le défaut s'aggrave tout seul : chaque figure qui
+ne tient pas recadre sur une scène plus large que la précédente, donc rapetisse
+encore.
+
+**Les droites n'y sont pour rien, et c'est la mesure qui le dit.** La rosace
+tombe au même pixel sans elles, et la boîte d'une droite, vue par le rangement,
+est celle de ses deux points — pas celle de la feuille. La plainte visait le bon
+symptôme et la mauvaise cause ; c'est une chose qu'il faut écrire, parce que la
+tentation était grande d'aller corriger les droites et de déclarer l'affaire
+close. La séance de la sonde garde donc ses deux droites, pour rester celle de
+la vraie séance.
+
+Changer l'échelle est la réponse forte ; la réponse juste est la plus petite. On
+fait glisser la vue du **minimum** qui ramène la figure neuve dans le champ, à
+zoom constant, et l'on ne rapetisse que si la figure, à elle seule, est plus
+grande que la fenêtre. Mesuré sur sept consignes d'affilée : **zoom 1 du début à
+la fin, et chaque figure visible**.
+
+---
+
+### La figure était à sa place, c'est la fenêtre qui ne l'était pas
+
+*« Et quand on recharge, la rosace n'est plus à la place d'avant. »*
+
+Elle y était. Le fichier enregistre ses coordonnées au pixel près, et la sonde
+le vérifie : les six sommets reviennent exactement où ils étaient. Ce qui
+n'était pas enregistré, c'est la **fenêtre**. Le fichier portait le titre, la
+figure, l'énoncé, les chapitres et le fond — et aucun des trois nombres de la
+vue.
+
+Une feuille de 3000 × 2000 regardée par un hublot de 1332 × 849 n'a aucune
+raison de rouvrir sur le même coin. On rouvrait au cadrage d'usine, et la rosace
+posée en bas à droite n'était tout simplement plus dans le hublot. Trois nombres
+suffisent : `x`, `y`, `zoom`, dans le fichier du disque comme dans la sauvegarde
+automatique, et une seule porte pour les relire. Un fichier d'avant n'en porte
+pas, et le chargement le laisse alors tranquille — un fichier abîmé aussi.
+
+**Un sabotage resté vert a corrigé la sonde, pas le code.** Elle fabriquait son
+paquet elle-même pour simuler le tour du disque : retirer la vue de `saveFile`
+ne la faisait donc pas rougir, puisqu'elle mesurait sa propre idée du fichier.
+Elle appelle maintenant la vraie porte, attrape le Blob au vol et relit son
+texte — et fait de même avec la sauvegarde automatique, qui est l'autre porte.
+
+---
+
+### « Les outils de géométrie étaient au centre »
+
+*« Il y a eu un gros bug, les figures sont sorties du canevas visible alors que
+les outils de géométrie étaient au centre. »* — avec, joint, le fichier de la
+séance.
+
+Ce fichier dit le défaut chiffre pour chiffre, et il vaut mieux qu'une capture :
+
+```
+ToolAnimation règle   x 633,8  y 596,2      ← l'outil
+Segment [AB]                   y 1103,6    ← le trait qu'il est censé tracer
+CompassArc centre A  (818,5 ; 1103,6)       ← l'arc
+```
+
+La veille, on avait appris au logiciel à **ranger une figure après coup**, pour
+qu'elle ne se pose pas sur une autre. Ce rangement déplace les **points** — et
+c'était, croyais-je, suffisant : un segment, un arc, un angle, un polygone ne
+portent pas de coordonnées, ils suivent leurs points. Une **animation d'outil**,
+si. Elle garde dans `startState` et `endState` l'endroit exact où la règle se
+pose et où le compas tourne, en absolu. La figure partait se ranger, les outils
+restaient où elle avait été **bâtie**.
+
+Séance rejouée à trois tailles de fenêtre, et le compte est pire que la plainte :
+**trente-sept animations sur quarante-huit égarées** pour un triangle et ses
+médiatrices — y compris à 2000 × 1270, où la figure, elle, restait bien visible.
+Le défaut ne se voyait que quand il déplaçait aussi la figure ; il était là tout
+le temps.
+
+**La sonde ne demande pas « l'outil est-il près de la figure ».** Ce serait un
+seuil inventé, et un seuil est une mesure, pas un réglage. Elle bâtit la même
+figure deux fois — une fois rangement débranché, une fois branché — et exige que
+l'écart entre chaque outil et le premier point de la figure **ne change pas d'un
+centième de pixel**. C'est vrai ou c'est faux ; il n'y a rien à régler.
+
+**Et ce critère a mordu sur ma propre correction.** Première version : six
+animations de règle sur trente-sept restaient fausses. Elles passent le **même
+objet** pour leur début et pour leur fin — `new ToolAnimation('trace', rStart,
+rStart)` — et ma boucle les décalait donc **deux fois** : 369 px au lieu de 185.
+La règle finissait deux fois plus loin que son trait : le défaut qu'on venait de
+corriger, retourné. Un `Set` règle ça en une ligne. Trois figures mesurées
+ensuite — triangle et médiatrices, carré montré, hexagone aux instruments —
+soixante-cinq animations situées, **zéro mal placée**.
+
+---
+
+### Une figure qu'on ne voit pas est une consigne exécutée dans le noir
+
+Le même fichier posait une seconde question, et la plainte la nommait en
+premier : **les figures sortaient de la fenêtre**. La veille, pourtant, on avait
+appris au rangement que *« la fenêtre a ses propres bords, qui ne sont pas ceux
+de la feuille »*, et la sonde le mesurait. Séance rejouée : à 1000 × 635 comme à
+1440 × 900, la deuxième et la troisième figure sont **hors de vue**.
+
+Et le rangement ne fautait pas. Mesuré : un cercle de 5 cm occupe 500 × 500, un
+triangle avec ses trois médiatrices 540 × 544. Dans une fenêtre utile de
+1332 × 849, il n'existe **aucun** emplacement où les deux tiennent côte à côte —
+il faudrait 500 + 70 + 540 = 1110 px de large, ce qui passe, mais pas à partir de
+l'endroit où le cercle est déjà posé. Le rangement cherchait, ne trouvait pas,
+et retombait sur la feuille : exactement ce qu'on lui avait demandé de faire,
+parce qu'une figure hors de vue reste préférable à une figure posée sur une
+autre.
+
+Le vrai manque était ailleurs : **personne ne ramenait la figure sous les yeux.**
+Le logiciel savait déjà le faire — `cadrerSurFigure`, écrit pour les énoncés,
+avec un commentaire qui dit la bonne règle : *« on ne déplace pas la vue de
+quelqu'un qui travaillait déjà »*. Cette règle reste juste, et elle ne
+s'applique pas ici : une figure qu'on ne voit pas n'est pas une vue qu'on
+préserve. On recadre donc, **et seulement quand la figure neuve sort du champ**.
+
+Cette condition n'est pas une précaution de style, elle est mesurée : le
+sabotage qui recadre sans condition fait rougir *« trace un triangle en bas à
+droite »* — on demande un coin, on reçoit un recadrage qui l'annule. Cinq
+consignes d'affilée, trois tailles de fenêtre : **toutes les figures visibles**,
+aucune erreur.
+
+---
+
+### Le cube était à 7 px du rectangle, et à 82 px de la rosace
+
+En ajoutant le recadrage, la sonde a déclaré un cube posé sur la rosace. Réflexe
+du dépôt : on mesure avant de croire.
+
+Le cube occupe x 658 → 929. Le **rectangle** de la rosace commence à x 936 : sept
+pixels. Mais l'arc de rosace le plus proche, lui, est à **82 px**. Une rosace est
+une fleur d'arcs ; son rectangle englobe surtout du vide, et deux figures qui ne
+se touchent nulle part étaient comptées l'une sur l'autre.
+
+Le rangement, lui, avait toujours raisonné **objet par objet** — c'est écrit dans
+son commentaire, et c'est bien ce que « posées l'une sur l'autre » veut dire. La
+sonde comparait des rectangles. **C'était donc un critère trop gros d'un cran**,
+et il n'avait passé jusque-là que par chance de placement : le recadrage a
+déplacé la recherche de quelques dizaines de pixels, et la chance a tourné.
+*Parfois la sonde, en se défendant, accuse le code ; parfois elle s'accuse
+elle-même.*
+
+Elle compare désormais au même grain, avec sa propre mesure. Résultat : chaque
+figure garde **de 81 à 115 px** de tout objet des figures précédentes, et le
+seuil de 40 px garde toute sa marge de manœuvre. Ce n'est pas la sonde qu'on
+tue — le sabotage qui ramène l'écart entre figures de 70 à 2 px la fait rougir en
+trois lignes, et celui qui débranche le rangement en cinq.
+
+---
+
+### « Montre comment on trace un carré » n'est pas une demande de carré
+
+*« Ce qui serait cool et classe, c'est que si je dis GéoMaster montre comment on
+trace un carré ou un triangle et ses médiatrices, il l'interprète comme le fait
+d'utiliser les outils de géométrie. » — « Et donc les formulations
+similaires. » — « As-tu fait TOUTES les formulations ? »*
+
+L'idée est juste, et elle est plus fine qu'elle n'en a l'air. **On ne demande
+pas à voir un carré : on demande à voir comment on le trace.** La figure finie
+ne répond pas à la question. La règle et le compas, si.
+
+**Et cette entrée commence par une erreur de ma part, parce qu'elle est la
+leçon du jour.** J'ai mesuré douze formulations, vu qu'aucune ne déclenchait
+l'annonce des instruments, et écrit une seconde reconnaissance dans la couche de
+dictée. Elle marchait : trente formulations sur trente, douze sabotages, douze
+rouges, suite complète verte, commit, publication. Tout était vrai sauf
+l'essentiel.
+
+En allant ajouter ces tournures au catalogue, j'y ai trouvé un groupe nommé
+**« Montrer la méthode »**, quatorze phrases, antérieur de plusieurs semaines.
+Le logiciel savait déjà faire : `cslDemandeDeMethode` lit une demande de
+méthode, force les instruments, et autorise même les bâtisseurs à poser leur
+propre exemple quand la phrase n'en nomme aucun. J'avais regardé le drapeau que
+produisait la dictée, pas ce que le moteur faisait de la phrase ensuite, et j'en
+avais conclu « ça ne marche pas ».
+
+La mesure, enfin faite correctement — les trente formulations rejouées contre la
+version d'avant — a dit : **vingt des trente passaient déjà.** J'avais ajouté un
+mécanisme entier pour dix phrases, et deux listes de tournures à tenir d'accord,
+dans un dépôt dont la moitié des pages raconte ce que coûtent deux listes. Le
+second mécanisme a été retiré. Ce qui reste est l'élargissement du premier, et
+une ligne dans `consigneDictee` qui pose la question à **la même fonction** —
+une mesure, consultée deux fois, jamais deux règles.
+
+*« Je ne reproduis pas » n'est pas une conclusion ; « ça ne marche pas » non
+plus, tant qu'on n'a pas regardé où ça marche déjà.*
+
+**« Toutes les formulations » est une mesure, pas une impression.** Cent
+vingt-sept façons de demander une démonstration, dites à voix haute, écrites
+sans accents ni tirets comme la dictée les rend. Premier passage : **cent**.
+
+Ce qui manquait ne manquait pas par exotisme. **La dictée n'apporte ni tirets ni
+apostrophes** : « est-ce que » arrive en « est ce que », « d'un carré » en « d un
+carré », « s'y prend » en « s y prend », « j'aimerais » en « j aimerais ». La
+règle, écrite pour du français tapé au clavier, exigeait les signes que la bouche
+ne prononce pas. S'y ajoutaient le vouvoiement (« pouvez-vous me montrer »), la
+politesse (« montre-moi STP comment »), le « fais voir » qu'on dit cent fois par
+jour devant une classe, « apprends-moi à », et deux familles entières :
+
+- **« comment » rejeté au milieu ou à la fin.** À l'écrit on demande « comment
+  trace-t-on un carré » ; à l'oral on dit « on fait comment pour tracer un
+  carré », ou « un carré, ça se trace comment ». Trois réécritures remettent ces
+  phrases dans la tournure que la règle sait déjà lire — plutôt qu'une seconde
+  règle à côté, cette fois.
+- **la demande mise en suffixe.** « Trace un carré ÉTAPE PAR ÉTAPE » est une
+  consigne ordinaire suivie d'une demande de méthode. Rien devant ne l'annonce,
+  et la règle, qui ne lit que les débuts, passait à côté.
+
+Au deuxième passage : **cent vingt-cinq sur cent vingt-sept**. Les deux qui
+restent ne sont pas des manques. « Refais la construction du carré » rejoue
+l'animation — c'est une autre commande, et sa réponse est juste. « Montre-moi la
+construction étape par étape » ne nomme aucune figure : le refus est la bonne
+réponse.
+
+**Ce qui demandait de la prudence, c'est le mot « montre ».** Il est déjà un mot
+de commande : « montre en plein écran », « montre toutes les longueurs »,
+« montre la correction ». Une annonce qui se déclencherait sur lui les
+emporterait toutes. Ce qui déclenche n'est donc pas le verbe, c'est la suite :
+« comment », « la construction de », « apprends-moi à ». Vingt-quatre commandes
+ordinaires ont été repassées : aucune ne bascule.
+
+**Et le critère de la sonde était faux, lui aussi.** Je comptais les arcs de
+compas : avec des arcs, la construction se montre ; sans, elle ne se montre pas.
+**Deux droites parallèles se tracent à l'équerre.** Zéro arc, et pourtant treize
+objets au lieu de cinq — la construction se déroulait bel et bien, et mon
+critère la déclarait ratée. Le bon témoin n'est pas le compas, c'est la
+comparaison : la même consigne, sans la question, ne pose que la figure finie.
+
+Trois défauts de français parlé sont sortis en route, et ils ne venaient pas de
+ce chantier :
+
+- « comment on **fait pour** tracer un carré » donnait la consigne « Trace FAIT
+  POUR tracer un carré ». Le dépouillement connaissait « fait-on pour », avec le
+  tiret de l'écrit ; pas la tournure parlée. La figure sortait juste — c'est la
+  barre qui affichait une phrase que personne n'avait dite.
+- « trace **deux** droites parallèles », dicté, ressort en « trace **2** droites
+  parallèles », et la règle qui reconnaît cette figure ne connaissait que la
+  lettre. Elle répondait « à quelle droite ? » à qui n'en avait nommé aucune.
+  Défaut présent depuis toujours, indépendant de la démonstration.
+- « comment on place le milieu d'un segment ? » était refusée **par la dictée
+  elle-même** — « le milieu de quel segment ? » — alors que le moteur sait
+  répondre à cette question-là et pose l'exemple lui-même. On exigeait un
+  segment nommé de qui demandait justement comment on s'y prend.
+
+Quinze sabotages sur cette sonde, quinze rouges ; la suite complète passe à
+**193 sondes vertes en 917 s**.
+
+---
+
+### « Trace un point M sur le cercle » traçait un cercle
+
+Dans le rapport d'écoute du 24 décembre, deux lignes se suivent :
+
+> ✗ « traces moi un point m sur le cercle » → *Quel rayon ? Écrivez « … passant
+> par B », « … de rayon 3 cm »…*
+> ✓ « place moi un point m sur le cercle » → *D sur le cercle de centre O*
+
+Deux phrases qui veulent la même chose, deux réponses. En cherchant, j'ai trouvé
+pire que le refus : **« Trace un point M sur le cercle » répondait « Cercle de
+centre A » et traçait un cercle de plus.** Un point demandé, un cercle reçu,
+annoncé comme une réussite.
+
+C'est le fil de tout ce journal : le refus se voit, la fausse réussite
+s'installe dans la figure. L'élève ne saura pas qu'on ne l'a pas écouté ; il
+verra un cercle et croira s'être trompé.
+
+Mesuré sur les verbes qu'on emploie pour poser un point : « place » et
+« marque » le posaient ; « trace » et « dessine » traçaient un cercle ; « mets »
+et « ajoute » demandaient un rayon. **Trois comportements pour une seule
+intention.** On ramène donc tous ces verbes au seul que le moteur sait lire —
+poser un point sur quelque chose n'est pas tracer ce quelque chose, quel que
+soit le verbe.
+
+**Et la lettre, pendant ce temps, se perdait.** « Place-moi un point M sur le
+cercle » n'entre dans aucune forme que la dictée sache réécrire : la phrase
+repart telle quelle, en minuscules, et le moteur — qui attend une majuscule —
+posait un point nommé A, puis D, puis ce qui venait. *« J'ai demandé un point M,
+j'ai eu un D »* revient deux fois dans les rapports. C'est le genre de faute qui
+donne l'impression de ne pas être écouté, et ce n'était qu'une casse.
+
+**Un sabotage m'a retourné.** J'avais exigé un « sur » derrière le nom du point,
+pour que la règle ne morde pas trop large. Le retirer ne faisait rougir aucune
+ligne. En cherchant le témoin qui manquait, j'ai trouvé l'inverse de ce que je
+croyais : **la garde nuisait.** « Trace le point I intersection des diagonales
+de ABCD » répondait « De quoi et de quoi ? », parce que la règle du centre d'une
+figure n'écoute elle aussi que « place » et « marque ». Ramenée à « Place », la
+même phrase rend « I — centre de ABCD, au croisement des diagonales ». Dix
+tournures passées des deux façons : une seule change, et elle change pour le
+mieux.
+
+*Un sabotage qui ne rougit pas accuse la sonde — et parfois la sonde, en se
+défendant, accuse le code.*
+
+Deux défauts de la même famille sont sortis de cette mesure et attendent leur
+tour, notés dans la sonde : « Trace le point centre du carré » **trace un carré
+entier**, et « Trace le point de la droite le plus proche de C » **trace une
+droite**. Les deux répondent « ✓ ».
+
+---
+
+### « C'était quand même fort collé en bas »
+
+*« Quand j'ai demandé de tracer le rectangle je n'étais pas en plein écran mais
+c'était quand même fort collé en bas ; pour le losange j'étais en plein écran et
+ça reste fort collé en bas. »*
+
+Le rangement des figures, écrit la veille, regardait les bords de **la
+feuille** : 3000 × 2000, généreuse, et fausse. **L'écran n'en montre qu'un
+morceau** — 1333 × 849 sur un portable de 1440 × 900, moins encore hors du plein
+écran. Tant qu'on ne regarde que la feuille, une figure a parfaitement le droit
+d'aller se poser là où personne ne la voit, et le rangement se déclare content.
+
+La séance du rapport, rejouée et mesurée contre la fenêtre : le losange pendait
+**31 px** sous le bas, l'hexagone **234 px** à droite. La plainte était exacte au
+pixel près.
+
+On rend donc le morceau visible, en coordonnées de feuille, et le rangement
+essaie d'abord là. **Il garde la feuille en secours** : quand l'écran est plein,
+mieux vaut une figure hors de vue qu'une figure posée sur une autre. Mesuré,
+c'est huit figures dans 1333 × 849 au lieu de six, et la neuvième — un pentagone
+de 243 × 230 — ne tenait vraiment plus nulle part.
+
+**Deux rouages ajoutés en chemin sont repartis le soir même.** Un essai
+intermédiaire qui resserrait l'écart entre figures de 70 à 26 px avant de
+renoncer, et un quadrillage de la fenêtre ajouté aux candidats de la spirale,
+dans l'idée qu'elle ratait des poches. Mesuré sur dix figures d'affilée : les
+dix se posent **aux mêmes pixels** avec ou sans, et la séance passe de 85 ms à
+85 ms. Quand l'écran est plein, il est plein. On ne garde pas deux rouages qui
+ne tournent rien.
+
+---
+
+### Est-ce qu'il faut regarder où il y a de la place ?
+
+La question est arrivée avec une capture, et la capture répondait avant moi : un
+cube, un pavé droit, une rosace et deux cercles, tous les cinq posés au même
+endroit, superposés jusqu'à l'illisible. Dessous, le rapport d'écoute disait que
+les cinq consignes avaient été **comprises**. Le logiciel avait tout entendu et
+tout dessiné ; il avait seulement tout dessiné au même endroit.
+
+Il y avait pourtant déjà une recherche de place. Elle part du centre de la vue,
+tourne en spirale, évite les points à 55 px et les traits à 42, et rend un
+emplacement libre. Mesuré : elle fait exactement ce qu'elle promet. **Elle
+cherche une place pour un POINT.** Les trente-deux bâtisseurs qui l'appellent
+lui demandent où poser le centre de leur figure, et aucun ne sait encore quelle
+taille cette figure aura — c'est précisément ce qu'ils s'apprêtent à calculer.
+Un triangle trouvait donc un centre bien dégagé **à l'intérieur** d'un carré
+déjà tracé, et la réponse était juste : le centre, lui, était libre.
+
+Reprendre les trente-deux appels, c'était trente-deux occasions de se tromper,
+et trente-deux fois la même devinette sur la taille à venir. On écarte donc la
+figure **après coup**, une fois pour toutes, à l'endroit le plus extérieur où
+une consigne passe : là, la taille n'est plus une hypothèse, c'est une mesure.
+
+**Ce qui m'a demandé le plus de soin n'est pas de déplacer, c'est de ne pas
+déplacer.** Une corde de ce cercle, un diamètre, un point sur le cercle, les
+médiatrices d'un triangle : les écarter ne serait pas un défaut d'esthétique, ce
+serait une faute de géométrie. Je suis allé chercher le lien structurel —
+l'objet neuf doit bien garder une référence vers la figure d'appui — et il n'y
+en a pas. Mesuré : une corde crée ses deux points sur le cercle et s'en va ; son
+tableau `parents` est vide, son segment ne pointe sur rien d'ancien. Le lien est
+**géométrique**, et c'est comme tel qu'il faut le lire.
+
+Le seuil, alors, n'est pas un réglage : c'est une mesure. Un point bâti sur un
+objet y est à **zéro**, ou à 2,8·10⁻¹⁴ quand la trigonométrie a parlé. Un point
+qui passe par là n'est jamais descendu sous **2,4 px** sur tout le corpus. Entre
+les deux il y a un facteur deux cents, et un centième de pixel tranche sans
+hésiter. J'avais d'abord écrit deux pixels, tirés d'un échantillon trop petit —
+et une vraie séance a montré un sommet de cube à **1,28 px** d'une médiatrice,
+par pur hasard : le cube refusait de bouger et restait planté au milieu du
+cercle.
+
+Trois autres choses ont été apprises en route, et elles viennent toutes de la
+sonde.
+
+**L'instantané est pris avant le déplacement.** Le lecteur rejoue la
+construction à partir de l'état enregistré par le bâtisseur ; mon écartement
+arrive après. Sans rien faire, un simple arrêt de l'animation remettait la
+figure là où elle gênait. On remplace donc le dernier instantané au lieu d'en
+empiler un second — sinon « annule » ne ferait que reposer la figure sur
+l'autre, et il faudrait annuler deux fois pour l'effacer.
+
+**Quatre côtés ne suffisent pas.** J'ai commencé par essayer la droite, le
+dessous, la gauche, le dessus de la boîte qui enferme tout ce qui est déjà
+là. Ça tient trois figures et ça lâche à la quatrième : cette boîte grossit
+jusqu'à couvrir la feuille et plus aucun des quatre côtés n'y entre. On cherche
+maintenant comme on cherche une place sur un parking — en tournant autour de
+l'endroit voulu, de plus en plus loin, et en s'arrêtant à la première place
+vraiment libre, libre vis-à-vis de **chaque objet** et non d'un rectangle qui
+les enferme tous.
+
+**Et la feuille a des bords**, ce que personne ne vérifiait. Dix carrés
+d'affilée, et le quatrième se posait à y = −40, au-dessus de la feuille, hors de
+tout. Ce défaut-là n'était pas le mien : la spirale d'origine tourne sans
+regarder les bords. L'écarteur sait ramener une figure ; il n'y avait pas de
+raison qu'il ne le fasse que pour les chevauchements.
+
+**Et puis la suite complète a parlé, en dix-neuf rouges d'un coup.** C'est la
+partie dont je suis le moins fier et celle qui a le plus appris. Un centre de
+gravité ne pose aucun point sur les côtés du triangle ; un orthocentre non plus ;
+un centre de cercle circonscrit non plus. Mon test géométrique les croyait
+libres et les envoyait se ranger ailleurs, loin du triangle dont ils sont le
+centre. Un point posé à ses coordonnées dans un repère n'était plus en (3 ; 2).
+
+Il fallait donc un second témoin, et il y avait un endroit pour le poser :
+`cslPointNomme`, le seul guichet où l'on retrouve un point qui existe déjà, et
+où passent cent quarante-huit appels. Une construction qui rappelle un point
+d'avant s'appuie dessus, même si elle n'y touche pas.
+
+**Mais le rouge le plus instructif était ailleurs.** Deux cercles de même rayon,
+tracés l'un après l'autre, étaient écartés jusqu'à ne plus se couper. Autrement
+dit : la construction au compas — celle de toutes les médiatrices du programme —
+devenait impossible. En géométrie, deux cercles qui se chevauchent ne sont pas
+un défaut de rangement, **c'est le dessin.** Un point non plus n'a pas besoin de
+place : il en a besoin d'une seule, la sienne.
+
+Ce qui encombrait la feuille de la vraie séance, ce n'étaient ni des points ni
+des cercles, c'étaient des **figures** — un cube, un pavé droit, une rosace,
+posés l'un sur l'autre. L'écarteur s'en tient donc à celles-là : au moins trois
+points neufs, et au moins un trait pour les relier. Le reste est laissé
+exactement où la géométrie le veut.
+
+**Ce que je n'ai pas réussi à mesurer**, et je préfère l'écrire que le taire :
+remettre le seuil à deux pixels ne fait plus rougir la sonde. La coïncidence
+d'origine ne se laisse pas rejouer, parce que la recherche de place évite tout
+ce que je pose près d'un sommet — un point, un segment, une droite infinie : le
+témoin se déplace lui-même hors de portée avant que la mesure commence. Le
+seuil tient sur la distribution mesurée, pas sur un sabotage. Un sabotage de
+treize est donc resté vert, et il reste vert.
+
+Sur la séance qui a posé la question, le compte est le suivant : avant, le
+triangle chevauchait une figure et le cube deux ; après, le cube, le pavé droit
+et la rosace ne se posent plus sur rien, et la corde, le diamètre et les
+médiatrices sont restés exactement où la géométrie les voulait — à zéro pixel de
+leur support. Suite complète : **cent quatre-vingt-onze sondes vertes en 830
+secondes.**
+
+---
+
+### Le mot-clé n'était écouté que par celui qui dormait
+
+*« Et parfois je répète Géomaster et il l'interprète de façon bizarre. »*
+
+Il avait raison, et la cause tient en une phrase : **le mot-clé n'était consulté
+que depuis la veille.** Une fois le logiciel réveillé, les mots suivants
+partaient au moteur de consignes sans qu'on regarde plus jamais si « GéoMaster »
+y était.
+
+Mesuré, deux comportements, aussi déroutants l'un que l'autre. Répété pendant
+qu'une consigne s'écrivait, « leo master » partait **entier** au moteur, qui
+faisait de son mieux avec ça. Répété juste après une construction, il était
+**avalé sans un mot** : la phrase ne commençait par aucun verbe, la garde
+d'enchaînement l'écartait, et la pastille ne disait rien. On appelait le
+logiciel par son nom et il ne répondait pas.
+
+Le mot-clé se reconnaît donc maintenant dans **tous les états**, par le motif
+comme par la comparaison de forme, et il réarme toujours : la pastille affiche
+« je vous écoute… ». Dit seul, il rouvre l'écoute ; suivi d'une consigne, il la
+fait. Mesuré sur les trois états : `geomaster`, `leo master` et `jemaster`
+réveillent les trois fois, et `geomaster trace un triangle abc` donne un
+triangle ABC depuis les trois.
+
+Ce changement a rendu du code inatteignable — la branche qui cherchait le
+mot-clé dans la veille, et celle qui rattrapait le reste de la phrase après
+lui — et ce code a été retiré plutôt que laissé à décorer.
+
+---
+
+### Le micro mourait d'un seul refus, et la pastille disait le contraire
+
+*« Je ne trouve pas où le rapport des phrases, et le micro se coupe assez vite
+après la fin de ma phrase. »* Deux choses, et la seconde était grave.
+
+**LE MICRO.** Mesuré sur une fausse reconnaissance, puisqu'il n'y a pas de micro
+ici : il suffisait que `start()` refuse **une seule fois** pour que le micro soit
+mort, définitivement, sans que rien ne le relance. Et pendant ce temps la
+pastille affichait **« dites GéoMaster »**. On parlait dans le vide devant un
+témoin qui disait le contraire — c'est le pire état qu'une machine puisse
+prendre, pire qu'une panne franche.
+
+Or ce refus n'a rien d'exceptionnel. C'est exactement ce que rend Chrome quand
+on redémarre la reconnaissance avant qu'elle ait fini de s'arrêter — donc
+**juste après une phrase**, au moment précis où l'on vient de parler. Le `catch`
+l'avalait en silence :
+
+```js
+try { rec.start(); } catch (e) { void e; }
+```
+
+Deux lignes qui ne faisaient rien, placées exactement là où tout se jouait. On
+réessaie maintenant, en espaçant — 180 ms, 360, 540… — et si l'on n'y arrive
+vraiment pas, **on le dit** : « le micro n'a pas pu repartir — rallumez-le ».
+
+**ET LE COMPTEUR D'ABANDON NE REPARTAIT PAS SUR UN RÉSULTAT.** Il ne comptait
+que les fins rapprochées et ne se remettait à zéro qu'au rallumage : une session
+qui va très bien mais que le navigateur recoupe vite pouvait l'épuiser et faire
+éteindre le micro sous prétexte que « la reconnaissance ne tient pas ». Une
+reconnaissance qui livre des mots marche, quel que soit son rythme de relance.
+Mesuré des deux côtés : douze coupures rapprochées **avec** des mots entre
+chacune, il tient ; douze coupures **muettes**, il abandonne et le dit.
+
+**COMMENT ON MESURE UN MICRO QUAND ON N'EN A PAS.** On remplace la
+reconnaissance du navigateur par une fausse, posée avant que la page s'exécute,
+qui compte ses départs et qu'on peut faire refuser à volonté. C'est l'automate
+qu'on mesure — la discipline de relance — pas l'écoute, qui n'a pas lieu ici.
+La limite est écrite dans l'en-tête de la sonde : le rythme auquel Chrome rend
+vraiment la main dépend de la version, de la machine et du réseau ; on mesure ce
+que le code fait de ce rythme, quel qu'il soit.
+
+**LE BOUTON, DEUX FOIS INTROUVABLE.** D'abord blanc sur la colonne d'outils
+blanche — un filet gris clair sur du blanc ne se voit pas. Puis ardoise, bien
+visible… et introuvable quand même, **parce qu'un bouton flottant en bas à
+gauche n'est nulle part**. On ne cherche pas un bouton là où l'on ne regarde
+jamais. Il est maintenant dans la barre du haut, **juste après le micro** : le
+seul endroit où l'on regarde forcément, puisque c'est là qu'on allume l'écoute.
+Une bulle de parole, et son compte en pastille rouge quand une phrase a raté.
+Il m'aura fallu deux essais pour comprendre que la couleur n'était pas le sujet.
+
+**ET MA SONDE A ROUGI EN ACCUSANT LE CODE À TORT.** La section précédente
+laissait la fausse reconnaissance avec quatre-vingt-dix refus en réserve, et la
+suivante héritait d'un micro condamné d'avance. Une sonde qui dépend de l'état
+laissé par sa voisine ne mesure pas ce qu'elle croit — c'est la deuxième fois
+que ce piège se referme sur moi dans ce fichier, et la note est maintenant dans
+le code.
+
+**ET LA SUITE A TROUVÉ UNE RÉGRESSION QUE MA SONDE NE VOYAIT PAS.** Éteindre
+puis rallumer dans la même seconde tuait le micro. Une course : l'extinction
+demande l'arrêt, le rallumage lance une chaîne d'essais, puis le `onend`
+**tardif** de la session éteinte voit un état qui n'est plus « eteint » et lance
+une **seconde** chaîne. Les deux s'appellent `start()` à tour de rôle, se le
+refusent l'une à l'autre, et la première à bout de patience éteint tout. Un
+jeton, donc : une chaîne qui ne l'a plus se retire sans bruit. Et plus de
+patience — une reconnaissance qu'on vient d'arrêter met près d'une seconde à se
+libérer. C'est un geste qu'on fait vraiment : on éteint le micro d'un doigt et
+on le rallume du suivant.
+
+**DEUX SABOTAGES DU JETON SONT RESTÉS VERTS, et ils accusaient ma fausse
+reconnaissance.** Elle acceptait `start()` sur une session déjà démarrée, ce que
+Chrome refuse. Sans ce refus-là, les deux chaînes concurrentes réussissent
+toutes les deux et la course ne se voit pas. Une ligne manquante dans le décor
+d'essai, et le défaut devenait invisible — c'est le danger propre aux doublures :
+elles ne mentent pas sur ce qu'elles font, elles mentent sur ce qu'elles
+refusent. Le troisième est resté vert pour de bon : remettre le jeton dans
+`arreter()` ne sert à rien, puisque l'état « eteint » suffit. Cinquième garde de
+décor retirée.
+
+**Douze sabotages, onze rouges** — dont deux qui n'ont rougi qu'après avoir
+resserré la fausse reconnaissance — **et un qui a désigné du décor**.
+Sondes : 190.
+
+### Faut-il une inertie ? Il y en avait une, et elle tombait pendant le film
+
+*« Je le trouve où, ce rapport ? »* — il était là, en bas à gauche, cliquable,
+**blanc sur la colonne d'outils blanche**. Un filet gris clair sur du blanc ne
+se voit pas. Fond plein ardoise, et on le trouve.
+
+*« Faut-il une petite inertie avec une construction sans dire GéoMaster ? »*
+
+**IL Y EN AVAIT UNE : DEUX SECONDES SIX.** Et la mesure dit tout de suite
+pourquoi elle ne servait à rien. Une construction « avec les instruments de
+géométrie » dure, mesurée :
+
+```
+  cercle au compas .......... 12,7 s
+  triangle et ses médiatrices  > 30 s
+  hexagone régulier .......... > 30 s
+```
+
+La fenêtre expirait **à trois secondes**, pendant que le compas tournait encore.
+On regardait le film, on parlait à la fin, et la machine n'écoutait plus depuis
+vingt secondes. L'inertie existait et n'avait jamais pu servir une seule fois
+depuis que les constructions s'animent — c'est-à-dire depuis ce matin.
+
+**Le compte ne court donc plus pendant le film.** On ne pouvait pas poser un
+délai égal à la durée : elle n'est pas connue d'avance et le lecteur s'arrête à
+la main. On surveille, et on part quand il s'arrête. Sept secondes alors, et
+non deux six, parce qu'on regarde la figure avant de dire la suite.
+
+**MAIS ALLONGER LA FENÊTRE SANS GARDE AURAIT ÉTÉ LE VRAI DANGER.** Pendant tout
+ce temps, n'importe quelle phrase passant devant le micro partait au moteur — et
+le micro est allumé dans une salle de classe. C'était offrir sept secondes de
+dictée libre à vingt enfants. On exige donc qu'une suite **commence comme une
+consigne** : un verbe, ou un mot qui recolle à la phrase d'avant SUIVI d'un
+verbe ou d'un complément. Quatorze suites passent, seize phrases de classe
+tombent — et le corpus de refus est le plus gros, comme pour le mot-clé.
+
+Première liste écrite, mesurée aussitôt : elle portait « alors », et **« alors
+on recopie la figure »** — dite au tableau, pas à la machine — passait le garde.
+« Maintenant sortez vos cahiers » aussi. Un mot de recollage ne suffit pas seul.
+
+**ET LE MOT DE RECOLLAGE NE PART PAS AU MOTEUR.** Mesuré : « puis place le point
+A sur le cercle » rendait « Quel rayon ? », la même phrase sans « puis » rendait
+« A sur le cercle de centre O ». « ensuite » et « maintenant » passaient déjà :
+le moteur en connaît certains et pas d'autres, et ce n'est pas à l'oreille de
+deviner lesquels.
+
+**DEUX SABOTAGES VERTS QUI ACCUSAIENT LA SONDE, ET ILS AVAIENT RAISON.**
+Débrancher la surveillance du film ne faisait pas rougir : la sonde regardait à
+quatre secondes, et à quatre secondes ce sont les sept secondes qui tiennent,
+pas l'attente. Il fallait regarder **au-delà de la fenêtre**, à neuf secondes,
+pendant que le film tourne encore. Puis : empêcher la surveillance de relancer
+le compte ne faisait pas rougir non plus — or ce défaut-là **laisse la fenêtre
+ouverte pour toujours**, le pire qui puisse arriver à un micro de salle de
+classe. La sonde mesurait la fermeture sur une construction qui n'anime rien.
+Deux fois, « je ne reproduis pas » n'était pas une conclusion.
+
+**Douze sabotages, onze rouges** — dont ces deux-là, qui n'ont rougi qu'une fois
+la sonde corrigée — **et un qui a désigné du décor**, un `clearInterval` que nul
+chemin n'atteint. Quatrième garde de décor retirée en deux jours.
+Sondes : 189.
+
+**ET LA PAGE D'ESSAI NE TOUCHE PLUS À LA VRAIE.** Trouvé en posant le bouton de
+rapport : le navigateur range les sauvegardes PAR DOMAINE, pas par page. Témoin
+posé dans la clé de la vraie page, carré tracé sur la copie d'essai, témoin
+disparu. Chaque séance d'essai effaçait en silence la figure laissée en cours
+là-bas, depuis que cette page existe. Elle a son tiroir maintenant.
+
+### Ce qu'une vraie séance a dit, et que je n'avais pas deviné
+
+*« Je trouve qu'il a du mal avec le mot-clef GéoMaster, ça manque de
+réactivité. »* Puis, pour trancher : *« Non, ce n'est pas la consigne — la
+consigne est plutôt bien comprise, c'est vraiment le mot-clef. »*
+
+**LE MOT-CLÉ, MESURÉ AVANT DE TOUCHER À RIEN.** Vingt-sept rendus plausibles
+d'un moteur français à qui l'on dit « GéoMaster » : **dix-huit** passaient. Les
+neuf autres sont exactement ceux qu'on n'énumère jamais, parce qu'on ne les
+imagine pas — `gio master`, `leo master`, `theo master`, `neo master`,
+`geo m aster`, `j o master`.
+
+On ne pouvait pas allonger la liste, et surtout pas en élargissant la première
+lettre : **« Léo, mets ton cahier » réveillerait la machine au milieu d'une
+classe**. On compare donc la FORME ENTIÈRE du mot, par distance d'édition bornée
+à deux sur `geomaster`. « leomaster » est à un ; « leomets » est à six. Résultat
+mesuré : **30 rendus sur 30 réveillent, et aucun des 40 bouts de classe ne
+réveille** — ce second corpus est le plus gros des deux, parce qu'un mot-clé qui
+se déclenche trop est pire que celui qui se déclenche mal.
+
+**PUIS LE RAPPORT D'UNE VRAIE SÉANCE EST ARRIVÉ**, quinze essais, et il valait
+mieux que tout ce que j'avais supposé.
+
+- **« je master »** y figure : une prononciation que je n'avais pas listée. La
+  comparaison de forme la prend — elle est à deux de `geomaster`. Écrite la
+  veille, vérifiée par le relevé du lendemain.
+- **« trace un triangle compas » → Triangle COM.** Et le rapport le comptait
+  **RÉUSSI**. « Trace le triangle avec sa stop » → Triangle AVE ; « un triangle
+  sympa » → Triangle SYM. **Une figure fausse naissait sans un mot, sous un nom
+  que personne n'avait dit.** Le moteur mettait en majuscules TOUT mot de une à
+  six lettres après « triangle ». La dictée, elle, refusait déjà : elle tient la
+  liste des mots de la langue. Elle l'expose maintenant, et le moteur s'en sert
+  — plutôt que d'en tenir une seconde, qui divergerait dès la semaine suivante.
+  Il a fallu y ajouter **la langue de la classe** : les six listes tiennent les
+  verbes, les figures, les couleurs, les styles, mais pas un compas posé sur la
+  table, pas un « stop », pas un « vite ». C'est pourtant là que les sommets se
+  font voler leurs lettres.
+- **« Trace un cercle de centre A et de rayon [AB] »** — la tournure du manuel,
+  avec la figure à l'appui. Le moteur écrit la lisait **déjà** : au clavier, elle
+  trace le cercle, et `[AB]` se mesure à 250 px sur un carré de 5 cm. C'est la
+  DICTÉE qui abandonnait, faute de NOMBRE après « rayon », et rendait la phrase
+  brute — donc en minuscules, « centre a et de rayon ab », que le moteur ne sait
+  plus relire. La lettre du centre, résolue trois lignes plus haut, était perdue
+  avec le reste.
+
+**ET LE RAMASSEUR DE LETTRES A PRIS « DE » POUR DEUX POINTS.** Première version
+du rayon-segment : « un cercle de 5 cm de rayon **de** centre O », qui passait,
+s'est mise à tracer un rayon « [DE] ». On n'accepte donc comme lettres que ce
+qui n'est pas un mot — et pour les petits mots de deux lettres, qui sont aussi
+deux points possibles, **c'est la feuille qui tranche** : « de rayon ON » est le
+mot le plus courant de la langue, sauf si O et N sont tous deux sur la figure.
+La même phrase, deux figures, deux lectures.
+
+**TROIS GARDES DE DÉCOR RETIRÉES EN UN JOUR**, chacune désignée par un sabotage
+resté VERT : une fenêtre de longueur et une exception pour « géométrie » que la
+distance d'édition rendait inatteignables — `geometrie` est à **cinq** de
+`geomaster` —, et un appel à la liste des mots que l'enjambement des petits mots
+avait déjà rendu inutile. Un garde que rien n'atteint n'est pas une sécurité.
+
+**Seize sabotages, treize rouges, trois qui ont désigné du code mort.**
+Sondes : 188.
+
+**CE QUE LE RELEVÉ MONTRE ET QUE JE N'AI PAS TRAITÉ**, écrit ici pour ne pas
+l'oublier : une phrase coupée en deux par le moteur — « traces moi un cercle de
+centre Z », puis « et de rayon 3 cm » — donne deux consignes dont aucune ne
+tient debout ; et « un **sel** de centre Z et de rayon 3 cm » montre qu'une
+phrase dont la structure est limpide (un centre, un rayon) pourrait se lire même
+quand le nom de la figure a été mal entendu.
+
+### Le micro était autorisé, et ça n'y changeait rien
+
+*« J'ai ça, mais j'ai autorisé dans les réglages de l'iPhone pour Chrome le
+micro pourtant. »* — avec la capture : **« le micro a été refusé — autorisez-le
+dans le navigateur »**.
+
+Le message était faux, et il faisait accuser le téléphone. **Apple réserve la
+reconnaissance vocale à Safari.** Sur iPhone, tous les navigateurs tournent sur
+le même moteur ; tous exposent l'objet de reconnaissance — si bien que la
+détection d'usage répond OUI et que le bouton s'allume — puis le démarrage
+échoue avec `service-not-allowed`. Le micro leur est accordé ; **la parole ne
+l'est pas**, et aucun interrupteur des réglages n'y change quoi que ce soit.
+
+Mon message envoyait donc chercher un réglage qui n'existe pas. Il nomme
+maintenant la cause et le remède, **avant d'allumer** : démarrer refuse tout de
+suite, au lieu d'allumer la pastille, de laisser croire qu'on écoute, et de
+rendre une erreur une seconde plus tard — le temps qu'il faut pour commencer à
+parler dans le vide.
+
+**DEUX PIÈGES DE RECONNAISSANCE, TOUS DEUX MESURÉS.**
+
+- **L'iPad récent se déclare « Macintosh ».** On le distingue d'un vrai Mac par
+  l'écran tactile, qu'un Mac n'a pas.
+- **Safari se reconnaît par élimination.** Tous les navigateurs d'iPhone se
+  disent « Safari » dans leur signature et n'y ajoutent qu'un sigle à eux
+  (`CriOS`, `FxiOS`, `EdgiOS`…). Chercher « Safari » les prendrait tous pour
+  Safari.
+
+**ET LA SONDE A REPRIS UN SEUIL QUE J'AVAIS POSÉ AU HASARD.** J'avais écrit
+« plus d'un point de contact » pour reconnaître l'iPad. Un vrai iPad en annonce
+cinq, donc ça passait ; le banc d'essai en annonce un, donc ça rougissait. Le
+seuil n'avait aucune raison d'être réglé : un Mac n'a pas d'écran tactile, donc
+**le moindre point de contact** sous une signature « Macintosh » désigne un
+iPad. Corrigé en `> 0`, et le sabotage qui remet `> 1` rougit.
+
+**CE QUE CETTE SONDE NE MESURE PAS, ET QUI EST ÉCRIT DANS SON EN-TÊTE.** Elle
+mesure la reconnaissance du navigateur sur huit signatures, et le message qui en
+découle. Elle ne mesure **pas** le refus d'Apple lui-même : il n'y a pas
+d'iPhone ici, et aucun navigateur de cette machine ne le reproduit. Elle ne
+mesure pas non plus le message tardif — celui que rend la reconnaissance quand
+elle échoue vraiment — parce qu'il faudrait provoquer l'erreur et que l'objet
+n'est pas accessible du dehors. Ce sont des limites ; elles sont écrites, et on
+ne les contourne pas en faisant semblant.
+
+**Sept sabotages, sept rouges.** Sondes : 187.
+
+### Posées, mais jamais jouées
+
+*« Quand on dit avec les instruments de géométrie, on doit voir la construction
+se mettre en route. »*
+
+Hier, j'ai mesuré que les animations étaient bien créées — seize pour un
+triangle équilatéral, quatre pour un cercle au compas, zéro sans les outils — et
+je l'ai écrit noir sur blanc. **C'était vrai, et ça ne servait à rien.**
+
+```
+  « avec les instruments trace un triangle equilateral MNP »
+      16 animations posées · isPlaying = false · index de rejeu = 25 (la fin)
+```
+
+Le lecteur ne démarrait pas. Les instruments étaient dans la liste des objets,
+rangés dans l'ordre, prêts à se dérouler — et il fallait penser à appuyer sur
+**▶** pour les voir. À la voix, où la barre du lecteur n'est même pas sous la
+main, autant dire jamais.
+
+**COMPTER LES ANIMATIONS NE PROUVE RIEN DE CE QU'ON VOIT.** Ma sonde de la
+veille les comptait, et elle était verte. Elle mesurait ce que le moteur
+*produit*, pas ce que le maître *voit*. Elle regarde maintenant l'écran pendant
+la lecture : **dix-neuf images avec le compas avant que le cercle ne soit tracé,
+zéro après.**
+
+**LE PIÈGE ÉTAIT DANS L'ORDRE DES LIGNES.** On ne veut pas rejouer toute la
+feuille : sur une figure qui porte déjà dix objets, repartir de zéro ferait
+attendre une minute pour voir une médiatrice, et redessinerait sous les yeux ce
+qui était déjà là. Il faut donc reprendre à l'objet d'avant la consigne. Or
+poser l'index puis appeler le lecteur **ne marche pas** : sa première ligne est
+`saveState()`, qui finit par `replayIndex = entities.length`, que le calcul des
+bornes ramène aussitôt à zéro. L'index posé était effacé sans un mot — mesuré :
+posé à 6, relu à 0. Le point de départ se passe donc **en argument**, et se pose
+après.
+
+Trois gardes, chacune mesurée :
+
+- **sans les instruments, rien ne démarre** — une consigne ordinaire reste
+  instantanée, comme avant ;
+- **un refus ne lance rien** — il n'y a aucune construction à montrer, et un
+  lecteur qui démarre sur rien verrouille la barre ;
+- **le bouton ▶ n'a pas changé** — appelé sans argument, il rejoue tout depuis
+  le début, y compris ce qui précédait.
+
+**UNE AUTRE SONDE A ROUGI, ET ELLE AVAIT RAISON DE LE FAIRE.** Le lecteur
+verrouille l'interface pendant qu'il joue — c'est le contrat du bouton ▶ depuis
+toujours, et la voix l'atteint maintenant aussi. `probe-droite-nommee-outils`
+lançait une phrase « avec les instruments », puis cliquait sur la feuille dans
+la section suivante : son clic était avalé, et elle accusait l'invitation
+d'accueil de ne plus s'effacer. C'est sa préparation qui était en retard, pas le
+code — elle remettait la feuille à neuf sans arrêter le rejeu. Vérifié ensuite
+qu'une fois corrigée elle rougit toujours si l'invitation casse pour de vrai :
+on ne corrige pas une sonde en la tuant.
+
+À retenir pour l'usage : pendant que la construction se déroule, la feuille ne
+répond pas. **■ l'arrête à tout moment.**
+
+**Dix-neuf sabotages sur cette sonde, dix-neuf rouges.** Sondes : 186.
+
+### L'adjectif mangeait les lettres
+
+*« J'ai demandé un triangle équilatéral MNP »* — capture à l'appui : le logiciel
+avait tracé **CDH**.
+
+La règle qui met les sommets en majuscules avait été écrite la veille, et
+mesurée la veille : « trace un triangle mnp » rend bien MNP. Elle ne regardait
+que le mot **juste après** la forme. Dans « triangle ÉQUILATÉRAL mnp », elle y
+trouve un mot français, en conclut que ce ne sont pas des sommets, et renonce.
+
+```
+  « trace un triangle mnp »               → MNP
+  « trace un triangle equilateral mnp »   → ABC
+  « trace un triangle isocele mnp »       → ABC
+  « trace un triangle rectangle mnp »     → ABC
+  « trace un triangle bleu mnp »          → ABC
+```
+
+Elle enjambe maintenant les qualificatifs — la nature du triangle, la couleur,
+le style — puis cherche les lettres derrière. **La liste reste courte à
+dessein** : enjamber tout mot connu ferait revenir le défaut que cette règle
+corrige, celui où « un triangle TEL que AB = 5 cm » partait en sommets, et où
+« trace un carré BLEU » perdait sa couleur. Les pièges sont donc mesurés avec
+les cas qui marchent : cinq tournures justes et trois pièges, dans la même
+sonde.
+
+### Avec les outils, il doit montrer la construction
+
+*« Et quand on dit avec les outils de géométrie, il faut qu'il montre la
+construction. »*
+
+Mesuré avant de toucher à quoi que ce soit — et le relevé disait que **presque
+tout marchait déjà** :
+
+```
+  montre  « avec les instruments trace un hexagone ABCDEF »    27 animations
+  montre  « avec les instruments trace un losange ABCD »       15
+  montre  « avec les instruments place le milieu de [AB] »     12
+  montre  « avec les instruments trace la bissectrice ABC »    11
+  RIEN    « avec le compas trace un cercle de centre O … »      0
+  RIEN    « avec le rapporteur trace un angle de 40 degrés »    0
+```
+
+Deux trous, et ce sont les deux qu'on attendait le plus. **Le compas pour le
+geste le plus élémentaire qui soit** — ouvrir, piquer, tourner — et **le
+rapporteur, qui n'avait jamais servi de sa vie** : le lecteur sait le piloter
+depuis toujours, une branche entière lui est écrite dans `applyInterpolation`,
+et aucune construction ne la lui avait jamais demandée.
+
+**TROIS DÉFAUTS DE PLUS SONT SORTIS EN MESURANT CELUI-LÀ**, et aucun ne se
+serait vu en relisant le code :
+
+- **Le cercle naissait après que le compas avait disparu.** L'ordre des entités
+  disait `compas, compas, compasHide, Cercle` : l'instrument tournait sur une
+  feuille vide, puis le cercle apparaissait une fois le compas rangé. Le reste
+  du fichier le faisait déjà dans le bon ordre.
+- **Le rapporteur posé en « move » restait invisible** : zéro image sur soixante
+  où l'instrument soit à l'écran. La durée d'une animation se calcule sur la
+  longueur du chemin parcouru, et un rapporteur qu'on pose sans le déplacer a un
+  chemin nul, donc la durée plancher. La règle, elle, se tient immobile en
+  « trace » — cinq fois plus longtemps. Même convention, et il se voit.
+- **Posé, il annonçait 140° pour un angle de 40.** Son zéro était à l'autre
+  bout. Un vrai rapporteur porte deux graduations et l'élève choisit celle qui
+  part de son côté ; ici c'est le bouton ⇄, et une animation n'avait aucun moyen
+  d'y toucher. Elle le peut désormais, et la capture le montre : le zéro sur A,
+  et C qui tombe pile sur 40.
+
+Le geste montré est celui de la classe, dans son ordre : la règle trace le
+premier côté, le rapporteur se pose sur le sommet **aligné sur ce côté** — c'est
+là qu'on lit la mesure, et c'est pourquoi il ne tourne pas — puis la règle trace
+le second côté.
+
+**Sondes : 186, toutes vertes en 828 s.** La nouvelle,
+`probe-outils-montrent.js`, exige les deux moitiés — l'instrument sort AVEC les
+outils, et ne sort PAS sans — et a rougi aux **douze sabotages** qu'on lui a
+faits.
+
+### Une zone d'essai tactile, pour dehors
+
+*« Tu pourrais me faire une zone pour téléphone portable où je pourrais tester à
+l'extérieur, genre un GéoMaster quasi vide, avec juste le déplacement des points
+et du canvas. »*
+
+C'est **la vraie page dont on masque l'habillage**, pas une maquette. Une page
+écrite exprès ne prouverait rien de GéoMaster — elle prouverait qu'un canevas
+écrit ce matin répond au doigt. On cache les panneaux, on ne les remplace pas.
+Mesuré dans une fenêtre de téléphone, à coups de vrais touchers : **un doigt sur
+un point le déplace de 87 px, deux doigts déplacent la feuille de (0,0) à
+(−80,−60), un doigt dans le vide ne fait rien.**
+
+Deux défauts trouvés en l'éprouvant, tous deux de la page d'essai :
+
+- **les points naissaient hors champ.** La feuille fait 3000 × 2000 et le
+  conteneur n'en montre qu'un bout ; j'avais pris la taille du canevas pour
+  celle de l'écran, et A tombait en (660, 600) dans une fenêtre de 430 × 860.
+- **l'outil qui déplace s'appelle « move », pas « select ».** Comparé à la vraie
+  page, même geste au doigt : 86 px là-bas, **zéro** ici tant que l'outil était
+  « select ». C'est la comparaison qui l'a dit, pas la lecture du code.
+
+**Et elle n'écrit rien.** Le téléphone range les sauvegardes **par domaine**,
+pas par page : la page d'essai et la vraie GéoMaster puisent dans le même
+tiroir. Une sauvegarde automatique d'ici écraserait le travail de là-bas. Elle
+est débranchée — cette page ne garde rien, et ne peut rien effacer.
+
+### Ce qu'on dit vraiment à voix haute
+
+*« Je vais te laisser avec tes agents, essaie de penser à beaucoup de cas de
+figure de phrases qu'on dit naturellement à l'oral. »*
+
+Travail fait seul : deux agents se seraient disputé le même navigateur et le
+même fichier. À la place, un **relevé de parole** — cent soixante et onze
+phrases écrites comme elles sortent d'une bouche devant un tableau, avec les
+« bon », les « alors », les « attends », les « tu peux me mettre », les nombres
+dits en lettres, et les dix manières de demander la même chose.
+
+**Le premier relevé a donné 96 sur 124.** Ce n'étaient presque jamais des
+fonctions manquantes : le moteur savait déjà tracer tout ce qu'on lui demandait.
+C'étaient des **tournures** qu'il ne reconnaissait pas — et une phrase qu'on ne
+devine pas n'existe pas, pour celui qui la prononce.
+
+| ce qu'on dit | ce qu'il répondait |
+|---|---|
+| « le cercle de centre O **qui passe par** A » | *Je ne connais pas A.* |
+| « la perpendiculaire à (AB) **en A** » | un autre point |
+| « trace **le rayon OA** » | *Quel rayon ?* |
+| « **montre-moi** tout » | il rejouait l'animation |
+| « **écris** les longueurs » | *Je n'ai pas compris* |
+| « **combien mesure** l'angle ABC » | *rien à tracer sur cette ligne* |
+| « **tourne** le triangle ABC de 90° autour de A » | *Triangle ABC* — et rien d'autre |
+| « **relie les points** A et B » | *A existe déjà* |
+| « **rétablis** » | *Je n'ai pas compris* |
+
+**Trois bâtisseurs refusaient ce que leurs voisins acceptaient.**
+
+Le défaut le plus net n'était pas une tournure, mais une **incohérence interne**,
+mesurée sur une feuille vide, au clavier, sans aucune voix :
+
+```
+  fait   « Trace le segment [AB] »                        → Segment [AB]
+  fait   « Trace la médiatrice de [AB] »                  → Médiatrice de [AB]
+  fait   « Trace la perpendiculaire à (AB) passant par C » → … passant par C
+  RATÉ   « Place le milieu de [AB] »                      → Je ne connais pas A.
+  RATÉ   « Trace le cercle de centre O passant par A »    → Je ne connais pas A.
+  RATÉ   « Trace la bissectrice de l'angle ABC »          → Je ne connais pas tous ces points.
+```
+
+Même feuille, mêmes lettres, deux réponses opposées selon le bâtisseur qui
+reçoit la phrase. Un professeur qui dicte sa figure depuis la page blanche tombe
+dessus à la **première** phrase. Pour le cercle, l'incohérence tenait dans trois
+lignes de code consécutives : le centre O était inventé sans hésiter, puis A
+était refusé.
+
+La règle appliquée n'est pas neuve : **ce fichier se l'était déjà donnée** pour
+« trace les bissectrices du triangle KLM ». *On ne pose que si AUCUN des points
+nommés n'existe.* Si l'un est là, inventer l'autre déplacerait la figure de
+quelqu'un — ou, pire, couvrirait une lettre mal entendue, ce qui est exactement
+le défaut que « le milieu de CE » nous a déjà coûté. **Et on le dit** :
+« A et B n'étaient pas sur la feuille : ils viennent d'y être posés. » Vérifié
+dans les trois états : aucun des deux → posés ; un seul → refus ; les deux →
+lecture ordinaire.
+
+**Ce qui a été ajouté.**
+
+- **L'arc de ce cercle.** « Une corde de ce cercle » passait, « un arc de ce
+  cercle » réclamait un rayon et repartait fabriquer un second cercle. L'arc est
+  un trait de ce cercle-là, comme le rayon, le diamètre et la corde ; on trace le
+  **petit** arc entre deux points, celui qu'on montre au tableau en disant
+  « l'arc AB ».
+- **« Rétablis ».** Le logiciel savait refaire depuis toujours — Ctrl+Y, la
+  flèche de la barre — mais aucune phrase n'y menait. Pouvoir dire « annule » et
+  pas le contraire, c'est une porte qui ne s'ouvre que dans un sens. Trois
+  collisions mesurées ont donné ses trois gardes : « **remets** ce que tu viens
+  d'**annuler** » partait annuler, car le mot y est ; « **remets** à cent pour
+  cent » est une commande de vue ; « **refais** le carré » trace un carré. Donc
+  « remets » ne rétablit qu'accompagné de l'annulation, et « refais » qu'en
+  phrase courte et sans figure. Les neuf cas sont vérifiés un à un.
+- **Les verbes qu'on dit pour les transformations.** « Tourne le triangle ABC de
+  90 degrés autour de A » traçait le triangle et **rien d'autre**, en répondant
+  « Triangle ABC » : le pire des cas, faire autre chose sans le dire. Le moteur
+  savait pourtant le faire, sous la seule forme écrite « trace l'image de … par
+  la rotation de centre … ». Et « translate » sans vecteur reçoit désormais son
+  vrai refus au lieu d'un tracé muet.
+- **« Écris les longueurs »** — le mot du bouton lui-même, que le lecteur de
+  consignes ne connaissait pas ; il n'avait qu'« affiche », « montre » et
+  « indique ».
+
+**Deux de mes propres réécritures ne servaient à rien.**
+
+Le sabotage les a trouvées, pas la lecture du code. Deux lignes écrites la
+veille — « en A » et « translate de vecteur DE » — ne changeaient **aucune**
+réponse : la dictée traitait la première avant elles, et le moteur lisait la
+seconde tout seul. Retirées. Dans un fichier de cinq mégaoctets et demi, une
+réécriture qu'aucune mesure ne distingue est du poids mort, pas une sécurité.
+
+**Et la sonde s'est trompée trois fois.**
+
+Elle a d'abord compté comme défauts ses propres mises en scène : « place un
+point sur le cercle » et « relie les points A et B » étaient **faits**, mais le
+message ne tombait pas dans le motif attendu ; « place le milieu de AB » et
+« rejoue » recevaient une feuille vide, où ces phrases n'ont pas de sens. Elle
+donne maintenant à chaque phrase le contexte qu'elle suppose, et rien de plus.
+
+Puis elle a laissé passer un sabotage : « perpendiculaire » seul suffisait à son
+motif, si bien que la tournure « en A » pouvait être cassée sans qu'elle bronche.
+Le motif **nomme le point** désormais.
+
+Enfin elle ne regardait **qu'une porte sur deux**. La dictée réécrit la phrase
+avant le moteur ; un sabotage de la réécriture du moteur ne faisait donc bouger
+aucune des cent soixante et onze phrases dites. Neuf tournures sont maintenant
+éprouvées aussi **au clavier**, car le professeur parle, mais il tape aussi.
+
+**Et la suite complète en a pris une au passage.** « Trace le cercle de centre A
+**de rayon [AC]** » ne marchait plus : ma réécriture de « trace le rayon OA »
+mangeait la mesure, et la phrase devenait « … de le segment [AC] » — le cercle
+réclamait alors son rayon. Un rayon ne se réécrit donc qu'en l'absence de cercle
+dans la phrase ; avec un cercle, c'est `cslDansLeCercle` qui tranche, et lui sait
+ce qu'est un rayon de CE cercle-là. Le catalogue embarqué, lui, a été réengendré
+— **232 phrases, aucune en échec** — car plusieurs réponses avaient changé et un
+tableau engendré n'est honnête que réengendré.
+
+**Sondes : 185, toutes vertes en 934 s.** La nouvelle, `probe-phrases-orales.js`, a rougi à quatorze
+sabotages. Trois autres l'ont laissée verte : un accusait son motif, deux ont
+mis au jour le code mort dit plus haut.
+
+### Les vingt-six lettres, dictées une par une
+
+*« Le nom des points est toujours pas reconnu. »*
+
+Au lieu de chercher **laquelle** manquait, on les a toutes dictées :
+quatre-vingt-sept façons d'écrire les vingt-six lettres, telles qu'une
+reconnaissance française les rend — « elle », « ell », « aile » pour L, « em »,
+« aime », « emme » pour M, « double vé » pour W. **Soixante-treize passaient.**
+
+Des quatorze manques, quatre étaient des fautes de la liste elle-même — « y »
+vaut bien Y, et « est » ne doit **surtout pas** valoir S. Les dix autres sont
+entrées dans la table. **Deux lettres s'écrivent en deux mots**, et le second
+mangeait le premier : « double vé » rendait V, « i grec » rendait I ; elles sont
+recollées avant lecture. Quatre-vingt-trois sur quatre-vingt-trois.
+
+**Et « est » reste le verbe être.** La première version de cette garde était du
+théâtre : on dictait « le point est sur la droite » en vérifiant qu'aucun S
+n'apparaisse — sauf que dans cette phrase « est » ne passe jamais devant la
+table des lettres, si bien que le sabotage « est vaut S » ne rougissait pas. La
+phrase qui expose vraiment le choix est **« trace un cercle dont le centre est
+O »**, où « est » suit « centre » : la seule place où une lettre est attendue.
+Mesuré : *centre O* aujourd'hui, *centre S* si l'on cède.
+
+### Un mot français n'est pas une liste de sommets
+
+Et la mesure du lendemain a trouvé **une faute d'hier, la mienne**. La règle qui
+met les sommets en majuscules après un nom de forme prenait *toute* suite de la
+bonne longueur : « trace un carré **BLEU** » perdait sa couleur, « un triangle
+**QUI** est isocèle » et « un triangle **TEL** que AB = 5 cm » perdaient leur
+tournure. La veille, la suite était verte — aucune sonde ne regardait une
+couleur dictée.
+
+La suite doit donc être un mot que le français ne connaît pas, et les cinq
+listes de ce module savent déjà lesquels il connaît. Neuf pièges mesurés, aucun
+ne mord ; six vrais noms de sommets passent toujours.
+
+---
+
+### Les outils s'annoncent comme on veut, et souvent d'abord
+
+*« J'aimerais que le logiciel reconnaisse "trace un segment [AB] avec la règle",
+ou quand ça commence par "Les outils de géométrie, trace un triangle et ses
+médiatrices". Tu vois, on en parle d'abord. »*
+
+**Mesuré : cinq formulations étaient reconnues, et cinq seulement** — « avec les
+instruments », « avec le compas », « à la règle et au compas » et ses deux
+retournements. « Avec la règle » seule, « avec la règle et l'équerre », « prends
+tes instruments », « les outils de géométrie, … » : aucune.
+
+On ne liste donc plus des phrases, on décrit **une annonce** : un nom d'outil,
+précédé d'une préposition ou posé en tête comme un préambule, et autant d'outils
+qu'on veut reliés par « et ». L'annonce est retirée ; ce qui reste est la
+consigne, et elle seule. Dix formulations passent, et cinq phrases innocentes
+sont épargnées — « trace la perpendiculaire **à la droite** (d) » n'annonce
+rien.
+
+**Votre phrase est arrivée à la minute où la mienne était fausse.** « Et pour mes
+idées avec les **instruments** de géométrie » : le complément « de géométrie »
+n'était accroché qu'à « outils », si bien que « les instruments de géométrie,
+trace un triangle » laissait deux mots devant la consigne. Corrigé dans la
+foulée, et la sonde exige désormais qu'il **ne reste aucun** mot d'outillage
+dans ce qui part au moteur.
+
+**Et « trace un triangle et ses médiatrices » marchait déjà.** Le moteur sait
+enchaîner deux consignes depuis longtemps ; seul le préambule le bloquait.
+Mesuré au passage : « trace un cercle et **son** diamètre » butait, lui — les
+possessifs ne connaissaient que les polygones, qui portent des lettres. Le
+cercle se désigne « ce cercle », et le bâtisseur savait déjà lire cela.
+
+**Les phrases sont dans l'aide**, dans un groupe à elles : *Avec les
+instruments, et rejouer*. Une phrase qu'on ne devine pas n'existe pas.
+
+---
+
+### Rejouer, en boucle ou non
+
+*« Il faudrait aussi pouvoir dire à GéoMaster de rejouer l'animation en boucle
+ou non. »*
+
+Le lecteur existe depuis longtemps — lire, arrêter, boucler, pas à pas — mais il
+ne s'atteint qu'à la souris, et **au tableau la souris est à trois mètres**.
+
+Ces phrases ne construisent rien, comme celles de la vue : aucun objet posé,
+rien dans l'historique du dessin, rien qui reste dans la liste des consignes —
+un énoncé rejoué ne doit pas relancer sept fois l'animation.
+
+**Le verbe doit être sans ambiguïté.** « Recommence » et « refais » veulent dire
+*efface et retrace* au moins aussi souvent que *rejoue* : ils n'ouvrent la porte
+qu'accompagnés de ce qu'on rejoue. « Rejoue », « relance », « repasse »,
+« rembobine » ne désignent rien d'autre dans ce logiciel — mesuré : « recommence
+le triangle » et « refais le carré » tracent toujours une figure.
+
+Dix commandes mesurées : rejoue, rejoue en boucle, mets en boucle, une seule
+fois, arrête la boucle, enlève la boucle, stop, rembobine, relance la
+construction, repasse en continu. **Et sur une feuille vide, il le dit** plutôt
+que de jouer le vide.
+
+---
+### « A et B se sont retrouvés au même endroit »
+
+Trois phrases de la classe, le même jour, le même défaut dessous. *« J'ai
+demandé de mettre un point A sur le cercle puis de tracer un rayon de ce cercle.
+A et B se sont retrouvés au même endroit. »* — *« Idem, le diamètre est dans la
+continuité du rayon. »* — *« Idem, quand je veux tracer un rectangle, si j'en
+demande un autre c'est au même endroit. »*
+
+**Mesuré avant d'écrire une ligne.** Les trois bâtisseurs du cercle partaient
+d'un angle écrit en dur, −0,6 radian : le point posé, le rayon, le diamètre et
+la corde commençaient tous à **−34°**. Et le centre d'un rectangle de 150 px sur
+93 est à 88 px de ses coins et à 46 px de ses côtés — au-dessus des 55 et 42 px
+que la place libre gardait. La place passait donc pour vide, et la seconde
+figure se couchait sur la première.
+
+**« Il faut une part d'aléatoire, je pense ? »** C'est la tentation, et on ne la
+prend pas. Ces consignes se rejouent : une figure tirée au sort se redessinerait
+autrement à chaque relecture, et la leçon préparée chez soi ne donnerait pas
+celle du tableau. On prend donc **mieux que le hasard : le plus grand espace
+libre**. Pour un cercle, on regarde les points déjà posés dessus et l'on se place
+au milieu du plus grand arc vide. C'est reproductible, et c'est **toujours** le
+plus loin possible de ce qui existe — ce que le hasard ne promet jamais.
+Mesuré : trois exécutions de la même leçon, un seul dessin, au pixel près.
+
+**Le plus grand espace libre se retourne contre lui-même sur la corde.** Quand
+le premier bout vient d'être posé, le plus grand arc vide est exactement en face
+de lui : toute corde serait sortie en diamètre. Cette direction-là est donc
+interdite, et seulement celle-là.
+
+**Pour les figures, l'écart n'est pas deviné : il est déclaré.** Un point n'a
+besoin que de ne toucher personne ; une figure a une taille. Elle la calcule sur
+sa propre boîte et la passe en argument — si bien que les **trente autres
+appelants** de la place libre, qui posent des points, ne bougent pas d'un cheveu.
+La sonde tient les deux bouts : les figures ne se recouvrent plus (0 % pour deux
+rectangles, deux carrés, un rectangle et un carré), et deux points libres
+consécutifs restent à 104 px, comme avant.
+
+**Un sabotage n'a pas rougi, et c'était la sonde.** « Un point reste un point »
+mesurait l'étendue des trois points avec un seuil deviné à 420 px ; l'écart
+appliqué à tout le monde les écartait de 128 à 176 px et passait dessous. On ne
+mesure plus l'étendue, qui ne dit rien, mais **le pas** : un point refusé se
+décale d'un cran, pas de trois. 104 px contre 152 au sabotage.
+
+Cinq sabotages, cinq rouges.
+
+---
+
+### « Il n'a pas respecté les lettres »
+
+*« Quand j'ai demandé de tracer un triangle MNP, il n'a pas respecté les
+lettres. »*
+
+**La mesure désigne un coupable inattendu : la casse.** Au clavier, « Trace un
+triangle MNP » donne MNP ; « Trace un triangle mnp » donne ABC. Le moteur écrit
+exige des majuscules. Or la reconnaissance du navigateur **ne rend que des
+minuscules**. Le défaut n'était donc ni dans l'oreille ni dans le moteur, mais
+dans le passage de l'une à l'autre.
+
+Le nom des sommets se met en majuscules **à la seule place où l'on sait que les
+lettres qui suivent sont des sommets** : juste après le nom de la forme. Un mot
+qui porte tout (« triangle mnp »), ou un mot par sommet (« triangle m n p »,
+« triangle aime haine pé »). Six formes mesurées, six justes.
+
+**Et les pièges comptent autant.** « Trace un carré de côté 5 cm » : « côté »
+fait quatre lettres, comme un quadrilatère a de sommets, et « de » porte un D
+dans la table des homophones. **Un petit mot ne commence jamais une liste de
+sommets** — c'est la leçon des rivaux, déjà apprise sur « le milieu de CE ».
+Quatre pièges mesurés, aucun ne mord.
+
+---
+
+### « Qu'il enregistre toutes les phrases loupées »
+
+*« Il faut aussi qu'il enregistre toutes les phrases loupées et les stocke, et
+donne-moi un chemin pour les récupérer. »* C'est la demande la plus utile de la
+série : ces phrases sont la matière qui manque. Mes trente-cinq formes du
+mot-clé sont une liste **raisonnée**, pas un relevé de classe.
+
+**Rien n'a été bâti : le logiciel comptait déjà les phrases écrites qu'il ne
+comprend pas**, borné à cent, en clair, sur la machine seule. La voix s'y range,
+dans un rayon à elle.
+
+**Ce qui se mesure ici n'est pas ce qu'on garde, mais ce qu'on ne garde pas.**
+Le micro reste allumé dans une salle de classe ; garder tout ce qui passe devant
+lui serait tenir le journal des conversations de vingt enfants. Deux cas, deux
+seulement : **une consigne refusée**, gardée telle qu'entendue — car la liste
+des incomprises, elle, garde la phrase *réécrite*, et c'est l'écart entre les
+deux qui instruit — et **une phrase de veille qui porte un son de « géo »** sans
+que le mot-clé s'y accroche. Et de celle-là, **les quatre premiers mots
+seulement** : un essai de mot-clé est au commencement de ce qu'on dit ; au-delà
+on ne consignerait plus un essai mais une phrase de classe.
+
+Mesuré : « sortez vos cahiers », « arrêtez de parler au fond », « il est quelle
+heure » — rien n'entre. « geo machin place le point A sur le cercle de centre
+O » entre, et s'arrête à « geo machin place le ».
+
+**Le chemin pour les récupérer existait déjà** : la porte dérobée — code Konami,
+ou sept clics sur la date de version dans l'aide — ouvre le relevé, qui imprime
+maintenant un bloc *VOIX — CE QUI N'EST PAS PASSÉ*, avec le bouton « Copier ».
+Et `GM_VOIX.ratees()` les rend à la console pour qui sait l'ouvrir. Rien ne part
+sur le réseau, ici comme ailleurs.
+
+Six sabotages, six rouges.
+
+---
+### « Il faut vraiment que le mot GéoMaster soit bien reconnu »
+
+C'est la seule chose qui compte : un mot-clé qui rate une fois sur deux vaut
+moins que pas de mot-clé du tout.
+
+**Ce qui ratait n'était pas l'audition.** Le navigateur entendait très bien ; il
+**écrivait** autre chose — « géo mètre », « jéomaster », « géo masteur », « géo
+mestre ». Changer de moteur de reconnaissance n'y aurait rien fait. Élargir ce
+qu'on accepte à la lecture ne coûte **pas un octet**.
+
+La règle se lit en deux morceaux. Un son de « géo » : g ou j, un e facultatif,
+puis o, au ou eau. Un son de « master » : m, une voyelle, un i facultatif, un s
+facultatif, un t — ce qui couvre master, maître, mastère, mastaire, masteur,
+mètre, mettre, mestre, mister. Entre les deux, espace, trait d'union ou point, à
+volonté.
+
+**Et un refus, un seul, mais indispensable : « géométrie ».** Le mot commence
+par les mêmes lettres et se dit cent fois par heure dans cette salle. Le « etri »
+qui suit le m le distingue de « géo mètre », et c'est tout ce qui les sépare. Un
+mot-clé qui se réveille tout seul est pire qu'un mot-clé sourd.
+
+Mesuré : **trente-cinq transcriptions plausibles, trente-cinq réveils** — contre
+vingt-trois auparavant. Et **vingt phrases pièges**, dont géométrie,
+géographie, géologie, « mon maître », « ma droite », « mets le point A » :
+**aucun faux réveil**.
+
+**Une première version a été mesurée fausse.** Elle s'arrêtait à « geomast » et
+laissait « er » derrière elle — que la machine prenait aussitôt pour une
+consigne et n'arrivait pas à comprendre. Ce qui suit le mot-clé est la demande ;
+il ne doit donc rien en rester. La règle mange maintenant le mot entier.
+
+**Et la sonde a d'abord épuisé ce qu'elle observait.** Première version : chaque
+forme faisait un arrêt puis un redémarrage du micro. Au bout de cinquante-cinq
+cycles, la garde anti-rafale du module — qui existe pour ne pas harceler le
+navigateur — coupait l'oreille pour de bon, et les sections suivantes
+rougissaient sans rien avoir à se reprocher. La règle du mot-clé est désormais
+éprouvée telle quelle, comme la fonction pure qu'elle est, et seules cinq formes
+font le trajet complet.
+
+---
+
+### « C'est pas beau, le cercle rouge autour »
+
+Le mot est juste : un anneau rouge de trois pixels autour de la feuille tire
+l'œil plus fort que la figure qu'on est en train de construire — et il clignote
+une fois par seconde, ce qui est le rythme d'une alarme.
+
+Il devient une **lueur** posée à l'intérieur du bord, qui se voit du fond de la
+salle sans rien encadrer, et qui respire en deux secondes et demie.
+
+**La sonde ne mesure plus une règle de style, mais des pixels peints.** Elle
+lisait l'épaisseur de la bordure du pseudo-élément : c'était mesurer un choix
+d'habillage, et le jour où l'anneau est devenu une lueur, elle a rougi alors que
+la feuille était toujours marquée. Elle photographie maintenant le bord de la
+feuille et compte le rouge qu'il gagne quand l'écoute commence : **−0,27 au
+repos, +11,33 pendant l'écoute**, et retour à −0,16 quand le micro s'éteint.
+C'est le navigateur lui-même qui décode l'image — on la lui rend en data-URL.
+Cette mesure-là survivra au prochain changement d'allure.
+
+**Un troisième garde-fou retiré.** La fonction qui peint la pastille effaçait le
+halo « au cas où l'on peindrait alors que le micro est éteint ». Instrumenté
+puis exercé — micro basculé douze fois, consignes dictées entre deux, veille
+laissée revenir — ce chemin n'a **jamais** été parcouru : la fonction d'arrêt
+efface elle-même, et la bascule trois lignes plus haut éteint déjà le halo pour
+toute classe autre que « consigne ». Troisième retrait de la semaine, et cette
+fois la preuve n'est pas un raisonnement mais un compteur : zéro.
+
+Sept sabotages, sept rouges.
+
+---
+
+### Ce que pèse la voix, et avec quoi elle est faite
+
+La question a été posée, la réponse se mesure. Le module de la voix fait
+**18 782 octets**, la dictée **21 796**, les commandes de vue **9 370**, la
+pastille et l'onde **3 915** : **52,6 Ko en tout, soit 0,94 %** d'un fichier de
+5,49 Mo.
+
+**Aucune bibliothèque tierce.** La page ne charge aucun script extérieur : la
+reconnaissance est celle du navigateur (Web Speech API), l'onde est faite avec
+l'API audio du navigateur. Rien à télécharger, rien à installer, ni compte ni
+clé.
+
+Les solutions de rechange ont été regardées, chiffres en main. Le plus petit
+moteur français qui tournerait en local — Vosk — pèse **42 Mo**, huit fois toute
+l'application. Whisper dans le navigateur va de 40 à 200 Mo selon la
+quantification et réclame WebGPU pour être rapide. Picovoice Porcupine, qui
+serait techniquement la meilleure réponse pour un mot-clé sur mesure, a **mis
+fin à son offre gratuite le 30 juin 2026**. Les enveloppes JavaScript (annyang,
+artyom) habillent exactement la même API du navigateur : aucun gain.
+
+**Trois réserves, qui comptent pour une classe.** Chrome fait la reconnaissance
+sur ses serveurs, pas sur la machine : l'audio part chez Google — le code en
+porte la trace, il gère une erreur `network` qui n'aurait aucun sens pour une
+reconnaissance locale. Hors connexion, la dictée ne marche donc pas, même si
+tout le reste de GéoMaster fonctionne. L'onde, elle, est entièrement locale :
+ce second flux ne sert qu'à mesurer un niveau, il n'est ni enregistré ni
+transmis.
+
+---
+### « Il l'a fait. Puis je lui ai dit de placer un point A sur le cercle. Il n'a pas voulu. »
+
+Une séance réelle, à l'oral, et deux défauts de la même famille — la dictée qui
+se mêle de ce que le moteur sait déjà faire.
+
+**Le premier.** « Trace un cercle de centre O et de rayon 5 cm » marchait.
+« Place un point A sur le cercle de centre O » répondait *« un rayon, ou un
+point du cercle ? »*. La dictée voyait le mot « cercle » et croyait qu'on lui en
+commandait un.
+
+Mesuré avant d'écrire une ligne : le moteur écrit, lui, savait déjà tout faire —
+le point sur le cercle, et aussi **le rayon, la corde, le diamètre**. Et s'il n'y
+a qu'un cercle, il n'y a pas d'ambiguïté : il nomme le centre qu'il a choisi. La
+dictée n'avait qu'à se taire.
+
+Sa branche « cercle » ne sert donc plus qu'à **une** chose : résoudre la lettre
+du centre contre la figure, parce qu'un « O » dicté arrive souvent en « eau ».
+Elle ne garde la phrase que si elle peut vraiment bâtir le cercle ; partout
+ailleurs elle la rend au moteur — y compris quand une valeur manque, le moteur
+ayant de meilleures phrases d'aide que celles qui étaient écrites là. Trois
+lignes d'erreur ont ainsi disparu.
+
+**Deux garde-fous, et ce qu'il a fallu pour les mesurer.** Dans « un rayon DU
+cercle », le mot « rayon » vient AVANT « cercle » ; dans « un cercle DE rayon
+5 cm », il vient après. Sabotés, ces garde-fous ne faisaient d'abord rougir
+personne : les phrases de la sonde étaient déjà rendues au moteur par l'absence
+de centre. Il a fallu les tournures qui nomment le centre ET une partie —
+« trace une corde du cercle de centre O **passant par A** », « trace un rayon
+**de 5 cm** du cercle de centre O ». Sans les garde-fous, mesuré : la corde
+devient un cercle passant par A, et le rayon un cercle de rayon 5 cm. La sonde
+regardait « est-ce que ça passe » ; elle regarde maintenant **ce qui est tracé**.
+
+---
+
+### « J'ai dit : place le milieu de CE. Il a fait DE. »
+
+Reproduit du premier coup, et même sur une figure où D n'existait pas : la
+machine réclamait un point D qu'elle ne connaissait pas.
+
+La lecture des lettres se fait en deux tours. Le premier saute les petits mots —
+dans « milieu de A B », « de » est une préposition. Le second les relit comme
+des lettres, pour que « le segment DE » donne bien [DE]. Mais au second tour,
+« de » était épelé D puis E et **prenait les deux places** avant que « ce » ne
+soit seulement lu.
+
+Deux règles, mesurées l'une après l'autre :
+
+1. **En français, le nom vient après la préposition.** « Le milieu DE ce » : le
+   premier petit mot relie, le second nomme. Quand plusieurs peuvent se lire
+   comme des lettres, c'est donc le **dernier** qui les porte. « Le segment de »,
+   qui n'en a qu'un, continue de donner [DE].
+2. **Et les lettres doivent être sur la feuille.** À égalité, on préfère le mot
+   dont toutes les lettres existent déjà. C'est le miroir exact du défaut : une
+   figure qui porte D et E, un « de [DE] » entendu « de ce » — le dernier mot
+   donnerait [CE], que la figure ignore, et les lettres connues ramènent au [DE]
+   voulu. Si aucun ne convient, le dernier l'emporte tout de même : une feuille
+   vide ne doit rien interdire.
+
+Une première version de cette règle **a été jetée** : elle empêchait « de »
+d'épeler, mais le laissait glisser un D tout seul dans la liste — on obtenait le
+milieu de [DC], et « le milieu de [DE] » cessait de marcher. La bonne règle ne
+porte pas sur les petits mots en général, mais sur les **rivaux** : ceux qui
+pourraient s'épeler. Un seul a le droit ; les autres restent des prépositions et
+ne donnent même pas leur première lettre.
+
+---
+
+### « Ce qui serait drôle, c'est que si on dit Alexa, il nous corrige »
+
+Un élève qui a une enceinte à la maison dira « Alexa » devant la classe : c'est
+sûr. La machine répond elle-même, gentiment, et cela dit en une phrase qu'on
+parle à GéoMaster — ce qu'aucun écriteau n'apprendra aussi bien.
+
+Trois réponses qui tournent, dans un ordre **fixe** : une sonde ne mesure pas le
+hasard. « Ici, c'est GéoMaster. » « Alexa ne sait pas tracer de médiatrice —
+moi, si. » « Vous confondez : moi, je fais de la géométrie. »
+
+Ce qui est mesuré n'est pas la plaisanterie, c'est son **innocuité** : elle ne
+pose aucun objet, n'écrit aucune consigne, ne change pas l'état, et la veille
+reprend d'elle-même au bout de trois secondes et demie. Elle ne répond qu'**en
+veille** et qu'à une phrase arrêtée — jamais au milieu d'une consigne, où le mot
+serait peut-être une vraie demande.
+
+**Un garde-fou a été retiré.** La fonction vérifiait elle-même qu'on était bien
+en veille ; saboté, ce contrôle ne faisait rougir aucune sonde, puisqu'elle n'est
+appelée que depuis la branche de veille. Un garde que rien ne peut franchir
+n'est pas une sécurité, c'est du décor — et du décor qui laisse croire que la
+question a été traitée deux fois. C'est la troisième fois cette semaine qu'un
+sabotage sans rouge fait **retirer** du code plutôt qu'ajouter une mesure.
+
+Douze sabotages, douze rouges.
+
+---
+### « Ne serait-ce pas mieux de mettre une onde sonore ? Là on voit bien le n'importe quoi qui s'affiche »
+
+La pastille affichait la transcription en direct. Ce n'était pas ce qu'on
+disait : c'étaient les **hypothèses successives** de la reconnaissance, qui
+changent à chaque syllabe avant de se fixer. « jeaux maître trasse le
+saigneman » s'écrivait en grand sous les yeux de la classe pendant qu'on disait
+« GéoMaster, trace le segment ». Une machine qui montre ses brouillons a l'air
+de dérailler, même quand elle a raison à la fin.
+
+**Une onde dit « je t'entends » sans jamais afficher de fausse phrase.** Sept
+barres, dans la pastille, à la place du point qui bat.
+
+**Et elle doit suivre le vrai niveau du micro.** C'est tout le sujet. Des
+barres qui s'agiteraient toutes seules seraient un décor : elles diraient
+« j'entends » à un micro coupé, à une autorisation refusée, à un ordinateur
+muet — et ce serait le défaut que ce journal poursuit depuis cent soixante-dix
+entrées. La reconnaissance du navigateur ne donne **aucun** niveau sonore : elle
+rend des phrases et rien d'autre. Il a donc fallu écouter le son soi-même — un
+second flux, un analyseur, la moyenne quadratique des échantillons.
+
+Si ce niveau ne peut pas être lu, **il n'y a pas d'onde du tout** : le point qui
+bat reprend sa place. On ne remplace pas une mesure manquante par une animation.
+
+**Et une onde qui ne bouge pas à l'œil ne vaut guère mieux qu'un décor.** La
+première version a été photographiée : sept pixels pour une voix ordinaire, dix-
+huit pour un cri, dans un conteneur de dix-huit — il ne se passait rien de
+visible. Deux choses clochaient, et les deux ont été mesurées.
+
+D'abord le navigateur **écrase le son**. Par défaut, il applique à tout flux de
+micro la réduction de bruit, l'annulation d'écho et le gain automatique :
+réglages faits pour la visioconférence, qui mangent exactement ce qu'on veut
+mesurer. Trois sons de synthèse envoyés dans le micro du navigateur d'essai —
+moyennes quadratiques 0,03, 0,09 et 0,25 — étaient lus cinq fois trop bas. Le
+flux est maintenant demandé **brut**. Il ne sert qu'à mesurer un niveau ; il
+n'est ni écouté, ni enregistré, ni transmis.
+
+Ensuite le **gain**, réglé sur une cible énoncée : qu'une voix ORDINAIRE
+remplisse à peu près la MOITIÉ de l'onde, ce qui laisse voir aussi bien les
+montées que les creux. Les trois voix se lisent désormais 0,17, 0,53 et 1, et
+le plafond empêche une classe bruyante de tout saturer. L'onde a reçu de la
+place : vingt-six pixels au lieu de dix-huit.
+
+**Comment mesurer une onde quand une sonde ne sait pas parler.** La hauteur des
+barres est écrite comme une **fonction du niveau**, à part du reste : on lui
+donne un niveau, on relit les hauteurs posées. Six paliers, des sommes
+strictement croissantes — 21, 36, 53, 66, 83, 100 —, l'onde plate au silence, et
+le milieu plus haut que les bords à plein niveau. Une onde tirée au hasard
+passerait pour vivante à l'œil ; elle est prise ici.
+
+Et le navigateur de la sonde reçoit un **micro de synthèse** (`--use-fake-device-for-media-stream`),
+sans quoi le flux ne s'ouvre jamais et la section resterait verte en ne mesurant
+rien.
+
+**Et surtout : un vrai son entre dans la sonde.** Une fonction impeccable
+nourrie par une constante ferait une onde morte ; il fallait donc mesurer le
+bout de la chaîne. La sonde fabrique un petit son de voix — deux harmoniques et
+une enveloppe lente —, le fait jouer **à la place du microphone** du navigateur,
+et compare le silence à la voix : 0,000 contre 0,53, barres 4/4/4/4/4/4/4 contre
+9/12/14/15/14/12/9. C'est cette mesure, et elle seule, qui a trouvé la réduction
+de bruit.
+
+**Quatre sabotages ont accusé la sonde, et l'ont rendue plus dure.**
+
+1. « Les hypothèses reviennent à l'écran » ne rougissait pas : la sonde lisait
+   la pastille **après** deux hypothèses, et la seconde avait recouvert la
+   première. Elle la lit maintenant après chacune.
+2. « L'onde ne s'anime jamais » ne rougissait pas non plus : les hauteurs
+   peuvent être une belle fonction du niveau sans que personne ne la nourrisse.
+   Il a fallu relire **ce qui a été peint**, et non ce qui aurait pu l'être.
+3. « Le micro de synthèse donne un niveau non nul » tenait à un micro factice
+   qui pouvait très bien être muet : deux zéros qui se ressemblent ne prouvent
+   rien. La mesure a déménagé là où un vrai son la garantit.
+4. La section « il revient en veille tout seul » héritait de l'état laissé par
+   sa voisine. Elle est restée verte tant que cet état se trouvait être le bon,
+   et a rougi le jour où une section a été insérée avant elle. Une sonde qui
+   dépend de l'ordre de ses voisines ne mesure pas ce qu'elle croit.
+
+---
+
+### « Il faudrait des instructions pour zoomer » et « montre en plein écran »
+
+Deux demandes, une seule famille : **des commandes de vue, pas de figure**.
+Elles ne construisent rien, elles déplacent le regard.
+
+**Ce qui marchait déjà, et qui a été vérifié avant d'écrire une ligne.** La
+crainte était que « place un point en haut à gauche » ne tienne pas quand la
+feuille est dézoomée. Mesuré aux cinq réglages de vue — zoom 1, 0,4, 2,5, et
+deux vues décalées — le point tombe **toujours** à l'écran en (310, 238), c'est-
+à-dire en haut à gauche de ce qu'on voit. L'écart demandé est divisé par le
+zoom : le code le faisait déjà.
+
+**Le zoom garde le milieu de l'écran.** Les boutons + et − de la barre font
+`view.zoom *= 1.1` sans ancre : le point du monde qui reste fixe est celui de
+l'origine de la vue, un coin — donc ce qu'on regardait s'en va. Mesuré sur deux
+crans : avec ancre, le point du milieu reste à (646, 425) ; sans ancre, il
+glisse à (782, 514). La sonde mesure les deux, pour prouver qu'elle sait voir la
+différence.
+
+**Les formules reconnues** : zoome, dézoome, zoom avant, zoom arrière,
+agrandis, grossis, réduis, éloigne, recule, rapproche, taille normale, zoom
+normal, cent pour cent, montre tout, tout voir, vue d'ensemble, cadre la figure,
+recentre, mode tableau, au tableau, plein écran, en grand, sors du plein écran,
+quitte le tableau, petit écran.
+
+**Le plein écran est réservé à un geste.** Le navigateur ne l'accorde qu'à la
+suite d'un clic ou d'une touche ; une phrase dite n'en est pas un. On le **sait**
+avant d'essayer, grâce à `navigator.userActivation`, au lieu de lancer une
+demande refusée en silence. Et quand elle part quand même, on ne croit pas la
+promesse sur parole : mesuré, elle peut se résoudre **sans que rien ne se
+passe** — aucun refus, aucune erreur, et pas de plein écran. La preuve, c'est
+`document.fullscreenElement`, qu'on relit 400 ms plus tard. À défaut, la vue
+tableau remplit la fenêtre et le logiciel dit pourquoi.
+
+C'est ce cas-là — la demande qui dit oui sans rien faire — qui manquait à la
+sonde : le sabotage qui retirait la vérification différée ne rougissait pas,
+le refus étant déjà attrapé ailleurs.
+
+**Une commande de vue ne reste pas dans l'énoncé.** « Zoome » n'est pas une
+étape de construction : la garder dans la liste des consignes, c'est la rejouer
+à chaque relecture et voir la figure sauter sept fois. La ligne se vide, et la
+vue, elle, a bien bougé — les deux sont mesurés.
+
+**Et « agrandis » pourrait un jour vouloir dire autre chose** : il y a une
+homothétie dans les constructions magiques. Une phrase qui porte un rapport ou
+un coefficient n'est donc pas une commande de vue et passe son chemin.
+
+**Le même piège d'accent, une troisième fois.** `/\b[ée]loigne/` ne s'accroche
+**jamais** à « éloigne » : la frontière de mot de JavaScript ne connaît que
+`[A-Za-z0-9_]`, et « é » n'en est pas. Après deux réparations muettes dans ce
+fichier pour la même raison, la commande de vue normalise la phrase une fois
+pour toutes et n'écrit ses tournures qu'en lettres nues — ce qui fait du même
+coup que la phrase tapée au clavier et la phrase dictée, qui arrive déjà sans
+accents, suivent exactement le même chemin.
+
+**Un détail qui disait faux** : « Montre tout » sur une feuille vide répondait
+« Toute la figure est visible ». Les bornes de la scène existent même sans
+objet — ce sont celles de la page —, et les cadrer est utile. C'est le mot qui
+était faux ; il dit maintenant « toute la feuille ».
+
+**Et la suite complète a trouvé ce que la sonde ne cherchait pas** — le même
+défaut, commis en le réparant. « Place le point le plus **ÉLOIGNÉ** de la
+droite (OQ) » partait dézoomer : un seul mot suffisait à détourner la phrase.
+Un impératif nu — éloigne, réduis, agrandis, cadre, recentre — n'est une
+commande que s'il **commande**, c'est-à-dire en tête de phrase, là où se met un
+verbe. « Zoome » et « plein écran », qui ne désignent rien d'autre, restent
+reconnus partout. Le cas est entré dans la sonde avec « le CADRE du triangle »,
+qui n'est pas un cadrage.
+
+Douze sabotages, douze rouges, dont « la vue passe APRÈS les bâtisseurs », qui
+en fait rougir vingt-deux — et qui, en passant, montre ce que faisait « Cadre
+la figure » quand aucune commande de vue ne l'attrapait : **un carré CDEF**.
+
+---
+### « Il comprend la couleur et la localisation des points pour des points qui n'existent pas encore ? »
+
+Une question, trois défauts, et deux d'entre eux venaient d'être écrits la
+veille. Aucun n'aurait été trouvé en relisant le code : il a fallu poser les
+phrases à la machine et regarder la figure.
+
+**Ce qui marchait déjà.** Le moteur des consignes écrites comprend la couleur
+et le style — « Trace le segment [AB] en rouge » donne un segment `#e53935`,
+« en pointillés » donne des tirets — et les places de la feuille : « en haut à
+gauche » pose le point à (310, 238) au lieu de (646, 425). Il place même « à
+3 cm de B ». La réponse à la question était donc oui, et le travail a consisté
+à trouver pourquoi elle était non en pratique.
+
+**Premier défaut, et le plus vilain : « à droite » traçait une droite.**
+
+| phrase | ce qu'on obtenait |
+|---|---|
+| `Place le point A en bas à droite` | **une droite**, au bon endroit, et aucun point A |
+| `Place le point A à droite` | **une droite** |
+| `Trace le segment [AB] à droite` | la **droite** (AB), alors que les crochets disaient le contraire |
+| `Place le point A au milieu` | « De quoi ? » |
+| `Place le point A en haut à **gauche**` | ✓ un point |
+
+La gauche marchait, la droite non. Le mot « gauche » ne désigne aucun objet de
+géométrie ; « droite », si. C'est une réponse fausse qui a l'air juste — la
+pire espèce, et celle que ce dépôt poursuit depuis cent soixante-dix entrées.
+
+**La cause était un désaccord entre deux lecteurs de place.** Le logiciel en a
+deux. `GM_DESIGNATION.places` exige **les deux moitiés**, la tournure ET le
+support — « au milieu de la **page** » — et le commentaire qui l'accompagne
+explique pourquoi : sans le support, le seul mot « milieu » mangerait « le
+milieu de [AB] ». C'est juste. Mais `cslOu`, lui, accepte la tournure **nue** —
+« en bas à droite », sans support — parce que c'est ainsi qu'on parle, et son
+propre commentaire dit déjà : *« À droite demande de la prudence : en géométrie,
+une droite est un objet. »*
+
+La prudence n'avait été appliquée qu'au côté PLACE. La place nue était comprise
+comme une place, **puis son mot restait dans la phrase** et nommait un objet.
+
+La réparation tient en une ligne, posée là où la place vient d'être lue et
+rangée : une place lue n'est plus un mot. « À droite de A » n'en est pas une —
+elle situe par rapport à un objet — et reste intacte.
+
+**Et une expression régulière fausse, trouvée par la mesure.** La première
+version de cette ligne n'a rien changé : `/\b[àa]\s+droite\b/` ne s'accroche
+**jamais** à un « à » accentué, parce que la frontière de mot de JavaScript ne
+connaît que `[A-Za-z0-9_]`. C'est exactement pourquoi `cslOu`, vingt lignes
+plus haut, préfixe sa chaîne d'une espace au lieu d'employer `\b`. Le même
+piège, deux fois, dans le même fichier.
+
+**Deuxième défaut : la dictée vocale jetait ce qu'elle ne modélisait pas.**
+Elle réécrit la phrase entendue sous sa forme canonique ; tout le reste tombait
+au passage, sans un mot :
+
+```
+« trace le segment ab EN ROUGE »      → « Trace le segment [AB] »
+« place le point a EN HAUT À GAUCHE » → « Place le point N »   (!)
+```
+
+Le second mérite son point d'exclamation : le « a » du nom était sauté comme
+s'il était le « à » d'une tournure, puis « en » était lu comme la lettre N. Le
+point s'appelait N et se posait au centre.
+
+La règle qui existait déjà pour « tel que » s'étend donc aux couleurs, aux
+styles et aux places : **quand le moteur en sait plus que nous, on ne s'en
+mêle pas** — la phrase passe entière. La recomposition continue de servir là où
+rien ne se perd : c'est elle qui écrit les crochets et les parenthèses du cours.
+
+**Troisième défaut, et il n'a été trouvé que par un sabotage qui ne rougissait
+pas.** On avait ajouté une résolution de lettre pour le passe-plat : le mot
+suivant « point » ou « centre » devenait sa lettre. Le sabotage qui la retirait
+ne faisait rien rougir — ce qui accuse toujours la sonde. En mesurant pour de
+bon : **le moteur résout déjà « place le point CE »**. « Ce », « ces » et
+« se » donnent tous C, sans notre aide. La moitié « point » était du code mort,
+et doubler ce que le moteur sait faire est exactement la faute qui avait fait
+jeter la grammaire vocale entière la veille.
+
+Mais la moitié « centre » manquait vraiment : « cercle de centre CES » posait
+un centre **neuf** nommé A à côté du C qui était sur la feuille. On n'a donc
+gardé que ce mot-là.
+
+Et une seconde fois le sabotage a corrigé la sonde : « le centre prend
+n'importe quelle lettre » ne rougissait pas, parce que « ces » n'a qu'une
+lettre possible — la figure n'y change rien. Il faut un homophone **ambigu**
+pour mesurer qu'on regarde la feuille : « se », qui peut être C ou S.
+
+**Un ajout aussi retiré pour la même raison** : « en » avait été rangé parmi
+les petits mots pour qu'il ne soit plus lu comme la lettre N. Rien ne le
+mesurait une fois la règle des places posée — et il cassait « la médiatrice de
+[NP] » dictée « de en pé ». Un ajout qu'aucune sonde n'exerce est du poids mort,
+même quand il part d'une bonne intention.
+
+**Ce qui est dit au lieu d'être fait en douce.** « Trace un point à droite de
+A » situe par rapport à un objet ; le logiciel ne sait pas encore calculer cette
+place. Il ne trace plus de droite — mais il ne pose pas non plus le point en
+silence : il dit que cette place n'a pas été honorée et rappelle celles qu'il
+suit. Poser la figure en ignorant la demande sans rien dire serait le défaut
+que ce journal combat page après page.
+
+Onze sabotages, onze rouges — dont « la place lue reste un mot » (sept rouges),
+« la dictée recompose malgré la couleur » (huit), et « la réparation emporte
+aussi les vraies droites » (quatre), celui qui garde les droites légitimes :
+(AB), (d), [AB), les deux d'un coup et les parallèles.
+
+---
+### « J'aimerais bien un micro allumé en continu et qui réagit au mot clef GéoMaster »
+
+La demande disait trois choses, et la troisième était la plus importante :
+*« on donne alors la consigne et visuellement on voit qu'il est en consigne. »*
+Un micro allumé en permanence dans une salle de classe pose une question qui
+n'est pas technique — savoir, à tout instant, s'il écoute.
+
+**Ce qui a failli être construit, et pourquoi c'était une faute.** La première
+version écrite ici était une grammaire vocale complète : elle lisait la phrase,
+en tirait un cercle ou une perpendiculaire, et les posait elle-même sur la
+figure. Elle fonctionnait. Vingt et une phrases mesurées, toutes justes.
+
+Elle a été jetée entière.
+
+GéoMaster sait déjà exécuter une consigne **écrite** — c'est la case « Écrivez
+ce que vous voulez tracer » du premier écran, et elle comprend quinze formes, y
+compris *« Trace un triangle ABC tel que AB = 5 cm, AC = 4 cm et BC = 3 cm »*,
+qu'elle construit à la règle et au compas si on le lui demande. Une grammaire
+vocale qui construit de son côté pose une **seconde sorte d'objets** sur la même
+feuille, avec ses propres défauts, ses propres oublis, et deux endroits à tenir
+à jour pour chaque nouveauté. Le jour où le moteur écrit apprend le losange, la
+voix, elle, l'ignore encore.
+
+Mesure qui a tranché, faite avant d'écrire une ligne de plus — on donne au
+moteur existant les phrases que la grammaire vocale prétendait savoir faire :
+
+| phrase écrite | moteur existant |
+|---|---|
+| `Trace un cercle de centre A et de rayon 5 cm` | ✓ Cercle de centre A de rayon 5 cm |
+| `Trace la perpendiculaire à (AB) passant par C` | ✓ Perpendiculaire à (AB) passant par C |
+| `Trace la médiatrice de [AB]` | ✓ Médiatrice de [AB] |
+| `Place le milieu de [AB]` | ✓ D est le milieu de [AB] |
+| `Trace un triangle ABC tel que AB = 5 cm…` | ✓ Triangle ABC |
+
+Quinze formes essayées, quinze comprises. **Il n'y avait rien à réécrire.** Ce
+qui manquait n'était pas un moteur, c'était un traducteur : le moteur attend
+« 5 cm », l'oreille entend « cinq centimètres » ; le moteur attend « C », la
+classe dit « ces ».
+
+**Ce qui a été construit à la place.** La dictée ne construit rien. Elle écrit.
+
+```
+« dessine un cercle de centre ces et de rayon cinq centimètres »
+                            ↓
+« Trace un cercle de centre C et de rayon 5 cm »
+                            ↓
+          le moteur des consignes écrites
+```
+
+Et la phrase dictée entre dans la **même liste** que celles tapées à la main :
+même exécution, même historique, même compteur des phrases incomprises. Mesuré :
+une consigne dictée laisse une ligne « Trace le segment [AB] » à l'état `ok`,
+écrite comme on l'aurait tapée.
+
+**Ce qu'elle ne comprend pas, elle ne le jette pas.** Une phrase inconnue passe
+telle quelle au moteur, les nombres remis en chiffres. C'est ainsi que *« trace
+un losange »* — mot que la dictée ignore — produit un losange EFGH, et que
+*« trace un triangle abc tel que ab égale cinq centimètres… »* devient `trace un
+triangle abc tel que ab = 5 cm…` et construit le triangle. **La dictée hérite de
+tout ce que le moteur apprendra**, sans qu'on y touche.
+
+Un défaut attrapé là : `un` devenait `1`. « trace **un** triangle » → « trace
+**1** triangle ». L'article est un nombre en français ; il ne se chiffre que
+devant une unité, de sorte que « de rayon un centimètre » vaut bien 1 cm.
+
+**Les homophones.** Une classe ne dit pas des lettres, elle dit des mots : *ces*,
+*se*, *elle*, *j'ai*, *eau*, *euh*. La règle retenue est de préférer **la lettre
+qui est déjà sur la figure** — mesuré aux deux bouts : « cercle de centre **se** »
+donne C sur une figure qui porte un C, et S sur une figure qui porte un S. Et le
+« à » de « perpendiculaire **à** AB » n'est pas pris pour le point A, ni le
+« de » de « segment **de** A à B » pour le point D.
+
+**L'état qui se voit.** Trois aspects, et le milieu est celui qui compte :
+
+- **éteint** — rien du tout, et c'est l'état au chargement ;
+- **veille** — une pastille pâle, un point qui bat lentement, « dites
+  “GéoMaster” » ;
+- **en consigne** — la pastille s'ouvre, prend la couleur du thème, le point
+  devient rouge et bat en onde, **et la feuille elle-même s'entoure d'un halo
+  rouge**. Mesuré sur l'élément : 3 px de `rgb(255, 92, 92)`.
+
+Le halo n'est pas une coquetterie. Une pastille en haut de l'écran se regarde ;
+la feuille, on l'a déjà sous les yeux. Le sabotage « le halo est une classe sans
+effet » — bordure mise à zéro, classe toujours posée — a bien rougi : la sonde
+mesure des pixels peints, pas un nom de classe.
+
+**Ce qui n'est pas mesuré, et qui est dit franchement.** La reconnaissance
+elle-même appartient au navigateur. La sonde ne sait pas parler ; elle entre par
+`GM_VOIX.entendu(texte, finale)`, le seuil où la parole est déjà devenue du
+texte. Tout ce qui est en aval — le mot-clé, les trois états, la dictée, la
+construction — se mesure sans micro. Ce qui est en amont ne se mesure pas ici :
+ni le son, ni la qualité de la transcription, ni le réseau.
+
+**Et le prix, qui n'est pas technique.** « Allumé en continu », avec la
+reconnaissance du navigateur, veut dire que le son de la classe part en continu
+chez l'éditeur du navigateur. C'est pourquoi le micro est **éteint au
+chargement**, pourquoi il faut un geste pour l'allumer, et pourquoi la première
+fois le logiciel le dit en toutes lettres au lieu de s'allumer en silence. Le
+sabotage « le micro est allumé dès le chargement » fait rougir trois mesures.
+
+Le bouton se retire de la barre là où le navigateur ne sait pas écouter : une
+commande qui ne peut rien faire n'a rien à faire dans une barre d'outils. La
+promesse hors-ligne du fichier unique tient — tout le reste de GéoMaster
+fonctionne sans réseau ; seule cette case-là n'y arrive pas, et elle le dit.
+
+Treize sabotages, treize rouges — dont « le mot-clé n'est plus exigé : tout
+réveille », « la dictée court-circuite le moteur et prétend avoir fait »
+(cinq rouges), et « ce qu'elle ne comprend pas est jeté au lieu d'aller au
+moteur » (six rouges).
+
+---
 ### « Lorsque le résultat tombe juste, pas la peine de laisser 2 décimales »
 
 Et, dans la même phrase : *« fais comme les calculatrices normales, laisse un

@@ -5,7 +5,7 @@ et la colonne de droite est la réponse du logiciel, recopiée telle quelle.
 Le fichier est écrit par `node tests/catalogue.js` : il ne peut donc pas
 promettre ce qui ne marche pas.
 
-**232 phrases**, dont 232 passent.
+**242 phrases**, dont 242 passent.
 
 Quelques principes qui valent partout :
 
@@ -315,6 +315,16 @@ Quelques principes qui valent partout :
 | Quelles sont les étapes de la construction du milieu de [AB] ? | E est le milieu de [AB] — construction au compas |
 | C'est quoi la méthode pour tracer une bissectrice | Bissectrice de l'angle FEG |
 | Tu peux m'expliquer comment on reporte une longueur au compas | EF reporté à partir de G : GH = 4,4 cm |
+| Apprends-moi à tracer un carré | Carré EFGH — construction détaillée |
+| Fais-moi voir la construction d'un hexagone | Hexagone EFGHIJ — construction détaillée |
+| On fait comment pour tracer un carré ? | Carré EFGH — construction détaillée |
+| Un losange, ça se trace comment ? | Losange EFGH — construction détaillée |
+| Trace un carré étape par étape | Carré EFGH — construction détaillée |
+| Je ne sais pas comment on trace un triangle équilatéral | Triangle EFG — construction au compas |
+| Pouvez-vous me montrer comment on trace deux droites parallèles ? | Deux droites parallèles : (d), (d') |
+| Montre-moi le pas à pas du carré | Carré EFGH — construction détaillée |
+| Le programme de construction du carré | Carré EFGH — construction détaillée |
+| Comment on place le milieu d'un segment ? | C est le milieu de [AB] — construction au compas |
 
 ## Mesures, codages, couleurs
 

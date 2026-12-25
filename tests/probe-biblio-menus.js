@@ -446,6 +446,96 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
   ck('la rotation sort le rapporteur', rot && rot.outils.protractor > 0,
      JSON.stringify(rot && rot.outils));
 
+  console.log('\n=== le tiroir des consignes, et ce qu\'un tiroir doit dire ===');
+  /* « Je trouve tout utile, peut-être juste regrouper tout ce qui est
+     consigne » — puis « mais sans le micro ». Trois boutons parlent de la même
+     chose : écrire une consigne, l'afficher, dérouler le scénario. Ils tiennent
+     sous un seul, et le micro reste dehors, parce que c'est l'outil du moment.
+
+     LA SONDE NE DEMANDE PAS AU CODE S'IL EST CONTENT. Elle regarde où sont les
+     boutons dans le document, ce que le navigateur calcule pour leurs
+     pseudo-éléments, et ce qui se passe quand on clique. */
+  const tir = await page.evaluate(async () => {
+    const att = (ms) => new Promise(r => setTimeout(r, ms));
+    const t = document.getElementById('tiroirConsignes');
+    if (!t) return { absent: true };
+    const bouton = t.querySelector(':scope > .top-btn');
+    const dedans = [...t.querySelectorAll('.header-dropdown-content button')];
+    const nom = (e) => e.getAttribute('aria-label') || e.dataset.tooltip || e.id || '?';
+    const past = () => getComputedStyle(bouton, '::before').content;
+    const sce = document.getElementById('btnScenarioToggle');
+    const inst = document.querySelector('[aria-label="Afficher/Masquer les Consignes"]');
+    const r = { membres: dedans.map(nom), repos: past(), porte: bouton && bouton.id };
+    /* un chevron est au tiroir, pas à son contenu */
+    r.chevrons = dedans.filter(e =>
+      getComputedStyle(e, '::after').content !== 'none').length;
+    /* le micro n'est dans AUCUN tiroir */
+    const mic = document.getElementById('btnVoix');
+    r.micDehors = !!mic && mic.closest('.header-dropdown') === null;
+    /* la pastille suit l'état, membre par membre */
+    sce.click(); await att(240);
+    r.pastilleScenario = past();
+    sce.click(); await att(240);
+    inst.click(); await att(240);
+    r.classeConsignes = inst.className;
+    r.pastilleConsignes = past();
+    inst.click(); await att(240);
+    r.eteint = past();
+    /* et le geste d'un membre reste le sien : on ouvre la consigne éclair */
+    t.classList.add('gm-open'); await att(160);
+    const vu = t.querySelector('.header-dropdown-content').getBoundingClientRect();
+    r.ouvre = vu.width > 0 && vu.height > 0;
+    /* ON COMPTE CE QU'ON VOIT, PAS CE QUI EST ÉCRIT. Première version : la
+       sonde comptait les boutons présents dans le document, et un membre
+       rendu invisible — display:none — passait pour rangé. C'est pourtant le
+       pire des deux mondes : une ligne du tiroir qui ne mène nulle part, et
+       une commande que plus rien n'atteint. Le sabotage est resté vert, et
+       c'est lui qui a écrit cette garde. */
+    r.vus = dedans.filter(e => {
+        const q = e.getBoundingClientRect();
+        return q.width > 0 && q.height > 0;
+    }).length;
+    document.getElementById('btnConsigneEclair').click(); await att(420);
+    const boite = document.getElementById('consigneEclair')
+      || document.querySelector('.consigne-eclair, #consigneEclairBoite');
+    r.eclairMarche = !!boite && getComputedStyle(boite).display !== 'none';
+    if (window.app.fermerConsigneEclair) window.app.fermerConsigneEclair();
+    t.classList.remove('gm-open');
+    return r;
+  });
+  /* LA PORTE EST UNE COMMANDE, PAS UN DÉCLENCHEUR MUET. Un tiroir dont le
+     bouton ne fait rien aurait coûté un clic de plus pour écrire une consigne
+     — le geste le plus fréquent — et la sonde de la consigne éclair le
+     défendait nommément : « atteignable SANS passer par la grille ». C'est
+     donc « Écrire une consigne » qui ouvre, et qui écrit toujours. */
+  ck('la consigne éclair est la porte du tiroir, et reste une commande',
+     !tir.absent && tir.porte === 'btnConsigneEclair', String(tir.porte));
+  ck('  et les deux autres commandes de la consigne sont dessous',
+     !tir.absent && tir.membres.length === 2
+     && tir.membres.some(n => /Afficher\/Masquer les Consignes/.test(n))
+     && tir.membres.some(n => /Scénario/.test(n)),
+     (tir.membres || []).join(' · '));
+  ck('  et le micro reste dehors, à portée d\'un clic', tir.micDehors === true);
+  ck('  le chevron est au tiroir, pas à son contenu', tir.chevrons === 0,
+     tir.chevrons + ' chevron(s) de trop');
+  ck('  le tiroir s\'ouvre et montre ses deux boutons',
+     tir.ouvre === true && tir.vus === 2, tir.vus + ' bouton(s) visible(s) sur 2');
+  ck('  et « Écrire une consigne » écrit toujours une consigne', tir.eclairMarche === true);
+  /* LA PASTILLE : un tiroir fermé dit ce qu'il cache d'allumé. Sans elle on
+     troquerait de l'encombrement contre de l'incertitude, et « on ne sait pas
+     si c'est activé » est un reproche déjà entendu. */
+  ck('un tiroir fermé ne s\'allume pas pour rien', tir.repos === 'none' && tir.eteint === 'none',
+     'repos ' + tir.repos + ', après extinction ' + tir.eteint);
+  ck('  le scénario allumé se voit du dehors', tir.pastilleScenario !== 'none',
+     'pastille ' + JSON.stringify(tir.pastilleScenario));
+  /* ET LE BOUTON DES CONSIGNES N'AVAIT JAMAIS MARQUÉ SON ÉTAT : le code
+     cherchait button[title="…"], le bouton ne porte qu'un aria-label, le
+     sélecteur ne trouvait rien. Panne aussi vieille que le bouton, mise au
+     jour par le repli, qui voulait lire cet état. */
+  ck('  les consignes affichées se voient du dehors',
+     /\bactive\b/.test(tir.classeConsignes || '') && tir.pastilleConsignes !== 'none',
+     'bouton « ' + tir.classeConsignes + ' », pastille ' + JSON.stringify(tir.pastilleConsignes));
+
   ck('aucune erreur JS', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close();
   console.log(`\n${fail ? `=== ${fail} échec(s) ===` : '=== tout passe ==='}`);
