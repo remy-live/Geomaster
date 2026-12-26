@@ -147,16 +147,26 @@ const ck = (nom, ok, detail) => {
             const B = boite(a.entities.slice(av));
             const objets = a.entities.slice(av).map(e => boite([e])).filter(Boolean);
             let n = 0, serre = 0;
+            /* ON RELIT LES BOÎTES, AU LIEU DE LES GARDER.
+               Le rangement peut maintenant POUSSER une figure déjà posée pour
+               faire de la place à la suivante — « il y avait de la place, il
+               faut vraiment optimiser l'espace libre ». Une boîte relevée à la
+               création ne dit donc plus où la figure est. Mesuré : trois rouges
+               de cette seule cause, des chevauchements avec des fantômes. Ce
+               n'est pas la promesse qu'on change — deux figures ne doivent pas
+               se poser l'une sur l'autre, et c'est toujours ce qu'on mesure,
+               objet par objet — c'est le MOMENT où on la mesure. */
             groupes.forEach(G => {
-                if (G.some(x => objets.some(y => chevauche(x, y)))) n++;
+                const F = a.entities.slice(G.debut, G.fin).map(e => boite([e])).filter(Boolean);
+                if (F.some(x => objets.some(y => chevauche(x, y)))) n++;
                 let mini = Infinity;
-                G.forEach(x => objets.forEach(y => {
+                F.forEach(x => objets.forEach(y => {
                     const g = ecart(x, y);
                     if (g < mini) mini = g;
                 }));
                 if (mini < 40) serre++;
             });
-            groupes.push(objets);
+            groupes.push({ debut: av, fin: a.entities.length });
             /* ET PAS POUSSÉE HORS DE LA FEUILLE : une figure dehors est pire
                qu'une figure superposée — on ne la retrouve plus. */
             const W = (a.canvas && a.canvas.width) || 3000;
@@ -766,6 +776,137 @@ const ck = (nom, ok, detail) => {
         tour.sAvant === tour.sApres ? tour.sAvant.split(' ').length + ' sommets au même pixel' : 'déplacés');
     ck('  et un fichier d\'avant, sans vue, est laissé tranquille',
         tour.vieux === false && tour.abime === false && tour.intact);
+
+    console.log('\n=== quand rien ne tient, on pousse ce qui était là ===');
+    /* « Il y avait de la place, il faut vraiment optimiser l'espace libre pour
+       la figure à venir. »
+
+       Mesuré sur la séance exacte, dans une fenêtre de 1000 x 480 — 892 x 429
+       utiles. Un triangle ABC de 150 x 176, posé AU MILIEU (x 371→521). Puis la
+       démonstration du triangle équilatéral, 480 x 320. À sa droite il faudrait
+       aller jusqu'à 1071 pour 892 de large ; à sa gauche il reste 301 px pour
+       480 ; au-dessus 28 pour 320 ; en dessous il faudrait 665 pour 429. AUCUNE
+       place ne convient. La spirale prenait la première place libre venue, hors
+       du champ, et le triangle disparaissait par le haut.
+
+       Et pourtant 150 + 70 + 480 = 700 pour 892 : la place EXISTE. Ce qui
+       manquait, c'était le droit de pousser ce qui était là.
+
+       DEUX FAUSSES PISTES écartées par la mesure, et elles sont vérifiées ici :
+       une droite traverse toute la toile mais sa boîte est NULLE, et les
+       animations d'instruments n'en ont pas non plus. Ni l'une ni l'autre ne
+       remplit l'écran aux yeux du rangement. */
+    const petite = await nav.newContext({ viewport: { width: 1000, height: 480 } });
+    const pp = await petite.newPage();
+    const errP = [];
+    pp.on('pageerror', e => errP.push(String(e).slice(0, 120)));
+    await pp.goto(PAGE);
+    await pp.waitForFunction(() => window.app);
+    await pp.waitForTimeout(900);
+    const serre = await pp.evaluate(async () => {
+        const a = window.app;
+        const m = document.getElementById('customModal'); if (m) m.style.display = 'none';
+        const att = (x) => new Promise(r => setTimeout(r, x));
+        const mesure = async (phrases) => {
+            a.entities = []; a.historyPast = []; a.view.x = 0; a.view.y = 0; a.view.zoom = 1;
+            if (a.cslOublier) a.cslOublier();
+            let avantUn = null;
+            for (const ph of phrases) {
+                a.consigneDictee(ph); await att(1700);
+                if (avantUn === null) avantUn = a.cslBoite(a.entities);
+            }
+            const T = a.cslBoite(a.entities), V = a.cslBordsVus();
+            const prem = a.cslBoite(a.entities.slice(0, 7));
+            return {
+                tout: T && { l: Math.round(T.x2 - T.x1), h: Math.round(T.y2 - T.y1) },
+                ecran: V && { l: Math.round(V.x2 - V.x1), h: Math.round(V.y2 - V.y1) },
+                dehors: (T && V) ? Math.round(Math.max(0, V.y1 - T.y1) + Math.max(0, T.y2 - V.y2)
+                    + Math.max(0, V.x1 - T.x1) + Math.max(0, T.x2 - V.x2)) : null,
+                depart: avantUn && { x: Math.round(avantUn.x1), y: Math.round(avantUn.y1) },
+                premiere: prem && { x: Math.round(prem.x1), y: Math.round(prem.y1) },
+            };
+        };
+        const plein = await mesure(['trace un triangle ABC',
+                                    'montre comment on trace un triangle équilatéral']);
+        /* ET ON NE RANGE PAS QUAND CE N'EST PAS NÉCESSAIRE : même séance, mais
+           dans une fenêtre où les deux tiennent sans rien pousser. */
+        const boites = await (async () => {
+            a.entities = []; a.historyPast = [];
+            a.consigneDictee('trace un triangle ABC'); await att(1600);
+            a.consigneDictee('trace la médiatrice de [AB]'); await att(1600);
+            const droite = a.entities.find(e => /Line$/.test(e.constructor.name));
+            const anim = a.entities.find(e => e.constructor.name === 'ToolAnimation');
+            return { droite: droite ? a.cslBoite([droite]) : 'aucune droite',
+                     anim: anim ? a.cslBoite([anim]) : null };
+        })();
+        return { plein, boites };
+    });
+    const P = serre.plein;
+    console.log('  écran ' + P.ecran.l + 'x' + P.ecran.h + '   tout ' + P.tout.l + 'x' + P.tout.h);
+    ck('tout reste visible dans une petite fenêtre', P.dehors === 0, P.dehors + ' px dehors');
+    /* 150 + 70 + 480 = 700 : les deux figures sont CÔTE À CÔTE, pas empilées.
+       Empilées, le total ferait 480 de large et 573 de haut. */
+    ck('  les deux figures sont côte à côte, pas empilées',
+       P.tout.l >= 650 && P.tout.h <= 400, P.tout.l + ' x ' + P.tout.h);
+    ck('  et la première a bien été poussée dans un coin',
+       P.premiere && P.premiere.x < 120 && P.premiere.y < 120,
+       JSON.stringify(P.premiere));
+    /* ET QUAND ON POUSSE UNE FIGURE, SES INSTRUMENTS LA SUIVENT.
+       C'est le défaut du 24 décembre, retourné : « les figures sont sorties du
+       canevas visible alors que les outils de géométrie étaient au centre ». Le
+       rangement savait emmener les animations de la figure NEUVE ; il emmène
+       maintenant aussi celles de l'ancienne, puisqu'il a le droit de la
+       déplacer. On mesure le décalage des points et celui des états d'outil :
+       ce doit être le MÊME, au pixel. */
+    const suivis = await pp.evaluate(async () => {
+        const a = window.app;
+        const att = (x) => new Promise(r => setTimeout(r, x));
+        a.entities = []; a.historyPast = []; a.view.x = 0; a.view.y = 0; a.view.zoom = 1;
+        if (a.cslOublier) a.cslOublier();
+        /* La figure POUSSÉE doit porter des instruments : c'est la
+           démonstration qui en fabrique. On la trace d'abord, et la petite
+           figure qui suit force le rangement. */
+        a.consigneDictee('montre comment on trace un triangle équilatéral'); await att(1800);
+        const vieux = a.entities.slice();
+        const releve = (liste) => {
+            const pts = [], ets = [];
+            liste.forEach(o => {
+                if (o && o.constructor.name === 'Point' && typeof o.x === 'number') pts.push([o, o.x, o.y]);
+                if (o && o.startState) [o.startState, o.endState].forEach(e => {
+                    if (e && typeof e.x === 'number' && !ets.some(z => z[0] === e)) ets.push([e, e.x, e.y]);
+                });
+            });
+            return { pts, ets };
+        };
+        const avant = releve(vieux);
+        a.consigneDictee('trace un carré'); await att(1800);
+        const ecarts = (liste) => {
+            const v = liste.map(([o, x, y]) => Math.round(o.x - x) + ',' + Math.round(o.y - y));
+            return [...new Set(v)];
+        };
+        return { pts: avant.pts.length, ets: avant.ets.length,
+                 dPts: ecarts(avant.pts), dEts: ecarts(avant.ets) };
+    });
+    console.log('  ' + suivis.pts + ' points et ' + suivis.ets + ' états d\'outil dans la figure poussée');
+    /* ET LE DÉCALAGE DOIT ÊTRE RÉEL. Première écriture : la figure ne bougeait
+       pas, les deux décalages valaient « 0,0 », et la mesure passait au vert
+       sans rien mesurer. Un rangement qui ne range rien ne prouve rien. */
+    ck('la figure ancienne a bien été poussée', suivis.dPts[0] !== '0,0',
+       'décalage ' + suivis.dPts.join(' | '));
+    ck('  ses points se décalent d\'un seul bloc',
+       suivis.dPts.length === 1, suivis.dPts.join(' | '));
+    ck('  et ses instruments du même décalage, au pixel',
+       suivis.ets > 0 && suivis.dEts.length === 1
+       && suivis.dEts[0] === suivis.dPts[0],
+       'points ' + suivis.dPts.join('|') + '   outils ' + suivis.dEts.join('|'));
+
+    ck('une droite ne remplit pas l\'écran aux yeux du rangement',
+       serre.boites.droite === 'aucune droite' || serre.boites.droite === null,
+       JSON.stringify(serre.boites.droite));
+    ck('  ni les animations d\'instruments', serre.boites.anim === null,
+       JSON.stringify(serre.boites.anim));
+    ck('  et la petite fenêtre n\'a rien cassé', errP.length === 0, errP.slice(0, 2).join(' | '));
+    await petite.close();
 
     ck('aucune erreur JS', erreurs.length === 0, erreurs.slice(0, 2).join(' | '));
 

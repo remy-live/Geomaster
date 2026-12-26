@@ -45947,12 +45947,128 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         essais.push({ x: cx + d * Math.cos(t), y: cy + d * Math.sin(t) });
                     }
                 }
+                /* ================================================================
+                   UNE PLACE LIBRE NE SUFFIT PAS : IL FAUT QUE TOUT RESTE VISIBLE.
+
+                   « Il y avait de la place, il faut vraiment optimiser l'espace
+                   libre pour la figure à venir. »
+
+                   Mesuré sur la séance exacte, dans une fenêtre de 1000 × 480 —
+                   892 × 429 utiles. Un triangle ABC de 150 × 176, posé au MILIEU
+                   (x 371→521). Puis la démonstration du triangle équilatéral,
+                   480 × 320. À sa droite il faudrait commencer à 591 et finir à
+                   1071, pour 892 de large. À sa gauche il reste 301 px pour une
+                   figure qui en fait 480. Au-dessus, 28 px pour 320. En dessous,
+                   il faudrait 665 pour 429. AUCUNE place ne convient — et la
+                   spirale prenait alors la première place libre venue, hors du
+                   champ, après quoi l'amenée en vue faisait glisser l'écran sur
+                   la figure neuve et le triangle disparaissait par le haut.
+
+                   Et pourtant la place EXISTE : 150 + 70 + 480 = 700 pour 892. Ce
+                   qui manquait, ce n'était pas de l'espace, c'était le droit de
+                   POUSSER CE QUI ÉTAIT LÀ. Un professeur qui manque de tableau ne
+                   dessine pas par-dessus : il glisse la première figure dans un
+                   coin.
+
+                   DEUX FAUSSES PISTES, écartées par la mesure. Les droites : on
+                   pouvait croire qu'une médiatrice, qui traverse toute la toile,
+                   remplissait l'écran aux yeux du rangement — mesuré, sa boîte
+                   est NULLE, elle ne compte ni comme obstacle ni dans le total.
+                   Les instruments : l'équerre est grande à l'écran, mais ses
+                   animations n'ont pas de boîte non plus. Ni l'un ni l'autre ne
+                   trompe l'espace.
+
+                   ON NE RANGE QUE SI C'EST NÉCESSAIRE. Tant qu'une place garde
+                   tout sous les yeux, on ne touche à rien de ce qui est posé :
+                   déplacer le travail de quelqu'un à chaque consigne serait pire
+                   que le défaut.
+                   ================================================================ */
+                /* Déplacer une figure, c'est déplacer ses points et les états de
+                   ses instruments — eux seuls portent des coordonnées propres ;
+                   arcs, segments, angles et polygones suivent leurs points. Un
+                   état passé DEUX FOIS (début et fin confondus) ne se décale
+                   qu'une fois. */
+                const bouger = (liste, dx, dy) => {
+                    if (!dx && !dy) return;
+                    liste.forEach(o => {
+                        if (o instanceof Point && typeof o.x === 'number') { o.x += dx; o.y += dy; }
+                    });
+                    const dejaBouges = new Set();
+                    liste.forEach(o => {
+                        if (!o || !o.startState) return;
+                        [o.startState, o.endState].forEach(e2 => {
+                            if (!e2 || typeof e2.x !== 'number' || dejaBouges.has(e2)) return;
+                            dejaBouges.add(e2);
+                            e2.x += dx; e2.y += dy;
+                        });
+                    });
+                };
+                const boiteVieux = this.cslBoite(vieux);
+                /* LE RANGEMENT DE SECOURS : l'ancien dans un coin, le neuf à côté.
+                   On ne tente que deux dispositions, celles qu'on ferait à la
+                   main — l'un à côté de l'autre, ou l'un sous l'autre. */
+                const rangerLaFeuille = () => {
+                    if (!vus || !boiteVieux) return null;
+                    const AIR = 24;
+                    const Lf = (vus.x2 - vus.x1) - 2 * AIR, Hf = (vus.y2 - vus.y1) - 2 * AIR;
+                    const lv = boiteVieux.x2 - boiteVieux.x1, hv = boiteVieux.y2 - boiteVieux.y1;
+                    const ln = A.x2 - A.x1, hn = A.y2 - A.y1;
+                    const coin = { x: vus.x1 + AIR, y: vus.y1 + AIR };
+                    const plans = [
+                        { large: lv + M + ln <= Lf && Math.max(hv, hn) <= Hf,
+                          nx: coin.x + lv + M, ny: coin.y },
+                        { large: Math.max(lv, ln) <= Lf && hv + M + hn <= Hf,
+                          nx: coin.x, ny: coin.y + hv + M },
+                    ];
+                    for (const plan of plans) {
+                        if (!plan.large) continue;
+                        /* RIEN N'EST JETÉ HORS DE LA FEUILLE, et c'est la
+                           géométrie qui le garantit, pas un garde-fou : la
+                           boîte de l'ancien est l'enveloppe de ses points, et
+                           l'on amène son coin en (24 ; 24) DANS la fenêtre
+                           visible, elle-même dans la feuille — tous ses points
+                           atterrissent donc entre ce coin et le coin opposé.
+                           Il y a eu ici un garde-fou de quatre lignes qui
+                           refusait un plan jetant un point dehors. Je ne suis
+                           parvenu à l'exercer NULLE PART : ni sur le banc des
+                           cinq séances, ni dans une feuille montée exprès avec
+                           un point au loin et six repères invisibles. Sabotage
+                           resté vert, donc rouage retiré, comme son voisin. */
+                        return { vdx: coin.x - boiteVieux.x1, vdy: coin.y - boiteVieux.y1,
+                                 ndx: plan.nx - A.x1, ndy: plan.ny - A.y1 };
+                    }
+                    return null;
+                };
                 for (const cadre of cadres) {
                 dehors = bords(cadre.b); marge = cadre.m;
+                let trouve = null;
                 for (const e of essais) {
-                    const dx = e.x - cx, dy = e.y - cy;
-                    const C = { x1: A.x1 + dx, y1: A.y1 + dy, x2: A.x2 + dx, y2: A.y2 + dy };
-                    if (!libre(C)) continue;
+                    const ex = e.x - cx, ey = e.y - cy;
+                    const Z = { x1: A.x1 + ex, y1: A.y1 + ey, x2: A.x2 + ex, y2: A.y2 + ey };
+                    if (!libre(Z)) continue;
+                    trouve = { dx: ex, dy: ey };
+                    break;
+                }
+                /* AUCUNE PLACE DANS LA FENÊTRE ? ON POUSSE CE QUI ÉTAIT LÀ,
+                   plutôt que de passer au cadre suivant, qui est la feuille
+                   entière et pose donc la figure hors de vue.
+
+                   IL Y AVAIT ICI UN TROISIÈME ROUAGE, et il est parti : au lieu
+                   de prendre la première place libre, la spirale retenait la
+                   première d'où l'ENSEMBLE tenait encore dans la fenêtre.
+                   Sabotage resté vert, et la mesure dit pourquoi — sur le banc
+                   des cinq séances et quatre fenêtres, quarante-neuf étapes sur
+                   cinquante-deux avec ou sans, 727 px dehors dans les deux cas,
+                   aux mêmes pixels. Quand la fenêtre a une place libre, elle est
+                   bonne ; quand elle n'en a aucune, c'est le rangement qui
+                   parle. Le rouage du milieu ne tournait rien. */
+                let plan = null;
+                if (!trouve && cadre.b === vus) plan = rangerLaFeuille();
+                {
+                    if (!trouve && !plan) continue;
+                    let dx, dy;
+                    if (plan) { bouger(vieux, plan.vdx, plan.vdy); dx = plan.ndx; dy = plan.ndy; }
+                    else { dx = trouve.dx; dy = trouve.dy; }
                     neufsPts.forEach(o => { o.x += dx; o.y += dy; });
                     /* ET LES OUTILS SUIVENT. Sans ces quatre lignes, la règle et
                        le compas restent où la figure a été BÂTIE, pendant que la
@@ -61474,7 +61590,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-26 · 2h';
+        window.GM_VERSION = '2026-12-26 · 3h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Deux cent dix-sept entrées à ce jour, et presque autant de
+Deux cent dix-huit entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -24,6 +24,83 @@ Les défauts des **sondes** y figurent au même titre que ceux du logiciel. Ils
 n'ont jamais atteint personne, mais ils portent la leçon centrale du projet :
 une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
+
+---
+
+### Quand plus rien ne tient à l'écran, on pousse ce qui était là
+
+*« J'ai demandé de tracer un triangle ABC puis de montrer comment on trace un
+triangle équilatéral. Le logiciel avait un peu de place pour le tracer ailleurs,
+il faut vraiment optimiser l'espace libre pour la figure à venir. »*
+
+La séance a été rejouée dans la fenêtre exacte — 1000 × 480, dont 892 × 429
+utiles. Le triangle ABC fait 150 × 176 et il est resté **au milieu**, de
+x = 371 à x = 521. La démonstration qui suit fait 480 × 320. À sa droite, il
+faudrait commencer à 591 et finir à 1071, pour 892 de large. À sa gauche, il
+reste 301 px pour une figure qui en fait 480. Au-dessus, 28 px pour 320. En
+dessous, il en faudrait 665 pour 429. **Aucune place ne convient**, et le
+rangement prenait alors la première place libre venue sur la feuille entière,
+hors du champ ; l'amenée en vue faisait ensuite glisser l'écran sur la figure
+neuve, et le triangle sortait par le haut — 168 px dehors, mesurés.
+
+Et pourtant la phrase *« il y avait de la place »* est exacte : 150 + 70 + 480
+font 700 pour 892 disponibles. Ce qui manquait n'était pas de l'espace, c'était
+le droit de **pousser ce qui était là**. Un professeur qui manque de tableau ne
+dessine pas par-dessus : il glisse la première figure dans un coin. Le rangement
+le fait maintenant, et seulement quand la fenêtre n'offre plus **aucune** place :
+l'ancien dans le coin, le neuf à côté — côte à côte d'abord, l'un sous l'autre
+ensuite. Mesuré sur la séance de la plainte : **700 × 320, rien dehors**. Sur le
+banc des cinq séances et quatre tailles de fenêtre : **quarante-neuf étapes sur
+cinquante-deux où tout reste visible, au lieu de quarante-sept**, et le total
+hors écran tombe de **1289 px à 727**. Les trois étapes qui résistent sont
+vraiment trop pleines — l'une est une figure seule de 450 × 450 dans une fenêtre
+haute de 429.
+
+**Deux hypothèses ont été écartées par la mesure, et l'une était la mienne à
+réfuter.** *« Je pense que le fait qu'il y ait des droites, ça trompe
+l'espace. »* Non : la boîte d'une droite est **nulle** pour le rangement, elle
+ne compte ni comme obstacle ni dans l'encombrement total, et la scène mesure
+190 × 216 avec ou sans médiatrice. Les animations d'instruments n'ont pas de
+boîte non plus, donc l'équerre de la capture ne remplit rien. La sonde vérifie
+ces deux faits, pour qu'ils restent vrais.
+
+**Deux rouages ajoutés en chemin sont repartis le soir même, chacun sur un
+sabotage resté vert.** Le premier retenait, parmi les places libres, la première
+d'où l'ENSEMBLE tenait encore dans la fenêtre, au lieu de la première tout
+court : mesuré, quarante-neuf étapes sur cinquante-deux et 727 px dans les deux
+cas, aux mêmes pixels — quand la fenêtre a une place, elle est bonne, et quand
+elle n'en a aucune, c'est le rangement qui parle. Le second refusait un
+rangement qui aurait jeté un point hors de la feuille ; je ne suis parvenu à
+l'exercer **nulle part**, ni sur le banc, ni dans une feuille montée exprès avec
+un point au loin et six repères invisibles — et la géométrie le rend inutile,
+puisqu'on amène le coin de l'ancien en (24 ; 24) dans la fenêtre, donc tous ses
+points avec. On ne garde pas un rouage qui ne tourne rien.
+
+**Et la sonde a dû changer de moment, pas de promesse.** Elle relevait la boîte
+de chaque figure **à sa création** et comparait les suivantes à ces boîtes.
+Depuis qu'une figure déjà posée peut être poussée, une boîte d'alors ne dit plus
+où la figure est : trois rouges, tous des chevauchements avec des fantômes. Elle
+relit désormais les boîtes au moment de comparer. La promesse est la même — deux
+figures ne se posent pas l'une sur l'autre, mesuré objet par objet.
+
+Une mesure a été écrite vide avant d'être juste : elle exigeait que les
+instruments de la figure poussée suivent son décalage, mais le scénario choisi
+ne déclenchait aucun rangement, les deux décalages valaient « 0,0 » et tout
+passait au vert sans rien prouver. Elle exige maintenant un décalage **réel** —
+mesuré (−182 ; −84) pour trois points et vingt-deux états d'outil, au même
+pixel. **Sept sabotages, sept rouges.**
+
+**Et la suite complète s'est arrêtée à 189 sur 193, pour une raison qui n'est
+pas la nôtre.** Les quatre rouges sont les quatre sondes vocales, et elles
+rougissent **à l'identique sur la version déjà poussée**, celle qui passait à
+193 le matin même : le conteneur a perdu son périphérique audio. Mesuré au ras
+du navigateur — une reconnaissance démarrée rend `start`, puis
+`erreur: audio-capture`, puis `end`, en moins d'une seconde ; il n'y a plus ni
+`/dev/snd` ni serveur de son, et aucun des quatre jeux de drapeaux essayés ne le
+rend (micro de synthèse, service audio en processus, fichier de capture, carte
+ALSA muette). GéoMaster, lui, se comporte comme il doit : après sept relances en
+moins d'une seconde il abandonne et affiche *« la reconnaissance ne tient
+pas »*. Les 189 autres sondes sont vertes, le rangement compris.
 
 ---
 
