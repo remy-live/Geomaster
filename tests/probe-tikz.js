@@ -68,6 +68,34 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
 
   console.log('\n=== le code se relit, et ne demande rien d\'autre que tikz ===');
   ck('le dessin est un tikzpicture', /\\begin\{tikzpicture\}/.test(code) && /\\end\{tikzpicture\}/.test(code));
+  /* ================================================================
+     ET LE FICHIER NE CONTIENT RIEN D'AUTRE QUE LUI.
+
+     « Je l'ai testé sur plein de sites, ça ne fonctionne pas. » Les pages
+     qui rendent du TikZ dans un navigateur ne compilent pas un document :
+     elles prennent un tikzpicture et le posent dans un préambule FIGÉ,
+     auquel on ne peut rien ajouter. L'en-tête et les \definecolor écrits
+     AVANT « \begin{tikzpicture} » n'avaient aucune chance d'y arriver.
+
+     Vérifié dans le moteur même de ces pages (TikZJax) : commentaires et
+     \definecolor placés à l'intérieur du dessin fonctionnent, et la
+     couleur ressort dans le SVG. pdflatex les accepte tout autant.
+
+     UNE LIGNE VIDE DANS UN DESSIN est une fin de paragraphe, et LaTeX
+     s'en étrangle : il n'y en a aucune.
+     ================================================================ */
+  ck('  et le fichier commence par lui, sans un mot avant',
+     code.startsWith('\\begin{tikzpicture}'), JSON.stringify(code.slice(0, 44)));
+  ck('  et finit par lui, sans un mot après',
+     code.trimEnd().endsWith('\\end{tikzpicture}'),
+     JSON.stringify(code.trimEnd().slice(-30)));
+  ck('  les couleurs se déclarent dedans', !/^\\definecolor/m.test(code)
+     || !/\\definecolor/.test(code), (code.match(/^\\definecolor.*/m) || [''])[0]);
+  {
+    const dedans = code.trimEnd().split('\n').slice(1, -1);
+    ck('  et pas une ligne vide dans le dessin',
+       dedans.every(l => l.trim() !== ''), dedans.filter(l => l.trim() === '').length + ' vide(s)');
+  }
   ck('l\'unité est le centimètre', /x=1cm,y=1cm/.test(code));
   ck('les points sont des \\coordinate NOMMÉES, pas des nombres en vrac',
      /\\draw.*\(A\) -- \(B\)/.test(code), (code.match(/\\draw[^\n]*\(A\)[^\n]*/) || [''])[0]);

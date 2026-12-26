@@ -40686,10 +40686,33 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 const ref = (p) => idNom.has(p) ? `(${idNom.get(p)})` : `(${X(p.x)},${Y(p.y)})`;
 
+                /* ================================================================
+                   TOUT TIENT DANS LE DESSIN, ET LE FICHIER COMMENCE PAR LUI.
+
+                   « Je l'ai testé sur plein de sites, ça ne fonctionne pas. »
+
+                   Les pages qui rendent du TikZ dans un navigateur — TikZJax et
+                   ses semblables — ne compilent pas un document : elles prennent
+                   un tikzpicture et le posent dans un préambule FIGÉ, auquel on
+                   ne peut rien ajouter. Ce qu'on écrivait AVANT « \begin{tikz-
+                   picture} » — l'en-tête, les \definecolor — n'avait aucune
+                   chance d'y arriver.
+
+                   Vérifié dans le moteur même de ces pages : commentaires et
+                   \definecolor placés À L'INTÉRIEUR du dessin fonctionnent, et la
+                   couleur ressort (#f90 dans le SVG rendu). pdflatex les accepte
+                   tout autant. On n'écrit donc plus une seule ligne au-dehors :
+                   le fichier commence par « \begin{tikzpicture} » et finit par
+                   « \end{tikzpicture} ».
+
+                   AUCUNE LIGNE VIDE à l'intérieur : dans un dessin, une ligne
+                   vide est une fin de paragraphe, et LaTeX s'en étrangle.
+                   ================================================================ */
                 const L = [];
-                L.push('% Figure produite par GéoMaster — https://remy-live.github.io/Geomaster/');
-                L.push('% Il faut \\usepackage{tikz} dans le préambule.');
-                L.push('');
+                L.push('\\begin{tikzpicture}[x=1cm,y=1cm,line join=round,line cap=round,thick]');
+                L.push('  % Figure produite par GéoMaster — https://remy-live.github.io/Geomaster/');
+                L.push('  % Dans un document : \\usepackage{tikz} dans le préambule.');
+                L.push('  % Sur une page de rendu en ligne : ce dessin se colle tel quel.');
                 const corps = [];
 
                 // 1. les coordonnées, toutes en tête : la figure se relit d'un bloc
@@ -40858,13 +40881,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     }
                 }
 
-                // les couleurs déclarées, en tête
+                // les couleurs déclarées, en tête du dessin
                 for (const [hex, nom] of couleurs) {
-                    L.push(`\\definecolor{${nom}}{HTML}{${hex.slice(1).toUpperCase()}}`);
+                    L.push(`  \\definecolor{${nom}}{HTML}{${hex.slice(1).toUpperCase()}}`);
                 }
-                if (couleurs.size) L.push('');
                 if (ignores.size) {
-                    L.push(`% Non rendus dans ce dessin : ${[...ignores].join(', ')}.`);
+                    L.push(`  % Non rendus dans ce dessin : ${[...ignores].join(', ')}.`);
                 }
                 /* UN DESSIN TROP GRAND NE TIENT PAS SUR LA PAGE, et LaTeX ne
                    prévient pas : il le laisse filer dans la marge, et le reste du
@@ -40874,19 +40896,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    avec la ligne qui la ramène à la largeur du texte. Le bloc de
                    texte d'une A4 ordinaire fait 19 cm sur 25,7. */
                 if (LARG > 19 || HAUT > 25.7) {
-                    L.push(`% Attention : ce dessin mesure ${LARG.toFixed(1)} cm sur `
+                    L.push(`  % Attention : ce dessin mesure ${LARG.toFixed(1)} cm sur `
                         + `${HAUT.toFixed(1)} — il dépasse d'une page A4.`);
-                    L.push('% Pour le faire tenir : \\resizebox{\\linewidth}{!}{ … } autour du');
-                    L.push('% tikzpicture, avec \\usepackage{graphicx}. Les longueurs ne seront');
-                    L.push('% alors plus à l\'échelle réelle.');
+                    L.push('  % Pour le faire tenir dans un document : \\resizebox{\\linewidth}{!}{…}');
+                    L.push('  % autour du dessin, avec \\usepackage{graphicx}. Les longueurs ne');
+                    L.push('  % seront alors plus à l\'échelle réelle.');
                 }
                 const outils = (this.activeWidgets && (this.activeWidgets.ruler || this.activeWidgets.compass
                     || this.activeWidgets.setsquare || this.activeWidgets.protractor));
-                if (outils) L.push('% Les instruments de géométrie ne sont pas exportés : ce sont des objets d\'écran.');
+                if (outils) L.push('  % Les instruments de géométrie ne sont pas exportés : ce sont des objets d\'écran.');
                 /* « line join=round » et « line cap=round » : les mêmes bouts de
                    traits qu'à l'écran, sinon les angles d'un triangle sortent
-                   écornés. Le repère est en centimètres réels. */
-                L.push('\\begin{tikzpicture}[x=1cm,y=1cm,line join=round,line cap=round,thick]');
+                   écornés. Le repère est en centimètres réels. Ces options sont
+                   déjà posées sur la première ligne, écrite tout en haut. */
                 L.push(...corps);
                 L.push('\\end{tikzpicture}');
                 void rendus;
@@ -61452,7 +61474,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-26 · 1h';
+        window.GM_VERSION = '2026-12-26 · 2h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

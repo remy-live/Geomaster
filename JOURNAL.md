@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Deux cent seize entrées à ce jour, et presque autant de
+Deux cent dix-sept entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -24,6 +24,37 @@ Les défauts des **sondes** y figurent au même titre que ceux du logiciel. Ils
 n'ont jamais atteint personne, mais ils portent la leçon centrale du projet :
 une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
+
+---
+
+### Le fichier TikZ commence maintenant par le dessin
+
+*« Je l'ai testé sur plein de sites, ça ne fonctionne pas. »* Puis, sur le
+fichier corrigé : *« mais ce n'est pas lu non plus. »*
+
+La coupe des droites n'était donc qu'une moitié du défaut. J'ai installé le
+moteur même de ces pages — TikZJax, un TeX réduit compilé en WebAssembly — et
+j'y ai passé le fichier : **il rend ses dix-sept tracés sur dix-sept**. Le code
+est bon. Ce qui ne passe pas, c'est ce qu'il y a AUTOUR.
+
+**Ces pages ne compilent pas un document.** Elles prennent un `tikzpicture` et
+le posent dans un préambule figé, auquel on ne peut rien ajouter. Tout ce que
+nous écrivions avant `\begin{tikzpicture}` — l'en-tête, l'avertissement de
+taille, les `\definecolor` — n'avait aucune chance d'y arriver.
+
+J'ai vérifié dans les deux moteurs que commentaires et `\definecolor` placés à
+l'INTÉRIEUR du dessin fonctionnent : la couleur ressort bien dans le SVG rendu
+(`#f90`), et pdflatex les accepte tout autant. Le fichier commence donc
+maintenant par `\begin{tikzpicture}` et finit par `\end{tikzpicture}`, sans un
+mot au-dehors.
+
+Une ligne vide dans un dessin est une fin de paragraphe, et LaTeX s'en
+étrangle : il n'y en a aucune, et la sonde y veille.
+
+J'ai aussi écarté une fausse piste, mesurée : TeX annonce « 2 pages » pour
+*tout* dessin, même un trait seul. Ce n'était pas la cause.
+
+Trois sabotages, trois rouges.
 
 ---
 
