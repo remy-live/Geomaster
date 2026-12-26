@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Deux cent quinze entrées à ce jour, et presque autant de
+Deux cent seize entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -24,6 +24,48 @@ Les défauts des **sondes** y figurent au même titre que ceux du logiciel. Ils
 n'ont jamais atteint personne, mais ils portent la leçon centrale du projet :
 une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
+
+---
+
+### L'export TikZ rendait une figure de quarante centimètres
+
+*« L'export TikZ fonctionne mal, je l'ai testé sur plein de sites, ça ne
+fonctionne pas. »*
+
+Le fichier joint compilait. C'est précisément ce qui avait endormi la sonde :
+elle vérifiait que `pdflatex` l'acceptait, et il l'acceptait. **Compiler n'est
+pas tenir sur une page.**
+
+J'ai installé LaTeX pour de bon et monté un banc : l'application fabrique un
+triangle, ses trois médiatrices, son cercle circonscrit et une rosace ; on en
+tire le TikZ, on le range dans une `\sbox` et on demande ses dimensions à TeX.
+**La figure tient dans 12 cm sur 10. Le dessin rendu mesurait 41,7 cm sur
+39,2.** Le triangle n'était plus qu'un timbre dans un coin, le reste hors page.
+
+**Chaque droite était prolongée d'une diagonale entière** de part et d'autre du
+segment qui la définit. À l'écran, la fenêtre coupe et on ne voit rien de ce
+débordement ; LaTeX, lui, dessine tout, et la boîte grandit d'autant. Une
+médiatrice se définit par deux points rapprochés : son trait partait à vingt
+centimètres.
+
+On coupe maintenant au cadre de la figure — ce que la fenêtre fait à l'écran —
+par un Liang-Barsky de huit lignes. Le trait sort franchement du dernier point,
+d'une marge, et s'arrête là. Une droite reste une droite : elle traverse la
+figure de bord à bord. **17,8 cm sur 8,9**, et le dessin est juste.
+
+**Un sabotage a révélé un défaut que je n'avais pas vu.** En forçant le couteau
+à refuser toute coupe, deux coordonnées restaient au large : mon repli dessinait
+les deux points de `getLineCoords`, que l'application a déjà poussés aux bords
+de la TOILE. Un repli qui ramène le mal qu'on corrige n'est pas un repli. Une
+droite qui ne traverse pas le cadre n'est nulle part dans la figure : on ne la
+rend pas, et on l'écrit en commentaire.
+
+Reste le cas d'une figure vraiment large — c'est ce qui arrive dès qu'on écarte
+deux constructions pour qu'elles ne se chevauchent pas. LaTeX ne prévient pas,
+il laisse filer dans la marge. Le fichier le dit maintenant lui-même, avec ses
+centimètres et la ligne qui le ramène.
+
+Sept sabotages, sept rouges.
 
 ---
 

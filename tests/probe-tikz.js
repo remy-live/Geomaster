@@ -118,11 +118,87 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
   });
   ck('la droite et la demi-droite débordent vraiment de la figure',
      longues.length >= 2, `${longues.length} trait(s) prolongé(s)`);
+  /* ================================================================
+     MAIS ELLES NE DOIVENT PAS PARTIR À L'INFINI.
+
+     Cette sonde exigeait le débordement et ne le bornait pas. Mesuré sur
+     un triangle, ses médiatrices, son cercle circonscrit et une rosace :
+     la figure tenait dans 12 cm sur 10, le dessin rendu mesurait 41,7 cm
+     sur 39,2. Chaque droite était prolongée d'une DIAGONALE ENTIÈRE de
+     part et d'autre du segment qui la définit. Le fichier compilait —
+     et c'est bien pourquoi la sonde ne voyait rien : compiler n'est pas
+     tenir sur une page. Le professeur recevait un dessin quatre fois
+     trop large, et son triangle réduit à un timbre dans un coin.
+
+     LA BOÎTE DU CONTENU se calcule à part : les points, et les cercles
+     et arcs avec LEUR RAYON — un cercle déborde de son centre, et son
+     rayon n'est pas une coordonnée. C'est à elle qu'on compare ce qui
+     est tracé. Une droite peut sortir d'un pouce ; pas d'une diagonale.
+     ================================================================ */
+  const boiteContenu = (src) => {
+    const nommees = lireCoords(src);
+    const xs = [], ys = [];
+    for (const v of Object.values(nommees)) { xs.push(v[0]); ys.push(v[1]); }
+    const ou = (t) => {
+      const n = nommees[t.trim()];
+      if (n) return n;
+      const m = t.match(/^\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*$/);
+      return m ? [parseFloat(m[1]), parseFloat(m[2])] : null;
+    };
+    for (const l of src.split('\n')) {
+      if (!/^\s+\\draw/.test(l)) continue;
+      const m = l.match(/\(([^)]+)\)\s*(?:circle \(([\d.]+)\)|\+\+\([-\d.]+:([\d.]+)\))/);
+      if (!m) continue;
+      const ray = parseFloat(m[2] || m[3]);
+      const c = ou(m[1]);
+      if (!c || !isFinite(ray) || /pt/.test(m[0])) continue;
+      xs.push(c[0] - ray, c[0] + ray); ys.push(c[1] - ray, c[1] + ray);
+    }
+    if (!xs.length) return null;
+    return { x0: Math.min(...xs), x1: Math.max(...xs),
+             y0: Math.min(...ys), y1: Math.max(...ys) };
+  };
+  const B = boiteContenu(code);
+  const DEBORD = 1.5;   // cm : la marge du cadre, plus les codages d'angle
+  const dehors = [];
+  for (const l of code.split('\n')) {
+    if (!/^\s+\\(draw|fill|node)/.test(l)) continue;
+    for (const m of l.matchAll(/\(\s*(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)\s*\)/g)) {
+      const x = parseFloat(m[1]), y = parseFloat(m[2]);
+      if (x < B.x0 - DEBORD || x > B.x1 + DEBORD
+          || y < B.y0 - DEBORD || y > B.y1 + DEBORD) dehors.push(`(${x},${y})`);
+    }
+  }
+  console.log('  la boîte du contenu : '
+    + (B.x1 - B.x0).toFixed(1) + ' x ' + (B.y1 - B.y0).toFixed(1) + ' cm');
+  ck('  et aucun trait ne part à l\'infini', dehors.length === 0,
+     dehors.length + ' coordonnée(s) au large : ' + dehors.slice(0, 3).join(' '));
   /* Le nom d'un point va OÙ IL EST À L'ÉCRAN : on le déplace à la main quand il
      gêne un trait, et tout ramener au même coin rendrait un dessin dont les noms
      sont à replacer un par un. */
   ck('les noms suivent l\'angle du point', /label=\{\[label distance=-2pt\]-?\d+:\$/.test(code),
      (code.match(/[^\n]*label distance[^\n]*/) || [''])[0]);
+
+  /* UN DESSIN TROP GRAND, LE FICHIER LE DIT. Les droites ne débordent plus,
+     mais la figure elle-même peut être large — c'est le cas dès qu'on écarte
+     deux constructions pour qu'elles ne se chevauchent pas. LaTeX ne prévient
+     pas : il la laisse filer dans la marge, et le reste du devoir se décale. */
+  const taille = await page.evaluate(() => {
+    const app = window.app;
+    const essai = (ecart) => {
+      app.entities = []; app.historyPast = [];
+      const A = app.createPointAt(200, 200);
+      const B = app.createPointAt(200 + ecart, 200 + ecart * 0.6);
+      app.addEntity(new Segment(A, B));
+      const c = app.genererTikZ();
+      return (c.match(/% Attention[^\n]*/) || [''])[0];
+    };
+    return { petit: essai(600), grand: essai(2400) };
+  });
+  ck('une figure qui tient ne dit rien', taille.petit === '', taille.petit);
+  ck('  une figure trop grande le dit, avec ses centimètres',
+     /^% Attention : ce dessin mesure [\d.]+ cm sur [\d.]+ — il dépasse d'une page A4\.$/
+       .test(taille.grand), taille.grand || '(rien)');
 
   console.log('\n=== plusieurs angles au même sommet ne se chevauchent pas ===');
   /* Trois demi-droites issues d'un même point, ce sont trois angles — et leurs
@@ -202,9 +278,17 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
     for (const [nom, phrases] of Object.entries(cas)) {
       const tikz = await produire(phrases, 'vecteur');
       const f = path.join(dir, nom + '.tex');
+      /* ON RANGE LE DESSIN DANS UNE BOÎTE ET ON DEMANDE SES DIMENSIONS À TeX.
+         C'est TeX qui répond, pas mon calcul : la taille d'un dessin, seul
+         celui qui le compose la connaît. */
       fs.writeFileSync(f, '\\documentclass{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage{tikz}\n'
-        + '\\begin{document}\n' + tikz + '\\end{document}\n');
-      let ok = false, erreur = '';
+        + '\\newsavebox\\gmboite\n'
+        + '\\begin{document}\n\\sbox\\gmboite{' + tikz + '}\n'
+        + '\\typeout{GMLARGE \\the\\wd\\gmboite}\n'
+        + '\\typeout{GMHAUT \\the\\ht\\gmboite}\n'
+        + '\\typeout{GMCREUX \\the\\dp\\gmboite}\n'
+        + '\\noindent\\usebox\\gmboite\n\\end{document}\n');
+      let ok = false, erreur = '', mesure = null;
       try {
         execFileSync('pdflatex', ['-interaction=nonstopmode', '-halt-on-error', nom + '.tex'],
           { cwd: dir, stdio: 'ignore', timeout: 60000 });
@@ -215,7 +299,24 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
             .split('\n').filter(l => l.startsWith('!'))[0] || '').slice(0, 120);
         } catch (e2) { erreur = String(e).slice(0, 120); }
       }
+      try {
+        const journal = fs.readFileSync(path.join(dir, nom + '.log'), 'utf8');
+        const lire = (cle) => {
+          const m = journal.match(new RegExp(cle + ' ([-\\d.]+)pt'));
+          return m ? parseFloat(m[1]) / 28.4527 : null;   // points TeX par centimètre
+        };
+        const l = lire('GMLARGE'), h = lire('GMHAUT'), c = lire('GMCREUX');
+        if (l !== null && h !== null) mesure = { l, h: h + (c || 0) };
+      } catch (e) { void e; }
       ck(`« ${nom} » compile`, ok, erreur);
+      /* ET IL TIENT SUR UNE PAGE. Le bloc de texte d'une A4 ordinaire fait
+         19 cm sur 25,7. Un dessin plus grand sort de la page ou s'écrase. */
+      if (mesure) {
+        ck(`  et tient sur une page`, mesure.l <= 19 && mesure.h <= 25.7,
+           `${mesure.l.toFixed(1)} x ${mesure.h.toFixed(1)} cm`);
+      } else {
+        ck(`  et tient sur une page`, false, 'TeX n\'a pas rendu la taille de la boîte');
+      }
     }
     try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { void e; }
   }

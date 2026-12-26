@@ -40599,6 +40599,50 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const X = (x) => +(enCm(x - bornes.minX)).toFixed(3);
                 const Y = (y) => +(enCm(bornes.maxY - y)).toFixed(3);   // l'écran descend, TikZ monte
 
+                /* ================================================================
+                   UNE DROITE NE S'ARRÊTE NULLE PART — UNE PAGE, SI.
+
+                   Mesuré : un triangle, ses trois médiatrices, son cercle
+                   circonscrit et une rosace. La figure tient dans 12 cm sur 10 ;
+                   le dessin rendu mesurait QUARANTE ET UN VIRGULE SEPT CENTIMÈTRES
+                   SUR TRENTE-NEUF VIRGULE DEUX. Chaque droite était prolongée
+                   d'une DIAGONALE ENTIÈRE de part et d'autre du segment qui la
+                   définit. À l'écran on ne voit que ce qui passe dans la fenêtre ;
+                   LaTeX, lui, dessine tout, et la boîte grandit d'autant. Le
+                   devoir recevait une figure quatre fois trop large : écrasée à
+                   l'impression, ou débordant de la page — et le vrai dessin réduit
+                   à un timbre dans un coin.
+
+                   On coupe donc au CADRE de la figure, ce que la fenêtre fait à
+                   l'écran. Le trait sort franchement du dernier point — une marge
+                   — et s'arrête là. Une droite reste une droite : elle traverse
+                   toute la figure de bord à bord.
+                   ================================================================ */
+                const MARGE = 0.6;
+                const LARG = enCm(bornes.maxX - bornes.minX);
+                const HAUT = enCm(bornes.maxY - bornes.minY);
+                const CADRE = { x0: -MARGE, y0: -MARGE, x1: LARG + MARGE, y1: HAUT + MARGE };
+                /* Liang-Barsky : on avance le long de la droite et on retient la
+                   portion qui reste dans le cadre. tMin vaut 0 pour une demi-
+                   droite (elle commence à son origine) et -∞ pour une droite. */
+                const couperAuCadre = (ax, ay, bx, by, tMin, tMax) => {
+                    const dx = bx - ax, dy = by - ay;
+                    let t0 = tMin, t1 = tMax;
+                    const p = [-dx, dx, -dy, dy];
+                    const q = [ax - CADRE.x0, CADRE.x1 - ax, ay - CADRE.y0, CADRE.y1 - ay];
+                    for (let i = 0; i < 4; i++) {
+                        if (Math.abs(p[i]) < 1e-9) { if (q[i] < 0) return null; continue; }
+                        const r = q[i] / p[i];
+                        if (p[i] < 0) { if (r > t1) return null; if (r > t0) t0 = r; }
+                        else { if (r < t0) return null; if (r < t1) t1 = r; }
+                    }
+                    if (!(t1 > t0)) return null;
+                    return { t0, t1,
+                        ax: ax + t0 * dx, ay: ay + t0 * dy,
+                        bx: ax + t1 * dx, by: ay + t1 * dy };
+                };
+                const cm3 = (v) => (+v).toFixed(3);
+
                 /* Les couleurs. TikZ en connaît huit ou dix par leur nom ; tout le
                    reste se déclare, une fois, en tête du dessin. */
                 const couleurs = new Map();
@@ -40679,22 +40723,36 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         corps.push(`  \\draw${style(e, e.fleche ? '->' : null)} ${ref(e.p1)} -- ${ref(e.p2)};`);
                         rendus++;
                     } else if (e instanceof Ray) {
-                        /* Une demi-droite ne s'arrête nulle part : on la prolonge
-                           franchement au-delà de la figure, comme à l'écran. */
-                        const d = MathUtils.dist(e.p1.x, e.p1.y, e.p2.x, e.p2.y) || 1;
-                        const k = 1 + (enCm(Math.hypot(bornes.maxX - bornes.minX, bornes.maxY - bornes.minY)) * UNIT / echelle) / d;
-                        const bx = e.p1.x + (e.p2.x - e.p1.x) * k, by = e.p1.y + (e.p2.y - e.p1.y) * k;
-                        corps.push(`  \\draw${style(e)} ${ref(e.p1)} -- (${X(bx)},${Y(by)});`);
+                        /* Une demi-droite part d'un point et file : on la coupe au
+                           cadre. Son origine garde son NOM — « (A) -- (12.4,3.1) »
+                           se relit, « (2.4,8.8) -- (12.4,3.1) » non. */
+                        const co = couperAuCadre(X(e.p1.x), Y(e.p1.y), X(e.p2.x), Y(e.p2.y), 0, 1e9);
+                        if (!co) {
+                            corps.push(`  \\draw${style(e)} ${ref(e.p1)} -- ${ref(e.p2)};`);
+                        } else {
+                            const debut = (co.t0 < 1e-6) ? ref(e.p1) : `(${cm3(co.ax)},${cm3(co.ay)})`;
+                            corps.push(`  \\draw${style(e)} ${debut} -- (${cm3(co.bx)},${cm3(co.by)});`);
+                        }
                         rendus++;
                     } else if (e instanceof Line || e instanceof ParallelLine || e instanceof PerpendicularLine) {
                         const c = MathUtils.getLineCoords(e);
                         if (!c || !c.p1 || !c.p2) { ignores.add(nomC); continue; }
-                        const dx = c.p2.x - c.p1.x, dy = c.p2.y - c.p1.y;
-                        const d = Math.hypot(dx, dy) || 1;
-                        const diag = Math.hypot(bornes.maxX - bornes.minX, bornes.maxY - bornes.minY);
-                        const k = diag / d;
-                        corps.push(`  \\draw${style(e)} (${X(c.p1.x - dx * k)},${Y(c.p1.y - dy * k)})`
-                            + ` -- (${X(c.p2.x + dx * k)},${Y(c.p2.y + dy * k)});`);
+                        const co = couperAuCadre(X(c.p1.x), Y(c.p1.y), X(c.p2.x), Y(c.p2.y), -1e9, 1e9);
+                        if (!co) {
+                            /* Elle ne traverse même pas le cadre : elle n'est donc
+                               nulle part dans la figure. On ne la rend pas — et on
+                               l'ÉCRIT, plutôt que de la passer sous silence. Se
+                               rabattre sur « les deux points qui la définissent »
+                               serait pire : MathUtils.getLineCoords les a déjà
+                               poussés aux bords de la TOILE, à des mètres de la
+                               figure. Mesuré en sabotant le couteau : deux
+                               coordonnées au large. */
+                            ignores.add(nomC);
+                            continue;
+                        } else {
+                            corps.push(`  \\draw${style(e)} (${cm3(co.ax)},${cm3(co.ay)})`
+                                + ` -- (${cm3(co.bx)},${cm3(co.by)});`);
+                        }
                         rendus++;
                     } else if (e instanceof CompassCircle || e instanceof Circle) {
                         const centre = e.p1 || e.center;
@@ -40807,6 +40865,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (couleurs.size) L.push('');
                 if (ignores.size) {
                     L.push(`% Non rendus dans ce dessin : ${[...ignores].join(', ')}.`);
+                }
+                /* UN DESSIN TROP GRAND NE TIENT PAS SUR LA PAGE, et LaTeX ne
+                   prévient pas : il le laisse filer dans la marge, et le reste du
+                   devoir se décale. Les droites ne débordent plus, mais la figure
+                   elle-même peut être large — c'est le cas dès qu'on écarte deux
+                   constructions pour qu'elles ne se chevauchent pas. On le DIT,
+                   avec la ligne qui la ramène à la largeur du texte. Le bloc de
+                   texte d'une A4 ordinaire fait 19 cm sur 25,7. */
+                if (LARG > 19 || HAUT > 25.7) {
+                    L.push(`% Attention : ce dessin mesure ${LARG.toFixed(1)} cm sur `
+                        + `${HAUT.toFixed(1)} — il dépasse d'une page A4.`);
+                    L.push('% Pour le faire tenir : \\resizebox{\\linewidth}{!}{ … } autour du');
+                    L.push('% tikzpicture, avec \\usepackage{graphicx}. Les longueurs ne seront');
+                    L.push('% alors plus à l\'échelle réelle.');
                 }
                 const outils = (this.activeWidgets && (this.activeWidgets.ruler || this.activeWidgets.compass
                     || this.activeWidgets.setsquare || this.activeWidgets.protractor));
@@ -61380,7 +61452,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-25 · 3h';
+        window.GM_VERSION = '2026-12-26 · 1h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
