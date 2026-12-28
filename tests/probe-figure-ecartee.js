@@ -47,7 +47,26 @@ const BOITE = `(function (liste) {
         else if (e.p1 && e.p2 && (e instanceof Circle)) {
             r = Math.hypot(e.p2.x - e.p1.x, e.p2.y - e.p1.y);
         }
-        if (c && r > 0) { manger(c.x - r, c.y - r); manger(c.x + r, c.y + r); }
+        if (c && r > 0) {
+            /* UN ARC N'EST PAS SON CERCLE, et la sonde ne le mesure pas comme
+               le code : lui calcule les extrema, elle PARCOURT l'arc en cent
+               vingt pas et retient ce qu'elle voit passer. Deux méthodes
+               indépendantes pour une même question — si l'une se trompe,
+               l'autre ne la suivra pas. */
+            const s0 = e.startAngle, f0 = e.endAngle;
+            if (typeof s0 !== 'number' || typeof f0 !== 'number') {
+                manger(c.x - r, c.y - r); manger(c.x + r, c.y + r);
+            } else {
+                const TOUR = Math.PI * 2;
+                const sens = e.counterClockwise ? -1 : 1;
+                let bal = ((((f0 - s0) * sens) % TOUR) + TOUR) % TOUR;
+                if (Math.abs(f0 - s0) >= TOUR - 1e-9 || bal < 1e-9) bal = TOUR;
+                for (let k = 0; k <= 120; k++) {
+                    const t = s0 + sens * bal * k / 120;
+                    manger(c.x + r * Math.cos(t), c.y + r * Math.sin(t));
+                }
+            }
+        }
     });
     if (x1 === Infinity) return null;
     return { x1, y1, x2, y2 };
@@ -792,25 +811,29 @@ const ck = (nom, ok, detail) => {
     ck('  et un fichier d\'avant, sans vue, est laissé tranquille',
         tour.vieux === false && tour.abime === false && tour.intact);
 
-    console.log('\n=== quand rien ne tient, on pousse ce qui était là ===');
-    /* « Il y avait de la place, il faut vraiment optimiser l'espace libre pour
-       la figure à venir. »
+    console.log('\n=== quand rien ne tient, ON NE POUSSE RIEN ===');
+    /* DEUX DEMANDES CONTRAIRES À UN JOUR D'INTERVALLE, ET LA SECONDE A RAISON.
 
-       Mesuré sur la séance exacte, dans une fenêtre de 1000 x 480 — 892 x 429
-       utiles. Un triangle ABC de 150 x 176, posé AU MILIEU (x 371→521). Puis la
-       démonstration du triangle équilatéral, 480 x 320. À sa droite il faudrait
-       aller jusqu'à 1071 pour 892 de large ; à sa gauche il reste 301 px pour
-       480 ; au-dessus 28 pour 320 ; en dessous il faudrait 665 pour 429. AUCUNE
-       place ne convient. La spirale prenait la première place libre venue, hors
-       du champ, et le triangle disparaissait par le haut.
+       Le 27 : « il faut vraiment optimiser l'espace libre pour la figure à
+       venir ». D'où un rangement de secours qui, faute de place, envoyait
+       l'ancienne figure dans un coin et posait la neuve à côté. Mesuré alors
+       dans cette fenêtre exacte — 1000 x 480, soit 892 x 429 utiles : un
+       triangle ABC de 150 x 176 au milieu, puis une démonstration de 480 x 320
+       qui ne tenait nulle part ; la séance passait de 480 x 320 avec 168 px
+       dehors à 700 x 320 sans rien dehors.
 
-       Et pourtant 150 + 70 + 480 = 700 pour 892 : la place EXISTE. Ce qui
-       manquait, c'était le droit de pousser ce qui était là.
+       Le 28, quatre captures : « la rosace décale mes triangles ». C'était vrai,
+       et c'était ce rangement — vu de la chaise, le travail déjà fait saute d'un
+       coin à l'autre pendant qu'on regarde ailleurs. Il est parti. Ce qui le
+       remplace tient en trois mesures, et toutes trois sont ici : la figure
+       d'avant ne bouge PAS D'UN PIXEL, la figure neuve trouve quand même sa
+       place — la spirale cherche désormais tous les 30 px et non tous les 90,
+       et l'écart entre figures peut descendre de 70 à 40 avant qu'on renonce —
+       et l'on recule sur l'ensemble plutôt que de glisser sur la dernière venue.
 
-       DEUX FAUSSES PISTES écartées par la mesure, et elles sont vérifiées ici :
-       une droite traverse toute la toile mais sa boîte est NULLE, et les
-       animations d'instruments n'en ont pas non plus. Ni l'une ni l'autre ne
-       remplit l'écran aux yeux du rangement. */
+       DEUX FAUSSES PISTES écartées par la mesure, et elles restent vérifiées
+       ici : une droite traverse toute la toile mais sa boîte est NULLE, et les
+       animations d'instruments n'en ont pas non plus. */
     const petite = await nav.newContext({ viewport: { width: 1000, height: 480 } });
     const pp = await petite.newPage();
     const errP = [];
@@ -822,31 +845,31 @@ const ck = (nom, ok, detail) => {
         const a = window.app;
         const m = document.getElementById('customModal'); if (m) m.style.display = 'none';
         const att = (x) => new Promise(r => setTimeout(r, x));
-        const mesure = async (phrases) => {
-            a.entities = []; a.historyPast = []; a.view.x = 0; a.view.y = 0; a.view.zoom = 1;
-            if (a.cslOublier) a.cslOublier();
-            let avantUn = null;
-            for (const ph of phrases) {
-                a.consigneDictee(ph); await att(1700);
-                if (avantUn === null) avantUn = a.cslBoite(a.entities);
-            }
-            const T = a.cslBoite(a.entities), V = a.cslBordsVus();
-            const prem = a.cslBoite(a.entities.slice(0, 7));
-            return {
-                tout: T && { l: Math.round(T.x2 - T.x1), h: Math.round(T.y2 - T.y1) },
-                ecran: V && { l: Math.round(V.x2 - V.x1), h: Math.round(V.y2 - V.y1) },
-                dehors: (T && V) ? Math.round(Math.max(0, V.y1 - T.y1) + Math.max(0, T.y2 - V.y2)
-                    + Math.max(0, V.x1 - T.x1) + Math.max(0, T.x2 - V.x2)) : null,
-                depart: avantUn && { x: Math.round(avantUn.x1), y: Math.round(avantUn.y1) },
-                premiere: prem && { x: Math.round(prem.x1), y: Math.round(prem.y1) },
-            };
-        };
-        const plein = await mesure(['trace un triangle ABC',
-                                    'montre comment on trace un triangle équilatéral']);
-        /* ET ON NE RANGE PAS QUAND CE N'EST PAS NÉCESSAIRE : même séance, mais
-           dans une fenêtre où les deux tiennent sans rien pousser. */
+        a.entities = []; a.historyPast = []; a.pages = null; a.pageActive = 0;
+        a.view.x = 0; a.view.y = 0; a.view.zoom = 1;
+        if (a.cslOublier) a.cslOublier();
+        /* LA FIGURE D'AVANT EST TRACÉE AUX INSTRUMENTS, pour que le relevé ait
+           des états d'outil à surveiller : un triangle tracé d'un trait n'en a
+           aucun, et la mesure serait vide — première écriture, zéro état, tout
+           au vert sans rien mesurer. Une démonstration « montre comment » ne
+           convient pas non plus : ses objets cessent d'être visibles dès la
+           consigne suivante, et la boîte de la page retombe à 160 x 160. */
+        a.consigneDictee('avec les instruments trace un hexagone'); await att(2100);
+        /* TOUT CE QUI PORTE DES COORDONNÉES PROPRES EST RELEVÉ : les points et
+           les états d'instruments. Ce sont les seuls à pouvoir bouger. */
+        const pts = a.entities.filter(e => e instanceof Point).map(o => [o, o.x, o.y]);
+        const ets = [];
+        a.entities.forEach(o => { if (!o || !o.startState) return;
+            [o.startState, o.endState].forEach(e2 => {
+                if (e2 && typeof e2.x === 'number' && !ets.some(t => t[0] === e2))
+                    ets.push([e2, e2.x, e2.y]); }); });
+        const pageAvant = a.pageActive || 0;
+        a.consigneDictee('trace un triangle ABC'); await att(1700);
+        const ecarts = (liste) => [...new Set(liste.map(([o, x, y]) =>
+            Math.round(o.x - x) + ',' + Math.round(o.y - y)))];
+        const T = a.cslBoite(a.entities), V = a.cslBordsVus();
         const boites = await (async () => {
-            a.entities = []; a.historyPast = [];
+            a.entities = []; a.historyPast = []; a.pages = null; a.pageActive = 0;
             a.consigneDictee('trace un triangle ABC'); await att(1600);
             a.consigneDictee('trace la médiatrice de [AB]'); await att(1600);
             const droite = a.entities.find(e => /Line$/.test(e.constructor.name));
@@ -854,87 +877,43 @@ const ck = (nom, ok, detail) => {
             return { droite: droite ? a.cslBoite([droite]) : 'aucune droite',
                      anim: anim ? a.cslBoite([anim]) : null };
         })();
-        return { plein, boites };
+        return { boites, nPts: pts.length, nEts: ets.length,
+                 dPts: ecarts(pts), dEts: ecarts(ets),
+                 pages: a.pagesDocument().length,
+                 tourne: (a.pageActive || 0) !== pageAvant,
+                 zoom: +a.view.zoom.toFixed(2),
+                 tout: T && { l: Math.round(T.x2 - T.x1), h: Math.round(T.y2 - T.y1) },
+                 ecran: V && { l: Math.round(V.x2 - V.x1), h: Math.round(V.y2 - V.y1) },
+                 dehors: (T && V) ? Math.round(Math.max(0, V.y1 - T.y1) + Math.max(0, T.y2 - V.y2)
+                     + Math.max(0, V.x1 - T.x1) + Math.max(0, T.x2 - V.x2)) : null };
     });
-    const P = serre.plein;
-    console.log('  écran ' + P.ecran.l + 'x' + P.ecran.h + '   tout ' + P.tout.l + 'x' + P.tout.h);
-    ck('tout reste visible dans une petite fenêtre', P.dehors === 0, P.dehors + ' px dehors');
-    /* 150 + 70 + 480 = 700 : les deux figures sont CÔTE À CÔTE, pas empilées.
-       Empilées, le total ferait 480 de large et 573 de haut. */
-    ck('  les deux figures sont côte à côte, pas empilées',
-       P.tout.l >= 650 && P.tout.h <= 400, P.tout.l + ' x ' + P.tout.h);
-    ck('  et la première a bien été poussée dans un coin',
-       P.premiere && P.premiere.x < 120 && P.premiere.y < 120,
-       JSON.stringify(P.premiere));
-    /* ET QUAND ON POUSSE UNE FIGURE, SES INSTRUMENTS LA SUIVENT.
-       C'est le défaut du 24 décembre, retourné : « les figures sont sorties du
-       canevas visible alors que les outils de géométrie étaient au centre ». Le
-       rangement savait emmener les animations de la figure NEUVE ; il emmène
-       maintenant aussi celles de l'ancienne, puisqu'il a le droit de la
-       déplacer. On mesure le décalage des points et celui des états d'outil :
-       ce doit être le MÊME, au pixel. */
-    const suivis = await pp.evaluate(async () => {
-        const a = window.app;
-        const att = (x) => new Promise(r => setTimeout(r, x));
-        a.entities = []; a.historyPast = []; a.view.x = 0; a.view.y = 0; a.view.zoom = 1;
-        if (a.cslOublier) a.cslOublier();
-        /* La figure POUSSÉE doit porter des instruments : c'est la
-           démonstration qui en fabrique. On la trace d'abord, et la petite
-           figure qui suit force le rangement. */
-        a.consigneDictee('montre comment on trace un triangle équilatéral'); await att(1800);
-        const vieux = a.entities.slice();
-        const releve = (liste) => {
-            const pts = [], ets = [];
-            liste.forEach(o => {
-                if (o && o.constructor.name === 'Point' && typeof o.x === 'number') pts.push([o, o.x, o.y]);
-                if (o && o.startState) [o.startState, o.endState].forEach(e => {
-                    if (e && typeof e.x === 'number' && !ets.some(z => z[0] === e)) ets.push([e, e.x, e.y]);
-                });
-            });
-            return { pts, ets };
-        };
-        const avant = releve(vieux);
-        a.consigneDictee('trace un carré'); await att(1800);
-        const ecarts = (liste) => {
-            const v = liste.map(([o, x, y]) => Math.round(o.x - x) + ',' + Math.round(o.y - y));
-            return [...new Set(v)];
-        };
-        return { pts: avant.pts.length, ets: avant.ets.length,
-                 dPts: ecarts(avant.pts), dEts: ecarts(avant.ets) };
-    });
-    console.log('  ' + suivis.pts + ' points et ' + suivis.ets + ' états d\'outil dans la figure poussée');
-    /* ET LE DÉCALAGE DOIT ÊTRE RÉEL. Première écriture : la figure ne bougeait
-       pas, les deux décalages valaient « 0,0 », et la mesure passait au vert
-       sans rien mesurer. Un rangement qui ne range rien ne prouve rien. */
-    ck('la figure ancienne a bien été poussée', suivis.dPts[0] !== '0,0',
-       'décalage ' + suivis.dPts.join(' | '));
-    ck('  ses points se décalent d\'un seul bloc',
-       suivis.dPts.length === 1, suivis.dPts.join(' | '));
-    ck('  et ses instruments du même décalage, au pixel',
-       suivis.ets > 0 && suivis.dEts.length === 1
-       && suivis.dEts[0] === suivis.dPts[0],
-       'points ' + suivis.dPts.join('|') + '   outils ' + suivis.dEts.join('|'));
+    console.log('  écran ' + serre.ecran.l + 'x' + serre.ecran.h + '   les deux figures tiennent en '
+        + serre.tout.l + 'x' + serre.tout.h + ' au zoom ' + serre.zoom);
+    ck('la figure d\'avant ne bouge pas d\'un pixel',
+       serre.dPts.length === 1 && serre.dPts[0] === '0,0', 'décalage ' + serre.dPts.join(' | '));
+    ck('  ni ses instruments', serre.nEts > 0 && serre.dEts.length === 1 && serre.dEts[0] === '0,0',
+       serre.nEts + ' états, décalage ' + serre.dEts.join(' | '));
+    ck('  et les deux figures tiennent sur la même feuille',
+       !serre.tourne && serre.pages === 1 && serre.tout.l >= 340,
+       serre.pages + ' page(s), ' + serre.tout.l + ' x ' + serre.tout.h);
+    ck('  tout reste visible dans une petite fenêtre', serre.dehors === 0,
+       serre.dehors + ' px dehors');
 
-    ck('une droite ne remplit pas l\'écran aux yeux du rangement',
-       serre.boites.droite === 'aucune droite' || serre.boites.droite === null,
-       JSON.stringify(serre.boites.droite));
-    ck('  ni les animations d\'instruments', serre.boites.anim === null,
-       JSON.stringify(serre.boites.anim));
-    ck('  et la petite fenêtre n\'a rien cassé', errP.length === 0, errP.slice(0, 2).join(' | '));
-    await petite.close();
+    console.log('\n=== quand la feuille est VRAIMENT pleine, on tourne la page ===');
+    /* « Ça a déplacé le canvas, je pense qu'il ne faut pas déplacer le canvas. »
+       Puis, le lendemain : « je n'ai pas forcément envie que la rosace parte sur
+       la page, il y avait de la place. » Les deux tiennent ensemble, et c'est ce
+       que mesure cette section : on recule TANT QUE TOUT SE LIT, et l'on ne
+       tourne la page qu'au-dessous.
 
-    console.log('\n=== quand la feuille est pleine, on tourne la page ===');
-    /* « J'ai demandé les deux triangles puis après la rosace, ça a déplacé le
-       canvas ; je pense qu'il ne faut pas déplacer le canvas. »
-
-       Mesuré sur cette séance exacte, avant tout changement : à 1440 × 900 et à
-       1920 × 1080 rien ne bouge ; à 1200 × 700 la vue glisse de (−322 ; −252) ;
-       à 1000 × 540 elle glisse de (166 ; 51) ET dézoome de 1 à 0,43. Les
-       figures, elles, n'avaient pas bougé d'un pixel : c'était bien le regard
-       qu'on promenait, et seulement quand la figure neuve n'avait trouvé aucune
-       place. Une séance a des pages — on tourne la page au lieu de promener le
-       regard. */
-    const pleine = await nav.newContext({ viewport: { width: 1200, height: 700 } });
+       Le plancher est celui de la lisibilité, une demie : en dessous, un segment
+       de 3 cm en mesure moins d'un et demi à l'écran et la figure cesse de
+       servir de modèle. Mesuré dans une fenêtre de 1000 x 480 : le triangle
+       passe au zoom 1, la rosace aussi — il y avait la place —, le cercle de
+       5 cm fait reculer à 0,71 et tout reste sur la feuille ; la SECONDE rosace
+       ne se lirait plus qu'à moins d'une demie, et c'est elle qui part sur une
+       page blanche. */
+    const pleine = await nav.newContext({ viewport: { width: 1000, height: 480 } });
     const pq = await pleine.newPage();
     const errQ = [];
     pq.on('pageerror', e => errQ.push(String(e).slice(0, 120)));
@@ -945,71 +924,64 @@ const ck = (nom, ok, detail) => {
         const a = window.app;
         const m = document.getElementById('customModal'); if (m) m.style.display = 'none';
         const att = (x) => new Promise(r => setTimeout(r, x));
-        const seance = async (phrases) => {
-            a.entities = []; a.historyPast = []; a.pages = null; a.pageActive = 0;
-            a.view.x = 0; a.view.y = 0; a.view.zoom = 1;
-            if (a.cslOublier) a.cslOublier();
-            let vue = null;
-            for (let i = 0; i < phrases.length; i++) {
-                if (i === phrases.length - 1) vue = { x: a.view.x, y: a.view.y, z: a.view.zoom };
-                a.consigneDictee(phrases[i]); await att(1800);
+        const neuf = () => { a.entities = []; a.historyPast = []; a.pages = null; a.pageActive = 0;
+                             a.view.x = 0; a.view.y = 0; a.view.zoom = 1;
+                             if (a.cslOublier) a.cslOublier(); };
+        neuf();
+        const suite = ['trace un triangle ABC', 'trace une rosace',
+                       'trace un cercle de centre O et de rayon 5 cm', 'trace une rosace'];
+        const etapes = [];
+        let pts = null;
+        for (let i = 0; i < suite.length; i++) {
+            const pageAvant = a.pageActive || 0;
+            const vue = { x: a.view.x, y: a.view.y, z: a.view.zoom };
+            if (i === suite.length - 1) {
+                pts = a.entities.filter(e => e instanceof Point).map(o => [o, o.x, o.y]);
             }
-            const B = a.cslBoite(a.entities), V = a.cslBordsVus();
-            const W = a.canvas.width, H = a.canvas.height;
-            return {
-                page: (a.pageActive || 0) + 1, pages: a.pagesDocument().length,
-                dx: Math.round(a.view.x - vue.x), dy: Math.round(a.view.y - vue.y),
-                dz: +(a.view.zoom - vue.z).toFixed(3),
-                objets: a.entities.length,
-                visible: !!(B && V) && B.x1 >= V.x1 && B.y1 >= V.y1 && B.x2 <= V.x2 && B.y2 <= V.y2,
-                surFeuille: !!B && B.x1 >= 0 && B.y1 >= 0 && B.x2 <= W && B.y2 <= H
-            };
-        };
-        const trois = await seance(['trace un triangle rectangle EFG', 'trace un triangle ABC',
-                                    'trace une rosace']);
-        /* ET L'ON NE TOURNE PAS LA PAGE POUR UNE FEUILLE VIDE : une rosace
-           seule sur une page blanche y reste, quoi qu'il arrive. */
-        const seule = await seance(['trace une rosace']);
-        /* LA PAGE D'AVANT GARDE SON COMPTE EXACT, ni plus ni moins. Sans
-           retirer la figure neuve avant de tourner, la page d'avant
-           l'emporterait aussi : on l'aurait en double, sur les deux pages. */
-        a.entities = []; a.historyPast = []; a.pages = null; a.pageActive = 0;
-        a.view.x = 0; a.view.y = 0; a.view.zoom = 1;
-        if (a.cslOublier) a.cslOublier();
-        a.consigneDictee('trace un triangle rectangle EFG'); await att(1800);
-        a.consigneDictee('trace un triangle ABC'); await att(1800);
-        const avantRosace = a.entities.length;
-        a.consigneDictee('trace une rosace'); await att(1800);
-        const surPage2 = a.entities.length;
+            a.consigneDictee(suite[i]); await att(1900);
+            const T = a.cslBoite(a.entities), V = a.cslBordsVus();
+            etapes.push({ ph: suite[i], page: (a.pageActive || 0) + 1,
+                          pages: a.pagesDocument().length,
+                          tourne: (a.pageActive || 0) !== pageAvant,
+                          zoom: +a.view.zoom.toFixed(2),
+                          dz: +(a.view.zoom - vue.z).toFixed(2),
+                          visible: !!(T && V) && T.x1 >= V.x1 && T.y1 >= V.y1
+                                   && T.x2 <= V.x2 && T.y2 <= V.y2 });
+        }
+        const ecarts = (liste) => [...new Set(liste.map(([o, x, y]) =>
+            Math.round(o.x - x) + ',' + Math.round(o.y - y)))];
+        /* la page d'avant est relue telle qu'elle est restée */
         a.allerPage(0); await att(320);
-        const page1 = a.entities.length;
-        /* UNE FEUILLE VIDE DONT ON S'EST ÉLOIGNÉ : la vue est partie au loin,
-           et la figure neuve n'est pas de celles que le rangement déplace (un
-           cercle ne fait que deux points neufs). Elle tombe donc hors du champ
-           sur une page VIDE — et il n'y a là aucune raison de tourner : c'est
-           le regard qu'il faut ramener, et c'est ce que fait l'amenée en vue. */
-        a.entities = []; a.historyPast = []; a.pages = null; a.pageActive = 0;
-        a.view.x = -1700; a.view.y = -1100; a.view.zoom = 1;
-        if (a.cslOublier) a.cslOublier();
-        a.consigneDictee('trace un cercle de centre O et de rayon 5 cm'); await att(1700);
+        const page1 = { objets: a.entities.length, dPts: ecarts(pts) };
+        /* ET L'ON NE TOURNE PAS LA PAGE POUR UNE FEUILLE VIDE : une rosace seule
+           sur une page blanche y reste, quoi qu'il arrive. */
+        neuf();
+        a.consigneDictee('trace une rosace'); await att(1900);
+        const seule = { pages: a.pagesDocument().length, objets: a.entities.length };
+        /* UNE FEUILLE VIDE DONT ON S'EST ÉLOIGNÉ : la vue est partie au loin, et
+           la figure neuve n'est pas de celles que le rangement déplace. Elle
+           tombe hors du champ sur une page VIDE — et il n'y a là aucune raison
+           de tourner : c'est le regard qu'il faut ramener. */
+        neuf();
+        a.view.x = -1700; a.view.y = -1100;
+        a.consigneDictee('trace un cercle de centre O et de rayon 5 cm'); await att(1800);
         const loin = { pages: a.pagesDocument().length, objets: a.entities.length };
-        return { trois, seule, page1, avantRosace, surPage2, loin };
+        return { etapes, page1, seule, loin };
     });
-    const T = tournee.trois;
-    console.log('  après la rosace : page ' + T.page + '/' + T.pages + ', ' + T.objets + ' objets, '
-        + 'vue (' + T.dx + ',' + T.dy + ') zoom ' + (T.dz || '='));
-    ck('la vue ne bouge pas d\'un pixel', T.dx === 0 && T.dy === 0 && T.dz === 0,
-       '(' + T.dx + ',' + T.dy + ') zoom ' + T.dz);
-    ck('  la figure neuve est partie sur une page blanche',
-       T.page === 2 && T.pages === 2, 'page ' + T.page + ' sur ' + T.pages);
-    ck('  elle s\'y voit tout entière', T.visible);
-    ck('  et elle est bien sur la feuille', T.surFeuille);
-    ck('  la page d\'avant a gardé ses deux triangles, ni plus ni moins',
-       tournee.page1 === tournee.avantRosace,
-       tournee.page1 + ' objets page 1 pour ' + tournee.avantRosace + ' attendus');
-    ck('  et la figure neuve n\'est que sur la page neuve',
-       tournee.surPage2 > 0 && tournee.surPage2 + tournee.avantRosace === tournee.page1 + tournee.surPage2,
-       tournee.surPage2 + ' objets page 2');
+    tournee.etapes.forEach(e => console.log('  ' + e.ph.padEnd(42) + ' page ' + e.page + '/' + e.pages
+        + '  zoom ' + e.zoom + (e.tourne ? '   ← PAGE TOURNÉE' : '')));
+    const E = tournee.etapes;
+    ck('on recule plutôt que de tourner tant que tout se lit',
+       !E[0].tourne && !E[1].tourne && !E[2].tourne && E[2].pages === 1 && E[2].zoom >= 0.5,
+       'trois figures sur ' + E[2].pages + ' page(s), zoom ' + E[2].zoom);
+    ck('  et l\'on voit alors tout ce qui est sur la feuille', E[2].visible);
+    ck('la figure qui ne se lirait plus part sur une page blanche',
+       E[3].tourne && E[3].pages === 2, 'page ' + E[3].page + ' sur ' + E[3].pages);
+    ck('  en laissant l\'échelle tranquille', E[3].dz === 0, 'zoom ' + E[3].dz);
+    ck('  et la page d\'avant garde ses figures, au pixel',
+       tournee.page1.objets > 0 && tournee.page1.dPts.length === 1
+       && tournee.page1.dPts[0] === '0,0',
+       tournee.page1.objets + ' objets, décalage ' + tournee.page1.dPts.join(' | '));
     ck('une feuille vide ne tourne pas la page', tournee.seule.pages === 1,
        tournee.seule.pages + ' page(s) pour une figure seule');
     ck('  même quand la vue s\'est éloignée et que la figure tombe hors du champ',
@@ -1018,39 +990,6 @@ const ck = (nom, ok, detail) => {
     ck('  et la petite fenêtre n\'a rien cassé', errQ.length === 0, errQ.slice(0, 2).join(' | '));
     await pleine.close();
 
-    /* ET UNE FIGURE PLUS GRANDE QUE LA FENÊTRE NE TOURNE PAS LA PAGE : c'est
-       l'échelle qu'il faut changer, pas la feuille. Mesuré à 1000 × 540, dont
-       892 × 429 utiles : la rosace fait 600 × 560, elle ne tient nulle part à
-       taille réelle. Tourner la page n'y changerait rien et coûterait une
-       feuille ; on garde donc l'ancien remède, qui est de reculer. */
-    const etroite = await nav.newContext({ viewport: { width: 1000, height: 540 } });
-    const pe = await etroite.newPage();
-    await pe.goto(PAGE);
-    await pe.waitForFunction(() => window.app);
-    await pe.waitForTimeout(900);
-    const trop = await pe.evaluate(async () => {
-        const a = window.app;
-        const m = document.getElementById('customModal'); if (m) m.style.display = 'none';
-        const att = (x) => new Promise(r => setTimeout(r, x));
-        a.entities = []; a.historyPast = []; a.pages = null; a.pageActive = 0;
-        a.view.x = 0; a.view.y = 0; a.view.zoom = 1;
-        if (a.cslOublier) a.cslOublier();
-        a.consigneDictee('trace un triangle rectangle EFG'); await att(1800);
-        a.consigneDictee('trace un triangle ABC'); await att(1800);
-        /* la fenêtre AVANT la dernière consigne : après, elle a reculé */
-        const V = a.cslBordsVus();
-        const av = a.entities.length;
-        a.consigneDictee('trace une rosace'); await att(1800);
-        const ros = a.cslBoite(a.entities.slice(av));
-        return { pages: a.pagesDocument().length, zoom: +a.view.zoom.toFixed(2),
-                 fenetre: Math.round(V.x2 - V.x1) + ' x ' + Math.round(V.y2 - V.y1),
-                 rosace: ros ? Math.round(ros.x2 - ros.x1) + ' x ' + Math.round(ros.y2 - ros.y1) : '?' };
-    });
-    console.log('  à 1000 x 540 : fenêtre ' + trop.fenetre + ', rosace ' + trop.rosace
-    + ' — on recule à ' + trop.zoom + ' au lieu de tourner');
-    ck('une figure plus grande que la fenêtre ne tourne pas la page',
-       trop.pages === 1, trop.pages + ' page(s)');
-    await etroite.close();
 
     /* MESURÉ À 1500 × 950, la fenêtre où le défaut a été trouvé : c'est là que
        l'arc tombe hors du champ, donc là que le garde travaille. Dans une
@@ -1106,6 +1045,99 @@ const ck = (nom, ok, detail) => {
        && /sym[ée]trique/i.test(colle.symetrique.programme),
        colle.symetrique.pages + ' page(s), ' + colle.symetrique.lettres
        + '/3 points A, B, O — « ' + colle.symetrique.programme.slice(0, 54) + ' »');
+
+    console.log('\n=== ce qu\'on voit est ce qu\'on retrouve ===');
+    /* « Et quand je recharge, tout se mélange. » Mesuré dans la fenêtre des
+       quatre captures : le centre de la rosace était en (678 ; 174) à l'écran et
+       revenait en (408 ; 59) après rechargement, posé sur les triangles. La
+       raison tient à l'ordre des choses — le bâtisseur enregistre l'état, PUIS
+       le rangement déplace la figure : la dernière ligne de l'historique, et la
+       sauvegarde automatique qu'elle déclenche, parlaient d'un instant révolu.
+
+       Cette section est la seule à RECHARGER VRAIMENT la page : elle joue la
+       séance, répond « Confirmer » à l'invite de restauration, et compare les
+       coordonnées une à une. Rien d'autre ne peut attraper ce défaut-là. */
+    const revient = await nav.newContext({ viewport: { width: 760, height: 480 } });
+    const pr = await revient.newPage();
+    const errR = [];
+    pr.on('pageerror', e => errR.push(String(e).slice(0, 120)));
+    await pr.goto(PAGE);
+    await pr.waitForFunction(() => window.app);
+    await pr.waitForTimeout(900);
+    const avantR = await pr.evaluate(async () => {
+        const a = window.app;
+        const m = document.getElementById('customModal'); if (m) m.style.display = 'none';
+        const att = (x) => new Promise(r => setTimeout(r, x));
+        a.entities = []; a.historyPast = []; a.pages = null; a.pageActive = 0;
+        a.view.x = 0; a.view.y = 0; a.view.zoom = 1;
+        if (a.cslOublier) a.cslOublier();
+        try { localStorage.clear(); } catch (e) { void e; }
+        let avantRosace = 0;
+        for (const ph of ['trace un triangle ABC', 'trace un triangle EFG equilateral',
+                          'trace une rosace']) {
+            if (/rosace/.test(ph)) avantRosace = a.entities.length;
+            a.consigneDictee(ph); await att(1900);
+        }
+        /* on ne force aucune sauvegarde : c'est la vie courante qu'on mesure */
+        await att(1200);
+        const pos = {};
+        a.entities.forEach(e => { if (e.label && typeof e.x === 'number')
+            pos[e.label] = Math.round(e.x) + ',' + Math.round(e.y); });
+        /* LA COMPACITÉ EST BORNÉE PAR LE PAS DE LA SPIRALE. L'écart demandé
+           entre deux figures est de 70 px ; la spirale avançant par pas de 30,
+           la figure neuve ne peut pas se poser à plus de 70 + 30 = 100 px de sa
+           voisine la plus proche. Au pas de 90, elle se posait à 127 — mesuré —
+           et l'ensemble demandait un recul de 0,69 au lieu de 0,76. */
+        const Br = a.cslBoite(a.entities.slice(avantRosace));
+        const Ba = a.cslBoite(a.entities.slice(0, avantRosace));
+        const ecartVoisine = (Br && Ba)
+            ? Math.round(Math.max(Br.x1 - Ba.x2, Ba.x1 - Br.x2,
+                                  Br.y1 - Ba.y2, Ba.y1 - Br.y2)) : null;
+        const T = a.cslBoite(a.entities), V = a.cslBordsVus();
+        const dehors = (T && V) ? Math.round(Math.max(0, V.y1 - T.y1) + Math.max(0, T.y2 - V.y2)
+            + Math.max(0, V.x1 - T.x1) + Math.max(0, T.x2 - V.x2)) : null;
+        return { pos, ecartVoisine, dehors, zoom: +a.view.zoom.toFixed(2),
+                 pages: a.pagesDocument().length, page: (a.pageActive || 0) + 1 };
+    });
+    console.log('  la rosace se pose à ' + avantR.ecartVoisine + ' px de sa voisine, zoom '
+        + avantR.zoom);
+    ck('la figure neuve se serre contre sa voisine',
+       avantR.ecartVoisine !== null && avantR.ecartVoisine <= 100,
+       avantR.ecartVoisine + ' px pour 100 au plus (70 d\'écart, 30 de pas)');
+    /* (D) ET L'ON VOIT TOUTE LA PAGE, pas seulement la dernière venue : la vue
+       glissait de 200 px pour attraper la rosace et le triangle EFG sortait par
+       la gauche — une consigne de plus, une figure de moins à l'écran. */
+    ck('  et toute la page reste visible', avantR.dehors === 0, avantR.dehors + ' px dehors');
+    await pr.reload();
+    await pr.waitForFunction(() => window.app);
+    await pr.waitForTimeout(2200);
+    await pr.evaluate(() => {
+        const b = [...document.querySelectorAll('button')]
+            .find(x => /confirmer/i.test(x.textContent || '') && x.offsetParent);
+        if (b) b.click();
+    });
+    await pr.waitForTimeout(2000);
+    const apresR = await pr.evaluate(() => {
+        const a = window.app;
+        const pos = {};
+        a.entities.forEach(e => { if (e.label && typeof e.x === 'number')
+            pos[e.label] = Math.round(e.x) + ',' + Math.round(e.y); });
+        return { pos, pages: a.pagesDocument().length, page: (a.pageActive || 0) + 1 };
+    });
+    const lettresR = Object.keys(avantR.pos);
+    const bougeesR = lettresR.filter(c => apresR.pos[c] !== avantR.pos[c]);
+    console.log('  ' + lettresR.length + ' points avant le rechargement, '
+        + Object.keys(apresR.pos).length + ' après');
+    ck('après rechargement, chaque point est là où on l\'avait laissé',
+       lettresR.length >= 7 && bougeesR.length === 0,
+       bougeesR.length ? bougeesR.map(c => c + ' : ' + avantR.pos[c] + ' → '
+           + (apresR.pos[c] || 'disparu')).join('  |  ')
+         : lettresR.length + '/' + lettresR.length + ' retrouvés');
+    ck('  et la séance a le même nombre de pages',
+       apresR.pages === avantR.pages && apresR.page === avantR.page,
+       'page ' + apresR.page + '/' + apresR.pages + ' pour ' + avantR.page + '/' + avantR.pages);
+    ck('  et le rechargement n\'a rien cassé', errR.length === 0, errR.slice(0, 2).join(' | '));
+    await revient.close();
 
     ck('aucune erreur JS', erreurs.length === 0, erreurs.slice(0, 2).join(' | '));
 

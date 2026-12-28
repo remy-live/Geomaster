@@ -36160,7 +36160,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     chapters: this.chapters || [],
                     stepInstructions: this.stepInstructions || {},
                     background: this.serializeBackground(),
-                    // les autres pages de la séance, telles quelles
+                    /* J'AI CRU DEVOIR SYNCHRONISER LA PAGE ICI, et la mesure a
+                       dit non : un point déplacé à la main revient au même
+                       pixel après rechargement avec ou sans. La page courante
+                       voyage dans « data » juste au-dessus ; ces lignes-ci ne
+                       portent que les AUTRES pages. Le vrai défaut du 28
+                       décembre était ailleurs — la sauvegarde partait avant que
+                       le rangement n'ait déplacé la figure. Voir cslFixerEtat. */
                     pages: this.pagesDocument().slice(),
                     pageActive: this.pageActive || 0,
                     timestamp: Date.now()
@@ -45426,11 +45432,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                  juste au-dessus le dit, et c'est une sonde d'ailleurs qui l'a
                  appris, l'arc de centre M d'extrémités E et F partant seul sur
                  une page blanche en laissant son centre derrière lui ;
-               — et la figure neuve doit TENIR dans la fenêtre une fois seule ;
-                 plus grande, c'est l'échelle qu'il faut changer, pas la page.
-                 Mesuré à 1000 × 540, dont 892 × 429 utiles : une rosace fait
-                 600 × 560 et ne tient nulle part à taille réelle — on recule à
-                 0,43, et une page de plus n'y changerait rien.
+               — et surtout : ON NE TOURNE PAS TANT QUE TOUT TIENT À L'ÉCRAN.
+                 « Je n'ai pas forcément envie que la rosace parte sur la page,
+                 il y avait de la place. » Il y en avait : sur la capture, la
+                 rosace est à droite des triangles et l'on voit l'ensemble — la
+                 vue avait simplement reculé d'un dixième. Une page neuve coûte
+                 plus cher qu'un dixième de zoom.
+
+                 LE PLANCHER EST CELUI DE LA LISIBILITÉ, UNE DEMIE. En dessous,
+                 un segment de 3 cm en mesure moins d'un et demi à l'écran et la
+                 figure cesse de servir de modèle ; au-dessus, elle se lit encore
+                 et une page neuve coûterait plus cher que le recul. Les mesures
+                 de la séance des quatre captures tombent à 0,76 — tout tient, on
+                 reste ; celles du 24 décembre, où le recadrage s'emballait d'une
+                 figure à l'autre, tombaient à 0,43, et là on tourne. Le recul
+                 est calculé AVEC LA FORMULE EXACTE du cadrage qui suivra, et non
+                 une approximation : la décision et son exécution comptent les
+                 mêmes pixels.
 
                IL Y EN AVAIT UNE TROISIÈME, « la page d'avant doit porter
                quelque chose », et elle est partie : sabotage resté vert. Sur
@@ -45440,6 +45458,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                ce que la ligne d'au-dessus écarte déjà. Le garde ne gardait
                rien. S'il redevenait utile, c'est une sonde qui le ramènera.
                ============================================================ */
+            /* LA DERNIÈRE LIGNE DE L'HISTORIQUE DIT CE QU'ON VOIT. */
+            cslFixerEtat() {
+                if (Array.isArray(this.historyPast) && this.historyPast.length) {
+                    this.historyPast[this.historyPast.length - 1] = this.serialize();
+                }
+                if (typeof this.synchroniserPage === 'function') this.synchroniserPage();
+                if (typeof this.saveToLocalStorage === 'function') this.saveToLocalStorage();
+            }
             cslPageSiPleine(avant) {
                 try {
                     if (typeof this.ajouterPage !== 'function') return false;
@@ -45463,8 +45489,22 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     const B = this.cslBoite(neufs), V = this.cslBordsVus();
                     if (!B || !V) return false;
                     if (B.x1 >= V.x1 && B.y1 >= V.y1 && B.x2 <= V.x2 && B.y2 <= V.y2) return false;
-                    const LF = V.x2 - V.x1, HF = V.y2 - V.y1;
-                    if ((B.x2 - B.x1) > LF || (B.y2 - B.y1) > HF) return false;
+                    /* LE RECUL QU'IL FAUDRAIT POUR TOUT GARDER ENSEMBLE. La
+                       fenêtre mesure (V.x2−V.x1) × (V.y2−V.y1) en coordonnées
+                       de feuille ; à l'écran elle vaut cela multiplié par le
+                       zoom. Pour montrer la boîte de TOUTE la page il faudrait
+                       l'échelle ci-dessous. Au-dessus de 0,80, on laisse faire
+                       l'amenée en vue, et rien ne change de page. */
+                    const TOUT = this.cslBoite(this.entities);
+                    if (TOUT) {
+                        const AIR = 24;
+                        const cadre = (this.canvas.parentElement || this.canvas).getBoundingClientRect();
+                        const lf = Math.max(120, cadre.width - 2 * AIR);
+                        const hf = Math.max(120, cadre.height - 2 * AIR);
+                        const lt = Math.max(1, TOUT.x2 - TOUT.x1), ht = Math.max(1, TOUT.y2 - TOUT.y1);
+                        const recul = Math.min(lf / lt, hf / ht, 1);
+                        if (recul >= 0.50) return false;
+                    }
                     /* La consigne d'étape suit sa figure : elle était rangée à
                        l'indice où la figure commençait, qui devient zéro. */
                     const consigne = this.stepInstructions ? this.stepInstructions[avant] : null;
@@ -45517,12 +45557,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     const z = this.view.zoom || 1;
                     const M = 24;
                     const largeVue = V.x2 - V.x1, hautVue = V.y2 - V.y1;
-                    if ((B.x2 - B.x1) <= largeVue - 2 * M && (B.y2 - B.y1) <= hautVue - 2 * M) {
+                    /* ON GLISSE POUR MONTRER LA PAGE, PAS SEULEMENT LA DERNIÈRE
+                       FIGURE. Mesuré le 28 décembre : la rosace arrivait à
+                       droite, la vue glissait de 200 px pour l'attraper, et le
+                       triangle EFG sortait par la gauche — une consigne de plus,
+                       une figure de moins à l'écran. Quand toute la page tient
+                       encore dans la fenêtre, c'est elle qu'on amène ; sinon on
+                       recule sur l'ensemble, et c'est cslPageSiPleine qui a déjà
+                       vérifié que ce recul reste au-dessus de 0,80 — en dessous,
+                       la figure neuve est partie sur une page blanche et l'on ne
+                       passe même pas ici. */
+                    const C = this.cslBoite(this.entities) || B;
+                    if ((C.x2 - C.x1) <= largeVue - 2 * M && (C.y2 - C.y1) <= hautVue - 2 * M) {
                         let dx = 0, dy = 0;
-                        if (B.x1 < V.x1 + M) dx = (V.x1 + M) - B.x1;
-                        else if (B.x2 > V.x2 - M) dx = (V.x2 - M) - B.x2;
-                        if (B.y1 < V.y1 + M) dy = (V.y1 + M) - B.y1;
-                        else if (B.y2 > V.y2 - M) dy = (V.y2 - M) - B.y2;
+                        if (C.x1 < V.x1 + M) dx = (V.x1 + M) - C.x1;
+                        else if (C.x2 > V.x2 - M) dx = (V.x2 - M) - C.x2;
+                        if (C.y1 < V.y1 + M) dy = (V.y1 + M) - C.y1;
+                        else if (C.y2 > V.y2 - M) dy = (V.y2 - M) - C.y2;
                         if (dx || dy) {
                             this.view.x += dx * z;
                             this.view.y += dy * z;
@@ -45532,7 +45583,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         return false;
                     }
                     if (!this.cadrerSurFigure) return false;
-                    this.cadrerSurFigure();
+                    /* LA MARGE DU CADRAGE EST CELLE DE PARTOUT AILLEURS : 24 px.
+                       Par défaut cadrerSurFigure en garde 70 de chaque côté, ce
+                       qui mange 140 px d'une fenêtre qui en fait 652 — un
+                       cinquième de l'écran, et un recul annoncé à 0,80 qui
+                       arrivait à 0,65. La décision de tourner la page et le
+                       cadrage qui s'ensuit doivent compter pareil. */
+                    this.cadrerSurFigure(24);
                     return true;
                 } catch (e) { void e; return false; }
             }
@@ -45997,7 +46054,42 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     else if (e.p1 && e.p2 && (e instanceof Circle)) {
                         r = Math.hypot(e.p2.x - e.p1.x, e.p2.y - e.p1.y);
                     }
-                    if (c && r > 0) { manger(c.x - r, c.y - r); manger(c.x + r, c.y + r); }
+                    if (c && r > 0) {
+                        /* UN ARC N'EST PAS SON CERCLE. Le 28 décembre, quatre
+                           captures et une phrase : « je n'ai pas forcément envie
+                           que la rosace parte sur la page, il y avait de la
+                           place. » Il y en avait, et c'est ICI que la place
+                           disparaissait. Mesuré : une rosace de six pétales
+                           occupe 300 × 260 px à l'écran, et cette boîte en
+                           annonçait 600 × 560 — deux fois trop dans chaque sens,
+                           parce que chacun des six arcs était compté comme son
+                           cercle entier, lequel déborde de l'autre côté du
+                           centre. Le rangement croyait donc placer un bloc
+                           quatre fois trop gros, ne trouvait rien, et la séance
+                           partait à la page suivante pour rien.
+
+                           On prend les deux bouts de l'arc, et les quatre
+                           directions cardinales QUI SONT DANS LE BALAYAGE —
+                           elles seules peuvent porter un extremum. Un cercle
+                           entier les contient toutes les quatre et retrouve sa
+                           boîte d'avant, au pixel. */
+                        const TOUR = Math.PI * 2;
+                        const s0 = e.startAngle, f0 = e.endAngle;
+                        if (typeof s0 !== 'number' || typeof f0 !== 'number') {
+                            manger(c.x - r, c.y - r); manger(c.x + r, c.y + r);
+                        } else {
+                            const sens = e.counterClockwise ? -1 : 1;
+                            let bal = ((((f0 - s0) * sens) % TOUR) + TOUR) % TOUR;
+                            if (Math.abs(f0 - s0) >= TOUR - 1e-9 || bal < 1e-9) bal = TOUR;
+                            const angles = [s0, s0 + sens * bal];
+                            for (let k = 0; k < 4; k++) {
+                                const d = k * Math.PI / 2;
+                                const u = ((((d - s0) * sens) % TOUR) + TOUR) % TOUR;
+                                if (u <= bal + 1e-9) angles.push(s0 + sens * u);
+                            }
+                            angles.forEach(t => manger(c.x + r * Math.cos(t), c.y + r * Math.sin(t)));
+                        }
+                    }
                     /* ET UN TRAIT A UNE LONGUEUR. Sans ces deux lignes, un
                        segment ne comptait pour RIEN dans les obstacles : seuls
                        ses sommets occupaient la place. Mesuré, trois triangles
@@ -46144,8 +46236,24 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    il est plein — le pentagone de 243 × 230 ne tenait vraiment
                    nulle part. On ne garde pas deux rouages qui ne tournent
                    rien. */
+                /* TROIS ESSAIS, ET LE DEUXIÈME EST REVENU DE LOIN. On cherche
+                   d'abord une place dans la fenêtre avec l'écart confortable de
+                   70 px ; puis, si la fenêtre n'en offre aucune, avec l'écart
+                   plancher de 40 px, celui que la sonde exige entre voisines ;
+                   la feuille entière reste le dernier recours.
+
+                   Ce deuxième essai avait été retiré le 27 décembre comme un
+                   rouage mort : mesuré dans une fenêtre de 1440 × 900, les dix
+                   figures se posaient aux mêmes pixels avec ou sans. La mesure
+                   était juste et la conclusion trop large — dans la fenêtre des
+                   quatre captures du 28, 652 × 429 utiles, un triangle de 160 px
+                   manque sa place de TROIS pixels : 227 px de libre à droite de
+                   son voisin pour 160 + 70 qu'il réclame. À 40 px d'écart il
+                   tient, et la séance garde ses deux triangles sur la même
+                   feuille au lieu d'en ouvrir une seconde. Une grande fenêtre ne
+                   sait rien dire des petites. */
                 const cadres = vus
-                    ? [{ b: vus, m: M }, { b: FEUILLE, m: M }]
+                    ? [{ b: vus, m: M }, { b: vus, m: 40 }, { b: FEUILLE, m: M }]
                     : [{ b: FEUILLE, m: M }];
                 let dehors = bords(FEUILLE);
                 let marge = M;
@@ -46188,8 +46296,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     !(z.x2 < o.x1 - marge || z.x1 > o.x2 + marge
                       || z.y2 < o.y1 - marge || z.y1 > o.y2 + marge));
                 const essais = [];
-                for (let r = 1; r <= 22; r++) {
-                    const d = r * 90;
+                /* LE PAS ÉTAIT DE 90 px, ET IL COÛTAIT UNE PAGE. Mesuré le 28
+                   décembre : la rosace se posait à 127 px de son voisin alors
+                   que l'écart demandé est de 70 — la spirale n'avait pas de
+                   candidat plus près. L'ensemble faisait alors 882 px de large
+                   pour une fenêtre de 652, et il fallait reculer à 0,69 ; à 40
+                   px d'écart l'ensemble tient en 695 et l'on recule à 0,87. Un
+                   pas de 30 px, soit trois fois plus de candidats, suffit à
+                   serrer : on mesure le temps, pas l'élégance. */
+                for (let r = 1; r <= 66; r++) {
+                    const d = r * 30;
                     const tours = r * 6;
                     for (let k = 0; k < tours; k++) {
                         const t = 2 * Math.PI * k / tours;
@@ -46237,48 +46353,40 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    arcs, segments, angles et polygones suivent leurs points. Un
                    état passé DEUX FOIS (début et fin confondus) ne se décale
                    qu'une fois. */
-                const bouger = (liste, dx, dy) => this.cslDeplacer(liste, dx, dy);
-                const boiteVieux = this.cslBoite(vieux);
-                /* LE RANGEMENT DE SECOURS : l'ancien dans un coin, le neuf à côté.
-                   On ne tente que deux dispositions, celles qu'on ferait à la
-                   main — l'un à côté de l'autre, ou l'un sous l'autre. */
-                const rangerLaFeuille = () => {
-                    if (!vus || !boiteVieux) return null;
-                    const AIR = 24;
-                    const Lf = (vus.x2 - vus.x1) - 2 * AIR, Hf = (vus.y2 - vus.y1) - 2 * AIR;
-                    const lv = boiteVieux.x2 - boiteVieux.x1, hv = boiteVieux.y2 - boiteVieux.y1;
-                    const ln = A.x2 - A.x1, hn = A.y2 - A.y1;
-                    const coin = { x: vus.x1 + AIR, y: vus.y1 + AIR };
-                    const plans = [
-                        { large: lv + M + ln <= Lf && Math.max(hv, hn) <= Hf,
-                          nx: coin.x + lv + M, ny: coin.y },
-                        { large: Math.max(lv, ln) <= Lf && hv + M + hn <= Hf,
-                          nx: coin.x, ny: coin.y + hv + M },
-                    ];
-                    for (const plan of plans) {
-                        if (!plan.large) continue;
-                        /* RIEN N'EST JETÉ HORS DE LA FEUILLE, et c'est la
-                           géométrie qui le garantit, pas un garde-fou : la
-                           boîte de l'ancien est l'enveloppe de ses points, et
-                           l'on amène son coin en (24 ; 24) DANS la fenêtre
-                           visible, elle-même dans la feuille — tous ses points
-                           atterrissent donc entre ce coin et le coin opposé.
-                           Il y a eu ici un garde-fou de quatre lignes qui
-                           refusait un plan jetant un point dehors. Je ne suis
-                           parvenu à l'exercer NULLE PART : ni sur le banc des
-                           cinq séances, ni dans une feuille montée exprès avec
-                           un point au loin et six repères invisibles. Sabotage
-                           resté vert, donc rouage retiré, comme son voisin. */
-                        return { vdx: coin.x - boiteVieux.x1, vdy: coin.y - boiteVieux.y1,
-                                 ndx: plan.nx - A.x1, ndy: plan.ny - A.y1 };
-                    }
-                    return null;
-                };
+                /* ON NE POUSSE PLUS CE QUI ÉTAIT LÀ.
+
+                   Il y avait ici un rangement de secours : quand la figure
+                   neuve ne trouvait aucune place, l'ancienne allait dans un
+                   coin et la neuve à côté. Mesuré, il tenait ses promesses — la
+                   séance passait de 480 × 320 avec 168 px dehors à 700 × 320
+                   sans rien dehors. Et il est reparti le lendemain, sur quatre
+                   captures : « la rosace décale mes triangles ». C'est vrai, et
+                   c'était voulu ; vu de la chaise, c'est le travail déjà fait
+                   qui saute d'un coin à l'autre pendant qu'on regarde ailleurs.
+                   Une séance a des pages depuis ce matin, et la réponse est là :
+                   la figure neuve part sur une feuille blanche, et celles d'hier
+                   ne bougent plus jamais. Voir cslPageSiPleine. */
                 for (const cadre of cadres) {
                 dehors = bords(cadre.b); marge = cadre.m;
                 let trouve = null;
                 for (const e of essais) {
                     const ex = e.x - cx, ey = e.y - cy;
+                    /* LA SPIRALE A UN PAS DE 90 px, ET LE BORD N'EN A PAS.
+                       Mesuré sur la séance des quatre captures, fenêtre de
+                       652 × 429 utiles : un triangle de 160 px de large se
+                       posait en x 496–656, quatre pixels au-delà du bord, alors
+                       que la place libre allait jusqu'à 652. Le candidat était
+                       jeté, la fenêtre déclarée pleine, et la figure partait
+                       ailleurs — hier poussée contre les anciennes, aujourd'hui
+                       sur une page neuve, pour QUATRE PIXELS. On ramène donc
+                       chaque candidat dans le cadre quand la figure y tient :
+                       la grossièreté de la grille cesse de décider. */
+                    /* IL Y AVAIT ICI UN RAMÈNE-DANS-LE-CADRE, écrit le même
+                       soir : un candidat qui débordait du bord de quatre pixels
+                       était jeté, et la fenêtre déclarée pleine pour QUATRE
+                       PIXELS. Le pas de 30 px l'a rendu inutile — sabotage
+                       resté vert, aucune mesure ne bouge d'un pixel avec ou
+                       sans. Deux remèdes au même mal, on garde le plus simple. */
                     const Z = { x1: A.x1 + ex, y1: A.y1 + ey, x2: A.x2 + ex, y2: A.y2 + ey };
                     if (!libre(Z)) continue;
                     trouve = { dx: ex, dy: ey };
@@ -46297,13 +46405,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    aux mêmes pixels. Quand la fenêtre a une place libre, elle est
                    bonne ; quand elle n'en a aucune, c'est le rangement qui
                    parle. Le rouage du milieu ne tournait rien. */
-                let plan = null;
-                if (!trouve && cadre.b === vus) plan = rangerLaFeuille();
                 {
-                    if (!trouve && !plan) continue;
-                    let dx, dy;
-                    if (plan) { bouger(vieux, plan.vdx, plan.vdy); dx = plan.ndx; dy = plan.ndy; }
-                    else { dx = trouve.dx; dy = trouve.dy; }
+                    if (!trouve) continue;
+                    const dx = trouve.dx, dy = trouve.dy;
                     neufsPts.forEach(o => { o.x += dx; o.y += dy; });
                     /* ET LES OUTILS SUIVENT. Sans ces quatre lignes, la règle et
                        le compas restent où la figure a été BÂTIE, pendant que la
@@ -47115,7 +47219,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                            faire voyager la vue. */
                         let tourne = false;
                         try { tourne = this.cslPageSiPleine(avantTout); } catch (e) { void e; }
-                        if (!tourne) { try { this.cslAmenerEnVue(avantTout); } catch (e) { void e; } }
+                        /* Après avoir tourné, la figure neuve EST la page : on
+                           repart de zéro pour l'amener en vue, ce qui ne coûte
+                           rien quand elle s'y voit déjà, et recule quand elle
+                           est plus grande que la fenêtre. */
+                        try { this.cslAmenerEnVue(tourne ? 0 : avantTout); } catch (e) { void e; }
+                        /* ET CE QU'ON VOIT EST CE QU'ON RETROUVERA. « Quand je
+                           recharge, tout se mélange. » Mesuré : le centre d'une
+                           rosace était en (678 ; 174) à l'écran et revenait en
+                           (408 ; 59) après rechargement, posé sur les triangles.
+                           La raison tient à l'ordre des choses : le bâtisseur
+                           enregistre l'état, PUIS le rangement déplace la figure
+                           — la dernière ligne de l'historique, et la sauvegarde
+                           automatique qu'elle déclenche, parlent donc d'un
+                           instant révolu. On réécrit cette dernière ligne plutôt
+                           que d'en ajouter une : une consigne vaut UNE annulation,
+                           et c'est une promesse mesurée ailleurs. */
+                        try { this.cslFixerEtat(); } catch (e) { void e; }
                         return r;
                     }
                     finally { this._cslRelecture = false; this._cslVieux = null; }
@@ -61835,7 +61955,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-28 · 1h';
+        window.GM_VERSION = '2026-12-28 · 2h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Deux cent vingt et une entrées à ce jour, et presque autant de
+Deux cent vingt-deux entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -24,6 +24,76 @@ Les défauts des **sondes** y figurent au même titre que ceux du logiciel. Ils
 n'ont jamais atteint personne, mais ils portent la leçon centrale du projet :
 une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
+
+---
+
+### Une rosace deux fois trop grosse, et toute la place qu'elle mangeait
+
+*« Non, ça ne va toujours pas : la rosace décale mes triangles, et quand je
+recharge, tout se mélange. »* Puis, quelques minutes plus tard : *« Je n'ai pas
+forcément envie que la rosace parte sur la page, il y avait de la place. »*
+Quatre captures d'écran avec, et trois défauts dedans.
+
+**LE PREMIER EST LE MIEN, ET IL DATE DE LA VEILLE.** Le rangement de secours
+écrit le 27 — l'ancienne figure dans un coin, la neuve à côté — faisait
+exactement ce qu'on lui demandait, et c'était insupportable à regarder : le
+travail déjà fait saute d'un coin à l'autre pendant qu'on a les yeux ailleurs.
+Il est parti. **Les figures d'avant ne bougent plus jamais**, et la sonde qui
+mesurait le contraire mesure maintenant un décalage de (0 ; 0) sur les points
+comme sur les vingt-sept états d'instruments.
+
+**LE DEUXIÈME EXPLIQUE « IL Y AVAIT DE LA PLACE ».** Il y en avait, et c'est la
+boîte des figures qui la mangeait : **une rosace de six pétales occupe
+300 × 260 px à l'écran, et le logiciel en annonçait 600 × 560** — deux fois trop
+dans chaque sens, parce que chacun des six arcs était compté comme son cercle
+entier, lequel déborde de l'autre côté du centre. Le rangement cherchait une
+place pour un bloc quatre fois trop gros, n'en trouvait aucune, et la séance
+partait à la page suivante pour rien. On prend désormais les deux bouts de l'arc
+et les quatre directions cardinales **qui sont dans le balayage** — un cercle
+entier les contient toutes les quatre et retrouve sa boîte d'avant, au pixel. La
+sonde, elle, ne calcule pas : elle **parcourt** l'arc en cent vingt pas. Deux
+méthodes indépendantes pour une même question.
+
+**ET DEUX AUTRES GRAINS DE SABLE, TROUVÉS EN MESURANT.** La spirale de recherche
+avançait par pas de 90 px : la rosace se posait à 127 px de son voisin quand
+l'écart demandé est de 70, l'ensemble faisait 882 px de large pour une fenêtre de
+652, et il fallait reculer à 0,69 ; **à pas de 30 px, l'ensemble tient en 753 et
+l'on recule à 0,76.** Plus troublant : un triangle de 160 px manquait sa place de
+**trois pixels** — 227 px de libre à droite de son voisin pour 160 + 70 réclamés.
+Le deuxième essai à 40 px d'écart, retiré la veille comme rouage mort, le fait
+tenir ; il avait été mesuré mort dans une fenêtre de 1440 × 900, et **une grande
+fenêtre ne sait rien dire des petites**. Un candidat qui débordait du bord de
+quatre pixels est maintenant ramené dans le cadre au lieu d'être jeté.
+
+**LE TROISIÈME EST LE « TOUT SE MÉLANGE ».** Mesuré : le centre de la rosace était
+en (678 ; 174) à l'écran et revenait en **(408 ; 59)** après rechargement, posé
+sur les triangles. L'ordre des choses en est la cause — le bâtisseur enregistre
+l'état, **puis** le rangement déplace la figure : la dernière ligne de
+l'historique, et la sauvegarde automatique qu'elle déclenche, parlaient d'un
+instant révolu ; la sauvegarde n'était même pas synchronisée avec la page
+courante. On réécrit cette dernière ligne plutôt que d'en ajouter une — une
+consigne vaut une annulation, c'est une promesse mesurée ailleurs. Une sonde
+**recharge vraiment la page**, répond « Confirmer » à l'invite de restauration et
+compare les coordonnées une à une : sept points sur sept.
+
+**ET LA PAGE NE TOURNE PLUS QU'AU PLANCHER DE LISIBILITÉ.** On recule tant que
+tout se lit ; en dessous d'une demie — un segment de 3 cm en mesurerait moins
+d'un et demi à l'écran —, la figure neuve part sur une feuille blanche plutôt que
+de rapetisser le travail déjà fait. Mesuré en 1000 × 480 : le triangle passe au
+zoom 1, la rosace aussi, le cercle de 5 cm fait reculer à 0,71 et tout reste sur
+la même feuille ; c'est la **seconde** rosace qui ouvre la page 2, sans toucher à
+l'échelle. Et l'on amène en vue **la page entière**, non la dernière figure : la
+vue glissait de 200 px pour attraper la rosace et le triangle EFG sortait par la
+gauche — une consigne de plus, une figure de moins à l'écran.
+
+**Sur le banc des cinq séances et quatre fenêtres, la note passe de quarante-neuf
+étapes sur cinquante-deux à CINQUANTE-DEUX SUR CINQUANTE-DEUX, et le total hors
+écran de 727 px à ZÉRO.** Six sabotages, six rouges — et deux rouages de plus
+sont repartis le soir même, sur des sabotages verts : un ramène-dans-le-cadre
+devenu inutile depuis que la spirale avance par pas de 30, et une
+synchronisation de la page à l'enregistrement, dont la mesure a montré qu'elle
+ne servait à rien — un point déplacé à la main revient au même pixel avec ou
+sans, la page courante voyageant déjà dans les données du document.
 
 ---
 
