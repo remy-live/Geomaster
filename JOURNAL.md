@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Deux cent dix-neuf entrées à ce jour, et presque autant de
+Deux cent vingt et une entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -24,6 +24,98 @@ Les défauts des **sondes** y figurent au même titre que ceux du logiciel. Ils
 n'ont jamais atteint personne, mais ils portent la leçon centrale du projet :
 une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
+
+---
+
+### Quand la feuille est pleine, on tourne la page
+
+*« J'ai demandé les deux triangles puis après la rosace, ça a déplacé le canvas ;
+je pense qu'il ne faut pas déplacer le canvas. »*
+
+Mesuré sur cette séance exacte, avant de rien toucher. À 1440 × 900 et à
+1920 × 1080, **rien ne bouge**. À 1200 × 700, la vue glisse de **(−322 ; −252)**.
+À 1000 × 540, elle glisse de (166 ; 51) **et dézoome de 1 à 0,43**. Les figures,
+elles, n'avaient pas bougé d'un pixel : les anciens points étaient au même
+endroit, décalage (0 ; 0). C'était bien le regard qu'on promenait, et seulement
+lorsque la figure neuve n'avait trouvé aucune place — le rangement retombait
+alors sur la feuille entière, hors du champ, et il fallait bien aller la
+chercher.
+
+Une séance a des pages, et c'est la réponse : **plutôt que de promener le regard
+sur une feuille pleine, on tourne la page.** La figure neuve part seule sur une
+feuille blanche, en haut à gauche, et la vue ne bouge pas d'un pixel. Mesuré à
+1200 × 700 : la rosace est sur la page 2, la page 1 a gardé ses quatorze objets,
+**ni plus ni moins**, et la vue est restée à (0 ; 0), zoom inchangé. Sur le banc
+des cinq séances et quatre fenêtres, la note passe de **quarante-neuf étapes sur
+cinquante-deux à cinquante et une**, et le total hors écran de 727 px à **33**.
+
+**Trois gardes, et deux autres sont repartis le soir même.** On ne tourne pas
+pour une figure qui se voit déjà ; ni pour une figure qui **s'appuie sur ce qui
+reste**, et ce sont deux sondes d'ailleurs qui l'ont imposé, chacune sur le piège
+du yin-yang. *« Tracer le petit arc de cercle de centre M d'extrémités E et F »*
+ne crée qu'un objet neuf, l'arc, dont le centre et les deux bouts sont des points
+d'avant : parti seul sur une page blanche, il y arrivait **sans eux**. J'ai
+d'abord cherché les liens dans les champs des objets neufs — et la sonde du
+programme de construction a montré que cela ne suffisait pas : *« trace le
+symétrique de A par rapport à O »* ne crée qu'un **point**, qui ne garde aucun
+lien vers A ni vers O, et le programme, privé de A et de O, ne lisait plus qu'un
+« Place le point A' ». La règle juste était déjà écrite ailleurs : l'écarteur ne
+déplace une figure qu'après cinq conditions — aucune place demandée, aucun point
+d'avant repris, trois points neufs au moins, un trait pour les relier, rien de
+neuf collé à ce qui était là. Une figure qu'il n'aurait pas déplacée ne change
+pas de page non plus, et l'examen des liens, devenu un second rouage pour le même
+travail, est reparti avec. Et la figure doit tenir dans la fenêtre une fois
+seule — à 1000 × 540, dont 892 × 429 utiles, une rosace fait
+600 × 560 et ne tient nulle part à taille réelle : on recule à 0,43, et une page
+de plus n'y changerait rien. Il y avait un troisième garde, « la page d'avant
+doit porter quelque chose » : sabotage resté vert, et la mesure dit pourquoi —
+sur une page vide, **aucun bâtisseur ne pose hors du champ**, les six consignes
+essayées avec la vue reculée à (−1700 ; −1100) tombent toutes dans la fenêtre, et
+« écris Bonjour » n'a pas de boîte du tout, ce qu'une autre ligne écarte déjà. Le
+quatrième remettait la vue en place après avoir tourné : mesuré, `ajouterPage()`
+n'y touche pas, (−150 ; −80) et zoom 0,9 la traversent inchangés.
+
+**Et la sonde a dû apprendre les pages.** Elle cherchait la figure neuve *au bout
+de la liste des objets* ; depuis qu'une feuille pleine l'envoie ailleurs, cette
+liste est celle de la page neuve et l'indice d'avant ne veut plus rien dire —
+deux rouges. Elle suit maintenant la page : deux figures de deux pages
+différentes ne peuvent pas se chevaucher, et la promesse est la même.
+**Sept sabotages, sept rouges.**
+
+---
+
+### Les pages se disent aussi
+
+*« Il faudrait aussi que l'on puisse dire ajoute une page, va à la page deux,
+montre les pages. »*
+
+**J'ai failli écrire un second jeu de pages.** Le modèle était posé — liste,
+page courante, compteur, panneau de vignettes — quand j'ai trouvé, en cherchant
+où brancher la sauvegarde, que **tout existait déjà** : `this.pages`, la barre du
+bas qui les compte, le panneau qui les range et les fusionne, et le lien de
+partage qui les emporte toutes. Seize mille caractères retirés. Il ne manquait
+que la parole, et c'est la parole seule qui a été ajoutée : ces phrases appellent
+les mêmes `allerPage`, `ajouterPage`, `supprimerPage` et `ouvrirPanneauPages` que
+les boutons. La sonde le vérifie en comparant ce que dit la phrase à ce
+qu'affiche l'étiquette de la barre — si les deux divergeaient, il y aurait deux
+jeux de pages.
+
+Comprises : *ajoute une page*, *ajoute deux pages* (et elle en ajoute bien deux :
+une commande à moitié obéie est pire qu'un refus), *va à la page deux*,
+*montre-moi la page trois*, *page suivante*, *page précédente*, *va à la dernière
+page*, *supprime la page*, *montre les pages*. Une page qui n'existe pas est
+refusée en le disant, sans bouger. Ces phrases ne construisent rien : aucun
+objet, rien dans l'historique, rien dans la liste des consignes — un énoncé
+rejoué ne doit pas rajouter sept pages.
+
+**Le mot « page » ne suffit pas à commander.** *Crée une page de garde* et *ouvre
+une page web* portent le verbe ET le mot : sans la liste des tournures mises de
+côté, la séance y gagnerait une feuille à chaque fois. C'est ce couple qui fait
+rougir le sabotage — *écris page blanche*, lui, passe de lui-même, aucun verbe de
+page ne s'y trouvant. Un dernier garde-fou, « à moins qu'un numéro ne soit
+nommé », est reparti sur un sabotage vert : un numéro se dit toujours au
+singulier, *la page deux*, que le pluriel écarte déjà. **Huit sabotages, huit
+rouges.**
 
 ---
 

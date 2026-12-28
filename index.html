@@ -45380,6 +45380,111 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     return neufs.length;
                 } catch (e) { void e; return 0; }
             }
+            /* DÉPLACER UNE FIGURE, c'est déplacer ses points et les états de ses
+               instruments — eux seuls portent des coordonnées propres ; arcs,
+               segments, angles et polygones suivent leurs points. Un état passé
+               DEUX FOIS (début et fin confondus) ne se décale qu'une fois. */
+            cslDeplacer(liste, dx, dy) {
+                if (!dx && !dy) return;
+                liste.forEach(o => {
+                    if (o instanceof Point && typeof o.x === 'number') { o.x += dx; o.y += dy; }
+                });
+                const dejaBouges = new Set();
+                liste.forEach(o => {
+                    if (!o || !o.startState) return;
+                    [o.startState, o.endState].forEach(e2 => {
+                        if (!e2 || typeof e2.x !== 'number' || dejaBouges.has(e2)) return;
+                        dejaBouges.add(e2);
+                        e2.x += dx; e2.y += dy;
+                    });
+                });
+            }
+            /* ============================================================
+               QUAND LA FEUILLE EST PLEINE, ON TOURNE LA PAGE
+
+               « J'ai demandé les deux triangles puis après la rosace, ça a
+               déplacé le canvas ; je pense qu'il ne faut pas déplacer le
+               canvas. »
+
+               Mesuré sur cette séance exacte : à 1440 × 900 et à 1920 × 1080,
+               rien ne bouge ; à 1200 × 700 la vue glisse de (−322 ; −252) ; à
+               1000 × 540 elle glisse de (166 ; 51) ET dézoome de 1 à 0,43. Les
+               figures, elles, n'avaient pas bougé d'un pixel — c'était bien le
+               regard qu'on promenait, et seulement lorsque la figure neuve
+               n'avait trouvé aucune place dans la fenêtre : le rangement
+               retombait alors sur la feuille entière, hors du champ, et il
+               fallait bien aller la chercher.
+
+               Une séance a des pages, et c'est la réponse : plutôt que de
+               promener le regard sur une feuille pleine, on tourne la page. La
+               figure neuve part seule sur une feuille blanche, en haut à
+               gauche, et la vue ne bouge pas d'un pixel.
+
+               TROIS GARDES, car tourner la page n'est pas anodin :
+               — on ne tourne pas pour une figure qui se voit déjà ;
+               — ni pour une figure qui s'appuie sur ce qui reste : la méthode
+                 juste au-dessus le dit, et c'est une sonde d'ailleurs qui l'a
+                 appris, l'arc de centre M d'extrémités E et F partant seul sur
+                 une page blanche en laissant son centre derrière lui ;
+               — et la figure neuve doit TENIR dans la fenêtre une fois seule ;
+                 plus grande, c'est l'échelle qu'il faut changer, pas la page.
+                 Mesuré à 1000 × 540, dont 892 × 429 utiles : une rosace fait
+                 600 × 560 et ne tient nulle part à taille réelle — on recule à
+                 0,43, et une page de plus n'y changerait rien.
+
+               IL Y EN AVAIT UNE TROISIÈME, « la page d'avant doit porter
+               quelque chose », et elle est partie : sabotage resté vert. Sur
+               une page vide, aucun bâtisseur ne pose hors du champ — mesuré sur
+               six consignes, vue reculée à (−1700 ; −1100), les six tombent
+               dans la fenêtre, et « écris Bonjour » n'a pas de boîte du tout,
+               ce que la ligne d'au-dessus écarte déjà. Le garde ne gardait
+               rien. S'il redevenait utile, c'est une sonde qui le ramènera.
+               ============================================================ */
+            cslPageSiPleine(avant) {
+                try {
+                    if (typeof this.ajouterPage !== 'function') return false;
+                    /* SEULE UNE FIGURE LIBRE CHANGE DE PAGE. Le drapeau est
+                       posé par cslEcarter au moment précis où elle a passé ses
+                       cinq conditions — et c'est deux sondes d'ailleurs qui
+                       l'ont imposé, chacune sur le même piège que le yin-yang.
+                       « Tracer le petit arc de cercle de centre M d'extrémités
+                       E et F » ne crée qu'un objet neuf, l'arc, dont le centre
+                       et les deux bouts sont des points d'avant : parti seul
+                       sur une page blanche, il y arrivait sans eux. Et « trace
+                       le symétrique de A par rapport à O » ne crée qu'un point,
+                       qui ne garde AUCUN lien vers A ni vers O : aucun examen
+                       de ses champs ne pouvait le rattraper, et le programme de
+                       construction, privé de A et de O, ne lisait plus qu'un
+                       « Place le point A' ». Une figure que l'écarteur n'aurait
+                       pas déplacée ne doit pas changer de page non plus. */
+                    if (!this._cslFigureLibre) return false;
+                    const neufs = this.entities.slice(avant);
+                    if (!neufs.length) return false;
+                    const B = this.cslBoite(neufs), V = this.cslBordsVus();
+                    if (!B || !V) return false;
+                    if (B.x1 >= V.x1 && B.y1 >= V.y1 && B.x2 <= V.x2 && B.y2 <= V.y2) return false;
+                    const LF = V.x2 - V.x1, HF = V.y2 - V.y1;
+                    if ((B.x2 - B.x1) > LF || (B.y2 - B.y1) > HF) return false;
+                    /* La consigne d'étape suit sa figure : elle était rangée à
+                       l'indice où la figure commençait, qui devient zéro. */
+                    const consigne = this.stepInstructions ? this.stepInstructions[avant] : null;
+                    this.entities = this.entities.slice(0, avant);
+                    this.ajouterPage();
+                    /* Il y avait ici trois lignes qui remettaient la vue où elle
+                       était : sabotage resté vert, et la mesure dit pourquoi —
+                       ajouterPage() ne touche pas à la vue, (−150 ; −80) et
+                       zoom 0,9 la traversent inchangés. Rouage retiré. On pose
+                       donc la figure neuve en haut à gauche du champ, tel quel. */
+                    const AIR = 24;
+                    this.cslDeplacer(neufs, (V.x1 + AIR) - B.x1, (V.y1 + AIR) - B.y1);
+                    this.entities = neufs;
+                    this.stepInstructions = consigne ? { 0: consigne } : {};
+                    this.historyPast = [];
+                    this.saveState();
+                    this.render();
+                    return true;
+                } catch (e) { void e; return false; }
+            }
             cslAmenerEnVue(avant) {
                 try {
                     const neufs = this.entities.slice(avant);
@@ -45600,6 +45705,102 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     this.playFromStart();
                     return rendu(this.isLooping ? 'On rejoue, en boucle.' : 'On rejoue la construction.');
                 }
+                return null;
+            }
+            /* ============================================================
+               LES PAGES SE DISENT AUSSI
+
+               « Il faudrait aussi que l'on puisse dire ajoute une page, va à la
+               page deux, montre les pages. »
+
+               Les pages existaient déjà, entières : une séance est une suite de
+               figures, la barre du bas les compte, le panneau les range et les
+               fusionne, et le lien de partage les emporte toutes. Il ne manquait
+               que la parole — et la parole seule : on ne refait pas un second
+               jeu de pages à côté du premier. Ces phrases appellent donc les
+               mêmes allerPage, ajouterPage, supprimerPage et ouvrirPanneauPages
+               que les boutons.
+
+               ELLES NE CONSTRUISENT RIEN. Comme « zoome » et « plein écran »,
+               elles ne posent aucun objet, n'entrent pas dans l'historique du
+               dessin et ne restent pas dans la liste des consignes — un énoncé
+               rejoué ne doit pas rajouter sept pages.
+               ============================================================ */
+            cslPages(t, fait, rate) {
+                void fait; void rate;
+                const tn = String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                    .toLowerCase().replace(/[’']/g, "'");
+                /* LE MOT « PAGE » EST LE SEUL LAISSEZ-PASSER. Sans cette porte,
+                   « trace un carré » traverserait tout ce qui suit pour rien. */
+                if (!/\bpages?\b/.test(tn)) return null;
+                /* ET IL NE SUFFIT PAS : « page blanche », « mise en page » ou
+                   « une page de garde » ne commandent rien. */
+                if (/\b(page\s+blanche|mise\s+en\s+page|page\s+de\s+garde|page\s+web)\b/.test(tn)) return null;
+                const rendu = (m) => ({ ok: true, message: m, astuce: '', vue: true });
+                const P = this.pagesDocument();
+                const combien = () => this.pagesDocument().length;
+                const ou = () => 'Page ' + (this.pageActive + 1) + ' sur ' + combien() + '.';
+                /* MONTRER PASSE EN PREMIER : « montre-moi la page deux » demande
+                   à y aller, « montre les pages » à les voir toutes — et c'est
+                   le PLURIEL seul qui tranche. Il y avait ici une seconde garde,
+                   « à moins qu'un numéro ne soit nommé » : sabotage resté vert,
+                   et pour cause — un numéro se dit toujours au singulier, « la
+                   page deux », que le pluriel écarte déjà. Rouage retiré. */
+                const unNumero = /\bpage\s+(\d+|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|premiere|premier|derniere|dernier)\b/.exec(tn);
+                if (/\b(montre|montres|affiche|affiches|voir|vois|liste|combien|toutes)\b/.test(tn)
+                    && /\bpages\b/.test(tn)) {
+                    if (this.ouvrirPanneauPages) this.ouvrirPanneauPages();
+                    const n = combien();
+                    return rendu(n > 1 ? n + ' pages — cliquez une vignette pour y aller.'
+                                       : 'Une seule page pour l\'instant.');
+                }
+                if (/\b(ajoute|ajoutes|rajoute|rajoutes|cree|crees|creer|nouvelle|ouvre|ouvres)\b/.test(tn)) {
+                    /* « AJOUTE DEUX PAGES » EN AJOUTE DEUX. Une commande à
+                       moitié obéie est pire qu'un refus : on compte ce qui est
+                       demandé, dans la limite de douze d'un coup — au-delà,
+                       c'est une phrase mal entendue, pas une séance. */
+                    const CHIFFRES = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5,
+                                       six: 6, sept: 7, huit: 8, neuf: 9, dix: 10 };
+                    const cb = /\b(\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)\s+(?:nouvelles?\s+)?pages\b/.exec(tn);
+                    let n = 1;
+                    if (cb) n = /^\d+$/.test(cb[1]) ? parseInt(cb[1], 10) : (CHIFFRES[cb[1]] || 1);
+                    n = Math.max(1, Math.min(12, n));
+                    for (let i = 0; i < n; i++) this.ajouterPage();
+                    return rendu(n > 1
+                        ? n + ' pages ajoutées — page ' + (this.pageActive + 1) + ' sur ' + combien() + '.'
+                        : 'Page ' + (this.pageActive + 1) + ' sur ' + combien() + ' — feuille neuve.');
+                }
+                if (/\b(supprime|supprimes|efface|effaces|enleve|enleves|retire|retires|ferme|fermes)\b/.test(tn)) {
+                    if (combien() < 2) return rendu('La séance n\'a qu\'une page : elle ne se supprime pas.');
+                    this.supprimerPage();
+                    return rendu('Page supprimée — ' + ou());
+                }
+                if (/\bpage\s+(suivante|d'apres)\b|\bpage\s+suivant\b/.test(tn)) {
+                    if (this.pageActive + 1 >= combien()) return rendu('C\'est déjà la dernière page.');
+                    this.allerPage(this.pageActive + 1);
+                    return rendu(ou());
+                }
+                if (/\bpage\s+(precedente|d'avant)\b/.test(tn)) {
+                    if (this.pageActive <= 0) return rendu('C\'est déjà la première page.');
+                    this.allerPage(this.pageActive - 1);
+                    return rendu(ou());
+                }
+                if (unNumero) {
+                    const MOTS = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6,
+                                   sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12,
+                                   premiere: 1, premier: 1 };
+                    const mot = unNumero[1];
+                    let n = /^\d+$/.test(mot) ? parseInt(mot, 10)
+                        : (/^derni/.test(mot) ? combien() : MOTS[mot]);
+                    if (!n) return null;
+                    if (n < 1 || n > combien()) {
+                        return rendu('La séance n\'a que ' + combien()
+                            + (combien() > 1 ? ' pages.' : ' page.'));
+                    }
+                    this.allerPage(n - 1);
+                    return rendu(ou());
+                }
+                void P;
                 return null;
             }
             cslVue(t, fait, rate) {
@@ -45833,6 +46034,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 return Infinity;
             }
             cslEcarter(avant) {
+                this._cslFigureLibre = false;
                 if (this._cslOuDemande) return false;
                 /* ELLE S'APPUIE SUR CE QUI ÉTAIT LÀ, même sans y toucher. */
                 if (this._cslAppuye) return false;
@@ -45895,6 +46097,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 const A = this.cslBoite(neufs);
                 if (!A) return false;
+                /* ICI, LA FIGURE EST LIBRE. Elle a passé les cinq conditions :
+                   aucune place n'a été demandée, aucun point d'avant n'a été
+                   repris, trois points neufs au moins, un trait pour les
+                   relier, et rien de neuf collé à ce qui était là. C'est la
+                   définition d'une figure qu'on a le droit de DÉPLACER — et
+                   donc la seule qu'on ait le droit d'envoyer sur une autre
+                   page. cslPageSiPleine s'en sert plutôt que de refaire le
+                   même examen d'une autre manière. */
+                this._cslFigureLibre = true;
                 const M = 70;
                 const W = (this.canvas && this.canvas.width) || 3000;
                 const Ht = (this.canvas && this.canvas.height) || 2000;
@@ -46026,21 +46237,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                    arcs, segments, angles et polygones suivent leurs points. Un
                    état passé DEUX FOIS (début et fin confondus) ne se décale
                    qu'une fois. */
-                const bouger = (liste, dx, dy) => {
-                    if (!dx && !dy) return;
-                    liste.forEach(o => {
-                        if (o instanceof Point && typeof o.x === 'number') { o.x += dx; o.y += dy; }
-                    });
-                    const dejaBouges = new Set();
-                    liste.forEach(o => {
-                        if (!o || !o.startState) return;
-                        [o.startState, o.endState].forEach(e2 => {
-                            if (!e2 || typeof e2.x !== 'number' || dejaBouges.has(e2)) return;
-                            dejaBouges.add(e2);
-                            e2.x += dx; e2.y += dy;
-                        });
-                    });
-                };
+                const bouger = (liste, dx, dy) => this.cslDeplacer(liste, dx, dy);
                 const boiteVieux = this.cslBoite(vieux);
                 /* LE RANGEMENT DE SECOURS : l'ancien dans un coin, le neuf à côté.
                    On ne tente que deux dispositions, celles qu'on ferait à la
@@ -46913,7 +47110,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                         const r = this.cslDireFautes(this.executerConsigne(phrase), phrase);
                         try { this.cslRangerLettres(avantTout); } catch (e) { void e; }
                         try { this.cslEcarter(avantTout); } catch (e) { void e; }
-                        try { this.cslAmenerEnVue(avantTout); } catch (e) { void e; }
+                        /* LA PAGE AVANT LE REGARD : si la feuille est pleine, la
+                           figure neuve part sur une page blanche plutôt que de
+                           faire voyager la vue. */
+                        let tourne = false;
+                        try { tourne = this.cslPageSiPleine(avantTout); } catch (e) { void e; }
+                        if (!tourne) { try { this.cslAmenerEnVue(avantTout); } catch (e) { void e; } }
                         return r;
                     }
                     finally { this._cslRelecture = false; this._cslVieux = null; }
@@ -47465,6 +47667,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                             + 'Les places de la feuille, elles, sont suivies : « en bas à droite », « au centre ».');
                     }
                     this._cslRemplissage = this.cslLireRemplissage(t);
+                    /* LES PAGES PASSENT AVANT LA VUE, et toutes deux avant les
+                       bâtisseurs : « ajoute une page » ne construit aucun objet,
+                       et aucun bâtisseur n'a à voir le mot « page ». */
+                    const pages = this.cslPages(t, fait, rate);
+                    if (pages) return pages;
                     /* LA VUE PASSE AVANT LES BÂTISSEURS : « zoome » ne
                        construit rien, et aucun d'eux n'a à le voir. */
                     const vue = this.cslVue(t, fait, rate);
@@ -61628,7 +61835,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-26 · 3h';
+        window.GM_VERSION = '2026-12-28 · 1h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME

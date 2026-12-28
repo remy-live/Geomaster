@@ -493,6 +493,124 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
      !el2.some(x => /＋|✕/.test(x)), JSON.stringify(el2));
   await lecture.close();
 
+  console.log('\n=== les pages se disent aussi ===');
+  /* « Il faudrait aussi que l'on puisse dire ajoute une page, va à la page
+     deux, montre les pages. »
+
+     Les pages existaient entières — barre, panneau, lien de partage. Il ne
+     manquait que la parole, et c'est la parole SEULE qu'on a ajoutée : ces
+     phrases appellent les mêmes allerPage, ajouterPage et ouvrirPanneauPages
+     que les boutons. La sonde le vérifie en comparant ce que dit la phrase à ce
+     que montre l'étiquette de la barre — si les deux divergeaient, il y aurait
+     deux jeux de pages, et c'est exactement ce qu'on a failli écrire. */
+  const dites = await page.evaluate(async () => {
+    const app = window.app;
+    const m = document.getElementById('customModal'); if (m) m.style.display = 'none';
+    const att = (x) => new Promise(r => setTimeout(r, x));
+    window.__s.neuf();
+    const notes = [];
+    const dire = async (ph) => {
+      const avantObjets = app.entities.length;
+      const avantPage = app.pageActive;
+      let r = null, jet = null;
+      try { r = app.executerConsigneAvec(ph, false); } catch (e) { jet = e.message.slice(0, 50); }
+      await att(140);
+      const etiq = document.getElementById('pageEtiquette');
+      notes.push({ ph, dit: (r && r.message) || jet || '(rien)', jet,
+                   vue: !!(r && r.vue), page: app.pageActive + 1,
+                   combien: app.pagesDocument().length,
+                   etiquette: etiq ? etiq.textContent : '(pas d\'étiquette)',
+                   neufs: app.entities.length - avantObjets, bouge: app.pageActive !== avantPage });
+      return notes[notes.length - 1];
+    };
+    const carre = await dire('trace un carré');
+    await dire('ajoute une page');
+    const tri = await dire('trace un triangle');
+    await dire('va à la page 1');
+    await dire('montre-moi la page deux');
+    await dire('page précédente');
+    await dire('page suivante');
+    await dire('va à la page 7');
+    await dire('montre les pages');
+    const modaleAvant = document.getElementById('pagesModal');
+    const ouvert = !!modaleAvant && modaleAvant.style.display !== 'none';
+    const cartes = document.querySelectorAll('#pagesListe > *').length;
+    if (modaleAvant) modaleAvant.style.display = 'none';
+    /* UNE PHRASE AU PLURIEL QUI N'EST PAS « MONTRE ». Sans la liste des verbes
+       de monstration, tout ce qui contient « pages » ouvrirait le panneau —
+       « ajoute deux pages » comprise, qui doit en ajouter deux. */
+    const deux = await dire('ajoute deux pages');
+    deux.panneau = (() => { const m = document.getElementById('pagesModal');
+      return !!m && m.style.display !== 'none'; })();
+    const modale = document.getElementById('pagesModal');
+    if (modale) modale.style.display = 'none';
+    /* ET UN MOT N'EST PAS UNE COMMANDE. « Page blanche » passe de lui-même —
+       aucun verbe de page ne s'y trouve — mais « crée une page de garde » et
+       « ouvre une page web » portent le verbe ET le mot : sans la liste des
+       tournures mises de côté, la séance y gagnerait une feuille à chaque fois.
+       C'est ce second couple qui fait rougir le sabotage, le premier non. */
+    const avantPage = app.pageActive, avantN = app.pagesDocument().length;
+    const innocentes = ['écris page blanche', 'crée une page de garde', 'ouvre une page web'];
+    const prises = [];
+    for (const ph of innocentes) {
+      const n0 = app.pagesDocument().length;
+      try { app.executerConsigneAvec(ph, false); } catch (e) { void e; }
+      await att(120);
+      if (app.pagesDocument().length !== n0) prises.push(ph);
+    }
+    const intacte = prises.length === 0 && app.pageActive === avantPage
+      && app.pagesDocument().length === avantN;
+    /* CE QUE CHAQUE PAGE PORTE, RELU À LA FIN. Compter les objets de la page
+       courante ne dit rien : tourner la page change ce nombre sans que rien
+       n'ait été créé. On revient donc sur chacune et l'on compare à ce qu'elle
+       portait quand on l'a quittée. */
+    app.allerPage(0); await att(160);
+    const reste1 = app.entities.length;
+    app.allerPage(1); await att(160);
+    const reste2 = app.entities.length;
+    return { notes, ouvert, cartes, intacte, prises,
+             attendu1: carre.neufs, attendu2: tri.neufs, reste1, reste2 };
+  });
+  const N = {}; dites.notes.forEach(n => { N[n.ph] = n; });
+  dites.notes.forEach(n => console.log('    « ' + n.ph + ' » → ' + n.dit.slice(0, 48)));
+  ck('« ajoute une page » en ajoute une et s\'y rend',
+     N['ajoute une page'].combien === 2 && N['ajoute une page'].page === 2
+     ,N['ajoute une page'].combien + ' pages, on est en ' + N['ajoute une page'].page);
+  ck('  et la page neuve est vierge',
+     dites.attendu1 + N['ajoute une page'].neufs === 0,
+     'elle porte ' + (dites.attendu1 + N['ajoute une page'].neufs) + ' objet(s)');
+  ck('  et la figure suivante se trace bien sur la page neuve',
+     N['trace un triangle'].page === 2 && N['trace un triangle'].neufs > 0,
+     N['trace un triangle'].neufs + ' objets sur la page ' + N['trace un triangle'].page);
+  ck('« va à la page 1 » y va', N['va à la page 1'].page === 1 && N['va à la page 1'].bouge);
+  ck('« page suivante » et « page précédente » feuillettent',
+     N['page suivante'].page === 2 && N['page précédente'].page === 1);
+  ck('« montre-moi la page deux » y va, au lieu d\'ouvrir le panneau',
+     N['montre-moi la page deux'].page === 2 && N['montre-moi la page deux'].bouge);
+  ck('une page qui n\'existe pas est refusée, et on ne bouge pas',
+     /n.a que 2 pages/.test(N['va à la page 7'].dit) && !N['va à la page 7'].bouge,
+     N['va à la page 7'].dit + ' (page ' + N['va à la page 7'].page + ')');
+  ck('« montre les pages » ouvre le panneau, avec une vignette par page',
+     dites.ouvert && dites.cartes === 2, dites.ouvert + ', ' + dites.cartes + ' vignette(s)');
+  /* LE MÊME JEU DE PAGES QUE LES BOUTONS, et c'est le cœur de l'affaire : la
+     barre du bas doit dire exactement la même chose que la phrase. */
+  const desaccord = dites.notes.filter(n => n.etiquette !== n.page + '/' + n.combien);
+  ck('« ajoute deux pages » en ajoute deux, sans ouvrir le panneau',
+     N['ajoute deux pages'].combien === 4 && !N['ajoute deux pages'].panneau,
+     N['ajoute deux pages'].combien + ' pages'
+     + (N['ajoute deux pages'].panneau ? ', panneau ouvert à tort' : ''));
+  ck('la barre du bas dit la même chose que la phrase', desaccord.length === 0,
+     desaccord.map(n => n.ph + ' : ' + n.etiquette).join(' · '));
+  ck('aucune de ces phrases ne crée ni n\'efface d\'objet',
+     dites.reste1 === dites.attendu1 && dites.reste2 === dites.attendu2,
+     'page 1 : ' + dites.reste1 + '/' + dites.attendu1
+     + '   page 2 : ' + dites.reste2 + '/' + dites.attendu2);
+  ck('  et toutes se déclarent « vue », donc hors de l\'historique',
+     dites.notes.filter(n => /page/.test(n.ph)).every(n => n.vue),
+     dites.notes.filter(n => /page/.test(n.ph) && !n.vue).map(n => n.ph).join(' · '));
+  ck('une tournure qui contient « page » n\'est pas une commande', dites.intacte,
+     (dites.prises || []).join(' · '));
+
   ck('aucune erreur JS' , errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close();
   console.log(`\n${fail ? `=== ${fail} échec(s) ===` : '=== tout passe ==='}`);

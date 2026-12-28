@@ -142,10 +142,19 @@ const ck = (nom, ok, detail) => {
             'trace une rosace', 'trace un cube', 'trace un pave droit',
             'trace un hexagone'].map(ph => {
             const av = a.entities.length;
+            const pageAvant = a.pageActive || 0;
             const r = a.consigneDictee(ph);
             try { a.stopAnimation(); } catch (e) { void e; }
-            const B = boite(a.entities.slice(av));
-            const objets = a.entities.slice(av).map(e => boite([e])).filter(Boolean);
+            /* ET LA FIGURE NEUVE N'EST PLUS FORCÉMENT AU BOUT DE LA LISTE.
+               Quand la feuille est pleine, elle part sur une page blanche : la
+               liste des objets est alors celle de la page neuve, et « ce qui
+               vient après l'indice d'avant » ne veut plus rien dire. Deux
+               figures de deux pages différentes ne peuvent pas se chevaucher —
+               la promesse est la même, le décompte suit les pages. */
+            const tourne = (a.pageActive || 0) !== pageAvant;
+            const miens = tourne ? a.entities.slice() : a.entities.slice(av);
+            const B = boite(miens);
+            const objets = miens.map(e => boite([e])).filter(Boolean);
             let n = 0, serre = 0;
             /* ON RELIT LES BOÎTES, AU LIEU DE LES GARDER.
                Le rangement peut maintenant POUSSER une figure déjà posée pour
@@ -157,6 +166,7 @@ const ck = (nom, ok, detail) => {
                se poser l'une sur l'autre, et c'est toujours ce qu'on mesure,
                objet par objet — c'est le MOMENT où on la mesure. */
             groupes.forEach(G => {
+                if (G.page !== (a.pageActive || 0)) return;
                 const F = a.entities.slice(G.debut, G.fin).map(e => boite([e])).filter(Boolean);
                 if (F.some(x => objets.some(y => chevauche(x, y)))) n++;
                 let mini = Infinity;
@@ -166,13 +176,14 @@ const ck = (nom, ok, detail) => {
                 }));
                 if (mini < 40) serre++;
             });
-            groupes.push({ debut: av, fin: a.entities.length });
+            groupes.push({ page: a.pageActive || 0,
+                           debut: tourne ? 0 : av, fin: a.entities.length });
             /* ET PAS POUSSÉE HORS DE LA FEUILLE : une figure dehors est pire
                qu'une figure superposée — on ne la retrouve plus. */
             const W = (a.canvas && a.canvas.width) || 3000;
             const H = (a.canvas && a.canvas.height) || 2000;
             const dedans = !!B && B.x1 >= 0 && B.y1 >= 0 && B.x2 <= W && B.y2 <= H;
-            return { ph, ok: r.ok, n, dedans, serre };
+            return { ph, ok: r.ok, n, dedans, serre, page: (a.pageActive || 0) + 1 };
         });
     }, BOITE);
     libres.forEach(v => ck('« ' + v.ph + ' » ne tombe sur rien', v.ok && v.n === 0,
@@ -465,10 +476,14 @@ const ck = (nom, ok, detail) => {
                 try { a.stopAnimation(); } catch (e) { void e; }
             }
             const av = a.entities.length;
+            const pageAvant = a.pageActive || 0;
             a.consigneDictee(suite[suite.length - 1]);
             await new Promise(x => setTimeout(x, 1700));
             try { a.stopAnimation(); } catch (e) { void e; }
-            const neufs = a.entities.slice(av);
+            /* même remarque : sur une feuille pleine, la figure neuve part sur
+               une page blanche, et c'est la page entière qui est la figure */
+            const neufs = ((a.pageActive || 0) !== pageAvant)
+                ? a.entities.slice() : a.entities.slice(av);
             const pts = neufs.filter(e => e.constructor.name === 'Point');
             a.cslEcarter = vrai;
             if (!pts.length) return null;
@@ -907,6 +922,190 @@ const ck = (nom, ok, detail) => {
        JSON.stringify(serre.boites.anim));
     ck('  et la petite fenêtre n\'a rien cassé', errP.length === 0, errP.slice(0, 2).join(' | '));
     await petite.close();
+
+    console.log('\n=== quand la feuille est pleine, on tourne la page ===');
+    /* « J'ai demandé les deux triangles puis après la rosace, ça a déplacé le
+       canvas ; je pense qu'il ne faut pas déplacer le canvas. »
+
+       Mesuré sur cette séance exacte, avant tout changement : à 1440 × 900 et à
+       1920 × 1080 rien ne bouge ; à 1200 × 700 la vue glisse de (−322 ; −252) ;
+       à 1000 × 540 elle glisse de (166 ; 51) ET dézoome de 1 à 0,43. Les
+       figures, elles, n'avaient pas bougé d'un pixel : c'était bien le regard
+       qu'on promenait, et seulement quand la figure neuve n'avait trouvé aucune
+       place. Une séance a des pages — on tourne la page au lieu de promener le
+       regard. */
+    const pleine = await nav.newContext({ viewport: { width: 1200, height: 700 } });
+    const pq = await pleine.newPage();
+    const errQ = [];
+    pq.on('pageerror', e => errQ.push(String(e).slice(0, 120)));
+    await pq.goto(PAGE);
+    await pq.waitForFunction(() => window.app);
+    await pq.waitForTimeout(900);
+    const tournee = await pq.evaluate(async () => {
+        const a = window.app;
+        const m = document.getElementById('customModal'); if (m) m.style.display = 'none';
+        const att = (x) => new Promise(r => setTimeout(r, x));
+        const seance = async (phrases) => {
+            a.entities = []; a.historyPast = []; a.pages = null; a.pageActive = 0;
+            a.view.x = 0; a.view.y = 0; a.view.zoom = 1;
+            if (a.cslOublier) a.cslOublier();
+            let vue = null;
+            for (let i = 0; i < phrases.length; i++) {
+                if (i === phrases.length - 1) vue = { x: a.view.x, y: a.view.y, z: a.view.zoom };
+                a.consigneDictee(phrases[i]); await att(1800);
+            }
+            const B = a.cslBoite(a.entities), V = a.cslBordsVus();
+            const W = a.canvas.width, H = a.canvas.height;
+            return {
+                page: (a.pageActive || 0) + 1, pages: a.pagesDocument().length,
+                dx: Math.round(a.view.x - vue.x), dy: Math.round(a.view.y - vue.y),
+                dz: +(a.view.zoom - vue.z).toFixed(3),
+                objets: a.entities.length,
+                visible: !!(B && V) && B.x1 >= V.x1 && B.y1 >= V.y1 && B.x2 <= V.x2 && B.y2 <= V.y2,
+                surFeuille: !!B && B.x1 >= 0 && B.y1 >= 0 && B.x2 <= W && B.y2 <= H
+            };
+        };
+        const trois = await seance(['trace un triangle rectangle EFG', 'trace un triangle ABC',
+                                    'trace une rosace']);
+        /* ET L'ON NE TOURNE PAS LA PAGE POUR UNE FEUILLE VIDE : une rosace
+           seule sur une page blanche y reste, quoi qu'il arrive. */
+        const seule = await seance(['trace une rosace']);
+        /* LA PAGE D'AVANT GARDE SON COMPTE EXACT, ni plus ni moins. Sans
+           retirer la figure neuve avant de tourner, la page d'avant
+           l'emporterait aussi : on l'aurait en double, sur les deux pages. */
+        a.entities = []; a.historyPast = []; a.pages = null; a.pageActive = 0;
+        a.view.x = 0; a.view.y = 0; a.view.zoom = 1;
+        if (a.cslOublier) a.cslOublier();
+        a.consigneDictee('trace un triangle rectangle EFG'); await att(1800);
+        a.consigneDictee('trace un triangle ABC'); await att(1800);
+        const avantRosace = a.entities.length;
+        a.consigneDictee('trace une rosace'); await att(1800);
+        const surPage2 = a.entities.length;
+        a.allerPage(0); await att(320);
+        const page1 = a.entities.length;
+        /* UNE FEUILLE VIDE DONT ON S'EST ÉLOIGNÉ : la vue est partie au loin,
+           et la figure neuve n'est pas de celles que le rangement déplace (un
+           cercle ne fait que deux points neufs). Elle tombe donc hors du champ
+           sur une page VIDE — et il n'y a là aucune raison de tourner : c'est
+           le regard qu'il faut ramener, et c'est ce que fait l'amenée en vue. */
+        a.entities = []; a.historyPast = []; a.pages = null; a.pageActive = 0;
+        a.view.x = -1700; a.view.y = -1100; a.view.zoom = 1;
+        if (a.cslOublier) a.cslOublier();
+        a.consigneDictee('trace un cercle de centre O et de rayon 5 cm'); await att(1700);
+        const loin = { pages: a.pagesDocument().length, objets: a.entities.length };
+        return { trois, seule, page1, avantRosace, surPage2, loin };
+    });
+    const T = tournee.trois;
+    console.log('  après la rosace : page ' + T.page + '/' + T.pages + ', ' + T.objets + ' objets, '
+        + 'vue (' + T.dx + ',' + T.dy + ') zoom ' + (T.dz || '='));
+    ck('la vue ne bouge pas d\'un pixel', T.dx === 0 && T.dy === 0 && T.dz === 0,
+       '(' + T.dx + ',' + T.dy + ') zoom ' + T.dz);
+    ck('  la figure neuve est partie sur une page blanche',
+       T.page === 2 && T.pages === 2, 'page ' + T.page + ' sur ' + T.pages);
+    ck('  elle s\'y voit tout entière', T.visible);
+    ck('  et elle est bien sur la feuille', T.surFeuille);
+    ck('  la page d\'avant a gardé ses deux triangles, ni plus ni moins',
+       tournee.page1 === tournee.avantRosace,
+       tournee.page1 + ' objets page 1 pour ' + tournee.avantRosace + ' attendus');
+    ck('  et la figure neuve n\'est que sur la page neuve',
+       tournee.surPage2 > 0 && tournee.surPage2 + tournee.avantRosace === tournee.page1 + tournee.surPage2,
+       tournee.surPage2 + ' objets page 2');
+    ck('une feuille vide ne tourne pas la page', tournee.seule.pages === 1,
+       tournee.seule.pages + ' page(s) pour une figure seule');
+    ck('  même quand la vue s\'est éloignée et que la figure tombe hors du champ',
+       tournee.loin.pages === 1 && tournee.loin.objets > 0,
+       tournee.loin.pages + ' page(s), ' + tournee.loin.objets + ' objets');
+    ck('  et la petite fenêtre n\'a rien cassé', errQ.length === 0, errQ.slice(0, 2).join(' | '));
+    await pleine.close();
+
+    /* ET UNE FIGURE PLUS GRANDE QUE LA FENÊTRE NE TOURNE PAS LA PAGE : c'est
+       l'échelle qu'il faut changer, pas la feuille. Mesuré à 1000 × 540, dont
+       892 × 429 utiles : la rosace fait 600 × 560, elle ne tient nulle part à
+       taille réelle. Tourner la page n'y changerait rien et coûterait une
+       feuille ; on garde donc l'ancien remède, qui est de reculer. */
+    const etroite = await nav.newContext({ viewport: { width: 1000, height: 540 } });
+    const pe = await etroite.newPage();
+    await pe.goto(PAGE);
+    await pe.waitForFunction(() => window.app);
+    await pe.waitForTimeout(900);
+    const trop = await pe.evaluate(async () => {
+        const a = window.app;
+        const m = document.getElementById('customModal'); if (m) m.style.display = 'none';
+        const att = (x) => new Promise(r => setTimeout(r, x));
+        a.entities = []; a.historyPast = []; a.pages = null; a.pageActive = 0;
+        a.view.x = 0; a.view.y = 0; a.view.zoom = 1;
+        if (a.cslOublier) a.cslOublier();
+        a.consigneDictee('trace un triangle rectangle EFG'); await att(1800);
+        a.consigneDictee('trace un triangle ABC'); await att(1800);
+        /* la fenêtre AVANT la dernière consigne : après, elle a reculé */
+        const V = a.cslBordsVus();
+        const av = a.entities.length;
+        a.consigneDictee('trace une rosace'); await att(1800);
+        const ros = a.cslBoite(a.entities.slice(av));
+        return { pages: a.pagesDocument().length, zoom: +a.view.zoom.toFixed(2),
+                 fenetre: Math.round(V.x2 - V.x1) + ' x ' + Math.round(V.y2 - V.y1),
+                 rosace: ros ? Math.round(ros.x2 - ros.x1) + ' x ' + Math.round(ros.y2 - ros.y1) : '?' };
+    });
+    console.log('  à 1000 x 540 : fenêtre ' + trop.fenetre + ', rosace ' + trop.rosace
+    + ' — on recule à ' + trop.zoom + ' au lieu de tourner');
+    ck('une figure plus grande que la fenêtre ne tourne pas la page',
+       trop.pages === 1, trop.pages + ' page(s)');
+    await etroite.close();
+
+    /* MESURÉ À 1500 × 950, la fenêtre où le défaut a été trouvé : c'est là que
+       l'arc tombe hors du champ, donc là que le garde travaille. Dans une
+       fenêtre de 1200 × 700, l'arc reste visible et rien ne se joue — un cas
+       posé là serait resté vert sous le sabotage, et l'a été. */
+    const colle = await page.evaluate(async () => {
+        const a = window.app;
+        const att = (x) => new Promise(r => setTimeout(r, x));
+        /* UNE FIGURE QUI S'APPUIE SUR CE QUI RESTE NE PART PAS SEULE : « le
+               petit arc de cercle de centre M d'extrémités E et F » ne fait qu'un
+               objet neuf, dont le centre et les deux bouts sont des points d'avant.
+               Sur une page blanche, il arriverait sans eux. */
+            a.entities = []; a.historyPast = []; a.pages = null; a.pageActive = 0;
+        a.view.x = 0; a.view.y = 0; a.view.zoom = 1;
+            if (a.cslOublier) a.cslOublier();
+            a.executerConsigneAvec('tracer un rectangle ABCD de centre H tel que : AB = 8 cm, BC = 10 cm', false);
+            a.executerConsigneAvec('Placer E le milieu de [AH], F le milieu de [BH] et M le milieu de [DC].', false);
+            await att(400);
+            const avantArc = a.entities.length;
+            a.executerConsigneAvec("Tracer le petit arc de cercle de centre M d'extrémités E et F.", false);
+            await att(400);
+            const appuye = { pages: a.pagesDocument().length,
+                                     arcs: a.entities.slice(avantArc).filter(e => e.constructor.name === 'Arc').length,
+                                     lettres: ['M', 'E', 'F'].filter(L =>
+                                         a.entities.some(e => e.label === L)).length };
+        /* ET LE TÉMOIN QUE NUL EXAMEN DES CHAMPS N'AURAIT ATTRAPÉ : « trace le
+           symétrique de A par rapport à O » ne crée qu'UN point, qui ne garde
+           aucun lien vers A ni vers O. Parti seul sur une page blanche, le
+           programme de construction, privé de A et de O, ne lisait plus qu'un
+           « Place le point A' ». C'est pour lui que la règle est celle de
+           l'écarteur et non une inspection des liens. */
+        a.entities = []; a.historyPast = []; a.pages = null; a.pageActive = 0;
+        a.view.x = 0; a.view.y = 0; a.view.zoom = 1;
+        if (a.cslOublier) a.cslOublier();
+        a.addEntity(new Point(420, 330, 'A'));
+        a.addEntity(new Point(760, 520, 'B'));
+        a.addEntity(new Point(600, 700, 'O'));
+        a.executerConsigneAvec('Trace [AB]', false);
+        a.executerConsigneAvec('Trace le symétrique de A par rapport à O', false);
+        await att(400);
+        const symetrique = { pages: a.pagesDocument().length,
+                             lettres: ['A', 'B', 'O'].filter(L =>
+                                 a.entities.some(e => e.label === L)).length,
+                             programme: (a.programmeDeConstruction(false) || []).join(' ') };
+        return { appuye, symetrique };
+    });
+    ck('une figure appuyée sur ce qui reste ne part pas seule',
+       colle.appuye.pages === 1 && colle.appuye.arcs === 1 && colle.appuye.lettres === 3,
+       colle.appuye.pages + ' page(s), ' + colle.appuye.arcs + ' arc, '
+       + colle.appuye.lettres + '/3 points M, E, F avec lui');
+    ck('  et un symétrique reste avec le point et le centre dont il vient',
+       colle.symetrique.pages === 1 && colle.symetrique.lettres === 3
+       && /sym[ée]trique/i.test(colle.symetrique.programme),
+       colle.symetrique.pages + ' page(s), ' + colle.symetrique.lettres
+       + '/3 points A, B, O — « ' + colle.symetrique.programme.slice(0, 54) + ' »');
 
     ck('aucune erreur JS', erreurs.length === 0, erreurs.slice(0, 2).join(' | '));
 
