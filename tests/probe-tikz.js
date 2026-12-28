@@ -275,6 +275,168 @@ const NAVIGATEUR = process.env.GM_CHROME || undefined;
   const sansFleche = await produire(['Place les points A et B', 'Trace [AB]']);
   ck('  et un segment ordinaire, non', !/->/.test(sansFleche));
 
+  console.log('\n=== un arc tourne du bon côté ===');
+  /* « L'export TikZ pose encore problème, tout n'est pas exporté et visible,
+     comme le yin-yang. »
+
+     Le dessin sortait ENTIER — douze tracés pour douze objets — et pourtant
+     faux, ce qui est pire : rendu, il montrait ses deux demi-cercles du même
+     côté du diamètre, deux bols au lieu d'un yin-yang. La toile appelle
+     ctx.arc(…, début, fin, antihoraire) et balaie en angle CROISSANT, en
+     repassant par zéro s'il le faut : le demi-cercle du haut va de 180° à 0°,
+     c'est-à-dire de 180° à 360°. En recopiant l'angle d'arrivée tel quel, TikZ
+     lisait « de −180° à 0° » et prenait l'autre chemin.
+
+     ON NE JUGE PAS AVEC L'OUTIL QU'ON JUGE. La sonde ne refait pas le calcul de
+     l'export : elle prend le MILIEU du balayage écrit dans le fichier, le
+     ramène en coordonnées d'écran, et demande au logiciel lui-même —
+     MathUtils.isPointOnArc, qui sert aux intersections — si ce point est sur
+     l'arc. Un arc pris à l'envers y répond non. */
+  const tours = await page.evaluate(() => {
+    const app = window.app;
+    const m = document.getElementById('customModal'); if (m) m.style.display = 'none';
+    const TOUR = Math.PI * 2;
+    /* LES DOUZE CONSTRUCTIONS, pas la seule de la plainte. Mesuré : cinq arcs
+       sont ANTIHORAIRES et cinq ont un |fin − début| de 34° pour un balayage
+       réel de 326°. En ne bâtissant que le yin-yang, deux sabotages — « le sens
+       est toujours horaire » et « le balayage est la différence brute » —
+       restaient verts : c'était l'aveuglement de la sonde, pas du code mort. */
+    const outils = ['buildEquilateralTriangle', 'buildMediatrice', 'buildSquare',
+      'buildHexagon', 'buildRegularPentagon', 'buildHexagram', 'buildRosette',
+      'buildSeedOfLife', 'buildYinYang', 'buildOctagram', 'buildPythagorasSnail',
+      'buildRhombus'];
+    const envers = [], muets = [], manquants = [];
+    let arcs = 0, cercles = 0, antihoraires = 0, tournants = 0, demis = null;
+    for (const o of outils) {
+      app.entities = []; app.historyPast = [];
+      const pA = new Point(600, 450, 'A'), pB = new Point(760, 450, 'B');
+      app.addEntity(pA); app.addEntity(pB);
+      try { app[o](null, 600, 450, pA, pB); } catch (e) { void e; }
+      const code = app.genererTikZ() || '';
+      const lignes = code.split('\n').filter(l => / arc \(/.test(l));
+      const scene = app.entities.filter(e => (e instanceof CompassArc || e instanceof Arc)
+        && e.visible !== false && e.center);
+      if (lignes.length !== scene.length) manquants.push(o + ' ' + lignes.length + '/' + scene.length);
+      const ici = [];
+      lignes.forEach((l, i) => {
+        const e = scene[i]; if (!e) return;
+        arcs++;
+        if (e.counterClockwise) antihoraires++;
+        const brut = Math.abs(e.endAngle - e.startAngle);
+        const mod = (((e.endAngle - e.startAngle) % TOUR) + TOUR) % TOUR;
+        if (brut < TOUR - 1e-9 && Math.abs(brut - mod) > 1e-6) tournants++;
+        const m2 = l.match(/arc \((-?[\d.]+):(-?[\d.]+):([\d.]+)\)/);
+        if (!m2) { envers.push(o + ' #' + i + ' illisible'); return; }
+        const a1 = +m2[1], a2 = +m2[2], ouvert = Math.abs(a2 - a1);
+        /* UN CERCLE ENTIER DOIT GARDER SES 360°. Sans cela il s'écrit « de 0 à
+           0 » : TikZ ne dessine rien du tout, et le grand cercle du yin-yang
+           disparaît sans que rien ne le dise. */
+        if (brut >= TOUR - 1e-9) { cercles++; if (Math.abs(ouvert - 360) > 0.01) muets.push(o + ' #' + i); return; }
+        /* le milieu du balayage, ramené à l'écran : TikZ monte, l'écran descend */
+        const mid = -((a1 + a2) / 2) * Math.PI / 180;
+        const pt = { x: e.center.x + e.radius * Math.cos(mid),
+                     y: e.center.y + e.radius * Math.sin(mid) };
+        if (!MathUtils.isPointOnArc(pt, e)) envers.push(o + ' #' + i);
+        ici.push({ ouvert, y: pt.y, cy: e.center.y });
+      });
+      if (o === 'buildYinYang') demis = ici.filter(x => Math.abs(x.ouvert - 180) < 0.5);
+    }
+    return { arcs, cercles, antihoraires, tournants, envers, muets, manquants, demis };
+  });
+  console.log('  ' + tours.arcs + ' arcs sur douze constructions — ' + tours.cercles
+    + ' cercles entiers, ' + tours.antihoraires + ' antihoraires, '
+    + tours.tournants + ' qui repassent par zéro');
+  ck('chaque arc de chaque figure est écrit', tours.manquants.length === 0,
+     tours.manquants.join(' · '));
+  ck('  le milieu de chacun tombe sur l\'arc, pas de l\'autre côté',
+     tours.envers.length === 0, tours.envers.length + ' à l\'envers : ' + tours.envers.slice(0, 4).join(' '));
+  ck('  et un cercle entier garde ses 360 degrés', tours.muets.length === 0,
+     tours.muets.length + ' muet(s) : ' + tours.muets.slice(0, 4).join(' '));
+  ck('  les deux demi-cercles du yin-yang sont de part et d\'autre du diamètre',
+     tours.demis && tours.demis.length === 2
+     && ((tours.demis[0].y - tours.demis[0].cy) * (tours.demis[1].y - tours.demis[1].cy) < 0),
+     (tours.demis || []).length + ' demi-cercle(s), milieux en y = '
+     + (tours.demis || []).map(a => Math.round(a.y) + ' (centre ' + Math.round(a.cy) + ')').join(' et '));
+  /* Et l'on exige que la mesure ait VU ces cas : une sonde qui ne rencontre ni
+     arc antihoraire ni arc repassant par zéro laisse passer deux sabotages. */
+  ck('  et la mesure a bien rencontré les cas difficiles',
+     tours.antihoraires >= 5 && tours.tournants >= 5 && tours.cercles >= 13,
+     tours.antihoraires + ' antihoraires, ' + tours.tournants + ' tournants, ' + tours.cercles + ' cercles');
+
+  /* ET LES QUATRE CAS DE FIGURE, PAS SEULEMENT CEUX QU'ON RENCONTRE.
+     Un sabotage remplaçant le balayage modulo un tour par la différence brute
+     |fin − début| restait vert : mesuré, aucune des douze constructions n'a
+     d'arc qui repasse par zéro UNE FOIS LE SENS PRIS EN COMPTE — les cinq que
+     je croyais tels sont les cinq antihoraires, pour qui les deux calculs
+     donnent le même nombre. La sonde fabrique donc elle-même les quatre cas
+     que la classe du logiciel permet : horaire et antihoraire, passant ou non
+     par zéro. Ce ne sont pas des arcs inventés — c'est le même CompassArc, avec
+     des angles que rien n'interdit. */
+  const quatre = await page.evaluate(() => {
+    const app = window.app;
+    const P = Math.PI;
+    const cas = [
+      { nom: 'horaire sans passer par zéro', d: 0.2, f: 1.4, ccw: false },
+      { nom: 'horaire en passant par zéro', d: 3 * P / 2, f: 0, ccw: false },
+      { nom: 'antihoraire sans passer par zéro', d: 1.4, f: 0.2, ccw: true },
+      { nom: 'antihoraire en passant par zéro', d: 0.2, f: 3 * P / 2, ccw: true },
+    ];
+    const dits = [];
+    for (const c of cas) {
+      app.entities = []; app.historyPast = [];
+      const O = new Point(600, 450, 'O'); app.addEntity(O);
+      const arc = new CompassArc(O, 160, c.d, c.f, c.ccw);
+      app.addEntity(arc);
+      const code = app.genererTikZ() || '';
+      const l = (code.split('\n').find(x => / arc \(/.test(x)) || '');
+      const m2 = l.match(/arc \((-?[\d.]+):(-?[\d.]+):([\d.]+)\)/);
+      if (!m2) { dits.push({ nom: c.nom, ok: false, quoi: 'rien d\'écrit' }); continue; }
+      const a1 = +m2[1], a2 = +m2[2];
+      const mid = -((a1 + a2) / 2) * Math.PI / 180;
+      const pt = { x: O.x + 160 * Math.cos(mid), y: O.y + 160 * Math.sin(mid) };
+      dits.push({ nom: c.nom, ok: MathUtils.isPointOnArc(pt, arc),
+                  quoi: a1.toFixed(0) + '° → ' + a2.toFixed(0) + '°' });
+    }
+    return dits;
+  });
+  quatre.forEach(d => ck('  un arc ' + d.nom, d.ok, d.quoi));
+
+  console.log('\n=== et le bouton d\'arrêt ne casse pas l\'export ===');
+  /* Le bouton ■ relit la figure depuis l'historique. Un trait y est enregistré
+     par l'IDENTIFIANT de ses deux bouts : ceux des deux médiatrices du
+     yin-yang n'étaient dans la liste d'aucun objet, donc introuvables à la
+     relecture. Après l'arrêt, elles avaient des extrémités « undefined » et
+     l'export tombait sur « Cannot read properties of undefined ». Mesuré sur
+     les douze constructions magiques : le yin-yang était le seul. */
+  const arret = await page.evaluate(() => {
+    const app = window.app;
+    app.entities = []; app.historyPast = [];
+    const pA = new Point(600, 450, 'A'), pB = new Point(760, 450, 'B');
+    app.addEntity(pA); app.addEntity(pB);
+    app.buildYinYang(null, 600, 450, pA, pB);
+    const horsListe = (() => {
+      const dans = new Set(app.entities); let n = 0;
+      app.entities.forEach(e => {
+        if (!(e instanceof Segment || e instanceof Ray || e instanceof Line)) return;
+        [e.p1, e.p2].forEach(q => { if (q && !dans.has(q)) n++; });
+      });
+      return n;
+    })();
+    app.stopAnimation();
+    const traits = app.entities.filter(e => e instanceof Segment);
+    const abimes = traits.filter(e => !e.p1 || !e.p2 || typeof e.p1.x !== 'number').length;
+    let code = null, jet = null;
+    try { code = app.genererTikZ(); } catch (e) { jet = e.message.slice(0, 70); }
+    return { horsListe, traits: traits.length, abimes, jet,
+             traces: code ? (code.match(/\\draw/g) || []).length : 0 };
+  });
+  ck('aucune extrémité de trait hors de la liste des objets',
+     arret.horsListe === 0, arret.horsListe + ' extrémité(s) orpheline(s)');
+  ck('  après l\'arrêt, les traits ont encore leurs deux bouts',
+     arret.abimes === 0, arret.abimes + ' sur ' + arret.traits + ' abîmé(s)');
+  ck('  et l\'export passe encore', arret.jet === null && arret.traces >= 12,
+     arret.jet || (arret.traces + ' tracés'));
+
   console.log('\n=== une feuille vide n\'exporte rien ===');
   const vide = await page.evaluate(() => {
     const app = window.app; app.entities = []; return app.genererTikZ();

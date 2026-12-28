@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Deux cent dix-huit entrées à ce jour, et presque autant de
+Deux cent dix-neuf entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -24,6 +24,56 @@ Les défauts des **sondes** y figurent au même titre que ceux du logiciel. Ils
 n'ont jamais atteint personne, mais ils portent la leçon centrale du projet :
 une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
+
+---
+
+### Le yin-yang sortait entier, et faux
+
+*« L'export TikZ pose encore problème, tout n'est pas exporté et visible comme
+le ying yang. »*
+
+Deux défauts, et le premier est le plus traître parce qu'il ne manque rien.
+
+**Le dessin sortait COMPLET et pourtant faux.** Douze tracés pour douze objets,
+aucun oubli — mais rendu, il montrait ses deux demi-cercles du **même côté** du
+diamètre : deux bols, pas un yin-yang. La toile appelle
+`ctx.arc(centre, rayon, début, fin, antihoraire)` et balaie en angle
+**croissant**, en repassant par zéro s'il le faut : le demi-cercle du haut va de
+180° à 0°, c'est-à-dire de 180° à 360°. L'export recopiait l'angle d'arrivée tel
+quel, et TikZ lisait « de −180° à 0° » — l'autre chemin, par le bas. On écrit
+maintenant le **balayage** modulo un tour, le tour entier gardant ses 360° sans
+quoi un cercle écrit « de 0 à 2π » aurait un balayage nul et **disparaîtrait**.
+
+**Et le bouton d'arrêt cassait l'export.** Le carré noir du lecteur relit la
+figure depuis l'historique. Or un trait y est enregistré par l'**identifiant**
+de ses deux bouts, et les quatre extrémités des deux médiatrices en pointillés
+du yin-yang n'étaient dans la liste d'aucun objet : introuvables à la relecture.
+Après l'arrêt, ces traits avaient des extrémités `undefined`, et l'export tombait
+sur *« Cannot read properties of undefined »* — rien ne sortait du tout. Mesuré
+sur les douze constructions magiques : le yin-yang était **le seul** à avoir des
+extrémités hors liste. Elles y entrent maintenant, après leur trait pour ne pas
+décaler les consignes d'étape, et invisibles comme avant. Un fichier enregistré
+puis rouvert souffrait du même mal, silencieusement.
+
+**On ne juge pas avec l'outil qu'on juge.** La sonde ne refait pas le calcul de
+l'export : elle prend le **milieu du balayage écrit dans le fichier**, le ramène
+en coordonnées d'écran et demande au logiciel lui-même — `isPointOnArc`, celle
+qui sert aux intersections — si ce point est sur l'arc. Un arc pris à l'envers
+répond non.
+
+**Deux sabotages verts ont élargi la mesure, pas réduit le code.** La sonde ne
+bâtissait que le yin-yang : « le sens est toujours horaire » et « le balayage
+est la différence brute » passaient donc sans rougir. Mesuré sur les douze
+constructions : **53 arcs, dont 13 cercles entiers et 5 antihoraires**. La sonde
+les parcourt toutes, et exige d'avoir rencontré ces cas difficiles — sans quoi
+elle se rendormirait au premier remaniement. Il restait un cas que **personne ne
+construit** : un arc horaire qui repasse par zéro. La sonde le fabrique
+elle-même, avec le `CompassArc` du logiciel et des angles que rien n'interdit,
+dans les quatre combinaisons. **Six sabotages, six rouges.**
+
+Suite complète : **189 sondes vertes sur 193 en 942 s** — les quatre rouges sont
+toujours les sondes vocales, que ce conteneur ne peut plus faire tourner faute
+de périphérique audio, et qui rougissent à l'identique sur la version poussée.
 
 ---
 

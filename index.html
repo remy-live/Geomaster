@@ -24988,6 +24988,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 let aMed1 = Math.atan2(int1_b.y - int1_a.y, int1_b.x - int1_a.x);
                 let animSMed1 = new ToolAnimation('trace', {x: int1_a.x, y: int1_a.y, angle: aMed1}, {x: int1_a.x, y: int1_a.y, angle: aMed1});
                 animSMed1.widgetType = 'ruler'; this.addEntity(animSMed1); this.addEntity(sMed1); this.addEntity(new ToolAnimation('rulerHide', {}, {}));
+                /* ET LES DEUX BOUTS DU TRAIT ENTRENT DANS LA LISTE.
+                   « Tout n'est pas exporté et visible, comme le yin-yang. »
+                   Un trait est enregistré par l'IDENTIFIANT de ses deux bouts ;
+                   ceux-ci n'étaient nulle part dans la liste des objets, donc
+                   introuvables à la relecture. Le bouton d'arrêt relit la figure
+                   depuis l'historique : après lui, les deux médiatrices en
+                   pointillés avaient des extrémités « undefined » et l'export
+                   TikZ tombait sur « Cannot read properties of undefined ».
+                   Mesuré sur les douze constructions magiques : le yin-yang est
+                   le seul à avoir des extrémités hors liste — quatre, deux
+                   traits abîmés. Elles sont ajoutées APRÈS leur trait, pour ne
+                   pas décaler les consignes d'étape, et restent invisibles. */
+                this.addEntity(int1_a); this.addEntity(int1_b);
                 pMid1.visible = true; pMid1.size = 3; this.addEntity(pMid1);
                 
                 // Mediatrice 2 (center-pC)
@@ -25003,6 +25016,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 let sMed2 = new Segment(int2_a, int2_b, {color: "rgba(255,0,0,0.3)", width: 1, dash: true});
                 let animSMed2 = new ToolAnimation('trace', {x: int2_a.x, y: int2_a.y, angle: aMed1}, {x: int2_a.x, y: int2_a.y, angle: aMed1});
                 animSMed2.widgetType = 'ruler'; this.addEntity(animSMed2); this.addEntity(sMed2); this.addEntity(new ToolAnimation('rulerHide', {}, {}));
+                this.addEntity(int2_a); this.addEntity(int2_b);
                 pMid2.visible = true; pMid2.size = 3; this.addEntity(pMid2);
                 
                 this.stepInstructions[this.entities.length] = "Construction du Yin Yang : les demi-cercles";
@@ -40790,7 +40804,31 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                            comptent en degrés : l'écran descend, donc on change de
                            signe — sans quoi l'arc part du bon côté et arrive à
                            l'opposé. */
-                        const a1 = -e.startAngle * 180 / Math.PI, a2 = -e.endAngle * 180 / Math.PI;
+                        /* ET C'EST LE BALAYAGE QUI COMPTE, PAS L'ANGLE D'ARRIVÉE.
+                           « L'export TikZ pose encore problème, tout n'est pas
+                           exporté et visible, comme le yin-yang. »
+
+                           Le dessin sortait entier — douze tracés pour douze
+                           objets — mais FAUX, et c'est pire : rendu, il montrait
+                           ses deux demi-cercles du MÊME côté du diamètre, deux
+                           bols au lieu d'un yin-yang.
+
+                           La toile appelle ctx.arc(…, début, fin, antihoraire) :
+                           elle balaie en angle CROISSANT du début vers la fin, en
+                           repassant par zéro s'il le faut. Le demi-cercle du haut
+                           va de 180° à 0°, c'est-à-dire de 180° à 360° : la
+                           moitié supérieure. En recopiant l'angle d'arrivée tel
+                           quel, TikZ lisait « de −180° à 0° » et prenait l'autre
+                           chemin, par le bas. On calcule donc le balayage modulo
+                           un tour — et le tour entier garde ses 360°, sans quoi
+                           un cercle écrit « de 0 à 2π » aurait un balayage nul et
+                           disparaîtrait. */
+                        const TOUR = Math.PI * 2;
+                        const sens = e.counterClockwise ? -1 : 1;
+                        let balayage = ((((e.endAngle - e.startAngle) * sens) % TOUR) + TOUR) % TOUR;
+                        if (Math.abs(e.endAngle - e.startAngle) >= TOUR - 1e-9) balayage = TOUR;
+                        const a1 = -e.startAngle * 180 / Math.PI;
+                        const a2 = a1 - sens * balayage * 180 / Math.PI;
                         const r = enCm(e.radius).toFixed(3);
                         corps.push(`  \\draw${style(e)} ${ref(centre)} ++(${a1.toFixed(2)}:${r})`
                             + ` arc (${a1.toFixed(2)}:${a2.toFixed(2)}:${r});`);
