@@ -118,6 +118,141 @@ const ck = (nom, ok, detail) => {
         C && D && Math.abs(ecartAngle(ang(C), ang(D)) - 180) < 2,
         C && D ? Math.round(ecartAngle(ang(C), ang(D))) + '°' : '');
 
+    /* 2 bis. LE DIAMÈTRE A DEUX BOUTS, ET L'ON N'EN REGARDAIT QU'UN.
+       « Quand j'ai demandé de tracer un diamètre, il a tracé un diamètre
+       perpendiculaire au rayon — et surtout, quand on trace un diamètre, les
+       points appartiennent au cercle. »
+       Deux promesses à tenir ensemble, et elles tirent en sens contraire : le
+       diamètre ne doit pas se coucher sur ce qui est déjà posé (c'est la
+       plainte d'octobre, « le diamètre est dans la continuité du rayon »), et
+       il ne doit pas non plus poser un POINT DE PLUS à zéro pixel d'un point
+       qui existe. La direction se choisit donc modulo π — les deux bouts sont
+       la même direction — et quand un bout tombe tout de même sur un point du
+       cercle, on prend CE point au lieu de lui coller un jumeau. */
+    console.log('\n2 bis. ses deux bouts sont des points du cercle, et pas des jumeaux');
+    const bouts = await page.evaluate(async (combien) => {
+        const a = window.app;
+        const att = (x) => new Promise(z => setTimeout(z, x));
+        const releve = async (n, phrase) => {
+            a.entities = []; a.historyPast = [];
+            if (a.cslOublier) a.cslOublier();
+            a.consigneDictee('Trace un cercle de centre O et de rayon 5 cm'); await att(1100);
+            for (let i = 0; i < n; i++) { a.consigneDictee('Place un point sur le cercle'); await att(1000); }
+            const c = a.entities.find(e => e instanceof Circle);
+            const O = c.p1, R = a.cslRayon(c);
+            const avant = a.entities.filter(e => e instanceof Point && e !== O);
+            const seul = avant.filter(e => e.label && Math.abs(Math.hypot(e.x - O.x, e.y - O.y) - R) < 6)[0];
+            const nAv = a.entities.length;
+            const r = a.consigneDictee(phrase); await att(1200);
+            const neufs = a.entities.slice(nAv).filter(e => e instanceof Point);
+            const seg = a.entities.slice(nAv).find(e => e.p1 && e.p2 && !(e instanceof Point)
+                && !(e instanceof Circle) && typeof e.radius !== 'number');
+            /* le recouvrement se mesure sur TOUS les points du cercle, y compris
+               celui qui porte le rayon : invisible aujourd'hui, il bouge dès
+               qu'on tire sur le cercle, et le jumeau resté derrière se découvre */
+            let colle = null;
+            neufs.forEach(q => avant.forEach(e => {
+                if (Math.hypot(q.x - e.x, q.y - e.y) < 6) {
+                    colle = (q.label || '?') + ' sur ' + (e.label ? '« ' + e.label + ' »' : 'le point du rayon');
+                }
+            }));
+            let ecart = null, dessus = null;
+            if (seg) {
+                const t1 = Math.atan2(seg.p2.y - seg.p1.y, seg.p2.x - seg.p1.x);
+                if (seul) {
+                    const t2 = Math.atan2(seul.y - O.y, seul.x - O.x);
+                    let d = Math.abs((t1 - t2) * 180 / Math.PI) % 180;
+                    ecart = Math.round(d > 90 ? 180 - d : d);
+                    dessus = Math.min(Math.hypot(seg.p1.x - seul.x, seg.p1.y - seul.y),
+                                      Math.hypot(seg.p2.x - seul.x, seg.p2.y - seul.y)) < 6;
+                }
+                const dc = Math.abs((O.x - seg.p1.x) * (seg.p2.y - seg.p1.y)
+                    - (O.y - seg.p1.y) * (seg.p2.x - seg.p1.x))
+                    / (Math.hypot(seg.p2.x - seg.p1.x, seg.p2.y - seg.p1.y) || 1);
+                var vrai = Math.abs(Math.hypot(seg.p2.x - seg.p1.x, seg.p2.y - seg.p1.y) - 2 * R) < 1
+                    && dc < 0.5
+                    && Math.abs(Math.hypot(seg.p1.x - O.x, seg.p1.y - O.y) - R) < 0.5
+                    && Math.abs(Math.hypot(seg.p2.x - O.x, seg.p2.y - O.y) - R) < 0.5;
+            }
+            return { msg: (r && (r.message || r.erreur)) || '', colle, ecart, dessus,
+                     vrai: !!vrai, noms: neufs.map(q => q.label || '?').join('') };
+        };
+        const vu = {};
+        vu.seul = await releve(1, 'Trace un diamètre');
+        vu.foule = await releve(combien, 'Trace un diamètre');
+        vu.dit = await releve(1, 'Trace le diamètre [AB]');
+        /* DEUX FOIS LE MÊME DIAMÈTRE : la seconde demande ne doit pas poser un
+           point de plus sur celui d'en face. C'est la maladresse de classe —
+           on redemande parce qu'on n'a pas vu passer la première. */
+        vu.deuxFois = await (async () => {
+            a.entities = []; a.historyPast = [];
+            if (a.cslOublier) a.cslOublier();
+            a.consigneDictee('Trace un cercle de centre O et de rayon 5 cm'); await att(1100);
+            a.consigneDictee('Place un point A sur le cercle'); await att(1000);
+            a.consigneDictee('Trace le diamètre [AB]'); await att(1100);
+            const n = a.entities.filter(e => e instanceof Point).length;
+            const r = a.consigneDictee('Trace un diamètre [AC]'); await att(1100);
+            const pts = a.entities.filter(e => e instanceof Point);
+            let colle = null;
+            for (let i = 0; i < pts.length; i++) {
+                for (let j = i + 1; j < pts.length; j++) {
+                    if (Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) < 6) {
+                        colle = (pts[i].label || '?') + '≈' + (pts[j].label || '?');
+                    }
+                }
+            }
+            return { msg: (r && (r.message || r.erreur)) || '', colle, avant: n, apres: pts.length };
+        })();
+        /* ET DEUX POINTS DU CERCLE QUI NE SONT PAS OPPOSÉS NE FONT PAS UN
+           DIAMÈTRE, quoi qu'on en dise. */
+        vu.corde = await (async () => {
+            a.entities = []; a.historyPast = [];
+            if (a.cslOublier) a.cslOublier();
+            a.consigneDictee('Trace un cercle de centre O et de rayon 5 cm'); await att(1100);
+            a.consigneDictee('Place un point A sur le cercle'); await att(1000);
+            a.consigneDictee('Place un point B sur le cercle'); await att(1000);
+            const n = a.entities.length;
+            const r = a.consigneDictee('Trace le diamètre [AB]'); await att(1100);
+            return { msg: (r && (r.message || r.erreur)) || '', ok: !!(r && r.ok),
+                     neufs: a.entities.length - n };
+        })();
+        return vu;
+    }, 5);
+    ck('un diamètre reste un diamètre : deux bouts sur le cercle, le centre dessus',
+        bouts.seul.vrai && bouts.foule.vrai, bouts.seul.msg + ' · ' + bouts.foule.msg);
+    /* LE ROUAGE 1 : la direction la plus libre modulo π. Sans elle, le plus
+       grand arc vide a son MILIEU en face du point déjà posé, donc le second
+       bout retombe exactement DESSUS — c'est « le diamètre est dans la
+       continuité du rayon », mesuré en octobre et reparu autrement. */
+    /* LE SEUIL EST UNE MESURE, PAS UN RÉGLAGE. Deux directions sont prises —
+       le point posé et celui qui porte le rayon — donc les deux vides qui
+       restent font 180° à eux deux : le plus grand en fait au moins 90, et son
+       milieu est à 45° au moins de l'un comme de l'autre. On en garde 40 pour
+       l'arrondi. L'ancienne règle, qui ne regardait qu'un bout, mesurait 17°. */
+    ck('  il ne se couche pas sur le point déjà posé',
+        bouts.seul.dessus === false && bouts.seul.ecart !== null && bouts.seul.ecart >= 40,
+        'écart au rayon : ' + bouts.seul.ecart + '° (40° au moins)');
+    /* LE ROUAGE 2 : quand un bout tombe sur un point du cercle, on prend ce
+       point. Cinq points posés, et l'un des bouts tombe forcément près. */
+    ck('  et il ne pose jamais un point sur un point',
+        !bouts.seul.colle && !bouts.foule.colle,
+        bouts.foule.colle || bouts.seul.colle || 'cinq points posés, aucun jumeau');
+    /* LE ROUAGE 3 : les lettres dites arrivent jusqu'au bâtisseur. « Trace le
+       diamètre [AB] » répondait « je n'ai pas compris » ; « trace un diamètre
+       [AB] » traçait [BC] — les lettres étaient mises en minuscules et les
+       crochets retirés avant que le bâtisseur du cercle ne les lise. */
+    ck('  deux fois le même diamètre ne fait pas un point de plus',
+        !bouts.deuxFois.colle && bouts.deuxFois.apres === bouts.deuxFois.avant,
+        bouts.deuxFois.colle ? 'jumeaux ' + bouts.deuxFois.colle
+            : bouts.deuxFois.avant + ' points, puis ' + bouts.deuxFois.apres
+              + ' · ' + bouts.deuxFois.msg);
+    ck('  et deux points qui ne sont pas opposés font une corde, pas un diamètre',
+        bouts.corde.ok === false && /corde/.test(bouts.corde.msg) && bouts.corde.neufs === 0,
+        '« ' + bouts.corde.msg.slice(0, 64) + ' »');
+    ck('et quand on dit ses lettres, ce sont elles qu\'on trace',
+        /Diam[èe]tre \[AB\]/.test(bouts.dit.msg) && bouts.dit.vrai,
+        '« Trace le diamètre [AB] » → ' + bouts.dit.msg);
+
     console.log('\n3. une corde n\'est pas un diamètre');
     const E = bord.find(p => p.l === 'E'), F = bord.find(p => p.l === 'F');
     /* LE PLUS GRAND ESPACE LIBRE SE RETOURNE CONTRE LUI-MÊME ICI : quand le

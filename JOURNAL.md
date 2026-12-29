@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Deux cent vingt-deux entrées à ce jour, et presque autant de
+Deux cent vingt-trois entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -24,6 +24,69 @@ Les défauts des **sondes** y figurent au même titre que ceux du logiciel. Ils
 n'ont jamais atteint personne, mais ils portent la leçon centrale du projet :
 une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
+
+---
+
+### Un diamètre n'a pas un bout, il en a deux
+
+*« Quand j'ai demandé de tracer un diamètre, il a tracé un diamètre
+perpendiculaire au rayon — et surtout, quand on trace un diamètre, les points
+appartiennent au cercle. »* Puis, dans la même phrase : *« Quand je dis
+GéoMaster stop, il arrête ce qu'il faisait, ça inclut une construction en
+cours. »*
+
+**VINGT-CINQ FORMULATIONS DICTÉES AVANT DE TOUCHER À QUOI QUE CE SOIT**, sur six
+façons de poser un cercle — au compas, aux instruments, par son centre et son
+rayon, par deux points, dans une rosace, sous un arc. Le diamètre en sortait
+chaque fois géométriquement juste : ses deux bouts **à 0,0 px du cercle**, sa
+longueur exacte, le centre dessus. Le défaut était ailleurs, et il y en avait
+trois.
+
+**LE PREMIER : LES LETTRES QU'ON DIT N'ARRIVAIENT PAS.** « Trace le diamètre
+[AB] » répondait *je n'ai pas compris* ; « trace un diamètre [AB] » traçait
+**[BC]**. Mesuré en instrumentant le bâtisseur : la phrase lui parvient en
+minuscules et sans crochets — `trace un diametre ab` —, et le module qui remet
+les majuscules ne connaissait que les figures (triangle, carré, cercle, point,
+segment…). Ni *rayon*, ni *diamètre*, ni *corde*, ni *tangente*. Les lettres
+étaient là, personne ne les voyait. Et comme « le diamètre [AB] » n'était pas
+non plus reconnu comme une phrase de cercle, elle repartait au bâtisseur de
+cercles, qui demandait *quel rayon ?*
+
+**LE DEUXIÈME : ON NE REGARDAIT QU'UN BOUT SUR LES DEUX.** La règle d'octobre
+place un point au milieu du plus grand arc vide — c'est elle qui a réglé « A et
+B se sont retrouvés au même endroit ». Mais le second bout du diamètre, à
+l'opposé, **n'était examiné par personne** : sur un cercle de centre O et de
+rayon 5 cm, le point qui porte son rayon est à 0°, le premier bout partait donc
+à 180°, et le second retombait **exactement dessus, à 0,0 px**. Deux points
+confondus, dont l'un n'a pas de nom. Les deux bouts d'un diamètre sont la MÊME
+direction : on raisonne donc modulo π, et l'on cherche la direction la plus
+libre, non le point le plus libre. **Le seuil n'est pas un réglage mais une
+mesure** : deux directions prises laissent deux vides qui font 180° à eux deux,
+donc le plus grand en fait au moins 90 et son milieu est à 45° au moins de
+chacune. Mesuré : **73°, là où l'ancienne règle donnait 17°.**
+
+**LE TROISIÈME EST NÉ DE LA CORRECTION DU PREMIER**, et c'est un sabotage resté
+vert qui l'a montré : une fois les lettres arrivées, « trace le diamètre [AB] »
+avec A et B déjà posés sur le cercle les reliait et annonçait *Diamètre [AB]* —
+**une corde sous un autre nom**. Un diamètre passe par le centre quoi qu'on ait
+nommé : on refuse maintenant, et l'on dit pourquoi. Quand un bout tombe sur un
+point qui existe, on prend CE point au lieu de lui coller un jumeau — demander
+deux fois le même diamètre ne pose plus de quatrième point.
+
+**ET LE « STOP ».** Mesuré sur le chemin vocal, avec une oreille de théâtre à la
+place du micro que cette machine n'a pas : **« géomaster stop » arrêtait déjà le
+film en plein milieu** — le mot-clé ouvre le passage et « stop » est une consigne
+comme une autre derrière lui. Mais le mot **seul**, celui qu'on dit en regardant
+la construction partir de travers, revenait *ignoré* : la fenêtre
+d'enchaînement n'accepte que ce qui COMMENCE comme une consigne, et « stop » ne
+commence rien. Or on ne redit pas le mot-clé quand on veut que ça s'arrête tout
+de suite. Il est donc entendu dans **tous les états**, comme le mot-clé — et il
+ne fait qu'une chose : arrêter. Il ne trace pas, il ne nomme pas, et quand rien
+ne tourne il ne réveille même pas la pastille : un « stop » dit à un élève n'est
+pas adressé à la machine.
+
+**Sept sabotages, sept rouges**, et une sonde de plus — la seconde qui mesure
+l'oreille sans micro.
 
 ---
 

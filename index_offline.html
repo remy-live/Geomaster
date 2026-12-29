@@ -16660,6 +16660,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                le garde. On exige donc, APRÈS le mot de recollage, soit un verbe,
                soit le début d'un complément : « et DE rayon 3 cm », « puis
                TRACE le diamètre ». « Maintenant sortez vos cahiers » tombe. */
+            /* « QUAND JE DIS GÉOMASTER STOP, IL ARRÊTE CE QU'IL FAISAIT — ÇA
+               INCLUT UNE CONSTRUCTION EN COURS. »
+               Mesuré sur le chemin vocal, oreille de théâtre à l'appui :
+               « géomaster stop » arrêtait déjà le film en plein milieu, mais
+               le mot SEUL — celui qu'on dit en regardant la construction
+               partir de travers — revenait « ignoré ». La fenêtre
+               d'enchaînement n'accepte que ce qui COMMENCE comme une
+               consigne, et « stop » ne commence rien. Or on ne redit pas le
+               mot-clé quand on veut que ça s'arrête tout de suite.
+               Le mot est donc entendu dans TOUS les états, comme le mot-clé.
+               Il ne fait qu'une chose, et elle ne coûte rien : arrêter. Il ne
+               trace pas, il ne nomme pas, et quand rien ne tourne il ne
+               réveille même pas la machine — un « stop » dit à un élève dans
+               une classe ne doit pas allumer la pastille. */
+            const ARRET = /^(?:stop|stoppe|stoppez|arrete|arretes|arretez|arrete\s*toi|on\s+arrete)$/;
             const RECOLLE = /^(?:et|puis|ensuite|maintenant|apres)\s+/;
             const QUEUE = /^(?:de|du|d|des|par|qui|avec|en|au|aux|sur|vers|jusqu)\b/;
             function enchaine(propre) {
@@ -16717,6 +16732,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     ecouter();
                     if (apresMot && finale) return faire(apresMot);
                     return { etat: etat, reveil: true, rearme: !neuf };
+                }
+                if (finale && ARRET.test(propre.replace(/\s*[!.]+\s*$/, '').trim())) {
+                    const enCours = window.app
+                        && (window.app.isPlaying || window.app.isToolAnimating);
+                    if (!enCours) return { etat: etat, arret: false };
+                    if (window.app.stopAnimation) window.app.stopAnimation();
+                    peindre('fait', '✓ arrêté', propre);
+                    attendrePuisVeiller(false);
+                    return { etat: etat, arret: true };
                 }
                 /* PASSÉ CE POINT, LE MOT-CLÉ N'EST PAS LÀ — ni par le motif,
                    ni par la forme : les deux sont lus plus haut, pour tous les
@@ -45237,7 +45261,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 /* La lettre ne doit pas être le début d'un mot accentué :
                    « hexagone régulier » donnait « hexagone Régulier », le r
                    étant suivi d'un é que \b tient pour une frontière. */
-                s = s.replace(/\b(triangles?|carr[ée]s?|rectangles?|losanges?|parall[ée]logrammes?|quadrilat[èe]res?|trap[èe]zes?|pentagones?|hexagones?|heptagones?|octogones?|polygones?|segments?|droites?|demi-droites?|cercles?|angles?|points?|sommets?|milieux?)\s+([a-z]{1,6})('{0,2})(?![a-zàâäçéèêëîïôöûùüÿ0-9])/g,
+                s = s.replace(/\b(triangles?|carr[ée]s?|rectangles?|losanges?|parall[ée]logrammes?|quadrilat[èe]res?|trap[èe]zes?|pentagones?|hexagones?|heptagones?|octogones?|polygones?|segments?|droites?|demi-droites?|cercles?|angles?|points?|sommets?|milieux?|rayons?|diam[èe]tres?|cordes?|tangentes?)\s+([a-z]{1,6})('{0,2})(?![a-zàâäçéèêëîïôöûùüÿ0-9])/g,
                     (m, mot, nom, pr) => {
                         if (garde.test(nom)) return m;
                         /* « TRACE UN TRIANGLE COMPAS » DONNAIT UN TRIANGLE COM.
@@ -48200,7 +48224,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                        cercle » vient ici : « trace un arc de cercle de centre O et
                        de rayon 5 cm » garde son bâtisseur, qui sait lire ses
                        mesures. */
-                    if ((/\btangente|\brayon\s+(?:de|du|de\s+ce)\b|\bun\s+rayon\b|\bdiam[èe]tre\s+(?:de|du|de\s+ce)\b|\bun\s+diam[èe]tre\b|\bcorde\b/.test(t)
+                    if ((/\btangente|\brayon\s+(?:de|du|de\s+ce)\b|\bun\s+rayon\b|\bdiam[èe]tre\s+(?:de|du|de\s+ce)\b|\bun\s+diam[èe]tre\b|\ble\s+diam[èe]tre\b|\bcorde\b/.test(t)
                         || /\barc\s+(?:de\s+ce|du)\s+cercle\b/.test(t))
                         && !/de\s+rayon|de\s+diam[èe]tre|rayon\s*=|\brayon\s+\d/.test(t)) {
                         const dans = this.cslDansLeCercle(brut, t, fait, rate);
@@ -52617,6 +52641,36 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 }
                 return meilleur;
             }
+            /* UN DIAMÈTRE A DEUX BOUTS, ET L'ON N'EN REGARDAIT QU'UN.
+               cslAngleLibre pose UN point au milieu du plus grand arc vide ;
+               l'autre bout, à l'opposé, n'était examiné par personne. Mesuré sur
+               un cercle « de centre O et de rayon 5 cm » : son point de réglage
+               du rayon est à 0°, le premier bout partait donc à 180°, et le
+               second retombait EXACTEMENT dessus — à 0,0 px, deux points
+               confondus dont l'un n'a pas de nom.
+               Les deux bouts d'un diamètre sont la MÊME direction : on raisonne
+               donc modulo π, et l'on cherche la direction la plus libre, pas
+               le point le plus libre. Rien d'aléatoire ici non plus — une
+               consigne se rejoue, et la leçon préparée chez soi doit donner
+               celle du tableau. */
+            cslAxeLibre(O, R) {
+                const pris = this.entities
+                    .filter(e => e instanceof Point && e !== O
+                        && Math.abs(MathUtils.dist(O.x, O.y, e.x, e.y) - R) < 6)
+                    .map(e => {
+                        const a = Math.atan2(e.y - O.y, e.x - O.x) % Math.PI;
+                        return (a + Math.PI) % Math.PI;
+                    });
+                if (!pris.length) return -0.6;
+                const tri = pris.sort((a, b) => a - b);
+                let meilleur = tri[0] + Math.PI / 2, large = -1;
+                for (let i = 0; i < tri.length; i++) {
+                    const a = tri[i];
+                    const b = (i + 1 < tri.length) ? tri[i + 1] : tri[0] + Math.PI;
+                    if (b - a > large) { large = b - a; meilleur = (a + b) / 2; }
+                }
+                return meilleur;
+            }
             cslDansLeCercle(brut, t, fait, rate) {
                 const cer = (() => {
                     const o = this.cslObjetDe(brut);
@@ -52680,11 +52734,33 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     return fait(`Rayon [${O.label || '·'}${A.label}]`);
                 }
                 if (/diam[èe]tre/.test(t)) {
-                    const A = nomme.find(surLeCercle)
-                        || surCercle(this.cslAngleLibre(O, R), libres[0] || this.cslNomLibre([]));
+                    const dits = nomme.filter(surLeCercle);
+                    const A = dits[0]
+                        || surCercle(this.cslAxeLibre(O, R), libres[0] || this.cslNomLibre([]));
                     const ang = Math.atan2(A.y - O.y, A.x - O.x) + Math.PI;
-                    const B = nomme.filter(surLeCercle)[1]
-                        || surCercle(ang, libres[1] || this.cslNomLibre([A.label]));
+                    /* ET S'IL Y A DÉJÀ UN POINT AU BOUT, ON LE PREND — on ne lui
+                       pose pas un jumeau à zéro pixel. Sans nom, il reçoit celui
+                       que la consigne demandait : c'est un point du cercle, il
+                       a le droit de s'appeler B. */
+                    const vx = O.x + Math.cos(ang) * R, vy = O.y + Math.sin(ang) * R;
+                    /* UN DIAMÈTRE PASSE PAR LE CENTRE, QUOI QU'ON AIT NOMMÉ.
+                       Depuis que les lettres dites arrivent jusqu'ici, « trace le
+                       diamètre [AB] » avec A et B déjà posés sur le cercle les
+                       reliait et annonçait « Diamètre [AB] » — une corde sous un
+                       autre nom. On ne trace pas une corde en l'appelant
+                       diamètre : on dit pourquoi, et c'est une leçon de plus. */
+                    if (dits[1] && MathUtils.dist(dits[1].x, dits[1].y, vx, vy) >= 6) {
+                        return rate(`[${A.label}${dits[1].label}] n'est pas un diamètre : `
+                            + `${dits[1].label} n'est pas diamétralement opposé à ${A.label}. `
+                            + `C'est une corde.`);
+                    }
+                    const deja = dits[1] || this.entities.find(e => e instanceof Point
+                        && e !== O && e !== A && MathUtils.dist(e.x, e.y, vx, vy) < 6);
+                    const B = deja || surCercle(ang, libres[1] || this.cslNomLibre([A.label]));
+                    if (!B.label) {
+                        B.label = libres[1] || this.cslNomLibre([A.label]);
+                        B.showLabel = true;
+                    }
                     this.cslSegment(A, B);
                     return fait(`Diamètre [${A.label}${B.label}]`);
                 }
@@ -61955,7 +62031,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-28 · 2h';
+        window.GM_VERSION = '2026-12-29 · 1h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
