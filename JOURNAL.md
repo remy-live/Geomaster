@@ -1,6 +1,6 @@
 # Le journal de bord
 
-Deux cent vingt-trois entrées à ce jour, et presque autant de
+Deux cent vingt-quatre entrées à ce jour, et presque autant de
 plaintes réelles. Chacune part d'une phrase dite par quelqu'un qui se servait du
 logiciel — *« Il n'arrive pas
 à faire de centre H »*, *« Quand on écrit plusieurs lignes, la barre cache les
@@ -24,6 +24,55 @@ Les défauts des **sondes** y figurent au même titre que ceux du logiciel. Ils
 n'ont jamais atteint personne, mais ils portent la leçon centrale du projet :
 une sonde qui ne peut pas échouer ne prouve rien. Plusieurs ont passé des
 semaines à mesurer le vide en affichant un ✓.
+
+---
+
+### Vingt et une constructions magiques, et cinq qui n'avaient pas de phrase
+
+*« À l'oral, Yin Yang n'est pas compris. As-tu bien intégré toutes les
+constructions magiques dans la compréhension écrite et orale ? »* La question
+méritait d'être posée à la machine plutôt qu'au code : **les vingt et une
+constructions du tiroir magique ont été dictées une à une, par les deux
+chemins** — la barre de consignes, et la dictée. **Seize passaient des deux
+côtés.** Les cinq autres se partageaient en deux familles, et aucune des deux
+n'était celle que j'attendais.
+
+**TROIS N'AVAIENT AUCUNE PORTE.** Le yin-yang, l'hexagramme et l'octogramme
+n'étaient atteignables que par la grille : *je n'ai pas compris*, à l'écrit
+comme à l'oral. Leurs bâtisseurs existent depuis toujours — `buildYinYang`,
+`buildHexagram`, `buildOctagram`, chacun avec son compas et ses animations ;
+il manquait la phrase, pas la figure. Elles en ont une maintenant, et les
+tournures de classe avec : *une étoile de David* pour l'hexagramme, *un yin et
+un yang*, *un octogramme de rayon 4 cm*.
+
+**ET DEUX ÉTAIENT COMPRISES À L'ÉCRIT, REFUSÉES À L'ORAL** — la translation et
+l'homothétie, les deux seules dans ce cas. La cause tient en trois mots lus
+dans la barre : **« trace le image du triangle ABC par le homothetie »**. La
+dictée défait les élisions pour entendre les mots — il faut bien que *image*
+existe comme mot pour être reconnu —, mais ce qu'elle produit est ÉCRIT dans la
+barre et relu par le moteur, et *par le homothetie* n'est ni du français ni une
+consigne. On recolle l'élision à la sortie, et seulement là : **« le » et
+« la » devant un MOT**, deux lettres au moins, parce que *de a b* nomme des
+points et que *d'a b* ne nommerait plus rien.
+
+**ET CETTE PREMIÈRE RÈGLE A ÉTÉ REFUSÉE PAR LE CORPUS ORAL**, en une phrase sur
+cent soixante-quinze : *« remets **le en** boucle »* devenait *« remets l'en
+boucle »*. Le « le » d'un ordre est un **pronom**, pas un article, et aucune
+règle de forme ne les distingue — *mets-le ici*, *efface-le ensuite*. La liste
+des noms devant lesquels on recolle est fermée depuis : *l'image*, *l'angle*,
+*l'axe*, *l'homothétie*, *l'hexagramme* et leurs voisins. Une sonde qui tient
+cent soixante-quinze phrases de classe vaut mieux qu'une règle élégante.
+
+**IL EN RESTAIT UN GRAIN**, que le premier correctif a découvert : *de vecteur
+MN* arrivait en minuscules. Le module qui remet les majuscules protège tout mot
+commençant comme un mot de la langue, et **« mn » commence comme « m », le
+mètre**. On ne touche pas à ce garde-fou — c'est lui qui empêche *l'angle
+DROIT* de devenir un nom de sommets, « droit » commençant comme « d » — : on lit
+les deux lettres du vecteur dans les deux casses, là où elles se lisent.
+
+**Quatre sabotages, quatre rouges** ; un cinquième rouage est reparti le soir
+même sur un sabotage vert — deux mots ajoutés au module des majuscules, que la
+tolérance de casse rendait inutiles le temps de l'écrire.
 
 ---
 

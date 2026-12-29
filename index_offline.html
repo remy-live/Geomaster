@@ -36749,8 +36749,33 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 return this.entities.filter(e => e instanceof Point && e.label)
                     .map(e => String(e.label));
             }
+            /* LA DICTÉE DÉFAIT LES ÉLISIONS POUR ENTENDRE LES MOTS : « l'image »
+               devient « le image », « l'homothétie » devient « le homothetie ».
+               C'est voulu, et c'est utile : il faut bien que « image » existe
+               comme mot pour être reconnu. Mais ce qui sort de là est ÉCRIT dans
+               la barre et relu par le moteur, et « par le homothetie » n'est ni
+               du français ni une consigne. Mesuré sur les vingt-deux
+               constructions magiques dictées une à une : la translation et
+               l'homothétie étaient comprises à l'écrit et refusées à l'oral, les
+               deux seules dans ce cas, et c'était cette élision-là.
+               On la recolle à la sortie. Seulement « le » et « la », et
+               seulement devant un MOT — deux lettres au moins : « de a b » nomme
+               des points, et « d'a b » ne nommerait plus rien. */
+            cslElider(texte) {
+                /* UNE LISTE FERMÉE, ET VOICI POURQUOI. La première version élidait
+                   devant TOUTE voyelle, et le corpus oral l'a refusée en une
+                   phrase : « remets LE EN boucle » devenait « remets l'en
+                   boucle ». Le « le » d'un ordre est un PRONOM, pas un article,
+                   et aucune règle de forme ne les distingue — « mets-le ici »,
+                   « efface-le ensuite ». On ne recolle donc l'élision que devant
+                   les noms de la géométrie, ceux qu'un article précède. */
+                return String(texte || '').replace(
+                    /\b(l)[ea]\s+(?=(?:image|homoth[ée]tie|angle|axe|aire|arc|aret|hexagone|hexagramme|heptagone|octogramme|hypot[ée]nuse|origine|intersection|extr[ée]mit[ée]|abscisse|ordonn[ée]e|unit[ée]|[ée]toile|[ée]querre|[ée]chelle|[ée]nonc[ée]|[ée]cart)[a-zée]*\b)/gi,
+                    (m, l) => l + "'");
+            }
             consigneDictee(phrase) {
                 const d = GM_CONSIGNE.ecrire(phrase, this.consigneLettres());
+                if (d && d.texte) d.texte = this.cslElider(d.texte);
                 /* UN REFUS DE LA DICTÉE N'ENTERRE PAS UNE DEMANDE DE MÉTHODE.
                    « Comment on place le milieu d'un segment ? » était refusé ici
                    même — « le milieu de quel segment ? » — alors que le moteur
@@ -47883,6 +47908,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                        dans une grille : « trace une rosace » répondait « Je n'ai
                        pas compris ». Elle passe avant la règle du cercle, qui
                        aurait vu « rayon 3 cm » et tracé un cercle tout seul. */
+                    if (/\byin\b|ta[iï][\s-]?ji[\s-]?tu|hexagramme|oct[ao]gramme|[ée]toile\s+de\s+david|sceau\s+de\s+salomon/.test(t)) {
+                        const sym = this.cslFigureSymbole(brut, t, fait, rate);
+                        if (sym) return sym;
+                    }
                     if (/\brosaces?\b|graine\s+de\s+vie|fleur\s+de\s+vie/.test(t)) {
                         const ros = this.cslRosace(brut, t, fait, rate);
                         if (ros) return ros;
@@ -49983,10 +50012,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 /* Le vecteur se donne de deux façons, également courantes : par son
                    nom (« de vecteur DE ») ou par ce qu'il fait (« qui transforme D
                    en E »). C'est le même vecteur, dit deux fois. */
-                let v = reste.match(/vecteur\s+\(?\s*([A-Z]'{0,2})\s*,?\s*([A-Z]'{0,2})\s*\)?/);
+                /* LES LETTRES DU VECTEUR PEUVENT ARRIVER EN MINUSCULES, et c'est
+                   le seul endroit de la famille où cela se produit : le module
+                   qui remet les majuscules protège tout mot commençant comme un
+                   mot de la langue, et « mn » commence comme « m » — le mètre.
+                   Mesuré sur les vingt-deux constructions magiques : la
+                   translation était la seule comprise à l'écrit et refusée à
+                   l'oral après le recollement des élisions. On ne touche pas au
+                   garde-fou, qui protège « l'angle DROIT » de devenir un nom de
+                   sommets : on lit ici les deux lettres dans les deux casses. */
+                const hisse = (m) => m && [m[0], m[1].toUpperCase(), m[2].toUpperCase()];
+                let v = hisse(reste.match(/vecteur\s+\(?\s*([A-Za-z]'{0,2})\s*,?\s*([A-Za-z]'{0,2})\s*\)?/));
                 let ditPar = 'de vecteur';
                 if (!v) {
-                    v = reste.match(/transforme\s+([A-Z]'{0,2})\s+en\s+([A-Z]'{0,2})/);
+                    v = hisse(reste.match(/transforme\s+([A-Za-z]'{0,2})\s+en\s+([A-Za-z]'{0,2})/));
                     ditPar = 'qui transforme';
                 }
                 if (!v) {
@@ -51432,6 +51471,62 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                compas : sans quoi le programme de construction relu sur la
                figure aurait déclaré la feuille vide.
                ============================================================ */
+            /* LES TROIS FIGURES DU TIROIR QUI N'AVAIENT PAS DE PHRASE.
+               « À l'oral, yin yang n'est pas compris. » Les vingt-deux
+               constructions magiques ont été dictées une à une, par les deux
+               chemins : dix-huit passaient à l'écrit comme à l'oral. Trois
+               n'étaient atteignables QUE par la grille — le yin-yang,
+               l'hexagramme et l'octogramme — et répondaient « je n'ai pas
+               compris » des deux côtés. Leurs bâtisseurs existent depuis
+               toujours ; il manquait la porte, pas la pièce.
+               Comme la rosace, elles passent avant la règle du cercle, qui
+               verrait « de rayon 3 cm » et tracerait un cercle tout seul. */
+            cslFigureSymbole(brut, t, fait, rate) {
+                const TABLE = [
+                    { cle: /\byin[\s-]*(?:et\s+(?:le\s+)?)?yang\b|\byin\b|\bta[iï][\s-]?ji[\s-]?tu\b/,
+                      nom: 'Yin-Yang',
+                      dire: 'Le yin-yang se construit au seul compas : le grand cercle, son '
+                          + 'diam\u00e8tre, puis deux demi-cercles de rayon moiti\u00e9 pos\u00e9s de part '
+                          + 'et d\u2019autre du centre.',
+                      bat: (A, B) => this.buildYinYang(null, 0, 0, A, B) },
+                    { cle: /hexagramme|[ée]toile\s+de\s+david|sceau\s+de\s+salomon/,
+                      nom: 'Hexagramme',
+                      dire: 'L\u2019hexagramme est l\u2019\u00e9toile \u00e0 six branches : on reporte le rayon '
+                          + 'six fois sur le cercle, puis on joint les sommets de deux en deux.',
+                      bat: (A, B) => this.buildHexagram(null, 0, 0, A, B) },
+                    { cle: /oct[ao]gramme/,
+                      nom: 'Octogramme',
+                      dire: 'L\u2019octogramme est l\u2019\u00e9toile \u00e0 huit branches : huit points '
+                          + '\u00e9quidistants sur le cercle, joints de trois en trois.',
+                      bat: (A, B) => this.buildOctagram(null, 0, 0, A, B) },
+                ];
+                const cas = TABLE.find((x) => x.cle.test(t));
+                if (!cas) return null;
+                const rayon = this.cslLongueurPx(brut) || 3 * UNIT / (this.cmScale || 1);
+                const dit = (brut.match(/centre\s+([A-Z]'{0,2})(?=[\s,;.]|$)/) || [])[1];
+                const deja = dit ? this.cslPointNomme(dit) : null;
+                const nomO = deja ? dit
+                    : (this.cslNoms(brut).find((n) => !this.cslPointNomme(n)) || this.cslNomLibre([]));
+                const cm = (px) => String(Math.round(px / UNIT * (this.cmScale || 1) * 10) / 10)
+                    .replace('.', ',');
+                let fini = false;
+                this.cslBatir([], () => {
+                    const c = deja || this.cslPlaceLibre(0, 0, rayon);
+                    const O = deja || new Point(c.x, c.y, nomO);
+                    if (!deja) this.addEntity(O);
+                    /* Le second point donne l'\u00e9cartement du compas, comme pour la
+                       rosace : il ne porte pas de lettre, c'est un r\u00e9glage. */
+                    const bord = new Point(O.x + rayon, O.y, '');
+                    bord.visible = false;
+                    this.addEntity(bord);
+                    cas.bat(O, bord);
+                    this.cslDire(cas.dire);
+                    fini = true;
+                });
+                return fini
+                    ? fait(`${cas.nom}, de centre ${nomO} et de rayon ${cm(rayon)} cm`)
+                    : rate(`Je n'ai pas su tracer ce ${cas.nom.toLowerCase()}.`);
+            }
             cslRosace(brut, t, fait, rate) {
                 const graine = /graine\s+de\s+vie|fleur\s+de\s+vie/.test(t);
                 /* « à 8 pétales », « à six pétales » : la rosace classique en a
@@ -62031,7 +62126,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            peut pas dire si l'on regarde la correction ou l'ancienne version — et
            l'on signale deux fois un défaut déjà réglé. Elle s'écrit dans l'aide,
            et se lit aussi à la console par window.GM_VERSION. */
-        window.GM_VERSION = '2026-12-29 · 1h';
+        window.GM_VERSION = '2026-12-29 · 2h';
 
         /* ================================================================
            CE QUE LE LOGICIEL SAIT FAIRE, DIT PAR LUI-MÊME
